@@ -8,15 +8,18 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.AbstractFurnaceBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.SaplingBlock;
 import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -121,6 +124,23 @@ public class MinecraftWorldAccess implements QTWorldAccess {
         }
     }
 
+    /** Grows the tree from {@code sapling} at {@code pos}, as the sapling would. Returns whether it grew. */
+    public boolean growTreeAt(BlockPos pos, ItemStack sapling) {
+        if (!(sapling.getItem() instanceof BlockItem item) || !(item.getBlock() instanceof SaplingBlock saplingBlock)) {
+            return false;
+        }
+        BlockState previous = level.getBlockState(pos);
+        BlockState planted = saplingBlock.defaultBlockState().setValue(SaplingBlock.STAGE, 1);
+        level.setBlock(pos, planted, 3);
+        // Seeded by position, so the same tree grows there every time.
+        saplingBlock.advanceTree(level, pos, planted, RandomSource.create(pos.asLong()));
+        if (level.getBlockState(pos).is(saplingBlock)) {
+            level.setBlock(pos, previous, 3);
+            return false;
+        }
+        return true;
+    }
+
     @Override
     public boolean useItemOnBlock(ItemStack item, BlockPos pos) {
         BlockHitResult bhr = new BlockHitResult(
@@ -140,15 +160,6 @@ public class MinecraftWorldAccess implements QTWorldAccess {
         };
     }
 
-    private static ToolAction forgeToolAction(QTToolAction toolAction) {
-        return switch (toolAction) {
-            case HOE_TILL -> ToolActions.HOE_TILL;
-            case AXE_STRIP -> ToolActions.AXE_STRIP;
-            case AXE_SCRAPE -> ToolActions.AXE_SCRAPE;
-            case SHOVEL_FLATTEN -> ToolActions.SHOVEL_FLATTEN;
-        };
-    }
-
     private UseOnContext toolContext(BlockPos pos, QTToolAction toolAction) {
         BlockHitResult bhr = new BlockHitResult(
                 Vec3.atCenterOf(pos), Direction.UP, pos, false
@@ -162,8 +173,8 @@ public class MinecraftWorldAccess implements QTWorldAccess {
     @Override
     public boolean canToolTransformBlock(BlockPos pos, QTToolAction toolAction) {
         BlockState bs = level.getBlockState(pos);
-        BlockState modified = bs.getToolModifiedState(
-                toolContext(pos, toolAction), forgeToolAction(toolAction), false
+        BlockState modified = Compat.toolModifiedState(
+                bs, toolContext(pos, toolAction), toolAction
         );
         return modified != null;
     }
@@ -171,8 +182,8 @@ public class MinecraftWorldAccess implements QTWorldAccess {
     @Override
     public void applyToolTransformation(BlockPos pos, QTToolAction toolAction) {
         BlockState bs = level.getBlockState(pos);
-        BlockState modified = bs.getToolModifiedState(
-                toolContext(pos, toolAction), forgeToolAction(toolAction), false
+        BlockState modified = Compat.toolModifiedState(
+                bs, toolContext(pos, toolAction), toolAction
         );
         if (modified == null) {
             return;
@@ -215,7 +226,7 @@ public class MinecraftWorldAccess implements QTWorldAccess {
     }
 
     @Nullable
-    private IItemHandler resolveItemHandler(BlockPos pos) {
+    private ItemHandler resolveItemHandler(BlockPos pos) {
         BlockEntity be = level.getBlockEntity(pos);
         if (be == null) {
             return null;

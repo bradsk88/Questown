@@ -67,7 +67,7 @@ public class WarpWorldAccess implements QTWorldAccess {
         this.recipeResolver = ingredient -> level.getRecipeManager()
                 .getRecipeFor(RecipeType.SMELTING, new net.minecraft.world.SimpleContainer(ingredient), level)
                 .map(r -> new SmeltResult(r.getResultItem().copy(), r.getCookingTime()));
-        this.fuelTimeProvider = fuel -> ForgeHooks.getBurnTime(fuel, RecipeType.SMELTING);
+        this.fuelTimeProvider = fuel -> AbstractFurnaceBlockEntity.getFuel().getOrDefault(fuel.getItem(), 0);
         for (BlockPos pos : positions) {
             blockStates.put(pos, level.getBlockState(pos));
             snapshotContainer(pos);
@@ -247,14 +247,37 @@ public class WarpWorldAccess implements QTWorldAccess {
         }
     }
 
+    // Bone meal grows a crop by 3 during a warp (2 to 5 at random in real time).
+    private static final int BONE_MEAL_AGE_BOOST = 3;
+
+    /** Planting and bone meal in memory, so the warp's crop rules see them and they are kept only if the warp succeeds. */
     @Override
     public boolean useItemOnBlock(ItemStack item, BlockPos pos) {
-        // Complex item interactions use the real world (out of scope for in-memory simulation)
-        BlockHitResult bhr = new BlockHitResult(Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP, pos, false);
-        net.minecraft.world.InteractionResult result = item.getItem().useOn(
-                new UseOnContext(level, null, InteractionHand.MAIN_HAND, item, bhr)
-        );
-        return result.consumesAction();
+        if (item.getItem() instanceof BoneMealItem) {
+            return applyBoneMeal(pos);
+        }
+        if (item.getItem() instanceof BlockItem blockItem) {
+            return plantBlockAbove(blockItem, pos);
+        }
+        QT.JOB_LOGGER.error("useItemOnBlock: unsupported item {} during warp; no-op", item.getItem());
+        return false;
+    }
+
+    private boolean applyBoneMeal(BlockPos pos) {
+        OptionalInt age = getBlockIntProperty(pos, "age");
+        OptionalInt maxAge = getMaxBlockIntProperty(pos, "age");
+        if (age.isEmpty() || maxAge.isEmpty() || age.getAsInt() >= maxAge.getAsInt()) {
+            return false;
+        }
+        setBlockIntProperty(pos, "age", Math.min(age.getAsInt() + BONE_MEAL_AGE_BOOST, maxAge.getAsInt()));
+        return true;
+    }
+
+    private boolean plantBlockAbove(BlockItem blockItem, BlockPos pos) {
+        BlockPos above = pos.above().immutable();
+        blockStates.put(above, blockItem.getBlock().defaultBlockState());
+        dirtyBlocks.add(above);
+        return true;
     }
 
     // -------------------------------------------------------------------------
@@ -264,13 +287,13 @@ public class WarpWorldAccess implements QTWorldAccess {
     @Override
     public boolean canToolTransformBlock(BlockPos pos, QTToolAction toolAction) {
         BlockState bs = blockStates.getOrDefault(pos, level.getBlockState(pos));
-        return bs.getToolModifiedState(toolContext(pos, toolAction), forgeToolAction(toolAction), false) != null;
+        return Compat.toolModifiedState(bs, toolContext(pos, toolAction), toolAction) != null;
     }
 
     @Override
     public void applyToolTransformation(BlockPos pos, QTToolAction toolAction) {
         BlockState bs = blockStates.getOrDefault(pos, level.getBlockState(pos));
-        BlockState modified = bs.getToolModifiedState(toolContext(pos, toolAction), forgeToolAction(toolAction), false);
+        BlockState modified = Compat.toolModifiedState(bs, toolContext(pos, toolAction), toolAction);
         if (modified == null) {
             return;
         }
@@ -285,15 +308,6 @@ public class WarpWorldAccess implements QTWorldAccess {
     private UseOnContext toolContext(BlockPos pos, QTToolAction toolAction) {
         BlockHitResult bhr = new BlockHitResult(Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP, pos, false);
         return new UseOnContext(level, null, InteractionHand.MAIN_HAND, toolForAction(toolAction), bhr);
-    }
-
-    private static ToolAction forgeToolAction(QTToolAction toolAction) {
-        return switch (toolAction) {
-            case HOE_TILL -> ToolActions.HOE_TILL;
-            case AXE_STRIP -> ToolActions.AXE_STRIP;
-            case AXE_SCRAPE -> ToolActions.AXE_SCRAPE;
-            case SHOVEL_FLATTEN -> ToolActions.SHOVEL_FLATTEN;
-        };
     }
 
     private static ItemStack toolForAction(QTToolAction toolAction) {

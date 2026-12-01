@@ -38,7 +38,6 @@ public class Works {
     ) {
         ImmutableMap.Builder<JobID, Supplier<Work>> b = ImmutableMap.builder();
         dataPackJobs.forEach((k, v) -> b.put(k, () -> v));
-        b.put(ExplorerWork.ID, builtOnce(ExplorerWork::asWork));
         b.put(GathererMappedAxeWork.ID, builtOnce(GathererMappedAxeWork::asWork));
         b.put(GathererUnmappedShovelWorkQtrDay.ID, builtOnce(GathererUnmappedShovelWorkQtrDay::asWork));
         b.put(GathererUnmappedShovelWorkHalfDay.ID, builtOnce(GathererUnmappedShovelWorkHalfDay::asWork));

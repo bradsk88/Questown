@@ -6,13 +6,11 @@ import ca.bradj.questown.commands.AddExperienceCommand;
 import ca.bradj.questown.commands.ChangeJobCommand;
 import ca.bradj.questown.commands.UnlockSkillCommand;
 import ca.bradj.questown.commands.NavProbeCommand;
-import ca.bradj.questown.commands.ChickenRemoveCommand;
 import ca.bradj.questown.commands.DebugAllDoorsCommand;
 import ca.bradj.questown.commands.DebugCommand;
 import ca.bradj.questown.commands.DebugDoorsCommand;
 import ca.bradj.questown.commands.DevFlagDebugToggleCommand;
 import ca.bradj.questown.commands.DevFlagDebugTurboCommand;
-import ca.bradj.questown.commands.DevLootFireCommand;
 import ca.bradj.questown.commands.DevWorkScoreCommand;
 import ca.bradj.questown.commands.DevMakeStarvingCommand;
 import ca.bradj.questown.commands.DevQuestAddItemCommand;
@@ -29,15 +27,12 @@ import ca.bradj.questown.commands.VillagerStatsCommand;
 import ca.bradj.questown.commands.FlagPlaceDoorCommand;
 import ca.bradj.questown.commands.FlagPlacePlayerCommand;
 import ca.bradj.questown.commands.FlagShutdownCommand;
-import ca.bradj.questown.commands.FreeFoodCommand;
 import ca.bradj.questown.commands.FreezeCommand;
 import ca.bradj.questown.commands.LogDataCommand;
 import ca.bradj.questown.commands.LookRoomCommand;
 import ca.bradj.questown.commands.PrepareWorkCommand;
 import ca.bradj.questown.commands.QtDevClickCommand;
-import ca.bradj.questown.commands.QtDevHelpCommand;
 import ca.bradj.questown.commands.QtDevInspectCommand;
-import ca.bradj.questown.commands.QtDevSpawnChickenCommand;
 import ca.bradj.questown.commands.RegisterRoomCommand;
 import ca.bradj.questown.commands.SetJobCommand;
 import ca.bradj.questown.commands.SpawnVillagerCommand;
@@ -61,7 +56,6 @@ public class CommandInit {
         DevFlagDebugToggleCommand.register(event.getDispatcher(), event.getBuildContext());
         DevMakeStarvingCommand.register(event.getDispatcher());
         DevFlagDebugTurboCommand.register(event.getDispatcher());
-        DevLootFireCommand.register(event.getDispatcher());
         DevWorkScoreCommand.register(event.getDispatcher());
 
         // Player commands
@@ -84,7 +78,6 @@ public class CommandInit {
         ToggleHungerConfig.register(event.getDispatcher());
         TestCommand.register(event.getDispatcher(), event.getBuildContext());
         TestAllCommand.register(event.getDispatcher(), event.getBuildContext());
-        ChickenRemoveCommand.register(event.getDispatcher());
         RegisterRoomCommand.register(event.getDispatcher());
         QtDevInspectCommand.register(event.getDispatcher(), event.getBuildContext());
         FlagCraftCommand.register(event.getDispatcher());
@@ -92,11 +85,8 @@ public class CommandInit {
         VillagerStatsCommand.register(event.getDispatcher());
         FlagPlaceDoorCommand.register(event.getDispatcher());
         FlagBuildRoomCommand.register(event.getDispatcher());
-        QtDevHelpCommand.register(event.getDispatcher());
-        QtDevSpawnChickenCommand.register(event.getDispatcher());
         QtDevClickCommand.register(event.getDispatcher(), event.getBuildContext());
         FlagPlacePlayerCommand.register(event.getDispatcher());
-        FreeFoodCommand.register(event.getDispatcher());
         SupplySwordCommand.register(event.getDispatcher());
         LookRoomCommand.register(event.getDispatcher());
         ChangeJobCommand.register(event.getDispatcher());
