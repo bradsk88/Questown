@@ -3569,7 +3569,7 @@ public class TestBlueprintRegistry {
      * The accumulation oracle: count-4 raw-food LOOT quest,
      * one realtime hunter cycle, then a deterministic top-up through the live
      * quest handle (the same entry point {@code RealtimeWorldInteraction}
-     * uses on extraction, and {@code _qtdev loot_fire} in a held run). The first natural
+     * uses on extraction). The first natural
      * extraction must not complete the quest outright.
      */
     /**
