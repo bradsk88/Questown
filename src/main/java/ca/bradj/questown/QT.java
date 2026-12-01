@@ -1,10 +1,10 @@
 package ca.bradj.questown;
 
-import com.google.common.collect.ImmutableList;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 @SuppressWarnings("removal")
@@ -117,8 +117,7 @@ public class QT {
             String s,
             Object... flagPos
     ) {
-        // Add all of flagPos to c
-        List<Object> c = new ArrayList<>(ImmutableList.of(flagPos));
+        List<Object> c = new ArrayList<>(Arrays.asList(flagPos));
         c.add("https://github.com/bradsk88/questown/issues");
         LOGGER.error(s + " (This is a bug; please report it to the mod author) at {}", c.toArray());
     }
