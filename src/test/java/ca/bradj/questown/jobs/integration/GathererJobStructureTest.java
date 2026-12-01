@@ -385,9 +385,21 @@ class GathererJobStructureTest {
         for (String full : fullJobs.keySet()) {
             JsonObject job = loadedJobs.get(full);
             if (job == null) continue;
-            Assertions.assertTrue(job.getAsJsonObject("result").get("prefer_requested").getAsBoolean(),
+            Assertions.assertTrue(extractionRules(job).contains("prefer_requested_loot"),
                     full + " should prefer requested items");
         }
+    }
+
+    private static List<String> extractionRules(JsonObject job) {
+        List<String> out = new ArrayList<>();
+        for (JsonElement e : job.getAsJsonArray("special")) {
+            JsonObject row = e.getAsJsonObject();
+            if ("core_state".equals(row.get("type").getAsString())
+                    && "EXTRACTING_PRODUCT".equals(row.get("state").getAsString())) {
+                row.getAsJsonArray("rules").forEach(r -> out.add(r.getAsString()));
+            }
+        }
+        return out;
     }
 
     private void assertAttempts(Map<String, Integer> expected, String durationName) {

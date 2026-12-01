@@ -386,7 +386,7 @@ public class ResourceJobLoader {
                 wb = wb.withOverrides(overrides);
             }
             wb = wb.withUnlockedWithRootJob(unlockedWithRootJob(object)).withAvailableAtLevel(availableAtLevel(object))
-                   .withExperience(experience(object)).withPrefersRequestedLoot(prefersRequestedLoot(object))
+                   .withExperience(experience(object))
                    .withLootTableDefault(lootTableDefault(object));
             return wb;
         }
@@ -510,7 +510,7 @@ public class ResourceJobLoader {
                     work = work.withSlotPrecondition(slotPrecondition.get());
                 }
                 work = work.withUnlockedWithRootJob(unlockedWithRootJob(obj)).withAvailableAtLevel(availableAtLevel(obj))
-                           .withExperience(experience(obj)).withPrefersRequestedLoot(prefersRequestedLoot(obj))
+                           .withExperience(experience(obj))
                            .withLootTableDefault(lootTableDefault(obj));
                 return work;
             } catch (Exception e) {
@@ -1133,16 +1133,6 @@ public class ResourceJobLoader {
             return null;
         }
         return optional(r, "default", JsonElement::getAsString);
-    }
-
-    /** {@code prefer_requested}: the trip favours requested items. Absent means false. */
-    private static boolean prefersRequestedLoot(JsonObject object) {
-        JsonElement result = object.get("result");
-        if (result == null || !result.isJsonObject()) {
-            return false;
-        }
-        Boolean prefer = optional(result.getAsJsonObject(), "prefer_requested", JsonElement::getAsBoolean);
-        return prefer != null && prefer;
     }
 
     /** {@code available_at_level}: the villager level at which the job can be unlocked. */

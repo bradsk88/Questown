@@ -1217,7 +1217,7 @@ Pinned by `ProductionTimeWarperTest.dropIntoContainers_ShouldLeaveABlockOfProgre
 and the `flag/bop_carried_with_loot` autotest (red before: flag 0, chest 1).
 
 `Work.lootTableDefault` (2026-10-30): the `biome_loot` result's `default` table path, chained by
-`ResourceJobLoader` beside `prefer_requested` and copied by every `Work.with*`; null for other
+`ResourceJobLoader` and copied by every `Work.with*`; null for other
 results. Only the skill card reads it (`town/COMPLEX.md` "Skill card products").
 
 ## Eating at the flag takes 12 work (dev playtest 2026-10-30)
@@ -1257,9 +1257,9 @@ frame: none lost; the frame counts as town storage). `TestBlueprint.withRealtime
 "Display_Armor job should prefer adding pieces to the most well-equipped stand." `DeclarativeJobs
 .findJobSite` gains a `preference` overload. It collects the job blocks that pass `isJobBlock`
 across the shuffled rooms, scores each once (`preference`), and tries the highest first (a stable
-sort, so ties keep the shuffle). `DeclarativeJob` passes `filledDisplaySlots`: the number of
-non-empty slots on the display at that block, 0 where there is none, so non-display jobs are
-unaffected. Autotest `crafter/display_armor [fullest_stand]` (an empty stand and one wearing boots;
+sort, so ties keep the shuffle). `DeclarativeJob` passes the job's rules' `workSpotPreference`
+(`WorkSpotPreferenceHook.score`); `dress_display` answers with the number of non-empty slots on the
+display at that block, and a job without a preferring rule scores every block 0. Autotest `crafter/display_armor [fullest_stand]` (an empty stand and one wearing boots;
 the chestplate must go on the dressed one): with the preference off, 1 of 2 runs failed (the pick
 was random); with it, green. The display fixture now clears earlier scenarios' displays and item
 entities first: in a shared server they made `fullest_stand` (a second dressed stand) and
@@ -1269,10 +1269,10 @@ entities first: in a shared server they made `fullest_stand` (a second dressed s
 `fullest_stand`, and 4 repeats failed 2: `findJobSite` picks the walk target, but on arrival
 `AbstractWorldInteraction.tryWorking(extra, Preferred)` tries the work spots in shuffled order
 (the preferred value is the last spot worked, null on a first visit), and two stands two blocks
-apart are both in reach. The 5/5 above was luck. Now the shuffle goes through an `orderSpots` hook;
-`RealtimeWorldInteraction` stable-sorts it by filled slots (`DisplaySlots.filledAt`, shared with
-`DeclarativeJob`) for a job carrying the `dress_display` rule (`dressesDisplays`), so other jobs
-skip the entity lookups. `fullest_stand` 7/7 (one more run died on flag init, not the scenario).
+apart are both in reach. The 5/5 above was luck. Now the shuffle goes through an `orderSpots` hook,
+which both lanes stable-sort by the same rule preference (`WorkSpotPreferenceHook.sort`; the warp
+reads its own world view). Job-specific choices live in rules, never in the world-interaction
+classes; a job with no preferring rule keeps the shuffle. `fullest_stand` 7/7 (one more run died on flag init, not the scenario).
 
 ## Diamonds only on deep miner trips (dev ruling 2026-10-30)
 

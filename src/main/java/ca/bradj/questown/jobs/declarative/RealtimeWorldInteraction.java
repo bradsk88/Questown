@@ -25,7 +25,6 @@ import com.google.common.collect.ImmutableList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
-import ca.bradj.questown.integration.minecraft.DisplaySlots;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.InteractionHand;
@@ -37,8 +36,6 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Comparator;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.BiFunction;
@@ -146,21 +143,17 @@ public class RealtimeWorldInteraction extends
         return extra.work();
     }
 
-    /** A display job tries the fullest display first. */
     @Override
     protected ArrayList<WorkPosition<BlockPos>> orderSpots(
             MCExtra extra,
             Collection<WorkPosition<BlockPos>> workSpots
     ) {
-        ArrayList<WorkPosition<BlockPos>> spots = super.orderSpots(extra, workSpots);
         ServerLevel level = getServerLevel(extra);
-        if (level == null || spots.size() < 2 || !dressesDisplays()) {
-            return spots;
-        }
-        Map<BlockPos, Integer> filled = new HashMap<>();
-        spots.sort(Comparator.comparingInt((WorkPosition<BlockPos> s) ->
-                filled.computeIfAbsent(s.jobBlock(), p -> DisplaySlots.filledAt(level, p))).reversed());
-        return spots;
+        return WorkSpotPreferenceHook.sort(
+                super.orderSpots(extra, workSpots),
+                allRules(),
+                level == null ? null : MinecraftWorldAccess.silent(level)
+        );
     }
 
     @Override
@@ -210,15 +203,13 @@ public class RealtimeWorldInteraction extends
             MCExtra inputs,
             Collection<MCHeldItem> mcHeldItems
     ) {
-        ca.bradj.questown.town.entity.TownFlagBlockEntity flag = resolveFlagFromTown(inputs);
         ServerLevel level = inputs.town().getServerLevel();
-        return withLootGuarantees(
-                flag,
-                withRequestedLootPreference(
-                        flag, level,
-                        resultGenerator.apply(level, mcHeldItems),
-                        () -> resultGenerator.apply(level, mcHeldItems)
-                )
+        return TripResultsHook.run(
+                extractionRules(),
+                resolveFlagFromTown(inputs),
+                level,
+                resultGenerator.apply(level, mcHeldItems),
+                () -> resultGenerator.apply(level, mcHeldItems)
         );
     }
 
@@ -439,14 +430,7 @@ public class RealtimeWorldInteraction extends
         if (LootExtractGuard.questCheckFires(
                 item != null && !item.isEmpty(),
                 hasExtractingProductRule())) {
-            ca.bradj.questown.town.entity.TownFlagBlockEntity flag = resolveFlagFromTown(inputs);
-            boolean rawWasActive = FirstHunterLootGuarantee.rawFoodLootQuestActive(flag)
-                    && flag != null && "hunter".equals(getJobId() != null ? getJobId().rootId() : null)
-                    && !flag.isFirstHunterLootGuaranteeFired();
             inputs.town().getQuestHandle().processLootQuests(item.get());
-            if (rawWasActive && FirstHunterLootGuarantee.matchesFirstHunterItem(item)) {
-                FirstHunterLootGuarantee.flipOnceBit(flag);
-            }
         }
     }
 

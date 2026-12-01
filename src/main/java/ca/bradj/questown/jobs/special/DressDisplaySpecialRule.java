@@ -4,6 +4,7 @@ import ca.bradj.questown.QT;
 import ca.bradj.questown.integration.jobs.JobPhaseModifier;
 import ca.bradj.questown.integration.jobs.QTNativeRule;
 import ca.bradj.questown.integration.jobs.AfterInsertItemEvent;
+import ca.bradj.questown.integration.jobs.WorkSpotPreferenceEvent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -31,5 +32,11 @@ public class DressDisplaySpecialRule extends JobPhaseModifier implements QTNativ
         }
         QT.JOB_LOGGER.info("Displayed {} on the display at {} (slot {})", item, ws, slot);
         return ctxOut;
+    }
+
+    /** The fullest display first, so one display is finished before the next is started. */
+    @Override
+    public int workSpotPreference(WorkSpotPreferenceEvent event) {
+        return (int) event.world().getDisplaySlots(event.jobBlock()).stream().filter(i -> !i.isEmpty()).count();
     }
 }
