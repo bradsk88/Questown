@@ -16,6 +16,7 @@ import ca.bradj.questown.mc.Compat;
 import ca.bradj.questown.town.UnsafeTown;
 import ca.bradj.questown.town.interfaces.QuestsHolder;
 import ca.bradj.questown.town.interfaces.TownInterface;
+import ca.bradj.questown.town.quests.LootDeliveries;
 import ca.bradj.questown.town.quests.MCQuest;
 import ca.bradj.questown.town.quests.MCQuestBatch;
 import ca.bradj.questown.town.quests.MCReward;
@@ -210,7 +211,9 @@ public class TownQuestsHandle implements QuestsHolder {
 
     @Override
     public void processLootQuests(MCTownItem extracted) {
-        unsafeGetTown().quests.processLootQuests(extracted);
+        TownFlagBlockEntity t = unsafeGetTown();
+        LootDeliveries.beforeDelivery(t, extracted);
+        t.quests.processLootQuests(extracted);
     }
 
     @Override

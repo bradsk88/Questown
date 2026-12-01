@@ -34,6 +34,7 @@ import net.minecraft.world.level.block.Block;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Map;
 import java.util.Optional;
@@ -152,6 +153,19 @@ public class RealtimeWorldInteraction extends
     }
 
     @Override
+    protected ArrayList<WorkPosition<BlockPos>> orderSpots(
+            MCExtra extra,
+            Collection<WorkPosition<BlockPos>> workSpots
+    ) {
+        ServerLevel level = getServerLevel(extra);
+        return WorkSpotPreferenceHook.sort(
+                super.orderSpots(extra, workSpots),
+                allRules(),
+                level == null ? null : MinecraftWorldAccess.silent(level)
+        );
+    }
+
+    @Override
     protected @Nullable ServerLevel getServerLevel(MCExtra extra) {
         return extra.town().getServerLevel();
     }
@@ -198,7 +212,14 @@ public class RealtimeWorldInteraction extends
             MCExtra inputs,
             Collection<MCHeldItem> mcHeldItems
     ) {
-        return resultGenerator.apply(inputs.town().getServerLevel(), mcHeldItems);
+        ServerLevel level = inputs.town().getServerLevel();
+        return TripResultsHook.run(
+                extractionRules(),
+                resolveFlagFromTown(inputs),
+                level,
+                resultGenerator.apply(level, mcHeldItems),
+                () -> resultGenerator.apply(level, mcHeldItems)
+        );
     }
 
     private static ca.bradj.questown.town.entity.TownFlagBlockEntity resolveFlagFromTown(MCExtra inputs) {
@@ -413,14 +434,7 @@ public class RealtimeWorldInteraction extends
         if (LootExtractGuard.questCheckFires(
                 item != null && !item.isEmpty(),
                 hasExtractingProductRule())) {
-            ca.bradj.questown.town.entity.TownFlagBlockEntity flag = resolveFlagFromTown(inputs);
-            boolean rawWasActive = FirstHunterLootGuarantee.rawFoodLootQuestActive(flag)
-                    && flag != null && "hunter".equals(getJobId() != null ? getJobId().rootId() : null)
-                    && !flag.isFirstHunterLootGuaranteeFired();
             inputs.town().getQuestHandle().processLootQuests(item.get());
-            if (rawWasActive && FirstHunterLootGuarantee.matchesFirstHunterItem(item)) {
-                FirstHunterLootGuarantee.flipOnceBit(flag);
-            }
         }
     }
 

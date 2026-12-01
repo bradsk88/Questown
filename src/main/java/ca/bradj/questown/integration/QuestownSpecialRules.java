@@ -4,6 +4,7 @@ import ca.bradj.questown.Questown;
 import ca.bradj.questown._vanilla.VanillaSpecialRules;
 import ca.bradj.questown.jobs.SpecialRules;
 import ca.bradj.questown.jobs.special.*;
+import ca.bradj.questown.town.quests.LootDeliveries;
 
 public final class QuestownSpecialRules {
 
@@ -117,6 +118,15 @@ public final class QuestownSpecialRules {
         SpecialRulesRegistry.registerSpecialRule(
                 Questown.ResourceLocation(SpecialRules.DRESS_DISPLAY),
                 new DressDisplaySpecialRule()
+        );
+        SpecialRulesRegistry.registerSpecialRule(
+                Questown.ResourceLocation(SpecialRules.FIRST_HUNTER_RAW_FOOD),
+                new FirstHunterRawFoodRule()
+        );
+        LootDeliveries.register(FirstHunterRawFoodRule.LOOT_DELIVERY_LISTENER);
+        SpecialRulesRegistry.registerSpecialRule(
+                Questown.ResourceLocation(SpecialRules.PREFER_REQUESTED_LOOT),
+                new PreferRequestedLootRule()
         );
         SpecialRulesRegistry.registerSpecialRule(
                 Questown.ResourceLocation(SpecialRules.CLEAR_BOP_FOR_VILLAGER),

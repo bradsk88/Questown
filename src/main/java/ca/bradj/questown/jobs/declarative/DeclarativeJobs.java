@@ -523,7 +523,7 @@ public class DeclarativeJobs {
                 blocksSrc, work, isJobBlock, findInteractionSpot, b -> 0);
     }
 
-    /** As above, trying job blocks with a higher {@code preference} first: a display job prefers the fullest display. */
+    /** As above, trying job blocks with a higher {@code preference} (from the job's rules) first. */
     public static <ROOM extends Room, RECIPE, BLOCK> @NotNull WithReason<@Nullable BLOCK> findJobSite(
             int maxState,
             boolean prioritizeExtraction,

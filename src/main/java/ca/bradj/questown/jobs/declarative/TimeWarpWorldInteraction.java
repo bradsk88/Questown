@@ -32,6 +32,7 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Map;
 import java.util.UUID;
@@ -222,6 +223,14 @@ public class TimeWarpWorldInteraction extends
     }
 
     @Override
+    protected ArrayList<WorkPosition<BlockPos>> orderSpots(
+            Inputs inputs,
+            Collection<WorkPosition<BlockPos>> workSpots
+    ) {
+        return WorkSpotPreferenceHook.sort(super.orderSpots(inputs, workSpots), allRules(), resolveWorld(inputs));
+    }
+
+    @Override
     protected WorkOutput<MCTownState, WorkPosition<BlockPos>> getWithSurfaceInteractionPos(
             Inputs inputs,
             WorkOutput<MCTownState, WorkPosition<BlockPos>> v
@@ -370,14 +379,12 @@ public class TimeWarpWorldInteraction extends
             Inputs inputs,
             Collection<MCHeldItem> mcHeldItems
     ) {
-        ca.bradj.questown.town.entity.TownFlagBlockEntity flag = flagBlockEntityAt(inputs.level(), townPos);
-        return withLootGuarantees(
-                flag,
-                withRequestedLootPreference(
-                        flag, inputs.level(),
-                        resultGenerator.apply(inputs.level(), mcHeldItems),
-                        () -> resultGenerator.apply(inputs.level(), mcHeldItems)
-                )
+        return TripResultsHook.run(
+                extractionRules(),
+                flagBlockEntityAt(inputs.level(), townPos),
+                inputs.level(),
+                resultGenerator.apply(inputs.level(), mcHeldItems),
+                () -> resultGenerator.apply(inputs.level(), mcHeldItems)
         );
     }
 
