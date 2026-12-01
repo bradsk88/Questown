@@ -173,7 +173,8 @@ completes once the total reaches its count (2026-10-15 ruling, reversing the
 flowchart TD
     Ext["Townie extracts loot (RealtimeWorldInteraction.postExtractHook)"] --> Hook["PostExtractHook.run (deposit / hunger / knowledge, as before)"]
     Hook --> Has{"extracted stack non-empty?"}
-    Has -- yes --> PLQ["TownQuests.processLootQuests(stack)"]
+    Has -- yes --> LD["TownQuestsHandle.processLootQuests: LootDeliveries listeners first"]
+    LD --> PLQ["TownQuests.processLootQuests(stack)"]
     PLQ --> Scan["scan incomplete LOOT quests"]
     Scan --> Match{"Ingredients.asIngredient(wantedId).test(stack)?"}
     Match -- yes --> Acc["quest.addExtracted(stack.getCount())"]
@@ -193,6 +194,9 @@ flowchart TD
   `PostExtractHook.run` decides the item's fate (deposit, hunger, knowledge)
   first; quest completion is a side observation on the already-extracted stack
   and never consumes it.
+- **`LootDeliveries` lets other code react before the quests see the item** without the quest
+  system naming it: the `first_hunter_raw_food` rule registers its once-bit there. Realtime and the
+  warp's settle both go through `TownQuestsHandle.processLootQuests`, so a listener sees both.
 - **The chest path never sees LOOT quests.** `QuestBatches.processItemQuests`
   filters to `type == ITEM`, so the extraction hook is the only completion
   route for a LOOT quest — a LOOT quest going COMPLETED is, by construction,

@@ -1,5 +1,6 @@
 package ca.bradj.questown.integration.jobs;
 
+import ca.bradj.questown.integration.minecraft.MCHeldItem;
 import ca.bradj.questown.jobs.JobBlockTestContext;
 import org.jetbrains.annotations.Nullable;
 
@@ -130,6 +131,25 @@ public abstract class JobPhaseModifier {
 
     public void beforeFindJobSite(BeforeFindJobSiteEvent event) {
         // Default: do nothing
+    }
+
+    /**
+     * How much this rule prefers working at a job block. A job tries its job blocks highest total first,
+     * both when picking where to walk and on arrival. Default 0: no preference.
+     */
+    public int workSpotPreference(WorkSpotPreferenceEvent event) {
+        return 0;
+    }
+
+    /**
+     * Adjusts the items a job just produced, before the villager takes them. Rules on the
+     * extracting state run in the order the job lists them, each seeing the previous one's output.
+     */
+    public Iterable<MCHeldItem> adjustTripResults(
+            Iterable<MCHeldItem> results,
+            TripResultsEvent event
+    ) {
+        return results;
     }
 
     public boolean postJobBlockCheckPassed(
