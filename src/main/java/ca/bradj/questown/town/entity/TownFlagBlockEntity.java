@@ -562,6 +562,12 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
             TownFlagBlockEntity e
     ) {
         e.ticker.tick(level, blockEntityPos, state, e);
+        if (level instanceof ServerLevel sl && e.isInitialized() && sl.getGameTime() % 20L == 0) {
+            e.syncAttentionState();
+        }
+        if (level instanceof ServerLevel sl) {
+            ca.bradj.questown.integration.minecraft.ChestTouches.tick(sl);
+        }
     }
 
 
