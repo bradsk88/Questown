@@ -589,7 +589,6 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
         if (level instanceof ServerLevel sl) {
             ca.bradj.questown.integration.minecraft.ChestTouches.tick(sl);
         }
-        // TODO: The helper chicken ticked here: its spawn, its rotation check and its lessons. For its implementation see #409, #410, #411 and #412.
     }
 
 
