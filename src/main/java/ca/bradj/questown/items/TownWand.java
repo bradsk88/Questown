@@ -110,7 +110,7 @@ public class TownWand extends Item {
     @Override
     public void appendHoverText(
             ItemStack item,
-            @Nullable Level level,
+            @Nullable Level ctx,
             List<Component> p_41423_,
             TooltipFlag p_41424_
     ) {
