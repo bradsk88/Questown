@@ -1597,16 +1597,13 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
             return;
         }
 
-        // Place a door if there isn't one, or the plan walls the doorway up.
-        if (!(level.getBlockState(doorPos).getBlock() instanceof net.minecraft.world.level.block.DoorBlock)) {
-            if (!level.getBlockState(doorPos).isAir() || !level.getBlockState(doorPos.above()).isAir()) {
-                QT.FLAG_LOGGER.warn(
-                        "[build_room] door cell at {} is blocked and cannot hold a door",
-                        doorPos
-                );
-                return;
-            }
-            placeDoor(doorPos);
+        boolean needsDoor = !(level.getBlockState(doorPos).getBlock() instanceof net.minecraft.world.level.block.DoorBlock);
+        if (needsDoor && (!level.getBlockState(doorPos).isAir() || !level.getBlockState(doorPos.above()).isAir())) {
+            QT.FLAG_LOGGER.warn(
+                    "[build_room] door cell at {} is blocked and cannot hold a door",
+                    doorPos
+            );
+            return;
         }
 
         int baseY = getBlockPos().getY() + (doorPos.getY() - getBlockPos().getY());
@@ -1628,6 +1625,10 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
                     doorPos, feasible.reason()
             );
             return;
+        }
+        // Only once the room can close, so a refusal leaves nothing behind; before the plan, or it walls the doorway up.
+        if (needsDoor) {
+            placeDoor(doorPos);
         }
         RoomShellPlan.DoorFrame frame = RoomShellPlan.frameFor(doorPos, baseY, isOccupied);
         RoomShellPlan.Plan plan = RoomShellPlan.plan(frame, isOccupied, java.util.Set.of());
