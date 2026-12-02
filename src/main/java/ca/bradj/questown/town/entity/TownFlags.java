@@ -23,6 +23,15 @@ public class TownFlags {
         );
     }
 
+    /**
+     * Forgets a flag that was broken or whose chunk unloaded. A flag's UUID is new each load, so a
+     * reloaded town registers again under another key; the old instance must not stay behind.
+     * A relocated town's new flag carries the same UUID, so only this instance is removed.
+     */
+    static void unregister(TownFlagBlockEntity entity) {
+        flags.remove(entity.getUUID(), entity);
+    }
+
     public static java.util.Collection<TownFlagBlockEntity> all() {
         return java.util.Collections.unmodifiableCollection(flags.values());
     }

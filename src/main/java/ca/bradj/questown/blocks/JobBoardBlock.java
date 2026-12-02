@@ -109,8 +109,15 @@ public class JobBoardBlock extends RoomBlock {
         super.onRemove(state, level, pos, newState, isMoving);
     }
 
+    /** One entry per listener: a town with two boards registers its handle once per board. */
     public void addOpenMenuListener(OpenMenuListener l) {
-        this.openMenuListeners.add(l);
+        if (!this.openMenuListeners.contains(l)) {
+            this.openMenuListeners.add(l);
+        }
+    }
+
+    public void removeOpenMenuListener(OpenMenuListener l) {
+        this.openMenuListeners.remove(l);
     }
 
     public InteractionResult useWithoutItem(
