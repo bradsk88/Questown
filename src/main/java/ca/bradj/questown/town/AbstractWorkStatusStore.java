@@ -209,8 +209,8 @@ public abstract class AbstractWorkStatusStore<POS, ITEM, ROOM extends Room, TICK
             long accumulated = this.stuckTicks.getOrDefault(pos, 0L) + ticksSinceLast;
             if (accumulated >= TICKS_UNTIL_A_STUCK_BLOCK_IS_RESET) {
                 QT.logBug(
-                        "Work block stuck in state {} for {} ticks with no timer; reseeding to fresh",
-                        state.toShortString(), accumulated, pos
+                        "Work block at {} stuck in state {} for {} ticks with no timer; reseeding to fresh",
+                        pos, state.toShortString(), accumulated
                 );
                 this.setJobBlockState(pos, State.fresh());
             } else {
