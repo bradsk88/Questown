@@ -110,16 +110,29 @@ public record RenderContext(
 
     // -- items
     public void renderItem(ItemStack stack, int x, int y) {
-        itemRenderer.renderAndDecorateItem(stack, x, y);
+        withPoseOnModelView(() -> itemRenderer.renderAndDecorateItem(stack, x, y));
     }
 
     public void renderItemDecorations(ItemStack stack, int x, int y) {
-        itemRenderer.renderGuiItemDecorations(font, stack, x, y);
+        withPoseOnModelView(() -> itemRenderer.renderGuiItemDecorations(font, stack, x, y));
     }
 
     public void renderItemAndDecorations(ItemStack stack, int x, int y) {
-        itemRenderer.renderAndDecorateItem(stack, x, y);
-        itemRenderer.renderGuiItemDecorations(font, stack, x, y);
+        withPoseOnModelView(() -> {
+            itemRenderer.renderAndDecorateItem(stack, x, y);
+            itemRenderer.renderGuiItemDecorations(font, stack, x, y);
+        });
+    }
+
+    /** 1.19.2's item renderer draws through the model-view stack, not this pose, so items follow a translated pane only if the pose is applied there too. */
+    private void withPoseOnModelView(Runnable draw) {
+        PoseStack modelView = com.mojang.blaze3d.systems.RenderSystem.getModelViewStack();
+        modelView.pushPose();
+        modelView.mulPoseMatrix(gui.last().pose());
+        com.mojang.blaze3d.systems.RenderSystem.applyModelViewMatrix();
+        draw.run();
+        modelView.popPose();
+        com.mojang.blaze3d.systems.RenderSystem.applyModelViewMatrix();
     }
 
     // Vanilla's own checkbox art. 1.19.2 has no sprite atlas: the
