@@ -35,7 +35,7 @@ public final class JobNames {
 
     private static String tripLength(List<String> words) {
         int n = words.size();
-        if (n >= 3 && words.get(n - 1).equals("day") && (words.get(n - 2).equals("half") || words.get(n - 2).equals("full"))) {
+        if (n >= 3 && words.get(n - 1).equals("day") && List.of("quarter", "half", "full").contains(words.get(n - 2))) {
             String half = words.get(n - 2);
             words.subList(n - 2, n).clear();
             return half + " day";
