@@ -51,6 +51,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.Property;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
@@ -263,6 +264,16 @@ public class TownFlagBlock extends BaseEntityBlock {
         return RenderShape.MODEL;
     }
 
+    @Override
+    public float getDestroyProgress(
+            BlockState state,
+            Player player,
+            BlockGetter level,
+            BlockPos pos
+    ) {
+        // The town flag can't be mined: that would destroy the town. Moving it goes through the shutdown ritual.
+        return 0.0F;
+    }
 
     @Nullable
     @Override

@@ -20,12 +20,17 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import ca.bradj.questown.core.Config;
+import ca.bradj.questown.logic.CampfireRange;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -65,8 +70,9 @@ public class TownWand extends Item {
     ) {
         TownFlagBlockEntity parent = TownFlagBlock.GetParentFromNBT(level, itemInHand);
 
-        if (level.getBlockState(clickedPos).is(Blocks.CAMPFIRE)) {
-            CampfireSleepHandler.beginCampfireSleep(player.get(), level, clickedPos, parent);
+        BlockState clickedState = level.getBlockState(clickedPos);
+        if (clickedState.is(Blocks.CAMPFIRE)) {
+            handleCampfireClick(player, level, clickedPos, clickedState, parent);
             return;
         }
 
@@ -77,6 +83,42 @@ public class TownWand extends Item {
         }
         BlockPos bp = parent.getTownFlagBasePos();
         Util.onScreenText(player, "message.wand.clicked_away", bp.getX(), bp.getY(), bp.getZ());
+    }
+
+    private void handleCampfireClick(
+            Supplier<ServerPlayer> player,
+            ServerLevel level,
+            BlockPos clickedPos,
+            BlockState clickedState,
+            TownFlagBlockEntity parent
+    ) {
+        if (!isTownCampfire(parent, clickedPos)) {
+            Util.onScreenText(player, "message.wand.campfire.not_registered");
+            return;
+        }
+        if (!isLit(clickedState)) {
+            light(level, clickedPos, clickedState);
+            return;
+        }
+        CampfireSleepHandler.beginCampfireSleep(player.get(), level, clickedPos, parent);
+    }
+
+    private static boolean isTownCampfire(TownFlagBlockEntity town, BlockPos campfirePos) {
+        int radius = Compat.configGet(Config.CAMPFIRE_SEARCH_RADIUS).get();
+        return CampfireRange.contains(town.getBlockPos(), campfirePos, radius);
+    }
+
+    private static boolean isLit(BlockState campfire) {
+        return campfire.hasProperty(CampfireBlock.LIT) && campfire.getValue(CampfireBlock.LIT);
+    }
+
+    private static void light(ServerLevel level, BlockPos pos, BlockState campfire) {
+        level.setBlockAndUpdate(pos, campfire.setValue(CampfireBlock.LIT, true));
+        level.playSound(
+                null, pos,
+                SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS,
+                1.0F, level.getRandom().nextFloat() * 0.4F + 0.8F
+        );
     }
 
     @Override
