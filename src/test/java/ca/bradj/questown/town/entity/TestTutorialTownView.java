@@ -6,7 +6,11 @@ import ca.bradj.questown.town.quests.MCReward;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 class TestTutorialTownView implements TutorialTownView {
 
@@ -111,6 +115,35 @@ class TestTutorialTownView implements TutorialTownView {
 
     List<String> getRewardPhaseNames() {
         return rewardPhaseNames;
+    }
+
+    static final UUID FIRST_PLAYER = UUID.randomUUID();
+
+    private List<UUID> playersNearFlag = List.of(FIRST_PLAYER);
+    private final Set<UUID> comingSoonSeenBy = new HashSet<>();
+    private final List<UUID> comingSoonShownTo = new ArrayList<>();
+
+    @Override
+    public Collection<UUID> playersNearFlag() {
+        return playersNearFlag;
+    }
+
+    @Override
+    public boolean markPathsComingSoonSeen(UUID player) {
+        return comingSoonSeenBy.add(player);
+    }
+
+    @Override
+    public void showPathsComingSoon(UUID player) {
+        comingSoonShownTo.add(player);
+    }
+
+    void setPlayersNearFlag(UUID... players) {
+        this.playersNearFlag = List.of(players);
+    }
+
+    List<UUID> getComingSoonShownTo() {
+        return comingSoonShownTo;
     }
 
     static class Builder {

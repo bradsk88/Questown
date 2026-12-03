@@ -21,6 +21,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.UUID;
 
 public class TownFlagInitializationImpl implements TownFlagInitialization {
     private final TownFlagBlockEntity flag;
@@ -97,6 +98,9 @@ public class TownFlagInitializationImpl implements TownFlagInitialization {
         t.put("stacks", stacks);
         t.putBoolean("tutorial_bop_granted", flag.tutorialBopGranted);
         t.putInt("completed_procedural_batches", flag.completedProceduralBatches);
+        ListTag seenBy = new ListTag();
+        flag.pathsComingSoonSeenBy.forEach(p -> seenBy.add(StringTag.valueOf(p.toString())));
+        t.put("paths_coming_soon_seen_by", seenBy);
         return t;
     }
 
@@ -120,6 +124,10 @@ public class TownFlagInitializationImpl implements TownFlagInitialization {
         }
         if (tag.contains("completed_procedural_batches")) {
             flag.completedProceduralBatches = tag.getInt("completed_procedural_batches");
+        }
+        flag.pathsComingSoonSeenBy.clear();
+        for (Tag p : tag.getList("paths_coming_soon_seen_by", Tag.TAG_STRING)) {
+            flag.pathsComingSoonSeenBy.add(UUID.fromString(p.getAsString()));
         }
         // The full-flag block state can be stale against the loaded count.
         flag.syncBopFull();

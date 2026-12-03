@@ -906,15 +906,20 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         }
     }
 
-    /** Fires a finished path's advancement, once per session. */
+    /** Fires a finished path's advancement, once per session, and says more paths are coming, once per player. */
     private void announceIfFinished(TutorialTownView view, QuestPath path, Set<String> posted, Set<String> done) {
-        if (announcedPaths.contains(path.id()) || !QuestPathProgress.taken(path, done)) {
+        if (!QuestPathProgress.taken(path, done) || !QuestPathProgress.finished(path, posted, done)) {
             return;
         }
-        if (!QuestPathProgress.finished(path, posted, done)) {
+        // Players see it the first time they're near the flag after the end, however late they come.
+        for (UUID player : view.playersNearFlag()) {
+            if (view.markPathsComingSoonSeen(player)) {
+                view.showPathsComingSoon(player);
+            }
+        }
+        if (!announcedPaths.add(path.id())) {
             return;
         }
-        announcedPaths.add(path.id());
         TutorialTrigger.Triggers.forPath(path.id()).ifPresent(view::fireTutorialTrigger);
         QT.QUESTS_LOGGER.info("Quest path finished: {}", path.id());
     }
