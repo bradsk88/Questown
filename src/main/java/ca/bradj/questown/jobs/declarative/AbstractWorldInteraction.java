@@ -420,6 +420,7 @@ public abstract class AbstractWorldInteraction<
         }
 
         ImmutableWorkStateContainer<POS, TOWN> workStatuses = getWorkStatuses(extra);
+        workStatuses.rememberFinalState(workSpot.jobBlock(), maxState);
         State jobBlockState = workStatuses.getJobBlockState(workSpot.jobBlock());
 
         int action = Util.withFallbackForNullInput(jobBlockState, State::processingState, 0);

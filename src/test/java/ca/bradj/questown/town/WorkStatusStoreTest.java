@@ -227,6 +227,28 @@ class WorkStatusStoreTest {
         Assertions.assertNotNull(s.getTimeToNextState(pos));
     }
 
+    /** A finished trip waits for its villager (#21: a hunt wiped while the hunter was eating). */
+    @Test
+    void Test_FinishedProductIsNotReseeded() {
+        TestWorkStatusStore s = new TestWorkStatusStore();
+        Position mat = new Position(1, 2);
+        s.rememberFinalState(mat, 3);
+        s.setJobBlockState(mat, State.freshAtState(3));
+        tick(s, (int) AbstractWorkStatusStore.TICKS_UNTIL_A_STUCK_BLOCK_IS_RESET * 3);
+        Assertions.assertEquals(3, s.getJobBlockState(mat).processingState());
+    }
+
+    /** The same state is a middle state for a longer job, so it can still be stuck. */
+    @Test
+    void Test_MiddleStateOfALongerJobIsStillReseeded() {
+        TestWorkStatusStore s = new TestWorkStatusStore();
+        Position mat = new Position(1, 2);
+        s.rememberFinalState(mat, 4);
+        s.setJobBlockState(mat, State.freshAtState(3));
+        tick(s, (int) AbstractWorkStatusStore.TICKS_UNTIL_A_STUCK_BLOCK_IS_RESET);
+        Assertions.assertEquals(0, s.getJobBlockState(mat).processingState());
+    }
+
     @Test
     void Test_FreshStateBlockIsNeverReseeded() {
         TestWorkStatusStore s = new TestWorkStatusStore();

@@ -544,6 +544,42 @@ class AbstractWorldInteractionTest {
         Assertions.assertEquals(State.fresh().incrProcessing(), state);
     }
 
+    /** Working a block tells the store which state is this job's product, so the stuck reset leaves it for collection (#21). */
+    @Test
+    void tryWorking_ShouldKeepTheFinishedProductFromTheStuckReset() throws ItemCountMismatch {
+        TestWorkStatusHandle store = new TestWorkStatusHandle();
+        TestWorldInteraction wi = new TestWorldInteraction(
+                2,
+                ImmutableMap.of(),
+                ImmutableMap.of(),
+                ImmutableMap.of(0, exact("grapes")),
+                ImmutableMap.of(0, 1),
+                ImmutableMap.of(),
+                new ValidatedInventoryHandle<>(new InventoryHandle<GathererJournalTest.TestItem>() {
+                    @Override
+                    public Collection<GathererJournalTest.TestItem> getItems() {
+                        return ImmutableList.of(new GathererJournalTest.TestItem("grapes"));
+                    }
+
+                    @Override
+                    public void set(
+                            int ii,
+                            GathererJournalTest.TestItem shrink
+                    ) {
+                    }
+                }, 1),
+                store,
+                () -> new Claim(UUID.randomUUID(), 100)
+        );
+        Position block = arbitrarySpot().jobBlock();
+
+        wi.tryWorking(null, arbitrarySpot());
+        store.setJobBlockState(block, State.freshAtState(2));
+        store.tick(100_000); // Well past the stuck reset
+
+        Assertions.assertEquals(2, store.getJobBlockState(block).processingState());
+    }
+
     /**
      * @deprecated State does nothing, use the version with no args.
      */
