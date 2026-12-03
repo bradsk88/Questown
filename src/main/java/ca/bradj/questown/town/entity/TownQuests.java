@@ -228,6 +228,23 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         }
     }
 
+    /** Completes open quests naming a skill the town already has, like one a path posts after the player found it in the tree. */
+    void markUnlockedNamedSkills(Predicate<JobID> isUnlocked) {
+        for (MCQuestBatch batch : questBatches.getAllBatches()) {
+            for (MCQuest q : batch.getAll()) {
+                if (q.getType() != Quest.QuestType.SKILL_UNLOCK || q.isComplete()) {
+                    continue;
+                }
+                Optional<JobID> skill = MCQuest.namedSkill(q.getWantedId());
+                if (skill.isEmpty() || !isUnlocked.test(skill.get())) {
+                    continue;
+                }
+                batch.markRecipeAsComplete(null, q.getWantedId());
+                QT.QUESTS_LOGGER.info("Skill-unlock quest completed: {} was already unlocked", skill.get().toNiceString());
+            }
+        }
+    }
+
     /** Completes every open villager-level quest whose job now has a villager at that level. */
     void markVillagerLevelsReached(Map<String, Integer> highestLevelByRoot) {
         for (MCQuestBatch batch : questBatches.getAllBatches()) {

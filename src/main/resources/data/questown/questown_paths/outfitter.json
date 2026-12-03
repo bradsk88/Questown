@@ -21,13 +21,20 @@
       "id": "train_crafter_3",
       "opens_after": ["train_crafter_2"],
       "quests": [
-        {"skill": "crafter/wooden_pickaxe"},
         {"level": "crafter", "at": 3}
       ]
     },
     {
-      "id": "armor",
+      "id": "tools",
       "opens_after": ["train_crafter_3"],
+      "quests": [
+        {"skill": "crafter/wooden_hoe"},
+        {"skill": "crafter/wooden_pickaxe"}
+      ]
+    },
+    {
+      "id": "armor",
+      "opens_after": ["tools"],
       "quests": [
         {"room": "questown:armory"},
         {"loot": "minecraft:leather", "count": 4},
@@ -37,7 +44,7 @@
     },
     {
       "id": "weapons_1",
-      "opens_after": ["train_crafter_3"],
+      "opens_after": ["tools"],
       "quests": [
         {"room": "questown:smithy"},
         {"skill": "crafter/wooden_shovel"},

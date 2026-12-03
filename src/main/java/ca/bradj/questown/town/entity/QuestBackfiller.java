@@ -34,18 +34,22 @@ final class QuestBackfiller {
         if (open.levels()) {
             quests.markVillagerLevelsReached(flag.get().highestLevelByRoot());
         }
+        if (open.skills()) {
+            quests.markUnlockedNamedSkills(flag.get().getVillagerHandle()::isUnlocked);
+        }
         completeSatisfiedRoomQuests(quests, town, open.rooms());
         if (open.items()) {
             quests.processItemQuests(TownContainers.getAllStacks(flag.get(), town.getServerLevel()));
         }
     }
 
-    private record OpenQuests(List<MCQuest> rooms, boolean items, boolean levels) {}
+    private record OpenQuests(List<MCQuest> rooms, boolean items, boolean levels, boolean skills) {}
 
     private static OpenQuests openQuests(TownQuests quests) {
         List<MCQuest> rooms = new ArrayList<>();
         boolean items = false;
         boolean levels = false;
+        boolean skills = false;
         for (MCQuest q : quests.questBatches.getAllBatches().stream().flatMap(QuestBatch::stream).toList()) {
             if (q.isComplete()) {
                 continue;
@@ -54,10 +58,11 @@ final class QuestBackfiller {
                 case ROOM -> rooms.add(q);
                 case ITEM -> items = true;
                 case VILLAGER_LEVEL -> levels = true;
+                case SKILL_UNLOCK -> skills = true;
                 default -> { }
             }
         }
-        return new OpenQuests(rooms, items, levels);
+        return new OpenQuests(rooms, items, levels, skills);
     }
 
     private static void completeSatisfiedRoomQuests(

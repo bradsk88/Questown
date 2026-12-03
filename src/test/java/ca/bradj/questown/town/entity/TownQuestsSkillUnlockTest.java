@@ -7,6 +7,7 @@ import ca.bradj.questown.town.quests.Quest;
 import ca.bradj.questown.town.quests.QuestBatch;
 import ca.bradj.questown.town.quests.QuestBatches;
 import com.google.common.collect.ImmutableList;
+import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
@@ -130,6 +131,32 @@ class TownQuestsSkillUnlockTest {
         quests.questBatches.getAll().forEach(q ->
                 done.put(MCQuest.namedSkill(q.getWantedId()).orElseThrow(), q.isComplete()));
         assertEquals(Map.of(shovel, true, sword, false), done);
+    }
+
+    /** A path can ask for a skill the player already found in the tree; the unlock event is long gone. */
+    @Test
+    void namedSkillQuest_postedAfterTheUnlock_completesOnBackfill() {
+        TownQuests quests = new TownQuests();
+        quests.questBatches.addChangeListener(NO_OP_LISTENER);
+        UUID batchUUID = UUID.randomUUID();
+        MCQuestBatch.Inputs inputs = new MCQuestBatch.Inputs(batchUUID, null);
+        JobID hoe = new JobID("crafter", "wooden_hoe");
+        JobID pickaxe = new JobID("crafter", "wooden_pickaxe");
+        inputs.addNewQuest(MCQuest.namedSkillUnlock(batchUUID, null, hoe));
+        inputs.addNewQuest(MCQuest.namedSkillUnlock(batchUUID, null, pickaxe));
+        inputs.addNewQuest(MCQuest.skillUnlock(batchUUID, null, COOK_TREE));
+        quests.questBatches.add(inputs.withRewardUponCompletion(new NoOpReward()));
+
+        quests.markUnlockedNamedSkills(hoe::equals);
+
+        Map<ResourceLocation, Boolean> done = new HashMap<>();
+        quests.questBatches.getAll().forEach(q -> done.put(q.getWantedId(), q.isComplete()));
+        assertEquals(Map.of(
+                MCQuest.namedSkillUnlock(batchUUID, null, hoe).getWantedId(), true,
+                MCQuest.namedSkillUnlock(batchUUID, null, pickaxe).getWantedId(), false,
+                // A lesson to spend a block on any skill needs a new unlock.
+                MCQuest.skillUnlock(batchUUID, null, COOK_TREE).getWantedId(), false
+        ), done);
     }
 
     @Test
