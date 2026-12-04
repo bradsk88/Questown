@@ -23,13 +23,16 @@ public class TutorialTrigger extends SimpleCriterionTrigger<TutorialTrigger.Inst
             Questown.MODID, "tutorial_trigger"
     );
 
+    /** How close to the flag a player must be to count as playing the town. */
+    public static final double NEAR_FLAG_REACH = 16.0D;
+
     public void triggerForNearestPlayer(
             ServerLevel level,
             Triggers trigger,
             BlockPos nearPos
     ) {
         Player np = level.getNearestPlayer(
-                nearPos.getX(), nearPos.getY(), nearPos.getZ(), 16.0D, false
+                nearPos.getX(), nearPos.getY(), nearPos.getZ(), NEAR_FLAG_REACH, false
         );
         if (!(np instanceof ServerPlayer sp)) {
             return;

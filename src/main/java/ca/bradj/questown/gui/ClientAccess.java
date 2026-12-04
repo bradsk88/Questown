@@ -62,6 +62,10 @@ public class ClientAccess {
         openScreen(() -> new RelocationConfirmScreen(targetPos, farFixtureCount));
     }
 
+    public static void openPathsComingSoon() {
+        openScreen(PathsComingSoonScreen::new);
+    }
+
     public static void openDormantFlag(BlockPos flagPos) {
         openScreen(() -> new DormantFlagScreen(flagPos));
     }
