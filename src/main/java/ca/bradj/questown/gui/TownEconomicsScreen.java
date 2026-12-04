@@ -92,7 +92,8 @@ public class TownEconomicsScreen extends AbstractPagedCardScreen<TownEconomicsMe
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
-    // The flag info is a snapshot from when the menu opened; a claim made here takes the link away now.
+    // The flag info is a snapshot from when the menu opened,
+    // so a claim made here takes the link away now.
     private boolean bonusFoodClaimed = false;
 
     private boolean bonusFoodAvailable() {
