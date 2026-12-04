@@ -135,7 +135,7 @@ class TownQuestsSkillUnlockTest {
 
     /** A path can ask for a skill the player already found in the tree; the unlock event is long gone. */
     @Test
-    void namedSkillQuest_postedAfterTheUnlock_completesOnBackfill() {
+    void backfill_completesOnlyTheNamedSkillQuestsAlreadyUnlocked() {
         TownQuests quests = new TownQuests();
         quests.questBatches.addChangeListener(NO_OP_LISTENER);
         UUID batchUUID = UUID.randomUUID();
