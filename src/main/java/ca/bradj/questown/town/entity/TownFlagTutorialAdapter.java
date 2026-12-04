@@ -103,6 +103,8 @@ class TownFlagTutorialAdapter implements TutorialTownView {
             // Path batches: some bring a villager, with no quest batch of its own.
             case TutorialTownView.PHASE_PATH_ARRIVAL -> arrivalOnly();
             case TutorialTownView.PHASE_PATH -> new MCRewardList(flag);
+            // A path's last batch: back to the procedural quests, which nothing else would ask for.
+            case TutorialTownView.PHASE_PATH_END -> new MCDelayedReward(flag, defaultQuestCompletionRewards(flag));
             // The miner batch brings villager 4, the one a path's first job change uses.
             case TutorialTownView.PHASE_MINER -> arrivalOnly();
             case TutorialTownView.PHASE_NEW_JOB_ROOM -> new MCDelayedReward(flag, defaultQuestCompletionRewards(flag));

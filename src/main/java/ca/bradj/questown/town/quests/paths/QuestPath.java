@@ -19,6 +19,11 @@ public record QuestPath(String id, ImmutableList<Batch> batches) {
     public record Step(Kind kind, String id, int count) {
     }
 
+    /** The path's last batch in file order. Path files list their final batch last, the one that opens after every other. */
+    public boolean isLast(Batch batch) {
+        return !batches.isEmpty() && batches.get(batches.size() - 1).equals(batch);
+    }
+
     /** The tag a posted batch's quests carry: {@code <path id>/<batch id>}. */
     public String batchTag(Batch batch) {
         return id + "/" + batch.id();

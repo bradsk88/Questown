@@ -159,6 +159,25 @@ class TownQuestsCuratedPathsTest {
         assertNull(quests.tryCuratedPaths(view));
     }
 
+    /** Nothing else asks for a quest batch once a path ends, so its last batch's reward does. */
+    @Test
+    void thePathsLastBatch_getsThePathEndReward() {
+        TownQuests quests = townWithMinerBeat(true);
+        TestTutorialTownView view = view();
+        quests.postPathBatchesIfDue(view);
+        for (String b : List.of("start", "weapons_1")) {
+            completeBatch(quests, b);
+            quests.postPathBatchesIfDue(view);
+        }
+
+        assertEquals(List.of(
+                TutorialTownView.PHASE_PATH_ARRIVAL,
+                TutorialTownView.PHASE_PATH,
+                TutorialTownView.PHASE_PATH,
+                TutorialTownView.PHASE_PATH_END
+        ), view.getRewardPhaseNames());
+    }
+
     /** Finishing the Outfitter fires an advancement. */
     @Test
     void finishingThePath_firesItsAdvancementOnce_andNotBefore() {

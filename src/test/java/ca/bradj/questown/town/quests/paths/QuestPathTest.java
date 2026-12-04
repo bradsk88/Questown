@@ -1,5 +1,6 @@
 package ca.bradj.questown.town.quests.paths;
 
+import com.google.common.collect.ImmutableList;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import org.junit.jupiter.api.Assertions;
@@ -41,6 +42,29 @@ class QuestPathTest {
         Assertions.assertEquals(new QuestPath.Step(QuestPath.Kind.JOB_CHANGE, "crafter/stick", 1), start.quests().get(1));
         Assertions.assertFalse(p.batches().get(1).arrival());
         Assertions.assertEquals("questown:outfitter/armor", p.batchTag(p.batches().get(1)));
+    }
+
+    @Test
+    void isLast_isOnlyTheFinalBatchInFileOrder() {
+        QuestPath p = parse(OUTFITTER_SHAPE);
+
+        Assertions.assertEquals(List.of(false, false, false, true), p.batches().stream().map(p::isLast).toList());
+    }
+
+    @Test
+    void isLast_isFalseForAnotherPathsBatch() {
+        QuestPath p = parse(OUTFITTER_SHAPE);
+        QuestPath other = parse("""
+                {"id": "x", "batches": [{"id": "a", "quests": [{"level": "crafter", "at": 3}]}]}""");
+
+        Assertions.assertFalse(p.isLast(other.batches().get(0)));
+    }
+
+    @Test
+    void isLast_isFalseOnAPathWithNoBatches() {
+        QuestPath empty = new QuestPath("x", ImmutableList.of());
+
+        Assertions.assertFalse(empty.isLast(parse(OUTFITTER_SHAPE).batches().get(0)));
     }
 
     @Test

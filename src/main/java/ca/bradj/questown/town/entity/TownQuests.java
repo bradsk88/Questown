@@ -966,7 +966,9 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
                 view.revealSkill(pathJob(s.id()));
             }
         }
-        String phase = batch.arrival() ? TutorialTownView.PHASE_PATH_ARRIVAL : TutorialTownView.PHASE_PATH;
+        // The last batch asks for the next procedural batch, which waits until the path is finished.
+        String phase = path.isLast(batch) ? TutorialTownView.PHASE_PATH_END
+                : batch.arrival() ? TutorialTownView.PHASE_PATH_ARRIVAL : TutorialTownView.PHASE_PATH;
         MCQuestBatch qq = q.withRewardUponCompletion(view.makeReward(phase));
         if (batch.arrival()) {
             provisionArrival(view, qq);
