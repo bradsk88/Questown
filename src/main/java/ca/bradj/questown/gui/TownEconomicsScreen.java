@@ -92,8 +92,11 @@ public class TownEconomicsScreen extends AbstractPagedCardScreen<TownEconomicsMe
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
+    // The flag info is a snapshot from when the menu opened; a claim made here takes the link away now.
+    private boolean bonusFoodClaimed = false;
+
     private boolean bonusFoodAvailable() {
-        return menu.getFlagInfo().bonusFoodAvailable();
+        return !bonusFoodClaimed && menu.getFlagInfo().bonusFoodAvailable();
     }
 
     private boolean isFoodCard(Card<ItemEconomicsData> card) {
@@ -246,6 +249,7 @@ public class TownEconomicsScreen extends AbstractPagedCardScreen<TownEconomicsMe
                     && p_97750_ == 0
                     && UtilClean.isCoordInBox(mouseX, mouseY, c.leftX(), c.topY(), CARD_WIDTH, cardHeight)) {
                 QuestownNetwork.sendToServer(new ClaimFreeFoodMessage(menu.getFlagInfo().flagPos()));
+                bonusFoodClaimed = true;
                 return true;
             }
             if (UtilClean.isCoordInBox(mouseX, mouseY, getIconX(c), getIconY(c), 16, 16)) {
