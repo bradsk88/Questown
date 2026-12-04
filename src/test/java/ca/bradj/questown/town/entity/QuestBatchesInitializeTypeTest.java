@@ -4,7 +4,6 @@ import ca.bradj.questown.jobs.JobID;
 import ca.bradj.questown.town.quests.MCQuest;
 import ca.bradj.questown.town.quests.MCQuestBatch;
 import ca.bradj.questown.town.quests.Quest;
-import ca.bradj.questown.town.quests.QuestBatches;
 import ca.bradj.questown.town.special.SpecialQuests;
 import com.google.common.collect.ImmutableList;
 import net.minecraft.resources.ResourceLocation;
@@ -20,20 +19,6 @@ class QuestBatchesInitializeTypeTest {
     private static final ResourceLocation JOB_A = JobID.toRL(new JobID("farmer", "wheat"));
     private static final ResourceLocation JOB_B = JobID.toRL(new JobID("baker", "bread"));
 
-    private static final QuestBatches.VillagerProvider<ca.bradj.roomrecipes.serialization.MCRoom>
-            NO_VILLAGERS =
-            new QuestBatches.VillagerProvider<>() {
-                @Override
-                public UUID getRandomVillager() {
-                    return null;
-                }
-
-                @Override
-                public boolean isVillagerMissing(UUID uuid) {
-                    return true;
-                }
-            };
-
     @Test
     void firstWorkRequestQuestKeepsItsTypeThroughInitialize() {
         UUID batchUUID = UUID.randomUUID();
@@ -42,7 +27,7 @@ class QuestBatchesInitializeTypeTest {
         MCQuestBatch batch = inputs.withRewardUponCompletion(new NoOpReward());
 
         TownQuests town = new TownQuests();
-        town.questBatches.initialize(NO_VILLAGERS, ImmutableList.of(batch));
+        town.questBatches.initialize(ImmutableList.of(batch));
 
         MCQuest rebuilt = town.questBatches.getAll().stream()
                 .filter(q -> SpecialQuests.FIRST_WORK_REQUEST.equals(q.getWantedId()))
@@ -61,7 +46,7 @@ class QuestBatchesInitializeTypeTest {
         MCQuestBatch batch = inputs.withRewardUponCompletion(new NoOpReward());
 
         TownQuests town = new TownQuests();
-        town.questBatches.initialize(NO_VILLAGERS, ImmutableList.of(batch));
+        town.questBatches.initialize(ImmutableList.of(batch));
 
         MCQuest rebuilt = town.questBatches.getAll().stream()
                 .filter(q -> q.getType() == Quest.QuestType.CONCURRENT_JOBS)

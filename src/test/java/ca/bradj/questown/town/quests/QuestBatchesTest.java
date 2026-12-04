@@ -278,18 +278,7 @@ class QuestBatchesTest {
         ImmutableList.Builder<QuestBatch<Integer, Room, TestQuest, Reward>> iqb = ImmutableList.builder();
         iqb.add(batch);
 
-        qbs.initialize(new QuestBatches.VillagerProvider<>() {
-            @Override
-            public UUID getRandomVillager() {
-                return UUID.randomUUID();
-            }
-
-            @Override
-            public boolean isVillagerMissing(UUID uuid) {
-                return false;
-            }
-
-        }, iqb.build());
+        qbs.initialize(iqb.build());
 
         ImmutableList<TestQuest> quests = qbs.getAll();
         Assertions.assertEquals(2, quests.size());
