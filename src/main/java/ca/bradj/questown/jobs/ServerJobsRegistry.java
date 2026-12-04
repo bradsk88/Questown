@@ -733,7 +733,7 @@ public class ServerJobsRegistry {
         return requests.paused().stream().anyMatch(r -> canSatisfy(town, p, r.asIngredient()));
     }
 
-    /** Dining, resting, depositing, downtime and work seeking are not work. */
+    /** True for the non-work jobs registered in initSpecialJobs, such as dining and resting. */
     public static boolean isSpecialJob(JobID p) {
         return specialJobs.stream().anyMatch(sj -> sj.idTest().test(p));
     }
