@@ -640,6 +640,15 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
         // reference to the flag entity.
         // Use loadNextTick.
 
+        if (level instanceof ServerLevel && isInitialized()) {
+            // A load into a running flag (a /data edit) would build every part a second time;
+            // TownRoomsMap refuses that and the server stops. Keep the running town instead.
+            QT.FLAG_LOGGER.warn(
+                    "Ignoring a reload of the running flag at {}: edits to its data are overwritten at the next save",
+                    getBlockPos()
+            );
+            return;
+        }
         loadNextTick(initializers);
     }
 
