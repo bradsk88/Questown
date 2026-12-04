@@ -6,6 +6,7 @@ import ca.bradj.questown.jobs.GathererJournalTest;
 import ca.bradj.questown.jobs.WorkPosition;
 import ca.bradj.questown.logic.IPredicateCollection;
 import ca.bradj.questown.logic.MonoPredicateCollection;
+import ca.bradj.questown.town.AbstractWorkStatusStore;
 import ca.bradj.questown.town.Claim;
 import ca.bradj.questown.town.interfaces.ImmutableWorkStateContainer;
 import ca.bradj.questown.town.workstatus.State;
@@ -544,7 +545,7 @@ class AbstractWorldInteractionTest {
         Assertions.assertEquals(State.fresh().incrProcessing(), state);
     }
 
-    /** Working a block tells the store which state is this job's product, so the stuck reset leaves it for collection (#21). */
+    /** Working a block tells the store which state is this job's product, so the stuck reset leaves it for collection. */
     @Test
     void tryWorking_ShouldKeepTheFinishedProductFromTheStuckReset() throws ItemCountMismatch {
         TestWorkStatusHandle store = new TestWorkStatusHandle();
@@ -575,7 +576,7 @@ class AbstractWorldInteractionTest {
 
         wi.tryWorking(null, arbitrarySpot());
         store.setJobBlockState(block, State.freshAtState(2));
-        store.tick(100_000); // Well past the stuck reset
+        store.tick(AbstractWorkStatusStore.TICKS_UNTIL_A_STUCK_BLOCK_IS_RESET * 3);
 
         Assertions.assertEquals(2, store.getJobBlockState(block).processingState());
     }

@@ -335,6 +335,13 @@ public abstract class AbstractWorldInteraction<
             EXTRA extra
     );
 
+    /** Tells the live work store which state is this job's finished product, so its stuck reset leaves it alone. */
+    protected abstract void rememberMaxState(
+            EXTRA extra,
+            POS jobBlock,
+            int maxState
+    );
+
 
     public WorkOutput<TOWN, WorkPosition<POS>> tryWorking(
             EXTRA extra,
@@ -420,7 +427,7 @@ public abstract class AbstractWorldInteraction<
         }
 
         ImmutableWorkStateContainer<POS, TOWN> workStatuses = getWorkStatuses(extra);
-        workStatuses.rememberFinalState(workSpot.jobBlock(), maxState);
+        rememberMaxState(extra, workSpot.jobBlock(), maxState);
         State jobBlockState = workStatuses.getJobBlockState(workSpot.jobBlock());
 
         int action = Util.withFallbackForNullInput(jobBlockState, State::processingState, 0);

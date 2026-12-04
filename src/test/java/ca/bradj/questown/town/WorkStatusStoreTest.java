@@ -227,12 +227,12 @@ class WorkStatusStoreTest {
         Assertions.assertNotNull(s.getTimeToNextState(pos));
     }
 
-    /** A finished trip waits for its villager (#21: a hunt wiped while the hunter was eating). */
+    /** A finished product waits for its villager, who may be away eating. */
     @Test
     void Test_FinishedProductIsNotReseeded() {
         TestWorkStatusStore s = new TestWorkStatusStore();
         Position mat = new Position(1, 2);
-        s.rememberFinalState(mat, 3);
+        s.rememberMaxState(mat, 3);
         s.setJobBlockState(mat, State.freshAtState(3));
         tick(s, (int) AbstractWorkStatusStore.TICKS_UNTIL_A_STUCK_BLOCK_IS_RESET * 3);
         Assertions.assertEquals(3, s.getJobBlockState(mat).processingState());
@@ -243,9 +243,21 @@ class WorkStatusStoreTest {
     void Test_MiddleStateOfALongerJobIsStillReseeded() {
         TestWorkStatusStore s = new TestWorkStatusStore();
         Position mat = new Position(1, 2);
-        s.rememberFinalState(mat, 4);
+        s.rememberMaxState(mat, 4);
         s.setJobBlockState(mat, State.freshAtState(3));
-        tick(s, (int) AbstractWorkStatusStore.TICKS_UNTIL_A_STUCK_BLOCK_IS_RESET);
+        tick(s, (int) AbstractWorkStatusStore.TICKS_UNTIL_A_STUCK_BLOCK_IS_RESET * 3);
+        Assertions.assertEquals(0, s.getJobBlockState(mat).processingState());
+    }
+
+    /** A cleared block forgets its product state, so the next job's stuck state can still be reset. */
+    @Test
+    void Test_ClearedBlockForgetsItsMaxState() {
+        TestWorkStatusStore s = new TestWorkStatusStore();
+        Position mat = new Position(1, 2);
+        s.rememberMaxState(mat, 3);
+        s.clearState(mat);
+        s.setJobBlockState(mat, State.freshAtState(3));
+        tick(s, (int) AbstractWorkStatusStore.TICKS_UNTIL_A_STUCK_BLOCK_IS_RESET * 3);
         Assertions.assertEquals(0, s.getJobBlockState(mat).processingState());
     }
 

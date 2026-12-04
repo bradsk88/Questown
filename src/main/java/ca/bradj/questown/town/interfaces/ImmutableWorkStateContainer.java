@@ -27,10 +27,6 @@ public interface ImmutableWorkStateContainer<POS, SELF> {
 
     SELF clearState(POS bp);
 
-    /** The state at which the job working this block holds a finished product. Only the live store keeps it. */
-    default void rememberFinalState(POS bp, int finalState) {
-    }
-
     boolean claimSpot(POS bp, Claim claim);
 
     void clearClaim(POS position);
