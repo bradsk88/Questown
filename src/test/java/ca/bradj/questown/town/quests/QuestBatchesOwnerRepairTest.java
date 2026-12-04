@@ -38,7 +38,8 @@ class QuestBatchesOwnerRepairTest {
         VillagerUUID crafter = VillagerUUID.from(CRAFTER);
         MCQuestBatch.Inputs inputs = new MCQuestBatch.Inputs(batchUUID, crafter);
         inputs.addNewQuest(MCQuest.standalone(batchUUID, crafter, CRAFTING_ROOM));
-        MCQuestBatch batch = inputs.withRewardUponCompletion(new QuestBatchesLoadReplayTest.RecordingReward());
+        MCReward reward = new QuestBatchesLoadReplayTest.RecordingReward();
+        MCQuestBatch batch = inputs.withRewardUponCompletion(reward);
         MCQuestBatches batches = new MCQuestBatches(MCQuestBatch::new);
         batches.initialize(ImmutableList.of(batch));
         return batches;
