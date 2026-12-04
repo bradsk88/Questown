@@ -731,7 +731,10 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
         forgetServerRegistrations();
     }
 
-    /** A reload makes a new flag instance that registers itself; this one must stop being reachable. */
+    /**
+     * A reload makes a new flag instance that registers itself, so this one
+     * must stop being reachable.
+     */
     private void forgetServerRegistrations() {
         if (level != null && !level.isClientSide()) {
             TownFlags.unregister(this);

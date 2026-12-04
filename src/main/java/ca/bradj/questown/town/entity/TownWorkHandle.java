@@ -113,8 +113,8 @@ public class TownWorkHandle implements WorkHandle, OpenMenuListener {
         });
     }
 
-    /** Stops answering board clicks: the flag unloaded or broke. */
-    public void stopListening() {
+    /** Stops answering job board clicks. */
+    void stopListening() {
         if (BlocksInit.JOB_BOARD_BLOCK.get() instanceof JobBoardBlock jbb) {
             jbb.removeOpenMenuListener(this);
         }
