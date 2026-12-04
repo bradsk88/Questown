@@ -197,6 +197,25 @@ class TownQuestsCuratedPathsTest {
         assertEquals(1, view.getTriggersFired().stream().filter(TutorialTrigger.Triggers.OutfitterPath::equals).count());
     }
 
+    /** A finished path says more paths are coming, and keeps offering it to players who come by later. */
+    @Test
+    void finishingThePath_showsComingSoon_andNotBefore() {
+        TownQuests quests = townWithMinerBeat(true);
+        TestTutorialTownView view = view();
+        quests.postPathBatchesIfDue(view);
+        for (String b : List.of("start", "armor", "weapons_1")) {
+            completeBatch(quests, b);
+            quests.postPathBatchesIfDue(view);
+        }
+        assertEquals(0, view.getComingSoonOffers(), "weapons_2 is still open");
+
+        completeBatch(quests, "weapons_2");
+        quests.postPathBatchesIfDue(view);
+        quests.postPathBatchesIfDue(view);
+
+        assertEquals(2, view.getComingSoonOffers());
+    }
+
     @Test
     void thePathStep_waitsForTheFork() {
         assertEquals(TownQuests.Tutorial.SKIPPED, townWithMinerBeat(false).tryCuratedPaths(view()));

@@ -118,6 +118,17 @@ class TestTutorialTownView implements TutorialTownView {
         return rewardPhaseNames;
     }
 
+    private int comingSoonOffers;
+
+    @Override
+    public void showPathsComingSoonToNewPlayers() {
+        comingSoonOffers++;
+    }
+
+    int getComingSoonOffers() {
+        return comingSoonOffers;
+    }
+
     static class Builder {
         private int villagerCount = 1;
         private java.util.Set<String> villagerRoots = java.util.Set.of();
