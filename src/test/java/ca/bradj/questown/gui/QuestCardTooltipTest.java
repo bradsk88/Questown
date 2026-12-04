@@ -9,10 +9,10 @@ class QuestCardTooltipTest {
 
     @Test
     void theFullTitle_comesAboveTheInstructions() {
-        List<String> instructions = List.of("Upgrade an existing room", "by adding the blocks shown here");
+        List<String> instructions = List.of("Upgrade a room", "by adding these blocks");
 
         Assertions.assertEquals(
-                List.of("Small Storeroom -> Storeroom", "Upgrade an existing room", "by adding the blocks shown here"),
+                List.of("Small Storeroom -> Storeroom", "Upgrade a room", "by adding these blocks"),
                 QuestCardTooltip.withFullTitle("Small Storeroom -> Storeroom", instructions)
         );
     }
