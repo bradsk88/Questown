@@ -1,6 +1,7 @@
 package ca.bradj.questown.gui;
 
 import ca.bradj.questown.core.Coordinate;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -124,9 +125,12 @@ public record RenderContext(
         });
     }
 
-    /** 1.19.2's item renderer draws through the model-view stack, not this pose, so items follow a translated pane only if the pose is applied there too. */
+    /**
+     * 1.19.2's item renderer draws through the model-view stack, not this pose,
+     * so items follow a translated pane only if the pose is applied there too.
+     */
     private void withPoseOnModelView(Runnable draw) {
-        PoseStack modelView = com.mojang.blaze3d.systems.RenderSystem.getModelViewStack();
+        PoseStack modelView = RenderSystem.getModelViewStack();
         modelView.pushPose();
         modelView.mulPoseMatrix(gui.last().pose());
         com.mojang.blaze3d.systems.RenderSystem.applyModelViewMatrix();
