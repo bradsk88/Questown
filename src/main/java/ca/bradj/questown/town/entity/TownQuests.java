@@ -911,12 +911,8 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         if (!QuestPathProgress.taken(path, done) || !QuestPathProgress.finished(path, posted, done)) {
             return;
         }
-        // Players see it the first time they're near the flag after the end, however late they come.
-        for (UUID player : view.playersNearFlag()) {
-            if (view.markPathsComingSoonSeen(player)) {
-                view.showPathsComingSoon(player);
-            }
-        }
+        // Every tick, so a player who comes by late still sees it.
+        view.showPathsComingSoonToNewPlayers();
         if (!announcedPaths.add(path.id())) {
             return;
         }

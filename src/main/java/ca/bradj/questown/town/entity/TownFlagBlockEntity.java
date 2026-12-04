@@ -315,7 +315,7 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
     final NonNullList<ItemStack> bopStacks = NonNullList.create();
     boolean tutorialBopGranted = false;
     int completedProceduralBatches = 0;
-    final Set<UUID> pathsComingSoonSeenBy = new HashSet<>();
+    final PathsComingSoonNotice pathsComingSoon = new PathsComingSoonNotice();
 
     public ItemHandler bopItemHandler() {
         return new TownFlagBOPItemHandler(this);

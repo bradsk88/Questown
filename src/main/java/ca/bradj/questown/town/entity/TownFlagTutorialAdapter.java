@@ -6,8 +6,6 @@ import ca.bradj.questown.core.init.AdvancementsInit;
 import ca.bradj.questown.core.init.items.ItemsInit;
 import ca.bradj.questown.core.network.OpenPathsComingSoonMessage;
 import ca.bradj.questown.core.network.QuestownNetwork;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import ca.bradj.questown.jobs.JobID;
 import ca.bradj.questown.jobs.ServerJobsRegistry;
@@ -19,6 +17,7 @@ import ca.bradj.questown.town.rewards.SpawnVisitorReward;
 import com.google.common.collect.ImmutableList;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 
@@ -132,31 +131,19 @@ class TownFlagTutorialAdapter implements TutorialTownView {
     }
 
     @Override
-    public Collection<UUID> playersNearFlag() {
+    public void showPathsComingSoonToNewPlayers() {
         if (!(flag.getLevel() instanceof ServerLevel sl)) {
-            return ImmutableList.of();
+            return;
         }
-        // The same reach as the tutorial advancements.
         Vec3 flagCenter = Vec3.atCenterOf(flag.getBlockPos());
-        return sl.players().stream()
-                 .filter(p -> !p.isSpectator() && p.position().closerThan(flagCenter, 16.0D))
-                 .map(Entity::getUUID)
-                 .toList();
-    }
-
-    @Override
-    public boolean markPathsComingSoonSeen(UUID player) {
-        if (!flag.pathsComingSoonSeenBy.add(player)) {
-            return false;
-        }
-        flag.setChanged();
-        return true;
-    }
-
-    @Override
-    public void showPathsComingSoon(UUID player) {
-        if (flag.getLevel() instanceof ServerLevel sl && sl.getPlayerByUUID(player) instanceof ServerPlayer sp) {
-            QuestownNetwork.sendToPlayer(sp, new OpenPathsComingSoonMessage());
+        for (ServerPlayer p : sl.players()) {
+            if (p.isSpectator() || !p.position().closerThan(flagCenter, TutorialTrigger.NEAR_FLAG_REACH)) {
+                continue;
+            }
+            if (flag.pathsComingSoon.firstView(p.getUUID())) {
+                flag.setChanged();
+                QuestownNetwork.sendToPlayer(p, new OpenPathsComingSoonMessage());
+            }
         }
     }
 

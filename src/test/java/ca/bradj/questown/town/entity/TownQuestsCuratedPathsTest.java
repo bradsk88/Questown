@@ -19,7 +19,6 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -198,9 +197,9 @@ class TownQuestsCuratedPathsTest {
         assertEquals(1, view.getTriggersFired().stream().filter(TutorialTrigger.Triggers.OutfitterPath::equals).count());
     }
 
-    /** Only one path ships, so its end says more are coming: once, not before the end. */
+    /** A finished path says more paths are coming, and keeps offering it to players who come by later. */
     @Test
-    void finishingThePath_showsComingSoonOnce_andNotBefore() {
+    void finishingThePath_showsComingSoon_andNotBefore() {
         TownQuests quests = townWithMinerBeat(true);
         TestTutorialTownView view = view();
         quests.postPathBatchesIfDue(view);
@@ -208,52 +207,13 @@ class TownQuestsCuratedPathsTest {
             completeBatch(quests, b);
             quests.postPathBatchesIfDue(view);
         }
-        assertEquals(List.of(), view.getComingSoonShownTo(), "weapons_2 is still open");
+        assertEquals(0, view.getComingSoonOffers(), "weapons_2 is still open");
 
         completeBatch(quests, "weapons_2");
         quests.postPathBatchesIfDue(view);
         quests.postPathBatchesIfDue(view);
 
-        assertEquals(List.of(TestTutorialTownView.FIRST_PLAYER), view.getComingSoonShownTo());
-    }
-
-    /** A path that ends with no player at the flag shows the screen when one comes by. */
-    @Test
-    void comingSoon_waitsForAPlayerNearTheFlag() {
-        TownQuests quests = townWithMinerBeat(true);
-        TestTutorialTownView view = view();
-        view.setPlayersNearFlag();
-        quests.postPathBatchesIfDue(view);
-        for (String b : List.of("start", "armor", "weapons_1", "weapons_2")) {
-            completeBatch(quests, b);
-            quests.postPathBatchesIfDue(view);
-        }
-        assertEquals(List.of(), view.getComingSoonShownTo());
-
-        view.setPlayersNearFlag(TestTutorialTownView.FIRST_PLAYER);
-        quests.postPathBatchesIfDue(view);
-
-        assertEquals(List.of(TestTutorialTownView.FIRST_PLAYER), view.getComingSoonShownTo());
-    }
-
-    /** On a server, each player of the town sees it once, including one who first comes by later. */
-    @Test
-    void comingSoon_showsOncePerPlayer() {
-        TownQuests quests = townWithMinerBeat(true);
-        TestTutorialTownView view = view();
-        UUID secondPlayer = UUID.randomUUID();
-        quests.postPathBatchesIfDue(view);
-        for (String b : List.of("start", "armor", "weapons_1", "weapons_2")) {
-            completeBatch(quests, b);
-            quests.postPathBatchesIfDue(view);
-        }
-        assertEquals(List.of(TestTutorialTownView.FIRST_PLAYER), view.getComingSoonShownTo());
-
-        view.setPlayersNearFlag(TestTutorialTownView.FIRST_PLAYER, secondPlayer);
-        quests.postPathBatchesIfDue(view);
-        quests.postPathBatchesIfDue(view);
-
-        assertEquals(List.of(TestTutorialTownView.FIRST_PLAYER, secondPlayer), view.getComingSoonShownTo());
+        assertEquals(2, view.getComingSoonOffers());
     }
 
     @Test

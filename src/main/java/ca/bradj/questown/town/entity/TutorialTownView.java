@@ -6,7 +6,6 @@ import ca.bradj.questown.town.quests.MCReward;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.Collection;
-import java.util.UUID;
 import java.util.function.Consumer;
 
 
@@ -54,11 +53,6 @@ public interface TutorialTownView {
     /** Reveals {@code skill} so the skills tab can offer it once its level and parent allow. */
     void revealSkill(JobID skill);
 
-    /** Players within the tutorial advancements' reach of the flag. */
-    Collection<UUID> playersNearFlag();
-
-    /** Records that {@code player} has seen the "more paths coming soon" screen; false if they already had. */
-    boolean markPathsComingSoonSeen(UUID player);
-
-    void showPathsComingSoon(UUID player);
+    /** Opens the "more paths coming soon" screen for each player near the flag who hasn't seen it yet. */
+    void showPathsComingSoonToNewPlayers();
 }

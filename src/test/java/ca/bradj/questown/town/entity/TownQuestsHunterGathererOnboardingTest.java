@@ -80,15 +80,7 @@ class TownQuestsHunterGathererOnboardingTest {
             public void revealSkill(ca.bradj.questown.jobs.JobID skill) {
             }
             @Override
-            public java.util.Collection<java.util.UUID> playersNearFlag() {
-                return java.util.List.of();
-            }
-            @Override
-            public boolean markPathsComingSoonSeen(java.util.UUID player) {
-                return false;
-            }
-            @Override
-            public void showPathsComingSoon(java.util.UUID player) {
+            public void showPathsComingSoonToNewPlayers() {
             }
             @Override
             public int villagerCount() {

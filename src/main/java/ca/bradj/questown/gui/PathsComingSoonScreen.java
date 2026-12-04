@@ -7,7 +7,7 @@ import net.minecraft.client.renderer.Rect2i;
 
 import java.util.List;
 
-/** Shown once a town finishes its quest path: only one path ships, and more are coming in a later update. */
+/** Shown to each player once their town finishes its quest path, saying more paths are coming in a later update. */
 public class PathsComingSoonScreen extends CompatScreen {
 
     private static final int backgroundWidth = 176;
