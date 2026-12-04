@@ -48,9 +48,9 @@ class QuestPathDataTest {
     void outfitterShipsTheFirstCut() throws IOException {
         QuestPath p = QuestPathParser.parse(read(DATA.resolve("questown_paths").resolve("outfitter.json")));
 
-        Assertions.assertEquals(List.of("start", "train_crafter_2", "train_crafter_3", "armor", "weapons_1", "train_crafter_5", "weapons_2", "showcase"),
+        Assertions.assertEquals(List.of("start", "train_crafter_2", "train_crafter_3", "tools", "armor", "weapons_1", "train_crafter_5", "weapons_2", "showcase"),
                 p.batches().stream().map(QuestPath.Batch::id).toList());
-        Assertions.assertEquals(List.of(true, false, false, false, false, false, true, false),
+        Assertions.assertEquals(List.of(true, false, false, false, false, false, false, true, false),
                 p.batches().stream().map(QuestPath.Batch::arrival).toList(), "plan ruling 19");
     }
 
@@ -107,6 +107,61 @@ class QuestPathDataTest {
             }
         }
         Assertions.assertEquals(List.of(), problems);
+    }
+
+    /** A named skill's tree parent is unlocked by then: the path's job change, or a skill named earlier in the batch or before it. */
+    @Test
+    void everyNamedSkill_isInTheTreeWhenItsQuestAsksForIt() throws IOException {
+        Map<String, String> parents = skillParents();
+        List<String> problems = new ArrayList<>();
+        for (Path f : files(DATA.resolve("questown_paths"))) {
+            QuestPath path = QuestPathParser.parse(read(f));
+            Map<String, QuestPath.Batch> byId = new HashMap<>();
+            path.batches().forEach(b -> byId.put(b.id(), b));
+            for (QuestPath.Batch b : path.batches()) {
+                Set<String> unlocked = unlockedBefore(b, byId, new HashSet<>());
+                for (QuestPath.Step s : b.quests()) {
+                    if (s.kind() == QuestPath.Kind.JOB_CHANGE || s.kind() == QuestPath.Kind.SKILL) {
+                        String parent = parents.get(s.id());
+                        if (s.kind() == QuestPath.Kind.SKILL && parent != null && !unlocked.contains(parent)) {
+                            problems.add(path.batchTag(b) + ": " + s.id() + " is under " + parent
+                                    + ", which the path hasn't unlocked yet");
+                        }
+                        unlocked.add(s.id());
+                    }
+                }
+            }
+        }
+        Assertions.assertEquals(List.of(), problems);
+    }
+
+    private static Set<String> unlockedBefore(QuestPath.Batch b, Map<String, QuestPath.Batch> byId, Set<String> seen) {
+        Set<String> unlocked = new HashSet<>();
+        for (String after : b.opensAfter()) {
+            QuestPath.Batch a = byId.get(after);
+            if (a == null || !seen.add(after)) {
+                continue;
+            }
+            for (QuestPath.Step s : a.quests()) {
+                if (s.kind() == QuestPath.Kind.JOB_CHANGE || s.kind() == QuestPath.Kind.SKILL) {
+                    unlocked.add(s.id());
+                }
+            }
+            unlocked.addAll(unlockedBefore(a, byId, seen));
+        }
+        return unlocked;
+    }
+
+    /** Parents from the job files; generated armor jobs have no file and are left out. */
+    private static Map<String, String> skillParents() throws IOException {
+        Map<String, String> parents = new HashMap<>();
+        for (Path f : files(DATA.resolve("questown_jobs"))) {
+            JsonObject job = read(f);
+            if (job.has("id") && job.has("parent") && !job.get("parent").isJsonNull()) {
+                parents.put(job.get("id").getAsString(), job.get("parent").getAsString());
+            }
+        }
+        return parents;
     }
 
     private static int directLevelGate(String root, QuestPath.Batch b, Map<String, QuestPath.Batch> byId) {
