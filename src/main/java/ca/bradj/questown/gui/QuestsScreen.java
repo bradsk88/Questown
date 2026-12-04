@@ -255,12 +255,23 @@ public class QuestsScreen<C extends AbstractQuestsContainer> extends AbstractPag
                 mouse
         );
 
+        @Nullable List<Component> cardTooltip = renderCardTooltip(card, removalTooltip, renderedHeadTooltip,
+                renderedItemTooltip, mouse, recipe, this.tabs instanceof Tabs t && t.hasTab(VILLAGERS_TAB));
         if (!shownTitle.equals(fullTitle) && UtilClean.isCoordInBox(
                 mouse, new Coordinate(idX, idY), new Coordinate(titleRight, idY + this.font.lineHeight))) {
-            return ImmutableList.of(Compat.literal(fullTitle));
+            return withFullTitle(fullTitle, cardTooltip);
         }
-        return renderCardTooltip(card, removalTooltip, renderedHeadTooltip, renderedItemTooltip, mouse, recipe,
-                this.tabs instanceof Tabs t && t.hasTab(VILLAGERS_TAB));
+        return cardTooltip;
+    }
+
+    /** A cut-off title shows whole on hover, above the card's instructions so hovering it doesn't hide them. */
+    private static List<Component> withFullTitle(String fullTitle, @Nullable List<Component> cardTooltip) {
+        ImmutableList.Builder<Component> lines = ImmutableList.builder();
+        lines.add(Compat.literal(fullTitle));
+        if (cardTooltip != null) {
+            lines.addAll(cardTooltip);
+        }
+        return lines.build();
     }
 
     private static @Nullable List<Component> renderCardTooltip(
