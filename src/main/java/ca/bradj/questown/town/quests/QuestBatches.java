@@ -124,7 +124,10 @@ public class QuestBatches<
         this.factory = factory;
     }
 
-    /** Loads saved batches with their saved owners: a villager whose chunk loads later only looks missing now. */
+    /**
+     * Loads saved batches with their saved owners. A villager whose chunk loads
+     * later only looks missing now; see {@link #repairMissingOwners}.
+     */
     public void initialize(ImmutableList<BATCH> bs) {
         if (!batches.isEmpty()) {
             Questown.LOGGER.error("QuestBatches were initialized twice :(");
@@ -157,7 +160,9 @@ public class QuestBatches<
         }
     }
 
-    private ImmutableList<BATCH> filterOutDuplicateCompletion(ImmutableList<BATCH> bs) {
+    private ImmutableList<BATCH> filterOutDuplicateCompletion(
+            ImmutableList<BATCH> bs
+    ) {
         Set<IdIgnoring<QUEST>> completedQuests = bs.stream()
                                                    .flatMap(v -> v.getAll().stream())
                                                    .filter(Quest::isComplete)
@@ -197,7 +202,10 @@ public class QuestBatches<
         return bld.build();
     }
 
-    /** Gives a missing villager's batches to another villager. Run once the villagers have loaded, in the morning. */
+    /**
+     * Gives a missing villager's batches to another villager. Call it only once
+     * the villager entities have loaded, or a late-loading villager looks missing.
+     */
     public void repairMissingOwners(VillagerProvider<ROOM> villagers) {
         for (BATCH b : batches) {
             VillagerUUID owner = b.getUUID();
