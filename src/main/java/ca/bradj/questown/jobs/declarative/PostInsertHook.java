@@ -24,12 +24,12 @@ public class PostInsertHook {
             WorkedSpot<BlockPos> position,
             ItemStack item,
             Function<TOWN, TOWN> bopClearer,
-            Function<TOWN, TOWN> returnInserted,
+            Function<TOWN, TOWN> refuseInsert,
             UUID inserter
     ) {
         ImmutableList<JobPhaseModifier> appliers = SpecialRulesRegistry.getRuleAppliers(rules);
         AfterInsertItemEvent<TOWN> bxEvent = new AfterInsertItemEvent<>(
-                world, item, position, bopClearer, returnInserted, inserter);
+                world, item, position, bopClearer, refuseInsert, inserter);
         return processMulti(town, appliers, (o, a) -> a.afterInsertItem(o, bxEvent));
     }
 }

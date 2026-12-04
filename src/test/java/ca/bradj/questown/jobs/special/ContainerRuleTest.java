@@ -78,47 +78,46 @@ class ContainerRuleTest {
         );
     }
 
-    /** A warp work spot has no container: the coal goes back to the villager instead of vanishing. */
     @Test
-    void insertIntoSlot_givesTheItemBack_whenNotAContainer() {
+    void insertIntoSlot_refusesTheInsert_whenNotAContainer() {
         TestWorldAccess world = new TestWorldAccess(); // no container
 
-        Assertions.assertEquals(1, givenBackAfterInsert(world, 0));
+        Assertions.assertEquals(1, refusalsAfterInsert(world, 0));
     }
 
-    /** A furnace whose fuel slot is taken: the villager keeps the coal. */
     @Test
-    void insertIntoSlot_givesTheItemBack_whenTheSlotIsTaken() {
+    void insertIntoSlot_refusesTheInsert_whenTheSlotIsTaken() {
         TestWorldAccess world = new TestWorldAccess()
                 .withContainer(WORK_SPOT, 3)
                 .withContainerSlot(WORK_SPOT, 1, new ItemStack(Items.COAL, 1));
 
-        Assertions.assertEquals(1, givenBackAfterInsert(world, 1));
+        Assertions.assertEquals(1, refusalsAfterInsert(world, 1));
     }
 
     @Test
-    void insertIntoSlot_keepsTheItemInTheContainer_whenItFits() {
+    void insertIntoSlot_putsTheItemInTheSlot_whenItFits() {
         TestWorldAccess world = new TestWorldAccess()
                 .withContainer(WORK_SPOT, 3);
 
-        Assertions.assertEquals(0, givenBackAfterInsert(world, 1));
+        Assertions.assertEquals(0, refusalsAfterInsert(world, 1));
+        Assertions.assertEquals(Items.COAL, world.getSlotContents(WORK_SPOT, 1).getItem());
     }
 
-    private static int givenBackAfterInsert(TestWorldAccess world, int slot) {
-        int[] givenBack = {0};
+    private static int refusalsAfterInsert(TestWorldAccess world, int slot) {
+        int[] refusals = {0};
         AfterInsertItemEvent<Boolean> event = new AfterInsertItemEvent<>(
                 world,
                 new ItemStack(Items.COAL, 1),
                 new WorkedSpot<>(WORK_SPOT, 0),
                 town -> town,
                 town -> {
-                    givenBack[0]++;
+                    refusals[0]++;
                     return town;
                 },
                 java.util.UUID.randomUUID()
         );
         new InsertIntoSlotSpecialRule(slot).afterInsertItem(true, event);
-        return givenBack[0];
+        return refusals[0];
     }
 
     // ========== TakeFromSlotSpecialRule ==========

@@ -430,20 +430,31 @@ public class RealtimeWorldInteraction extends
             Collection<String> rules,
             MCExtra inputs,
             WorkedSpot<BlockPos> position,
-            MCHeldItem item
+            MCHeldItem item,
+            RefusableInsert<BlockPos, MCHeldItem> insert
     ) {
         return PostInsertHook.run(
-                aBoolean, rules, new MinecraftWorldAccess(inputs.town().getServerLevel()), position, item.get().toMCItemStack(), (t) -> {
+                aBoolean,
+                rules,
+                new MinecraftWorldAccess(inputs.town().getServerLevel()),
+                position,
+                item.get().toMCItemStack(),
+                (t) -> {
                     inputs.town().getVillagerHandle().clearBlockOfProgress(inputs.entity().getUUID());
                     return true;
-                }, (t) -> {
-                    // The item just left this slot, so there is room; dropping it is the fallback.
-                    if (!journal.addItemIfSlotAvailable(item)) {
-                        inputs.entity().spawnAtLocation(item.get().toMCItemStack());
-                    }
-                    return true;
-                }, inputs.entity().getUUID()
+                },
+                (t) -> refuseInsert(inputs, insert, t),
+                inputs.entity().getUUID()
         );
+    }
+
+    private Boolean refuseInsert(MCExtra inputs, RefusableInsert<BlockPos, MCHeldItem> insert, Boolean town) {
+        inputs.work().setJobBlockState(insert.jobBlock(), insert.stateBefore());
+        // The item just left this slot, so there is room; dropping it is the fallback.
+        if (!journal.addItemIfSlotAvailable(insert.item())) {
+            inputs.entity().spawnAtLocation(insert.item().get().toMCItemStack());
+        }
+        return town;
     }
 
     @Override
