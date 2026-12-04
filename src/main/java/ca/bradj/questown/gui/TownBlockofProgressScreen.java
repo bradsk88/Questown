@@ -32,7 +32,8 @@ public class TownBlockofProgressScreen extends CompatContainerScreen<TownBlockof
     IngredientRenderer ingredientRenderer = new IngredientRenderer();
     private int buttonY;
     private int buttonX;
-    // Grows past backgroundHeight when the text would run under the button; measured as the text draws.
+    // Grows past backgroundHeight when the text would run under the button.
+    // Measured as the text draws.
     private int panelHeight = backgroundHeight;
 
     public TownBlockofProgressScreen(
@@ -149,9 +150,14 @@ public class TownBlockofProgressScreen extends CompatContainerScreen<TownBlockof
                 tWidth,
                 Compat.translatable("menu.block_of_progress.many_uses")
         );
+        fitPanelToText(bgY, bgX);
+    }
+
+    private void fitPanelToText(int textBottom, int bgX) {
         int panelTop = (this.height - backgroundHeight) / 2;
-        this.panelHeight = Math.max(backgroundHeight, bgY - panelTop + BUTTON_MARGIN + BUTTON_HEIGHT + BUTTON_MARGIN);
-        // Bottom-aligned, so the extra lines never move the button up into the text.
+        int needed = textBottom - panelTop + BUTTON_MARGIN + BUTTON_HEIGHT + BUTTON_MARGIN;
+        this.panelHeight = Math.max(backgroundHeight, needed);
+        // Bottom-aligned: extra lines never push the button into the text.
         this.buttonY = panelTop + panelHeight - BUTTON_HEIGHT - BUTTON_MARGIN;
         this.buttonX = bgX;
     }
