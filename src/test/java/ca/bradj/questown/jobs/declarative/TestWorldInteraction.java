@@ -9,6 +9,7 @@ import ca.bradj.questown.logic.PredicateCollection;
 import ca.bradj.questown.mc.Util;
 import ca.bradj.questown.town.Claim;
 import ca.bradj.questown.town.interfaces.ImmutableWorkStateContainer;
+import ca.bradj.questown.town.interfaces.WorkStatusHandle;
 import ca.bradj.questown.town.workstatus.State;
 import ca.bradj.questown.world.TestWorldAccess;
 import ca.bradj.roomrecipes.core.space.Position;
@@ -444,6 +445,17 @@ public class TestWorldInteraction extends
     @Override
     protected ImmutableWorkStateContainer<Position, Boolean> getWorkStatuses(Void unused) {
         return workStatuses;
+    }
+
+    @Override
+    protected void rememberMaxState(
+            Void unused,
+            Position jobBlock,
+            int maxState
+    ) {
+        if (workStatuses instanceof WorkStatusHandle<Position, ?> live) {
+            live.rememberMaxState(jobBlock, maxState);
+        }
     }
 
     @Override

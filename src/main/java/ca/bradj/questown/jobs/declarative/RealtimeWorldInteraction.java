@@ -143,6 +143,15 @@ public class RealtimeWorldInteraction extends
     }
 
     @Override
+    protected void rememberMaxState(
+            MCExtra extra,
+            BlockPos jobBlock,
+            int maxState
+    ) {
+        extra.work().rememberMaxState(jobBlock, maxState);
+    }
+
+    @Override
     protected @Nullable ServerLevel getServerLevel(MCExtra extra) {
         return extra.town().getServerLevel();
     }

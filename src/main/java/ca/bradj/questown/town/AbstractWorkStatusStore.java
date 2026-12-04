@@ -40,12 +40,14 @@ public abstract class AbstractWorkStatusStore<POS, ITEM, ROOM extends Room, TICK
     private final HashMap<POS, Long> timeJobStatuses = new HashMap<>();
     private final HashMap<POS, Claim> claims = new HashMap<>();
     private final HashMap<POS, Long> stuckTicks = new HashMap<>();
+    // Jobs of different lengths share blocks, so a block's product state is the one its current job reported.
+    private final HashMap<POS, Integer> maxStates = new HashMap<>();
 
     private final DebugLogger debugLogger;
 
     int curIdx = 0;
 
-    static final long TICKS_UNTIL_A_STUCK_BLOCK_IS_RESET = 20_000L;
+    public static final long TICKS_UNTIL_A_STUCK_BLOCK_IS_RESET = 20_000L;
 
     public AbstractWorkStatusStore(
             BiFunction<ROOM, Position, Collection<POS>> posFactory,
@@ -127,9 +129,15 @@ public abstract class AbstractWorkStatusStore<POS, ITEM, ROOM extends Room, TICK
     public Boolean clearState(POS bp) {
         this.timeJobStatuses.remove(bp);
         this.jobStatuses.remove(bp);
+        this.maxStates.remove(bp);
         restartStuckCount(bp);
         debugLogger.log("Removed state from {}", bp);
         return true;
+    }
+
+    @Override
+    public void rememberMaxState(POS bp, int maxState) {
+        this.maxStates.put(bp, maxState);
     }
 
     @Override
@@ -199,8 +207,11 @@ public abstract class AbstractWorkStatusStore<POS, ITEM, ROOM extends Room, TICK
         for (Map.Entry<POS, State> e : new ArrayList<>(this.jobStatuses.entrySet())) {
             POS pos = e.getKey();
             State state = e.getValue();
+            // A finished product waits for its villager to collect it.
+            boolean holdsProduct = this.maxStates.getOrDefault(pos, -1) == state.processingState();
             boolean notStuck = state.processingState() == 0
                     || this.timeJobStatuses.containsKey(pos)
+                    || holdsProduct
                     || isRestingState(tickSource, pos, state);
             if (notStuck) {
                 restartStuckCount(pos);
