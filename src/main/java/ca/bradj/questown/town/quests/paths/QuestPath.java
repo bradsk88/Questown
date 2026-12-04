@@ -19,7 +19,7 @@ public record QuestPath(String id, ImmutableList<Batch> batches) {
     public record Step(Kind kind, String id, int count) {
     }
 
-    /** The path's last batch in file order: every batch must be done to finish the path, so this one marks its end. */
+    /** The path's last batch in file order. Path files list their final batch last, the one that opens after every other. */
     public boolean isLast(Batch batch) {
         return !batches.isEmpty() && batches.get(batches.size() - 1).equals(batch);
     }

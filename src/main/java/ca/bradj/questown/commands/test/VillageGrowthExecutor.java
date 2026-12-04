@@ -302,25 +302,9 @@ public final class VillageGrowthExecutor {
             }
         }
         long roster = flag.getVillagerHandle().size();
-        if (goal == Goal.PATHS_FINISHED && trackPathBatches()) {
-            // A finished path hands the town back to the procedural quests.
-            if (pathsFinishedTick < 0) {
-                pathsFinishedTick = ticks;
-                questsOffPathAtFinish = questsOffPath();
-                msg("Every curated path batch is posted and complete (roster=" + roster + "); waiting for a procedural batch");
-            }
-            if (questsOffPath() > questsOffPathAtFinish) {
-                msg("A procedural quest batch posted " + (ticks - pathsFinishedTick) + " ticks after the path finished");
-                check("procedural-quests-after-path", true);
-                phase = Phase.CHECK_RESULTS;
-                return;
-            }
-            if (ticks - pathsFinishedTick > PROCEDURAL_WAIT_TICKS) {
-                msg("FAIL no procedural quest batch within " + PROCEDURAL_WAIT_TICKS + " ticks of the path finishing");
-                check("procedural-quests-after-path", false);
-                phase = Phase.CHECK_RESULTS;
-                return;
-            }
+        if (goal == Goal.PATHS_FINISHED && trackPathBatches() && proceduralQuestsCheckDone(roster)) {
+            phase = Phase.CHECK_RESULTS;
+            return;
         }
         if (goal == Goal.FORK && pathStarterPosted()) {
             msg("At the fork: a curated path's starter batch is posted (roster=" + roster + ")");
@@ -597,6 +581,26 @@ public final class VillageGrowthExecutor {
             }
         }
         return all && !completeByTag.isEmpty();
+    }
+
+    /** A finished path hands the town back to the procedural quests: true once a procedural batch posts or the wait runs out. */
+    private boolean proceduralQuestsCheckDone(long roster) {
+        if (pathsFinishedTick < 0) {
+            pathsFinishedTick = ticks;
+            questsOffPathAtFinish = questsOffPath();
+            msg("Every curated path batch is posted and complete (roster=" + roster + "); waiting for a procedural batch");
+        }
+        if (questsOffPath() > questsOffPathAtFinish) {
+            msg("A procedural quest batch posted " + (ticks - pathsFinishedTick) + " ticks after the path finished");
+            check("procedural-quests-after-path", true);
+            return true;
+        }
+        if (ticks - pathsFinishedTick > PROCEDURAL_WAIT_TICKS) {
+            msg("FAIL no procedural quest batch within " + PROCEDURAL_WAIT_TICKS + " ticks of the path finishing");
+            check("procedural-quests-after-path", false);
+            return true;
+        }
+        return false;
     }
 
     private long questsOffPath() {

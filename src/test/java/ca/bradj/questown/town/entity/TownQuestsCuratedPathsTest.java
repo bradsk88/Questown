@@ -161,7 +161,7 @@ class TownQuestsCuratedPathsTest {
 
     /** Nothing else asks for a quest batch once a path ends, so its last batch's reward does. */
     @Test
-    void thePathsLastBatch_bringsBackTheProceduralQuests() {
+    void thePathsLastBatch_getsThePathEndReward() {
         TownQuests quests = townWithMinerBeat(true);
         TestTutorialTownView view = view();
         quests.postPathBatchesIfDue(view);
