@@ -601,7 +601,7 @@ public class QuestsScreen<C extends AbstractQuestsContainer> extends AbstractPag
     }
 
     private boolean footerButtonShowing() {
-        return viewCompletedButton != null && viewCompletedButton.visible && (!allComplete || showingCompleted);
+        return viewCompletedButton != null && viewCompletedButton.visible;
     }
 
     @Override
