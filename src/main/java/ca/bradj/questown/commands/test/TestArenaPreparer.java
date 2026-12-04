@@ -145,6 +145,32 @@ public final class TestArenaPreparer {
     }
 
     /**
+     * Removes every block above the ground layer in {@code region} except {@code keep}, and returns
+     * how many it removed. For clearing what a new flag places around itself.
+     */
+    public static int clearAboveGround(
+            ServerLevel level,
+            BlockPos origin,
+            ClearRegion region,
+            BlockPos keep
+    ) {
+        int cleared = 0;
+        for (int x = region.minX(); x <= region.maxX(); x++) {
+            for (int z = region.minZ(); z <= region.maxZ(); z++) {
+                for (int y = region.topY(); y >= 0; y--) {
+                    BlockPos p = origin.offset(x, y, z);
+                    if (p.equals(keep) || level.getBlockState(p).isAir()) {
+                        continue;
+                    }
+                    level.destroyBlock(p, false);
+                    cleared++;
+                }
+            }
+        }
+        return cleared;
+    }
+
+    /**
      * The clear region covering a scenario's full build volume: the base {@code halfWidth} square
      * unioned with the blueprint's block bounding box, cleared up through the tallest blueprint
      * block plus {@code headroom}. Deriving from the blueprint keeps "fully clear the build volume"
