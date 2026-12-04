@@ -13,6 +13,8 @@ public record AfterInsertItemEvent<TOWN>(
         ItemStack inserted,
         WorkedSpot<BlockPos> workSpot,
         Function<TOWN, TOWN> bopClearer,
+        // Gives the inserted item back to the villager, for a rule that couldn't place it.
+        Function<TOWN, TOWN> returnInserted,
         UUID inserter
 ) {
 }

@@ -23,13 +23,17 @@ public class InsertIntoSlotSpecialRule extends JobPhaseModifier implements QTNat
     ) {
         CONTEXT context = super.afterInsertItem(ctxInput, event);
         BlockPos pos = event.workSpot().workPosition();
-        if (!event.world().insertIntoSlot(pos, slotIndex, event.inserted())) {
-            QT.BLOCK_LOGGER.error(
-                    "{}: No container at {}, cannot apply special rule.",
-                    getClass(),
-                    Util.getTinyString(pos)
-            );
+        if (event.world().insertIntoSlot(pos, slotIndex, event.inserted())) {
+            return context;
         }
-        return context;
+        // No container (a warp work spot) or the slot is taken: the villager keeps the item.
+        QT.BLOCK_LOGGER.warn(
+                "{}: Could not put {} in slot {} at {}; the villager keeps it.",
+                getClass().getSimpleName(),
+                event.inserted(),
+                slotIndex,
+                Util.getTinyString(pos)
+        );
+        return event.returnInserted().apply(context == null ? ctxInput : context);
     }
 }

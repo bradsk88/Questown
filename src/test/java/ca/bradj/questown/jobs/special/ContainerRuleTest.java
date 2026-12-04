@@ -61,6 +61,7 @@ class ContainerRuleTest {
                 coal,
                 new WorkedSpot<>(WORK_SPOT, 0),
                 town -> town,
+                town -> town,
                 java.util.UUID.randomUUID()
         );
 
@@ -77,22 +78,47 @@ class ContainerRuleTest {
         );
     }
 
+    /** A warp work spot has no container: the coal goes back to the villager instead of vanishing. */
     @Test
-    void insertIntoSlot_shouldLogError_whenNotAContainer() {
+    void insertIntoSlot_givesTheItemBack_whenNotAContainer() {
         TestWorldAccess world = new TestWorldAccess(); // no container
 
-        ItemStack coal = new ItemStack(Items.COAL, 1);
+        Assertions.assertEquals(1, givenBackAfterInsert(world, 0));
+    }
+
+    /** A furnace whose fuel slot is taken: the villager keeps the coal. */
+    @Test
+    void insertIntoSlot_givesTheItemBack_whenTheSlotIsTaken() {
+        TestWorldAccess world = new TestWorldAccess()
+                .withContainer(WORK_SPOT, 3)
+                .withContainerSlot(WORK_SPOT, 1, new ItemStack(Items.COAL, 1));
+
+        Assertions.assertEquals(1, givenBackAfterInsert(world, 1));
+    }
+
+    @Test
+    void insertIntoSlot_keepsTheItemInTheContainer_whenItFits() {
+        TestWorldAccess world = new TestWorldAccess()
+                .withContainer(WORK_SPOT, 3);
+
+        Assertions.assertEquals(0, givenBackAfterInsert(world, 1));
+    }
+
+    private static int givenBackAfterInsert(TestWorldAccess world, int slot) {
+        int[] givenBack = {0};
         AfterInsertItemEvent<Boolean> event = new AfterInsertItemEvent<>(
                 world,
-                coal,
+                new ItemStack(Items.COAL, 1),
                 new WorkedSpot<>(WORK_SPOT, 0),
                 town -> town,
+                town -> {
+                    givenBack[0]++;
+                    return town;
+                },
                 java.util.UUID.randomUUID()
         );
-
-        InsertIntoSlotSpecialRule rule = new InsertIntoSlotSpecialRule(0);
-        // Should not throw — just logs an error
-        rule.afterInsertItem(true, event);
+        new InsertIntoSlotSpecialRule(slot).afterInsertItem(true, event);
+        return givenBack[0];
     }
 
     // ========== TakeFromSlotSpecialRule ==========
@@ -156,6 +182,7 @@ class ContainerRuleTest {
                 wheat,
                 new WorkedSpot<>(WORK_SPOT, 0),
                 town -> town,
+                town -> town,
                 java.util.UUID.randomUUID()
         );
 
@@ -180,6 +207,7 @@ class ContainerRuleTest {
                 world,
                 wheat,
                 new WorkedSpot<>(WORK_SPOT, 0),
+                town -> town,
                 town -> town,
                 java.util.UUID.randomUUID()
         );

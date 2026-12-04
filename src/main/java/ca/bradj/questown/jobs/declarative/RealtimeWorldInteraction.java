@@ -436,6 +436,12 @@ public class RealtimeWorldInteraction extends
                 aBoolean, rules, new MinecraftWorldAccess(inputs.town().getServerLevel()), position, item.get().toMCItemStack(), (t) -> {
                     inputs.town().getVillagerHandle().clearBlockOfProgress(inputs.entity().getUUID());
                     return true;
+                }, (t) -> {
+                    // The item just left this slot, so there is room; dropping it is the fallback.
+                    if (!journal.addItemIfSlotAvailable(item)) {
+                        inputs.entity().spawnAtLocation(item.get().toMCItemStack());
+                    }
+                    return true;
                 }, inputs.entity().getUUID()
         );
     }

@@ -271,7 +271,7 @@ public class TestWorldInteraction extends
             WorkedSpot<BlockPos> bpSpot = new WorkedSpot<>(blockPos, position.state());
             PostInsertHook.run(
                     aBoolean, rules, worldAccess, bpSpot, itemStack,
-                    t -> t, UUID.randomUUID()
+                    t -> t, t -> t, UUID.randomUUID()
             );
         }
         return null;

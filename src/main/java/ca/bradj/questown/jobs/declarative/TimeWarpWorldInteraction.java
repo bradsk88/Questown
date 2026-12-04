@@ -278,6 +278,7 @@ public class TimeWarpWorldInteraction extends
             WorkedSpot<BlockPos> position,
             MCHeldItem item
     ) {
+        java.util.concurrent.atomic.AtomicBoolean returned = new java.util.concurrent.atomic.AtomicBoolean();
         MCTownState afterHook = PostInsertHook.run(
                 mcTownState,
                 rules,
@@ -285,11 +286,20 @@ public class TimeWarpWorldInteraction extends
                 position,
                 item.get().toMCItemStack(),
                 ts -> ts.withBOPCleared(inputs.vUUID),
+                ts -> {
+                    returned.set(true);
+                    TownState.VillagerData<MCHeldItem> vd = ts.getVillager(villagerIndex).withAddedItem(item);
+                    return vd == null ? ts : ts.withVillagerData(villagerIndex, vd);
+                },
                 inputs.vUUID
         );
         // PostInsertHook.run() returns null if no rules were applied
         if (afterHook == null) {
             afterHook = mcTownState;
+        }
+        if (returned.get()) {
+            // The villager kept the item, so there is nothing in the block to recover later.
+            return afterHook;
         }
         // Track the inserted item for potential recovery if NO_SUPPLIES is encountered later
         return afterHook.withInsertedItem(villagerIndex, position.workPosition(), item);
