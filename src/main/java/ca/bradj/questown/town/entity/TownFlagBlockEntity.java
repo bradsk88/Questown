@@ -1597,8 +1597,11 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
             return;
         }
 
-        boolean needsDoor = !(level.getBlockState(doorPos).getBlock() instanceof net.minecraft.world.level.block.DoorBlock);
-        if (needsDoor && (!level.getBlockState(doorPos).isAir() || !level.getBlockState(doorPos.above()).isAir())) {
+        boolean needsDoor = !(level.getBlockState(doorPos).getBlock()
+                instanceof net.minecraft.world.level.block.DoorBlock);
+        boolean doorCellBlocked = !level.getBlockState(doorPos).isAir()
+                || !level.getBlockState(doorPos.above()).isAir();
+        if (needsDoor && doorCellBlocked) {
             QT.FLAG_LOGGER.warn(
                     "[build_room] door cell at {} is blocked and cannot hold a door",
                     doorPos
@@ -1626,7 +1629,8 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
             );
             return;
         }
-        // Only once the room can close, so a refusal leaves nothing behind; before the plan, or it walls the doorway up.
+        // Only once the room can close, so a refusal leaves nothing behind;
+        // and before the plan, or the plan walls the doorway up.
         if (needsDoor) {
             placeDoor(doorPos);
         }
