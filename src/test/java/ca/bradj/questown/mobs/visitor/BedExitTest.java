@@ -1,7 +1,15 @@
 package ca.bradj.questown.mobs.visitor;
 
+import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.Bootstrap;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -10,25 +18,55 @@ class BedExitTest {
 
     private static final BlockPos DOOR = new BlockPos(0, 64, 0);
 
-    /** The day-14 bedroom: the bed's head on the only cell inside the door. */
+    @BeforeAll
+    static void bootstrap() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+    }
+
     @Test
     void aBedHeadJustInsideTheDoor_blocksIt() {
-        Assertions.assertTrue(BedExit.blocksTheDoor(List.of(new BlockPos(0, 64, 1), new BlockPos(0, 64, 2)), DOOR));
+        List<BlockPos> bed = List.of(new BlockPos(0, 64, 1), new BlockPos(0, 64, 2));
+
+        Assertions.assertTrue(BedExit.blocksTheDoor(bed, DOOR));
     }
 
     @Test
     void aBedFootJustInsideTheDoor_blocksIt() {
-        Assertions.assertTrue(BedExit.blocksTheDoor(List.of(new BlockPos(1, 64, 2), new BlockPos(1, 64, 1)), new BlockPos(1, 64, 0)));
+        BlockPos door = new BlockPos(1, 64, 0);
+        List<BlockPos> bed = List.of(new BlockPos(1, 64, 2), new BlockPos(1, 64, 1));
+
+        Assertions.assertTrue(BedExit.blocksTheDoor(bed, door));
     }
 
     @Test
     void aBedAgainstTheFarWall_leavesTheDoorClear() {
-        Assertions.assertFalse(BedExit.blocksTheDoor(List.of(new BlockPos(2, 64, 2), new BlockPos(2, 64, 3)), DOOR));
+        List<BlockPos> bed = List.of(new BlockPos(2, 64, 2), new BlockPos(2, 64, 3));
+
+        Assertions.assertFalse(BedExit.blocksTheDoor(bed, DOOR));
     }
 
-    /** Diagonal to the door, the cell straight in is still free. */
     @Test
     void aBedDiagonalToTheDoor_leavesItClear() {
-        Assertions.assertFalse(BedExit.blocksTheDoor(List.of(new BlockPos(1, 64, 1), new BlockPos(1, 64, 2)), DOOR));
+        List<BlockPos> bed = List.of(new BlockPos(1, 64, 1), new BlockPos(1, 64, 2));
+
+        Assertions.assertFalse(BedExit.blocksTheDoor(bed, DOOR));
+    }
+
+    @Test
+    void aBedOneLevelDown_leavesTheDoorClear() {
+        List<BlockPos> bed = List.of(new BlockPos(0, 63, 0), new BlockPos(0, 63, 1));
+
+        Assertions.assertFalse(BedExit.blocksTheDoor(bed, DOOR));
+    }
+
+    @Test
+    void aVanillaBed_coversItsHeadAndFoot() {
+        BlockState head = Blocks.RED_BED.defaultBlockState()
+                                        .setValue(BedBlock.FACING, Direction.SOUTH)
+                                        .setValue(BedBlock.PART, BedPart.HEAD);
+        BlockPos pos = new BlockPos(0, 64, 2);
+
+        Assertions.assertEquals(List.of(pos, new BlockPos(0, 64, 1)), BedExit.cellsOf(head, pos));
     }
 }

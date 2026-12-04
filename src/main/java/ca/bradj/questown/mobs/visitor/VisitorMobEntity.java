@@ -1187,40 +1187,25 @@ public class VisitorMobEntity extends PathfinderMob implements VillagerStats {
     private void standUpBesideBed(BlockPos bedPos) {
         BlockState bs = this.getLevel().getBlockState(bedPos);
         Direction facing;
-        java.util.List<BlockPos> bedCells;
         if (bs.getBlock() instanceof ca.bradj.questown.blocks.HospitalBedBlock) {
             this.getLevel().setBlock(bedPos, bs.setValue(ca.bradj.questown.blocks.HospitalBedBlock.OCCUPIED, Boolean.FALSE), 3);
             facing = this.getDirection();
-            bedCells = java.util.List.of(bedPos);
         } else if (bs.getBlock() instanceof BedBlock) {
             this.getLevel().setBlock(bedPos, bs.setValue(BedBlock.OCCUPIED, Boolean.FALSE), 3);
             facing = bs.getValue(BedBlock.FACING);
-            bedCells = java.util.List.of(bedPos, bedPos.relative(BedBlock.getConnectedDirection(bs)));
         } else {
             return;
         }
-        Optional<BlockPos> door = town == null ? Optional.empty() : town.getRoomHandle().findDoorOfRoomContaining(bedPos);
-        Vec3 standAt = door.filter(d -> BedExit.blocksTheDoor(bedCells, d)).isPresent()
-                ? doorwayOrAboveBed(bedPos)
-                : BedBlock.findStandUpPosition(this.getType(), this.getLevel(), bedPos, this.getYRot())
-                          .orElseGet(() -> doorwayOrAboveBed(bedPos));
+        ca.bradj.questown.town.interfaces.RoomsHolder rooms =
+                town == null ? null : town.getRoomHandle();
+        Vec3 standAt = BedExit.standAt(
+                this.getType(), this.getLevel(), rooms, bedPos, bs, this.getYRot()
+        );
         Vec3 look = Vec3.atBottomCenterOf(bedPos).subtract(standAt).normalize();
         float yRot = (float) Mth.wrapDegrees(Mth.atan2(look.z, look.x) * (double) (180F / (float) Math.PI) - 90.0D);
         this.setPos(standAt.x, standAt.y, standAt.z);
         this.setYRot(yRot);
         this.setXRot(0.0F);
-    }
-
-    private Vec3 doorwayOrAboveBed(BlockPos bedPos) {
-        // No free floor beside the bed: stand in the room's doorway.
-        if (town != null) {
-            Optional<BlockPos> door = town.getRoomHandle().findDoorOfRoomContaining(bedPos);
-            if (door.isPresent()) {
-                return Vec3.atBottomCenterOf(door.get());
-            }
-        }
-        BlockPos above = bedPos.above();
-        return new Vec3(above.getX() + 0.5D, above.getY() + 0.1D, above.getZ() + 0.5D);
     }
 
     // NOTE: TRY NOT TO ADD MORE FUNCTIONALITY TO THIS ENTITY
