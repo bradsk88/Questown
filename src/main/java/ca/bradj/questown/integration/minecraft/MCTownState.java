@@ -144,14 +144,19 @@ public class MCTownState extends TownState<MCContainer, MCTownItem, MCHeldItem, 
     }
 
     /** Forgets one recorded insert, for an insert that was undone. */
-    public MCTownState withInsertedItemRemoved(int villagerIndex, BlockPos workPos, MCHeldItem item) {
+    public MCTownState withInsertedItemRemoved(
+            int villagerIndex,
+            BlockPos workPos,
+            MCHeldItem item
+    ) {
         ImmutableMap<BlockPos, ImmutableList<MCHeldItem>> villagerItems =
                 insertedItems.getOrDefault(villagerIndex, ImmutableMap.of());
-        List<MCHeldItem> atPos = new ArrayList<>(villagerItems.getOrDefault(workPos, ImmutableList.of()));
+        List<MCHeldItem> atPos = new ArrayList<>(insertedItemsAt(villagerIndex, workPos));
         if (!atPos.remove(item)) {
             return this;
         }
-        java.util.Map<BlockPos, ImmutableList<MCHeldItem>> newInner = new java.util.HashMap<>(villagerItems);
+        java.util.Map<BlockPos, ImmutableList<MCHeldItem>> newInner =
+                new java.util.HashMap<>(villagerItems);
         if (atPos.isEmpty()) {
             newInner.remove(workPos);
         } else {
@@ -175,9 +180,10 @@ public class MCTownState extends TownState<MCContainer, MCTownItem, MCHeldItem, 
         );
     }
 
-    /** The items recorded as inserted by a villager at a work position, for warp's NO_SUPPLIES recovery. */
+    /** What a villager inserted at a work position, kept for warp's NO_SUPPLIES recovery. */
     public ImmutableList<MCHeldItem> insertedItemsAt(int villagerIndex, BlockPos workPos) {
-        return insertedItems.getOrDefault(villagerIndex, ImmutableMap.of()).getOrDefault(workPos, ImmutableList.of());
+        return insertedItems.getOrDefault(villagerIndex, ImmutableMap.of())
+                            .getOrDefault(workPos, ImmutableList.of());
     }
 
     /**

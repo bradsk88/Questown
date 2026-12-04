@@ -448,7 +448,11 @@ public class RealtimeWorldInteraction extends
         );
     }
 
-    private Boolean refuseInsert(MCExtra inputs, RefusableInsert<BlockPos, MCHeldItem> insert, Boolean town) {
+    private Boolean refuseInsert(
+            MCExtra inputs,
+            RefusableInsert<BlockPos, MCHeldItem> insert,
+            Boolean town
+    ) {
         inputs.work().setJobBlockState(insert.jobBlock(), insert.stateBefore());
         // The item just left this slot, so there is room; dropping it is the fallback.
         if (!journal.addItemIfSlotAvailable(insert.item())) {

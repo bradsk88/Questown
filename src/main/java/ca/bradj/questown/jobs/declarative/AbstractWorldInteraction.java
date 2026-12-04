@@ -601,8 +601,12 @@ public abstract class AbstractWorldInteraction<
         return postInsertHook(ctx, rules, inputs, position, item, insert);
     }
 
-    /** What a rule needs to undo an insert: the job block, its state before the insert, and the item. */
-    public record RefusableInsert<POS, HELD_ITEM>(POS jobBlock, @Nullable State before, HELD_ITEM item) {
+    /** What a rule needs to undo an insert: the job block, its earlier state, and the item. */
+    public record RefusableInsert<POS, HELD_ITEM>(
+            POS jobBlock,
+            @Nullable State before,
+            HELD_ITEM item
+    ) {
         public State stateBefore() {
             return before == null ? State.fresh() : before;
         }

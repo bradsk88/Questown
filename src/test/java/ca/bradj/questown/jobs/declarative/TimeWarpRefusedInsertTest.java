@@ -40,7 +40,7 @@ class TimeWarpRefusedInsertTest {
         return MCHeldItem.fromTown(new MCTownItem(Items.COAL, 1, new CompoundTag()));
     }
 
-    /** The town just after the insert: the coal has left the cook, the step counted it, and warp recorded it. */
+    /** Just after the insert: the coal left the cook, the step counted it, warp recorded it. */
     private static MCTownState afterInsert(MCHeldItem coal, ImmutableList<MCHeldItem> cookItems) {
         TownState.VillagerData<MCHeldItem> cook = new TownState.VillagerData<>(
                 0, 0, 0,
@@ -61,7 +61,9 @@ class TimeWarpRefusedInsertTest {
         return town.withInsertedItem(0, FURNACE, coal);
     }
 
-    private static AbstractWorldInteraction.RefusableInsert<BlockPos, MCHeldItem> insertOf(MCHeldItem coal) {
+    private static AbstractWorldInteraction.RefusableInsert<BlockPos, MCHeldItem> insertOf(
+            MCHeldItem coal
+    ) {
         return new AbstractWorldInteraction.RefusableInsert<>(FURNACE, EMPTY_FURNACE, coal);
     }
 
@@ -91,7 +93,8 @@ class TimeWarpRefusedInsertTest {
         MCHeldItem coal = coal();
         MCTownState before = afterInsert(coal, ImmutableList.of());
 
-        MCTownState refused = TimeWarpWorldInteraction.refusedInsert(before, 0, FURNACE, insertOf(coal));
+        MCTownState refused =
+                TimeWarpWorldInteraction.refusedInsert(before, 0, FURNACE, insertOf(coal));
 
         assertEquals(List.of(coal), refused.insertedItemsAt(0, FURNACE));
         assertEquals(EMPTY_FURNACE.incrIngredientCount(), refused.getJobBlockState(FURNACE));

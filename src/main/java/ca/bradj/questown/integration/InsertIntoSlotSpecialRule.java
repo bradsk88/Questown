@@ -35,8 +35,11 @@ public class InsertIntoSlotSpecialRule extends JobPhaseModifier implements QTNat
             );
         } else {
             // Expected in warp, whose work spots have no containers.
-            QT.BLOCK_LOGGER.debug("No container at {}; {} goes back to the villager", Util.getTinyString(pos),
-                    event.inserted());
+            QT.BLOCK_LOGGER.debug(
+                    "No container at {}; {} goes back to the villager",
+                    Util.getTinyString(pos),
+                    event.inserted()
+            );
         }
         CONTEXT current = context == null ? ctxInput : context;
         return event.refuseInsert().apply(current);

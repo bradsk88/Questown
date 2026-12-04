@@ -281,7 +281,8 @@ public class TimeWarpWorldInteraction extends
             RefusableInsert<BlockPos, MCHeldItem> insert
     ) {
         // Track the inserted item for potential recovery if NO_SUPPLIES is encountered later
-        MCTownState recorded = mcTownState.withInsertedItem(villagerIndex, position.workPosition(), item);
+        MCTownState recorded =
+                mcTownState.withInsertedItem(villagerIndex, position.workPosition(), item);
         MCTownState afterHook = PostInsertHook.run(
                 recorded,
                 rules,
@@ -297,8 +298,9 @@ public class TimeWarpWorldInteraction extends
     }
 
     /**
-     * Undoes an insert: the villager gets the item back, the job block returns to its earlier state, and the
-     * recovery record goes. With no room in the villager's inventory, the insert stands and recovery keeps it.
+     * Undoes an insert: the villager gets the item back, the job block returns to
+     * its earlier state, and the recovery record goes. With no room in the
+     * villager's inventory, the insert stands and recovery keeps the item.
      */
     static MCTownState refusedInsert(
             MCTownState ts,
@@ -306,10 +308,14 @@ public class TimeWarpWorldInteraction extends
             BlockPos workPos,
             RefusableInsert<BlockPos, MCHeldItem> insert
     ) {
-        TownState.VillagerData<MCHeldItem> vd = ts.getVillager(villagerIndex).withAddedItem(insert.item());
+        TownState.VillagerData<MCHeldItem> vd =
+                ts.getVillager(villagerIndex).withAddedItem(insert.item());
         if (vd == null) {
-            QT.JOB_LOGGER.warn("Villager {} has no room to take back {}; leaving it for recovery", villagerIndex,
-                    insert.item());
+            QT.JOB_LOGGER.warn(
+                    "Villager {} has no room to take back {}; leaving it for recovery",
+                    villagerIndex,
+                    insert.item()
+            );
             return ts;
         }
         return ts.withVillagerData(villagerIndex, vd)
