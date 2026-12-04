@@ -124,7 +124,9 @@ public class ServerJobsRegistry {
         ImmutableList<Ingredient> wants = getWantedResourcesProvider(townie.getJobId())
                 .apply(Jobs.getHeldItems(townie.getInventory()));
         boolean keep = keepsOwnLines(townie.getJobId(), townie.getStatusForServer());
-        return ImmutableList.copyOf(StatusNeedLine.neededItems(wants, townie.getUnmetItemIngredient(), keep));
+        return ImmutableList.copyOf(
+                StatusNeedLine.neededItems(wants, townie.getUnmetItemIngredient(), keep)
+        );
     }
 
     private static boolean keepsOwnLines(
