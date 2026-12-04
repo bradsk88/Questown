@@ -15,8 +15,11 @@ class UnlockJobMessageTest {
                 Component.literal("Dev"), new JobID("cook", "potato"), "Villager 2"
         );
 
-        TranslatableContents contents = (TranslatableContents) msg.getContents();
-        Component job = (Component) contents.getArgs()[1];
-        assertEquals("menu.common.job_name", ((TranslatableContents) job.getContents()).getKey());
+        assertEquals("menu.common.job_name", translationKeyOfArg(msg, 1));
+    }
+
+    private static String translationKeyOfArg(Component msg, int i) {
+        Component arg = (Component) ((TranslatableContents) msg.getContents()).getArgs()[i];
+        return ((TranslatableContents) arg.getContents()).getKey();
     }
 }

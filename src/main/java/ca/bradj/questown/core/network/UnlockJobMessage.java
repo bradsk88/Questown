@@ -119,10 +119,14 @@ public record UnlockJobMessage(BlockPos flagPos, UUID villagerUUID, JobID id, bo
         }
     }
 
-    static MutableComponent unlockedMessage(Component player, JobID job, String villager) {
+    static MutableComponent unlockedMessage(
+            Component player,
+            JobID job,
+            String villager
+    ) {
         ImmutableList<Component> jc = Jobs.getComponentsForTooltip(job);
-        return Compat.translatable("messages.jobs.unlocked_by_mod", player,
-                Compat.translatable("menu.common.job_name", jc.get(0), jc.get(1)), villager);
+        Component jobName = Compat.translatable("menu.common.job_name", jc.get(0), jc.get(1));
+        return Compat.translatable("messages.jobs.unlocked_by_mod", player, jobName, villager);
     }
 }
 
