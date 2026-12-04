@@ -32,6 +32,8 @@ public class TownBlockofProgressScreen extends CompatContainerScreen<TownBlockof
     IngredientRenderer ingredientRenderer = new IngredientRenderer();
     private int buttonY;
     private int buttonX;
+    // Grows past backgroundHeight when the text would run under the button; measured as the text draws.
+    private int panelHeight = backgroundHeight;
 
     public TownBlockofProgressScreen(
             TownBlockofProgressMenu menu,
@@ -147,8 +149,10 @@ public class TownBlockofProgressScreen extends CompatContainerScreen<TownBlockof
                 tWidth,
                 Compat.translatable("menu.block_of_progress.many_uses")
         );
-        // Bottom-aligned, so the extra lines never move the button.
-        this.buttonY = (this.height - backgroundHeight) / 2 + backgroundHeight - BUTTON_HEIGHT - BUTTON_MARGIN;
+        int panelTop = (this.height - backgroundHeight) / 2;
+        this.panelHeight = Math.max(backgroundHeight, bgY - panelTop + BUTTON_MARGIN + BUTTON_HEIGHT + BUTTON_MARGIN);
+        // Bottom-aligned, so the extra lines never move the button up into the text.
+        this.buttonY = panelTop + panelHeight - BUTTON_HEIGHT - BUTTON_MARGIN;
         this.buttonX = bgX;
     }
 
@@ -156,7 +160,7 @@ public class TownBlockofProgressScreen extends CompatContainerScreen<TownBlockof
     protected void renderBgContent(RenderContext ctx, float partialTicks, int mouseX, int mouseY) {
         int bgX = (this.width - backgroundWidth) / 2;
         int bgY = (this.height - backgroundHeight) / 2;
-        this.background.draw(ctx, bgX, bgY, backgroundWidth, backgroundHeight);
+        this.background.draw(ctx, bgX, bgY, backgroundWidth, panelHeight);
         this.tabs.draw(ctx, bgX, bgY);
     }
 
@@ -168,7 +172,7 @@ public class TownBlockofProgressScreen extends CompatContainerScreen<TownBlockof
     public List<Rect2i> getExtraAreas() {
         int x = (this.width - backgroundWidth) / 2;
         int y = (this.height - backgroundHeight) / 2;
-        return ImmutableList.of(new Rect2i(x, y, backgroundWidth, backgroundHeight));
+        return ImmutableList.of(new Rect2i(x, y, backgroundWidth, panelHeight));
     }
 
     @Override
