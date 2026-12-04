@@ -4,6 +4,8 @@ import ca.bradj.questown.core.VillagerUUID;
 import ca.bradj.questown.core.advancements.TutorialTrigger;
 import ca.bradj.questown.core.init.AdvancementsInit;
 import ca.bradj.questown.core.init.items.ItemsInit;
+import ca.bradj.questown.core.network.OpenPathsComingSoonMessage;
+import ca.bradj.questown.core.network.QuestownNetwork;
 import net.minecraft.world.item.ItemStack;
 import ca.bradj.questown.jobs.JobID;
 import ca.bradj.questown.jobs.ServerJobsRegistry;
@@ -15,7 +17,9 @@ import ca.bradj.questown.town.rewards.SpawnVisitorReward;
 import com.google.common.collect.ImmutableList;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.Collection;
 import java.util.Map;
@@ -124,6 +128,23 @@ class TownFlagTutorialAdapter implements TutorialTownView {
     @Override
     public void revealSkill(JobID skill) {
         flag.getTownVillagerHandle().revealSkill(skill);
+    }
+
+    @Override
+    public void showPathsComingSoonToNewPlayers() {
+        if (!(flag.getLevel() instanceof ServerLevel sl)) {
+            return;
+        }
+        Vec3 flagCenter = Vec3.atCenterOf(flag.getBlockPos());
+        for (ServerPlayer p : sl.players()) {
+            if (p.isSpectator() || !p.position().closerThan(flagCenter, TutorialTrigger.NEAR_FLAG_REACH)) {
+                continue;
+            }
+            if (flag.pathsComingSoon.firstView(p.getUUID())) {
+                flag.setChanged();
+                QuestownNetwork.sendToPlayer(p, new OpenPathsComingSoonMessage());
+            }
+        }
     }
 
     private MCReward arrivalOnly() {

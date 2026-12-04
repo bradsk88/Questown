@@ -80,6 +80,9 @@ class TownQuestsHunterGathererOnboardingTest {
             public void revealSkill(ca.bradj.questown.jobs.JobID skill) {
             }
             @Override
+            public void showPathsComingSoonToNewPlayers() {
+            }
+            @Override
             public int villagerCount() {
                 return 2;
             }

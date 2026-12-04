@@ -52,4 +52,7 @@ public interface TutorialTownView {
 
     /** Reveals {@code skill} so the skills tab can offer it once its level and parent allow. */
     void revealSkill(JobID skill);
+
+    /** Opens the "more paths coming soon" screen for each player near the flag who hasn't seen it yet. */
+    void showPathsComingSoonToNewPlayers();
 }
