@@ -12,4 +12,7 @@ public interface WorkStatusHandle<POS, ITEM> extends ImmutableWorkStateContainer
     @Nullable Integer getTimeToNextState(POS bp);
 
     void drainAllTimers();
+
+    /** The state at which the job working this block holds a finished product, which the stuck reset leaves alone. */
+    void rememberMaxState(POS bp, int maxState);
 }

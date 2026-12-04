@@ -6,6 +6,7 @@ import ca.bradj.questown.jobs.GathererJournalTest;
 import ca.bradj.questown.jobs.WorkPosition;
 import ca.bradj.questown.logic.IPredicateCollection;
 import ca.bradj.questown.logic.MonoPredicateCollection;
+import ca.bradj.questown.town.AbstractWorkStatusStore;
 import ca.bradj.questown.town.Claim;
 import ca.bradj.questown.town.interfaces.ImmutableWorkStateContainer;
 import ca.bradj.questown.town.workstatus.State;
@@ -542,6 +543,42 @@ class AbstractWorldInteractionTest {
         Assertions.assertTrue(inserted.get()); // Inserted
         Assertions.assertNotNull(state);
         Assertions.assertEquals(State.fresh().incrProcessing(), state);
+    }
+
+    /** Working a block tells the store which state is this job's product, so the stuck reset leaves it for collection. */
+    @Test
+    void tryWorking_ShouldKeepTheFinishedProductFromTheStuckReset() throws ItemCountMismatch {
+        TestWorkStatusHandle store = new TestWorkStatusHandle();
+        TestWorldInteraction wi = new TestWorldInteraction(
+                2,
+                ImmutableMap.of(),
+                ImmutableMap.of(),
+                ImmutableMap.of(0, exact("grapes")),
+                ImmutableMap.of(0, 1),
+                ImmutableMap.of(),
+                new ValidatedInventoryHandle<>(new InventoryHandle<GathererJournalTest.TestItem>() {
+                    @Override
+                    public Collection<GathererJournalTest.TestItem> getItems() {
+                        return ImmutableList.of(new GathererJournalTest.TestItem("grapes"));
+                    }
+
+                    @Override
+                    public void set(
+                            int ii,
+                            GathererJournalTest.TestItem shrink
+                    ) {
+                    }
+                }, 1),
+                store,
+                () -> new Claim(UUID.randomUUID(), 100)
+        );
+        Position block = arbitrarySpot().jobBlock();
+
+        wi.tryWorking(null, arbitrarySpot());
+        store.setJobBlockState(block, State.freshAtState(2));
+        store.tick(AbstractWorkStatusStore.TICKS_UNTIL_A_STUCK_BLOCK_IS_RESET * 3);
+
+        Assertions.assertEquals(2, store.getJobBlockState(block).processingState());
     }
 
     /**

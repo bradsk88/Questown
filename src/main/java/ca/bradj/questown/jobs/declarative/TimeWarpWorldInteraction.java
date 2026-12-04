@@ -208,6 +208,15 @@ public class TimeWarpWorldInteraction extends
     }
 
     @Override
+    protected void rememberMaxState(
+            Inputs inputs,
+            BlockPos jobBlock,
+            int maxState
+    ) {
+        // Time warp has no stuck reset to protect the product from.
+    }
+
+    @Override
     protected @Nullable ServerLevel getServerLevel(Inputs inputs) {
         return inputs.level();
     }
