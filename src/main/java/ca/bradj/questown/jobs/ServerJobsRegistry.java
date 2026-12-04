@@ -123,12 +123,19 @@ public class ServerJobsRegistry {
     public static ImmutableList<Ingredient> getNeededItems(VisitorMobEntity townie) {
         ImmutableList<Ingredient> wants = getWantedResourcesProvider(townie.getJobId())
                 .apply(Jobs.getHeldItems(townie.getInventory()));
-        return ImmutableList.copyOf(StatusNeedLine.neededItems(
-                wants, townie.getUnmetItemIngredient(), keepsOwnLines(townie.getJobId(), townie.getStatusForServer())));
+        boolean keep = keepsOwnLines(townie.getJobId(), townie.getStatusForServer());
+        return ImmutableList.copyOf(StatusNeedLine.neededItems(wants, townie.getUnmetItemIngredient(), keep));
     }
 
-    private static boolean keepsOwnLines(JobID job, @Nullable IStatus<?> status) {
-        return StatusNeedLine.keepsOwnLines(isWorking(status), isSpecialJob(job), DiningStages.isDiner(job));
+    private static boolean keepsOwnLines(
+            JobID job,
+            @Nullable IStatus<?> status
+    ) {
+        return StatusNeedLine.keepsOwnLines(
+                isWorking(status),
+                isSpecialJob(job),
+                DiningStages.isDiner(job)
+        );
     }
 
     private static boolean isWorking(@Nullable IStatus<?> status) {

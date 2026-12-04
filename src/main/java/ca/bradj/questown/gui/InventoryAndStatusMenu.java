@@ -166,7 +166,8 @@ public class InventoryAndStatusMenu extends AbstractTabbedVillagerMenu implement
             VisitorMobEntity e,
             ServerPlayer sender
     ) {
-        Consumer<ImmutableList<Ingredient>> listener = ingr -> QuestownNetwork.sendToPlayer(sender, buildMessage(e));
+        Consumer<ImmutableList<Ingredient>> listener = ingr ->
+                QuestownNetwork.sendToPlayer(sender, buildMessage(e));
 
         e.addWantedIngredientsListener(listener);
         this.closers.add(() -> e.removeWantedIngredientsListener(listener));

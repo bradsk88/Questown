@@ -22,8 +22,12 @@ public final class StatusNeedLine {
                 || ProductionStatus.WAITING_FOR_TIMED_STATE.equals(ps));
     }
 
-    /** Downtime and work seeking are special jobs, not work: the blocker of the villager's real work shows instead. */
-    public static boolean keepsOwnLines(boolean working, boolean specialJob, boolean dining) {
+    /** A special job never keeps its own lines, even while working; dining always does. */
+    public static boolean keepsOwnLines(
+            boolean working,
+            boolean specialJob,
+            boolean dining
+    ) {
         return (working && !specialJob) || dining;
     }
 

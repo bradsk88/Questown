@@ -47,17 +47,25 @@ class StatusNeedLineTest {
     @Test
     void aDiner_keepsItsOwnLines() {
         Assertions.assertTrue(StatusNeedLine.keepsOwnLines(false, true, true));
+    }
+
+    @Test
+    void realWork_keepsItsOwnLines() {
         Assertions.assertTrue(StatusNeedLine.keepsOwnLines(true, false, false));
+    }
+
+    @Test
+    void anIdleVillager_showsTheNeedLine() {
         Assertions.assertFalse(StatusNeedLine.keepsOwnLines(false, false, false));
     }
 
-    /** A cook out of coal does downtime at the job board; the menu should say coal, not job board. */
     @Test
     void downtimeAtTheJobBoard_givesWayToTheWorksBlocker() {
         boolean keep = StatusNeedLine.keepsOwnLines(true, true, false);
+        List<String> needed = StatusNeedLine.neededItems(List.of("job_board"), "coal", keep);
 
         Assertions.assertFalse(keep);
-        Assertions.assertEquals(List.of("coal"), StatusNeedLine.neededItems(List.of("job_board"), "coal", keep));
+        Assertions.assertEquals(List.of("coal"), needed);
     }
 
     @Test
