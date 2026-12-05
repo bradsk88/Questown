@@ -80,6 +80,8 @@ public class DeclarativeJob extends
     // Counts supply takes, for the [PROBE:supplies] log line.
     private static final java.util.concurrent.atomic.AtomicLong SUPPLY_TOOK_CNT = new java.util.concurrent.atomic.AtomicLong();
     private final ExpirationRules expiration;
+    // Every state's rules, for the work-spot order.
+    private final ImmutableList<String> allStatusRules;
     private boolean finishedProductNeedsStorage = true;
     private final long totalDuration;
     private final int workInterval;
@@ -163,6 +165,9 @@ public class DeclarativeJob extends
         this.maxState = maxState;
         this.location = location;
         this.expiration = expiration;
+        this.allStatusRules = specialStatusRules.values().stream()
+                .flatMap(Collection::stream)
+                .collect(ImmutableList.toImmutableList());
         this.totalDuration = timeRequiredAtStates.values().stream().reduce(Integer::sum).orElse(0);
         this.workInterval = workInterval;
         this.recipe = buildRecipe(this);
@@ -862,13 +867,13 @@ public class DeclarativeJob extends
                 work,
                 isJobBlock,
                 (block, room) -> findInteractionSpot(block, room, isValidWalkTarget, getRandomAdjacent),
-                bp -> filledDisplaySlots(town, bp)
+                workSpotOrder(town)
         );
     }
 
-    private static int filledDisplaySlots(TownInterface town, BlockPos bp) {
+    private Comparator<BlockPos> workSpotOrder(TownInterface town) {
         ServerLevel level = town.getServerLevel();
-        return level == null ? 0 : ca.bradj.questown.integration.minecraft.DisplaySlots.filledAt(level, bp);
+        return PreChooseWorkSpotHook.run(allStatusRules, level == null ? null : MinecraftWorldAccess.silent(level));
     }
 
     private Dependencies4<MCHeldItem> getSupplyDeps() {

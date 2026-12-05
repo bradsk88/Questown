@@ -47,7 +47,7 @@
     {
       "type": "core_state",
       "state": "EXTRACTING_PRODUCT",
-      "rules": ["hunger_fill_half"]
+      "rules": ["hunger_fill_half", "first_hunter_raw_food"]
     }
   ],
   "status_texture_overrides": [

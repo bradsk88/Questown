@@ -49,8 +49,6 @@ public class Work {
     private int availableAtLevel = DEFAULT_AVAILABLE_AT_LEVEL;
     /** XP per completion, or null for the formula. */
     private @Nullable Integer experience;
-    /** {@code prefer_requested}: a full-day trip rolls twice and keeps requested items. */
-    private boolean prefersRequestedLoot;
     /** The trip's default loot table, or null; the skill details list its items. */
     private @Nullable String lootTableDefault;
 
@@ -139,21 +137,12 @@ public class Work {
         return this;
     }
 
-    public boolean prefersRequestedLoot() {
-        return prefersRequestedLoot;
-    }
-
     public @Nullable String lootTableDefault() {
         return lootTableDefault;
     }
 
     public Work withLootTableDefault(@Nullable String lootTableDefault) {
         this.lootTableDefault = lootTableDefault;
-        return this;
-    }
-
-    public Work withPrefersRequestedLoot(boolean prefersRequestedLoot) {
-        this.prefersRequestedLoot = prefersRequestedLoot;
         return this;
     }
 
@@ -191,7 +180,6 @@ public class Work {
         );
         work.unlockedWithRootJob = unlockedWithRootJob;
         work.experience = experience;
-        work.prefersRequestedLoot = prefersRequestedLoot;
         work.lootTableDefault = lootTableDefault;
         return work;
     }
@@ -219,7 +207,6 @@ public class Work {
         );
         work.unlockedWithRootJob = unlockedWithRootJob;
         work.experience = experience;
-        work.prefersRequestedLoot = prefersRequestedLoot;
         work.lootTableDefault = lootTableDefault;
         return work;
     }
@@ -256,7 +243,6 @@ public class Work {
         work.overrides = overrides;
         work.unlockedWithRootJob = unlockedWithRootJob;
         work.experience = experience;
-        work.prefersRequestedLoot = prefersRequestedLoot;
         work.lootTableDefault = lootTableDefault;
         return work;
     }
@@ -271,7 +257,6 @@ public class Work {
         work.slotPrecondition = sp;
         work.unlockedWithRootJob = unlockedWithRootJob;
         work.experience = experience;
-        work.prefersRequestedLoot = prefersRequestedLoot;
         work.lootTableDefault = lootTableDefault;
         return work;
     }

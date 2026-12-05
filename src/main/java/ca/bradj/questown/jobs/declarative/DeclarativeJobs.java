@@ -520,10 +520,10 @@ public class DeclarativeJobs {
             BiFunction<BLOCK, ROOM, BLOCK> findInteractionSpot
     ) {
         return findJobSite(maxState, prioritizeExtraction, statusItems, roomsWithFinishedProduct, getPositionWithin,
-                blocksSrc, work, isJobBlock, findInteractionSpot, b -> 0);
+                blocksSrc, work, isJobBlock, findInteractionSpot, (a, b) -> 0);
     }
 
-    /** As above, trying job blocks with a higher {@code preference} first: a display job prefers the fullest display. */
+    /** As above, trying job blocks in {@code order} (from the job's rules); tied blocks keep their order. */
     public static <ROOM extends Room, RECIPE, BLOCK> @NotNull WithReason<@Nullable BLOCK> findJobSite(
             int maxState,
             boolean prioritizeExtraction,
@@ -534,7 +534,7 @@ public class DeclarativeJobs {
             Function<BLOCK, State> work,
             Predicate<BLOCK> isJobBlock,
             BiFunction<BLOCK, ROOM, BLOCK> findInteractionSpot,
-            ToIntFunction<BLOCK> preference
+            Comparator<BLOCK> order
     ) {
         if (prioritizeExtraction && !roomsWithFinishedProduct.isEmpty()) {
             return WithReason.always(
@@ -561,9 +561,7 @@ public class DeclarativeJobs {
             return new WithReason<>(null, rooms.isEmpty() ? "No job sites" : "Job site found, but no usable job blocks");
         }
         if (candidates.size() > 1) {
-            Map<BLOCK, Integer> scores = new HashMap<>();
-            candidates.forEach(c -> scores.computeIfAbsent(c.block(), preference::applyAsInt));
-            candidates.sort(Comparator.comparingInt((JobBlockCandidate<ROOM, RECIPE, BLOCK> c) -> scores.get(c.block())).reversed());
+            candidates.sort(Comparator.comparing(JobBlockCandidate::block, order));
         }
 
         for (JobBlockCandidate<ROOM, RECIPE, BLOCK> c : candidates) {
