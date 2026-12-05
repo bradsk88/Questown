@@ -34,11 +34,6 @@ public abstract class DisplaySlots implements Container {
         return preferFree(here);
     }
 
-    public static int filledAt(Level level, BlockPos pos) {
-        DisplaySlots d = at(level, pos);
-        return d == null ? 0 : (int) d.items().stream().filter(i -> !i.isEmpty()).count();
-    }
-
     static @Nullable DisplaySlots preferFree(List<DisplaySlots> here) {
         for (DisplaySlots d : here) {
             if (d.items().stream().anyMatch(ItemStack::isEmpty)) {
