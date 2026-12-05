@@ -131,6 +131,11 @@ public class TownWorkHandle implements WorkHandle, OpenMenuListener {
     }
 
     @Override
+    public boolean ownsBoard(BlockPos board) {
+        return jobBoards.contains(board);
+    }
+
+    @Override
     public void openMenuRequested(
             ServerPlayer sp,
             boolean skipToAdd
