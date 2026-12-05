@@ -590,6 +590,9 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
                     release.held().size()
             );
         }
+        // At load some villagers' chunks hadn't loaded yet;
+        // by morning a missing quest owner is really gone.
+        quests.questBatches.repairMissingOwners(this);
         this.setChanged();
         villagerHandle.handleMorning(gameTime);
         // Show "Your camp is ready" again tonight.

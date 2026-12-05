@@ -5,7 +5,6 @@ import ca.bradj.questown.town.quests.MCQuest;
 import ca.bradj.questown.town.quests.MCQuestBatch;
 import ca.bradj.questown.town.quests.Quest;
 import ca.bradj.questown.town.quests.QuestBatch;
-import ca.bradj.questown.town.quests.QuestBatches;
 import com.google.common.collect.ImmutableList;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
@@ -82,17 +81,7 @@ class TownQuestsSkillUnlockTest {
         MCQuestBatch batch = inputs.withRewardUponCompletion(new NoOpReward());
 
         TownQuests town = new TownQuests();
-        town.questBatches.initialize(new QuestBatches.VillagerProvider<>() {
-            @Override
-            public UUID getRandomVillager() {
-                return null;
-            }
-
-            @Override
-            public boolean isVillagerMissing(UUID uuid) {
-                return true;
-            }
-        }, ImmutableList.of(batch));
+        town.questBatches.initialize(ImmutableList.of(batch));
 
         assertEquals(COOK_TREE, MCQuest.skillTreeRoot(skillQuest(town).getWantedId()));
     }

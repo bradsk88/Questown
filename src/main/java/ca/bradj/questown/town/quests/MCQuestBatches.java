@@ -50,7 +50,7 @@ public class MCQuestBatches extends QuestBatches<ResourceLocation, MCRoom, MCQue
             if (build.isEmpty() || build.stream().allMatch(v -> v.getAll().isEmpty())) {
                 return false;
             }
-            batches.initialize(entity, build);
+            batches.initialize(build);
             return true;
         }
     }
