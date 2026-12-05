@@ -18,6 +18,7 @@ import ca.bradj.questown.jobs.leaver.ContainerTarget;
 import ca.bradj.questown.jobs.requests.BoardRequests;
 import ca.bradj.questown.mc.Compat;
 import ca.bradj.questown.mobs.visitor.VisitorMobEntity;
+import ca.bradj.questown.town.FlagWake;
 import ca.bradj.questown.town.TownContainers;
 import ca.bradj.questown.town.TownState;
 import ca.bradj.questown.town.TownVillagerData;
@@ -85,7 +86,7 @@ public class TownFlagState {
     static final String NBT_TIME_WARP_REFERENCE_TICK = String.format("%s_last_tick", Questown.MODID);
     static final String NBT_TOWN_STATE = String.format("%s_town_state", Questown.MODID);
     private final TownFlagBlockEntity parent;
-    private boolean initialized = false;
+    private final FlagWake wake = new FlagWake();
     private final Stack<Function<TownFlagBlockEntity, MCTownState>> townInit = new Stack<>();
 
     private final Map<BlockPos, Integer> listenedBlocks = new HashMap<>();
@@ -407,8 +408,7 @@ public class TownFlagState {
         if (!flagTag.contains(NBT_TIME_WARP_REFERENCE_TICK)) {
             // A new flag's first tick: start the clock here, rather than warping through the whole world age.
             flagTag.putLong(NBT_TIME_WARP_REFERENCE_TICK, gt);
-            this.initialized = true;
-            this.lastTickWallMs = System.currentTimeMillis();
+            wake.onFirstTick(System.currentTimeMillis());
             profileTick(start);
             return false;
         }
@@ -417,19 +417,14 @@ public class TownFlagState {
                 0,
                 gt - lastTick
         );
-        boolean waking = timeSinceWake > 10 || !initialized;
-        this.initialized = true;
-
-        long nowMs = System.currentTimeMillis();
-        // The flag was ticking a moment ago, so the town was awake: a time jump is a sleep or /time set, not an absence.
-        boolean townAwake = lastTickWallMs != 0 && (nowMs - lastTickWallMs) < 5000;
-        this.lastTickWallMs = nowMs;
-
-        if (waking) {
-            if (townAwake) {
-                flagTag.putLong(NBT_TIME_WARP_REFERENCE_TICK, gt);
-            } else {
-                // A real absence: catch up the daytime only; villagers sleep at night.
+        boolean roomsScanned = e.roomsHandle.getRegisteredRooms().hasScannedSinceLoad();
+        switch (wake.onTick(timeSinceWake, System.currentTimeMillis(), roomsScanned)) {
+            case WAIT_FOR_ROOMS -> {
+                profileTick(start);
+                return false;
+            }
+            case ABSENCE -> {
+                // Catch up the daytime only; villagers sleep at night.
                 long warpTicks = daytimeTicks(lastTick, gt);
                 if (warpTicks > 10) {
                     warp(e, flagTag, level, warpTicks, timeSinceWake);
@@ -438,8 +433,7 @@ public class TownFlagState {
                 }
                 runMissedMorning(e, lastTick, gt, level.getGameTime());
             }
-        } else {
-            flagTag.putLong(NBT_TIME_WARP_REFERENCE_TICK, gt);
+            case TIME_JUMP, KEEP_TIME -> flagTag.putLong(NBT_TIME_WARP_REFERENCE_TICK, gt);
         }
 
         if (!isDueForContainerScan()) {
@@ -660,8 +654,6 @@ public class TownFlagState {
         }
         return total;
     }
-
-    private long lastTickWallMs;
 
     private void profileTick(long startTime) {
         if (Config.TICK_SAMPLING_RATE.get() > 0) {
