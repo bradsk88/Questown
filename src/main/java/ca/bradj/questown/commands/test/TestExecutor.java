@@ -240,14 +240,17 @@ public class TestExecutor {
     // needs ~9) has room and no prior-scenario residue survives into this scenario's build volume.
     private static final int TREE_HEADROOM = 10;
 
-    private void flatten() {
-        msg("Flattening arena (full build volume + tree headroom)...");
-        TestArenaPreparer.ClearRegion region = TestArenaPreparer.buildVolume(
+    private TestArenaPreparer.ClearRegion buildVolume() {
+        return TestArenaPreparer.buildVolume(
                 TestArenaPreparer.PreparerOptions.jobsTrackDefaults().halfWidth(),
                 blueprint.blocks(),
                 TREE_HEADROOM
         );
-        TestArenaPreparer.flatten(level, origin, region);
+    }
+
+    private void flatten() {
+        msg("Flattening arena (full build volume + tree headroom)...");
+        TestArenaPreparer.flatten(level, origin, buildVolume());
         phase = Phase.SETTLE_BEFORE_PLACE;
         waitTicks = 0;
         maxWaitTicks = 5;
@@ -282,6 +285,10 @@ public class TestExecutor {
         tfbe = flag;
         if (tfbe.isInitialized()) {
             msg("Town flag initialized");
+            // A new flag seeds starting timber: fallen logs and two trees, whose canopy can hang
+            // over the fixture (the farm gate's approach, at head height). Fixtures want a bare arena.
+            int cleared = TestArenaPreparer.clearAboveGround(level, origin, buildVolume(), flagPos);
+            msg("Cleared " + cleared + " blocks the new flag placed in the build volume");
             phase = Phase.BUILD_ROOM;
             return;
         }
