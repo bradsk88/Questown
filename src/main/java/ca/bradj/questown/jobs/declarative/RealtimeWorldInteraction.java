@@ -213,7 +213,7 @@ public class RealtimeWorldInteraction extends
             Collection<MCHeldItem> mcHeldItems
     ) {
         ServerLevel level = inputs.town().getServerLevel();
-        return TripResultsHook.run(
+        return PostGenerateResultsHook.run(
                 extractionRules(),
                 resolveFlagFromTown(inputs),
                 level,

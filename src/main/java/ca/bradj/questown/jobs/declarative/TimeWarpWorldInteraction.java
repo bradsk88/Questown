@@ -379,7 +379,7 @@ public class TimeWarpWorldInteraction extends
             Inputs inputs,
             Collection<MCHeldItem> mcHeldItems
     ) {
-        return TripResultsHook.run(
+        return PostGenerateResultsHook.run(
                 extractionRules(),
                 flagBlockEntityAt(inputs.level(), townPos),
                 inputs.level(),

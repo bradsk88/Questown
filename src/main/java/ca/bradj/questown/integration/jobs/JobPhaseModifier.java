@@ -1,6 +1,5 @@
 package ca.bradj.questown.integration.jobs;
 
-import ca.bradj.questown.integration.minecraft.MCHeldItem;
 import ca.bradj.questown.jobs.JobBlockTestContext;
 import org.jetbrains.annotations.Nullable;
 
@@ -141,14 +140,11 @@ public abstract class JobPhaseModifier {
     }
 
     /**
-     * Adjusts the items a job just produced, before the villager takes them. Rules on the
-     * extracting state run in the order the job lists them, each seeing the previous one's output.
+     * Runs after a job generates the items it produced, before the villager takes them. Pass
+     * {@code event.replaceResults()} a new set to change them. Rules on the extracting state run in the
+     * order the job lists them, each seeing the results the previous one left. Default: no change.
      */
-    public Iterable<MCHeldItem> adjustTripResults(
-            Iterable<MCHeldItem> results,
-            TripResultsEvent event
-    ) {
-        return results;
+    public void afterGenerateResults(AfterGenerateResultsEvent event) {
     }
 
     public boolean postJobBlockCheckPassed(

@@ -1,8 +1,8 @@
 package ca.bradj.questown.jobs.declarative;
 
 import ca.bradj.questown.integration.SpecialRulesRegistry;
+import ca.bradj.questown.integration.jobs.AfterGenerateResultsEvent;
 import ca.bradj.questown.integration.jobs.JobPhaseModifier;
-import ca.bradj.questown.integration.jobs.TripResultsEvent;
 import ca.bradj.questown.integration.minecraft.MCHeldItem;
 import ca.bradj.questown.jobs.special.FirstHunterRawFoodRule;
 import ca.bradj.questown.jobs.special.PreferRequestedLootRule;
@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.List;
 
-class TripResultsHookTest {
+class PostGenerateResultsHookTest {
 
     private static class Append extends JobPhaseModifier {
         private final ItemStack item;
@@ -30,11 +30,10 @@ class TripResultsHookTest {
         }
 
         @Override
-        public Iterable<MCHeldItem> adjustTripResults(Iterable<MCHeldItem> results, TripResultsEvent event) {
-            List<MCHeldItem> out = new ArrayList<>();
-            results.forEach(out::add);
+        public void afterGenerateResults(AfterGenerateResultsEvent event) {
+            List<MCHeldItem> out = new ArrayList<>(event.results());
             out.add(MCHeldItem.fromMCItemStack(item));
-            return out;
+            event.replaceResults().accept(out);
         }
     }
 
@@ -45,6 +44,7 @@ class TripResultsHookTest {
         SpecialRulesRegistry.resetForTesting();
         SpecialRulesRegistry.registerSpecialRule(new ResourceLocation("questown", "append_bone"), new Append(new ItemStack(Items.BONE)));
         SpecialRulesRegistry.registerSpecialRule(new ResourceLocation("questown", "append_stick"), new Append(new ItemStack(Items.STICK)));
+        SpecialRulesRegistry.registerSpecialRule(new ResourceLocation("questown", "first_hunter_raw_food_test"), new FirstHunterRawFoodRule());
         SpecialRulesRegistry.finalizeForServer();
     }
 
@@ -60,28 +60,37 @@ class TripResultsHookTest {
 
     @Test
     void rulesRunInTheOrderTheJobListsThem() {
-        Iterable<MCHeldItem> out = TripResultsHook.run(
-                List.of("append_stick", "append_bone"), null, null, rolled(), TripResultsHookTest::rolled);
+        Iterable<MCHeldItem> out = PostGenerateResultsHook.run(
+                List.of("append_stick", "append_bone"), null, null, rolled(), PostGenerateResultsHookTest::rolled);
         Assertions.assertEquals(List.of(Items.LEATHER, Items.STICK, Items.BONE), items(out));
+    }
+
+    @Test
+    void aRuleThatReplacesNothing_keepsTheRoll() {
+        ImmutableList<MCHeldItem> roll = rolled();
+        Assertions.assertSame(roll, PostGenerateResultsHook.run(
+                List.of("first_hunter_raw_food_test"), null, null, roll, PostGenerateResultsHookTest::rolled));
     }
 
     @Test
     void noRules_returnsTheRoll() {
         ImmutableList<MCHeldItem> roll = rolled();
-        Assertions.assertSame(roll, TripResultsHook.run(List.of(), null, null, roll, TripResultsHookTest::rolled));
+        Assertions.assertSame(roll, PostGenerateResultsHook.run(List.of(), null, null, roll, PostGenerateResultsHookTest::rolled));
     }
 
     @Test
     void firstHunterRawFood_withoutAFlag_addsNothing() {
-        ImmutableList<MCHeldItem> roll = rolled();
-        TripResultsEvent evt = new TripResultsEvent(null, null, TripResultsHookTest::rolled);
-        Assertions.assertSame(roll, new FirstHunterRawFoodRule().adjustTripResults(roll, evt));
+        List<Iterable<MCHeldItem>> replaced = new ArrayList<>();
+        new FirstHunterRawFoodRule().afterGenerateResults(new AfterGenerateResultsEvent(
+                null, null, rolled(), PostGenerateResultsHookTest::rolled, replaced::add));
+        Assertions.assertEquals(List.of(), replaced);
     }
 
     @Test
     void preferRequestedLoot_withoutAFlag_keepsTheRoll() {
-        ImmutableList<MCHeldItem> roll = rolled();
-        TripResultsEvent evt = new TripResultsEvent(null, null, TripResultsHookTest::rolled);
-        Assertions.assertSame(roll, new PreferRequestedLootRule().adjustTripResults(roll, evt));
+        List<Iterable<MCHeldItem>> replaced = new ArrayList<>();
+        new PreferRequestedLootRule().afterGenerateResults(new AfterGenerateResultsEvent(
+                null, null, rolled(), PostGenerateResultsHookTest::rolled, replaced::add));
+        Assertions.assertEquals(List.of(), replaced);
     }
 }

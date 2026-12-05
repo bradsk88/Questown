@@ -1,8 +1,8 @@
 package ca.bradj.questown.jobs.special;
 
 import ca.bradj.questown.core.init.TagsInit;
+import ca.bradj.questown.integration.jobs.AfterGenerateResultsEvent;
 import ca.bradj.questown.integration.jobs.JobPhaseModifier;
-import ca.bradj.questown.integration.jobs.TripResultsEvent;
 import ca.bradj.questown.integration.minecraft.MCHeldItem;
 import ca.bradj.questown.integration.minecraft.MCTownItem;
 import ca.bradj.questown.town.entity.TownFlagBlockEntity;
@@ -31,17 +31,15 @@ public class FirstHunterRawFoodRule extends JobPhaseModifier {
     public static final LootDeliveries.Listener LOOT_DELIVERY_LISTENER = FirstHunterRawFoodRule::beforeLootDelivered;
 
     @Override
-    public Iterable<MCHeldItem> adjustTripResults(
-            Iterable<MCHeldItem> results,
-            TripResultsEvent event
-    ) {
+    public void afterGenerateResults(AfterGenerateResultsEvent event) {
+        super.afterGenerateResults(event);
         if (!shouldPrepend(event.flag())) {
-            return results;
+            return;
         }
         List<MCHeldItem> out = new ArrayList<>();
         out.add(MCHeldItem.fromMCItemStack(new ItemStack(ITEM)));
-        results.forEach(out::add);
-        return out;
+        out.addAll(event.results());
+        event.replaceResults().accept(out);
     }
 
     /** Registered with {@code LootDeliveries}: raw food reaching the open raw-food quest uses up the guarantee. */
