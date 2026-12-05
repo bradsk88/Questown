@@ -50,7 +50,8 @@ public class GathererUnmappedShovelWorkFullDay extends NewLeaverWork {
     );
     public static final ImmutableMap<ProductionStatus, Collection<String>> SPECIAL_RULES = ImmutableMap.of(
             ProductionStatus.fromJobBlockStatus(BLOCK_STATE_NEED_ROAM), ImmutableList.of(SpecialRules.REMOVE_FROM_WORLD),
-            ProductionStatus.FACTORY.waitingForTimedState(), ImmutableList.of(SpecialRules.REMOVE_FROM_WORLD)
+            ProductionStatus.FACTORY.waitingForTimedState(), ImmutableList.of(SpecialRules.REMOVE_FROM_WORLD),
+            ProductionStatus.EXTRACTING_PRODUCT, ImmutableList.of(SpecialRules.PREFER_REQUESTED_LOOT)
     );
 
     public GathererUnmappedShovelWorkFullDay() {
@@ -74,7 +75,7 @@ public class GathererUnmappedShovelWorkFullDay extends NewLeaverWork {
                 ),
                 SPECIAL_RULES,
                 GathererUnmappedShovelWorkFullDay::getFromLootTables
-        ).withPrefersRequestedLoot(true);
+        );
     }
 
     // Note: this is still declarative. In a file, we would just specify something like:

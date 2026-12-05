@@ -10,7 +10,7 @@
     "type": "biome_loot",
     "prefix": "jobs/hunter_sword",
     "default": "jobs/hunter_sword/default",
-    "attempts": 8, "prefer_requested": true
+    "attempts": 8
   },
   "block": "questown:welcome_mat_block",
   "room": "questown:special_quest.town_gate",
@@ -30,6 +30,11 @@
   ],
   "cooldown_ticks": 0,
   "special": [
+    {
+      "type": "core_state",
+      "state": "EXTRACTING_PRODUCT",
+      "rules": ["prefer_requested_loot", "first_hunter_raw_food"]
+    },
     {
       "type": "global",
       "rules": ["log_status_reasons"]

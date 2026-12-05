@@ -28,6 +28,11 @@
   "cooldown_ticks": 0,
   "special": [
     {
+      "type": "core_state",
+      "state": "EXTRACTING_PRODUCT",
+      "rules": ["first_hunter_raw_food"]
+    },
+    {
       "type": "global",
       "rules": ["log_status_reasons"]
     },

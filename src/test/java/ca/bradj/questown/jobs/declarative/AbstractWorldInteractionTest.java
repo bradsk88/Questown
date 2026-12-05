@@ -1,7 +1,5 @@
 package ca.bradj.questown.jobs.declarative;
 
-import ca.bradj.questown.integration.minecraft.MCHeldItem;
-import ca.bradj.questown.integration.minecraft.MCTownItem;
 import ca.bradj.questown.jobs.GathererJournalTest;
 import ca.bradj.questown.jobs.WorkPosition;
 import ca.bradj.questown.logic.IPredicateCollection;
@@ -642,17 +640,6 @@ class AbstractWorldInteractionTest {
         Assertions.assertTrue(inserted.get());
     }
 
-
-    @Test
-    void withLootGuarantees_nullFlag_isIdentity() {
-        TestWorldInteraction wi = noMemoryInventory(
-                0, ImmutableMap.of(), ImmutableMap.of(), ImmutableMap.of(),
-                () -> ImmutableList.of(), () -> {}
-        );
-        // No flag: the results pass through unchanged.
-        ImmutableList<MCHeldItem> base = ImmutableList.of(MCHeldItem.fromTown(MCTownItem.Air()));
-        Assertions.assertSame(base, wi.withLootGuarantees(null, base));
-    }
 
     @Test
     void flagBlockEntityAt_nullLevelOrPos_returnsNull() {

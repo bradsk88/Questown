@@ -132,6 +132,21 @@ public abstract class JobPhaseModifier {
         // Default: do nothing
     }
 
+    /**
+     * Runs before a villager chooses a job block, both when picking where to walk and on arrival.
+     * Pass {@code event.sortBy()} an order to have the job try some blocks first. Default: no order.
+     */
+    public void beforeChooseWorkSpot(BeforeChooseWorkSpotEvent event) {
+    }
+
+    /**
+     * Runs after a job generates the items it produced, before the villager takes them. Pass
+     * {@code event.replaceResults()} a new set to change them. Rules on the extracting state run in the
+     * order the job lists them, each seeing the results the previous one left. Default: no change.
+     */
+    public void afterGenerateResults(AfterGenerateResultsEvent event) {
+    }
+
     public boolean postJobBlockCheckPassed(
             JobBlockTestContext ctx
     ) {

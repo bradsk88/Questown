@@ -6,16 +6,15 @@ job, not a recipe. The pattern is:
 1. A **once-only bit** on the town flag BE (`TownFlagBlockEntity`), persisted in
    `TownFlagTileData` NBT, scoped to the town (not the run), survives chunk unload
    and reload.
-2. A **pure static prepend** (a class with `maybePrepend(flag, jobId, base)`) that
-   prepends one item to the job's result set while the guard holds.
-3. A **shared guarantee chain** on the abstract base —
-   `AbstractWorldInteraction.withLootGuarantees` — wired at **both** result paths
+2. A **special rule** the job lists in its JSON (`first_hunter_raw_food`), whose
+   `afterGenerateResults` prepends one item to the job's result set while the guard holds.
+3. **`PostGenerateResultsHook.run`**, called at **both** result paths
    (`RealtimeWorldInteraction.getResults`, which resolves the flag off the town,
    and `TimeWarpWorldInteraction.getResults`, which looks it up at the flag pos via
-   `flagBlockEntityAt`) — so the drop arrives whether or not the player is present
-   in a warp window.
-4. A **flip** at the extraction settle point — `onLootExtracted` (realtime) /
-   the warp's `processLootQuests` — when the item lands in a container.
+   `flagBlockEntityAt`), runs the job's rules in order, so the drop arrives whether or
+   not the player is present in a warp window.
+4. A **flip** when the item reaches the quest: `LootDeliveries` calls the rule's
+   registered listener (`FirstHunterRawFoodRule.beforeLootDelivered`).
 
 The chicken-arc instance (the original) is documented in ADR 0014
 (`docs/adr/0014-worldly-seeds-from-the-gatherer.md`). The hunter instance is
@@ -27,7 +26,7 @@ The helper chicken's Worldly Seeds guarantee is out of this line with the chicke
 
 | guarantee | bit (on `TownFlagBlockEntity`) | prepended item | guard (when to prepend) | flip (when the bit sets) |
 |---|---|---|---|---|
-| `FirstHunterLootGuarantee` | `firstHunterLootGuaranteeFired` | any item in the raw-food LOOT quest's wanted tag (typically `minecraft:mutton`) | bit unset + job rootId == `hunter` + raw-food LOOT quest ACTIVE | `RealtimeWorldInteraction.onLootExtracted` (mutton extracted = LOOT closed) |
+| `FirstHunterRawFoodRule` (`first_hunter_raw_food`) | `firstHunterLootGuaranteeFired` | `minecraft:mutton` | bit unset + the job lists the rule + raw-food LOOT quest ACTIVE | `LootDeliveries` listener: a raw-food item delivered to the open quest |
 
 ## Guarantees flow (shared shape)
 
@@ -35,11 +34,11 @@ The helper chicken's Worldly Seeds guarantee is out of this line with the chicke
 flowchart TD
     RT["RealtimeWorldInteraction.getResults\n(resolveFlagFromTown)"] --> Shared
     WP["TimeWarpWorldInteraction.getResults\n(flagBlockEntityAt at the flag pos)"] --> Shared
-    Shared["AbstractWorldInteraction.withLootGuarantees\n(both maybePrepend calls, lane-shared)"] --> Guard{"shouldPrepend(flag, jobId)?"}
-    Guard -- yes --> Prepend["maybePrepend -> SetMultimap prepend\n(one item, the once-only guarantee)"]
+    Shared["PostGenerateResultsHook.run\n(the job's rules in order, lane-shared)"] --> Guard{"FirstHunterRawFoodRule:\nbit unset + quest open?"}
+    Guard -- yes --> Prepend["afterGenerateResults prepends\n(one item, the once-only guarantee)"]
     Guard -- no --> Base["job's normal result set"]
     Prepend --> Return["the townie extracts the item (loot / work path)"]
-    Return --> Settle["onLootExtracted / warp settle point"]
+    Return --> Settle["LootDeliveries listener\n(item reaches the raw-food quest)"]
     Settle --> Flip["set the once-only bit on the flag BE\n(persisted in TownFlagTileData)"]
     Flip -.next extract.-> Guard2{"shouldPrepend?"}
     Guard2 -- bit now unset -> false --> Base2["normal result set, no prepend"]
@@ -47,7 +46,7 @@ flowchart TD
 
 ## The hunter guarantee (2026-07)
 
-`FirstHunterLootGuarantee` closes the raw-food LOOT quest (`villager_simple_furnace_food_raw`)
+`FirstHunterRawFoodRule` closes the raw-food LOOT quest (`villager_simple_furnace_food_raw`)
 on the first hunter delivery. This is the **unblock** for the
 onboarding cook (`PHASE_JOB_CHANGE_FOOD`) — the cook quest is gated on that LOOT
 closing, and in ~78% of fresh seeds (see `.scratch/cook-soft-lock/DIAGNOSIS.md` +
@@ -174,12 +173,12 @@ registry.
 Ruling: a longer leaver trip must yield more, net of its one-food ration, within the 6-slot
 inventory. Half-day tiers went to `attempts: 5` (hunter 2, axe/rod 3, gather/miner 4; the Java
 shovel half-day's config moved to `GathererHalfDayLootAmountV2`, default 5, so existing configs take
-it). Full-day tiers have `attempts: 6` (the hunter's was 4) and `"prefer_requested": true` in the
-`biome_loot` result (the Java shovel full-day sets `withPrefersRequestedLoot(true)`), parsed onto
-`Work.prefersRequestedLoot` (copied by every `Work` copy constructor).
+it). Full-day tiers have `attempts: 6` (the hunter's was 4) and the `prefer_requested_loot` rule on
+their `EXTRACTING_PRODUCT` stage (the Java shovel full-day adds it in code).
 
-`AbstractWorldInteraction.withRequestedLootPreference` runs inside `getResults` in both lanes
-(`RealtimeWorldInteraction`, `TimeWarpWorldInteraction`), before `withLootGuarantees` prepends.
+The `prefer_requested_loot` rule (`PreferRequestedLootRule.afterGenerateResults`) runs inside
+`getResults` in both lanes (`RealtimeWorldInteraction`, `TimeWarpWorldInteraction`) through
+`PostGenerateResultsHook.run`, in the order the job lists its rules.
 For a flagged job with anything on the board it calls the result generator a second time (the
 same table and biome) and passes both rolls to `RequestedLootPreference.prefer`: the second roll's
 requested items (matched by `WorkRequest.asIngredient()`) fill empty slots up to 6, then replace a

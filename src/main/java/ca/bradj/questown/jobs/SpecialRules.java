@@ -89,6 +89,12 @@ public class SpecialRules {
     public static final String ADD_ITEM_TO_CONTAINER = "add_item_to_container";
     public static final String DRESS_DISPLAY = "dress_display";
 
+    // Extraction stage. While the town's raw-food quest is open, a hunt brings back a mutton, once per town.
+    public static final String FIRST_HUNTER_RAW_FOOD = "first_hunter_raw_food";
+
+    // Extraction stage. The trip rolls twice and keeps the second roll's items that are on the job board.
+    public static final String PREFER_REQUESTED_LOOT = "prefer_requested_loot";
+
     // Global rule. By default, Questown will only allow villagers to start
     // a job if there is an abundance of supplies available. This rule causes
     // the job to ignore that so villagers can always start the associated job.
