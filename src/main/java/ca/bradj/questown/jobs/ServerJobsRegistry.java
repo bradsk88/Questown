@@ -733,7 +733,8 @@ public class ServerJobsRegistry {
         return requests.paused().stream().anyMatch(r -> canSatisfy(town, p, r.asIngredient()));
     }
 
-    private static boolean isSpecialJob(JobID p) {
+    /** True for the non-work jobs registered in initSpecialJobs, such as dining and resting. */
+    public static boolean isSpecialJob(JobID p) {
         return specialJobs.stream().anyMatch(sj -> sj.idTest().test(p));
     }
 
