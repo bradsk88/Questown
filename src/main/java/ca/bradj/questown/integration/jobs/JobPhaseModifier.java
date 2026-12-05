@@ -134,11 +134,10 @@ public abstract class JobPhaseModifier {
     }
 
     /**
-     * How much this rule prefers working at a job block. A job tries its job blocks highest total first,
-     * both when picking where to walk and on arrival. Default 0: no preference.
+     * Runs before a villager chooses a job block, both when picking where to walk and on arrival.
+     * Pass {@code event.sortBy()} an order to have the job try some blocks first. Default: no order.
      */
-    public int workSpotPreference(WorkSpotPreferenceEvent event) {
-        return 0;
+    public void beforeChooseWorkSpot(BeforeChooseWorkSpotEvent event) {
     }
 
     /**

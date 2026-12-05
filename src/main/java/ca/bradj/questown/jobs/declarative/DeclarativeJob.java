@@ -80,7 +80,7 @@ public class DeclarativeJob extends
     // Counts supply takes, for the [PROBE:supplies] log line.
     private static final java.util.concurrent.atomic.AtomicLong SUPPLY_TOOK_CNT = new java.util.concurrent.atomic.AtomicLong();
     private final ExpirationRules expiration;
-    // Every state's rules, for the work-spot preference.
+    // Every state's rules, for the work-spot order.
     private final ImmutableList<String> allStatusRules;
     private boolean finishedProductNeedsStorage = true;
     private final long totalDuration;
@@ -867,13 +867,13 @@ public class DeclarativeJob extends
                 work,
                 isJobBlock,
                 (block, room) -> findInteractionSpot(block, room, isValidWalkTarget, getRandomAdjacent),
-                bp -> workSpotPreference(town, bp)
+                workSpotOrder(town)
         );
     }
 
-    private int workSpotPreference(TownInterface town, BlockPos bp) {
+    private Comparator<BlockPos> workSpotOrder(TownInterface town) {
         ServerLevel level = town.getServerLevel();
-        return WorkSpotPreferenceHook.score(allStatusRules, level == null ? null : MinecraftWorldAccess.silent(level), bp);
+        return PreChooseWorkSpotHook.run(allStatusRules, level == null ? null : MinecraftWorldAccess.silent(level));
     }
 
     private Dependencies4<MCHeldItem> getSupplyDeps() {

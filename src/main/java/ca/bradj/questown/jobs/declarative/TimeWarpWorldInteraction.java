@@ -227,7 +227,7 @@ public class TimeWarpWorldInteraction extends
             Inputs inputs,
             Collection<WorkPosition<BlockPos>> workSpots
     ) {
-        return WorkSpotPreferenceHook.sort(super.orderSpots(inputs, workSpots), allRules(), resolveWorld(inputs));
+        return PreChooseWorkSpotHook.sort(super.orderSpots(inputs, workSpots), allRules(), resolveWorld(inputs));
     }
 
     @Override

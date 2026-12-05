@@ -16,9 +16,10 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
-class WorkSpotPreferenceHookTest {
+class PreChooseWorkSpotHookTest {
 
     private static final BlockPos EMPTY = new BlockPos(0, 0, 0);
     private static final BlockPos FULLEST = new BlockPos(2, 0, 0);
@@ -58,26 +59,27 @@ class WorkSpotPreferenceHookTest {
 
     @Test
     void dressDisplay_triesTheFullestDisplayFirst() {
-        List<WorkPosition<BlockPos>> out = WorkSpotPreferenceHook.sort(spots(EMPTY, FULLEST, ONE), DRESS, stands());
+        List<WorkPosition<BlockPos>> out = PreChooseWorkSpotHook.sort(spots(EMPTY, FULLEST, ONE), DRESS, stands());
         Assertions.assertEquals(List.of(FULLEST, ONE, EMPTY), blocks(out));
     }
 
     @Test
-    void dressDisplay_scoresFilledSlots() {
-        Assertions.assertEquals(3, WorkSpotPreferenceHook.score(DRESS, stands(), FULLEST));
-        Assertions.assertEquals(0, WorkSpotPreferenceHook.score(DRESS, stands(), EMPTY));
+    void dressDisplay_ordersByFilledSlots() {
+        Comparator<BlockPos> order = PreChooseWorkSpotHook.run(DRESS, stands());
+        Assertions.assertTrue(order.compare(FULLEST, ONE) < 0);
+        Assertions.assertTrue(order.compare(ONE, EMPTY) < 0);
     }
 
     @Test
     void withoutAPreferringRule_theOrderIsKept() {
-        List<WorkPosition<BlockPos>> out = WorkSpotPreferenceHook.sort(
+        List<WorkPosition<BlockPos>> out = PreChooseWorkSpotHook.sort(
                 spots(EMPTY, FULLEST, ONE), List.of(SpecialRules.REMOVE_FROM_WORLD), stands());
         Assertions.assertEquals(List.of(EMPTY, FULLEST, ONE), blocks(out));
     }
 
     @Test
     void withoutAWorld_theOrderIsKept() {
-        List<WorkPosition<BlockPos>> out = WorkSpotPreferenceHook.sort(spots(EMPTY, FULLEST, ONE), DRESS, null);
+        List<WorkPosition<BlockPos>> out = PreChooseWorkSpotHook.sort(spots(EMPTY, FULLEST, ONE), DRESS, null);
         Assertions.assertEquals(List.of(EMPTY, FULLEST, ONE), blocks(out));
     }
 }

@@ -158,7 +158,7 @@ public class RealtimeWorldInteraction extends
             Collection<WorkPosition<BlockPos>> workSpots
     ) {
         ServerLevel level = getServerLevel(extra);
-        return WorkSpotPreferenceHook.sort(
+        return PreChooseWorkSpotHook.sort(
                 super.orderSpots(extra, workSpots),
                 allRules(),
                 level == null ? null : MinecraftWorldAccess.silent(level)
