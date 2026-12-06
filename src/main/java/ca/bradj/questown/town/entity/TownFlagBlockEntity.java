@@ -611,8 +611,7 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
                     release.held().size()
             );
         }
-        // At load some villagers' chunks hadn't loaded yet;
-        // by morning a missing quest owner is really gone.
+        // A villager who died gives its quests to another.
         quests.questBatches.repairMissingOwners(this);
         this.setChanged();
         villagerHandle.handleMorning(gameTime);
@@ -1327,7 +1326,8 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
 
     @Override
     public boolean isVillagerMissing(UUID uuid) {
-        return !getVillagers().contains(uuid);
+        // The roster keeps a villager whose chunk is unloaded; only a death takes it off.
+        return !villagerHandle.isOnRoster(uuid);
     }
 
     @Override

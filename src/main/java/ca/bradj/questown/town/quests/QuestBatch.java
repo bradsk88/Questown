@@ -139,6 +139,11 @@ public class QuestBatch<KEY, ROOM extends Room, QUEST extends Quest<KEY, ROOM>, 
         return ImmutableList.copyOf(this.quests);
     }
 
+    /** Gives the whole batch to another villager. */
+    public void reassign(@Nullable VillagerUUID owner) {
+        this.quests.forEach(q -> q.setOwner(owner));
+    }
+
     void initialize(
             @Nullable UUID batchUUID,
             Collection<QUEST> aqs,

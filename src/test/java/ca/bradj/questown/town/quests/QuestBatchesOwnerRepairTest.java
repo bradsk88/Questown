@@ -73,6 +73,15 @@ class QuestBatchesOwnerRepairTest {
     }
 
     @Test
+    void repair_movesTheBatchOwnerWithItsQuests_soBothNameTheSameVillager() {
+        MCQuestBatches batches = loadedWithACrafterBatch();
+
+        batches.repairMissingOwners(loaded(COOK));
+
+        assertEquals(COOK, VillagerUUID.get(batches.getAllBatches().get(0).getOwner()));
+    }
+
+    @Test
     void repair_keepsTheBatch_whenNoOtherVillagerIsLoaded() {
         MCQuestBatches batches = loadedWithACrafterBatch();
 
