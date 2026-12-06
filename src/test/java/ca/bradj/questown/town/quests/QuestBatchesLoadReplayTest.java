@@ -35,7 +35,7 @@ class QuestBatchesLoadReplayTest {
         MCQuestBatch restored = new MCQuestBatch();
         restored.initialize(batchUUID, onDisk.getAll(), reward);
         MCQuestBatches reloaded = new MCQuestBatches(MCQuestBatch::new);
-        reloaded.initialize(null, ImmutableList.of(restored));
+        reloaded.initialize(ImmutableList.of(restored));
 
         Assertions.assertEquals(
                 1,
@@ -51,7 +51,7 @@ class QuestBatchesLoadReplayTest {
         MCQuestBatch restored = new MCQuestBatch();
         restored.initialize(UUID.randomUUID(), List.of(saved), reward);
         MCQuestBatches reloaded = new MCQuestBatches(MCQuestBatch::new);
-        reloaded.initialize(null, ImmutableList.of(restored));
+        reloaded.initialize(ImmutableList.of(restored));
         Assertions.assertEquals(1, reloaded.getAll().size());
         return reloaded.getAll().get(0);
     }
