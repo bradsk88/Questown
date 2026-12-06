@@ -29,6 +29,8 @@ class TimeWarpRefusedInsertTest {
 
     private static final BlockPos FURNACE = new BlockPos(1, 64, 1);
     private static final State EMPTY_FURNACE = State.fresh();
+    // The fuel step inserts at state 1, after the state-0 work.
+    private static final State AT_INSERT = State.freshAtState(1);
 
     @BeforeAll
     static void bootstrap() {
@@ -51,7 +53,7 @@ class TimeWarpRefusedInsertTest {
         MCTownState town = new MCTownState(
                 List.of(cook),
                 List.of(),
-                ImmutableMap.of(FURNACE, EMPTY_FURNACE.incrIngredientCount()),
+                ImmutableMap.of(FURNACE, AT_INSERT.incrIngredientCount()),
                 ImmutableMap.of(),
                 List.of(),
                 ImmutableList.of(),
@@ -64,11 +66,12 @@ class TimeWarpRefusedInsertTest {
     private static AbstractWorldInteraction.RefusableInsert<BlockPos, MCHeldItem> insertOf(
             MCHeldItem coal
     ) {
-        return new AbstractWorldInteraction.RefusableInsert<>(FURNACE, EMPTY_FURNACE, coal);
+        return new AbstractWorldInteraction.RefusableInsert<>(FURNACE, coal);
     }
 
+    /** Back at state 0, the fuel slot precondition applies again, so the cook doesn't retry a taken slot. */
     @Test
-    void theCookGetsTheCoalBack_andTheStepDoesNotCountIt() {
+    void theCookGetsTheCoalBack_andTheFurnaceGoesBackToItsFirstStep() {
         MCHeldItem coal = coal();
         MCTownState refused = TimeWarpWorldInteraction.refusedInsert(
                 afterInsert(coal, ImmutableList.of(MCHeldItem.Air())), 0, FURNACE, insertOf(coal));
@@ -97,6 +100,6 @@ class TimeWarpRefusedInsertTest {
                 TimeWarpWorldInteraction.refusedInsert(before, 0, FURNACE, insertOf(coal));
 
         assertEquals(List.of(coal), refused.insertedItemsAt(0, FURNACE));
-        assertEquals(EMPTY_FURNACE.incrIngredientCount(), refused.getJobBlockState(FURNACE));
+        assertEquals(AT_INSERT.incrIngredientCount(), refused.getJobBlockState(FURNACE));
     }
 }

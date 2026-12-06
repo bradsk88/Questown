@@ -298,8 +298,8 @@ public class TimeWarpWorldInteraction extends
     }
 
     /**
-     * Undoes an insert: the villager gets the item back, the job block returns to
-     * its earlier state, and the recovery record goes. With no room in the
+     * Undoes an insert: the villager gets the item back, the job block goes back
+     * to its first step, and the recovery record goes. With no room in the
      * villager's inventory, the insert stands and recovery keeps the item.
      */
     static MCTownState refusedInsert(
@@ -320,7 +320,7 @@ public class TimeWarpWorldInteraction extends
         }
         return ts.withVillagerData(villagerIndex, vd)
                  .withInsertedItemRemoved(villagerIndex, workPos, insert.item())
-                 .setJobBlockState(insert.jobBlock(), insert.stateBefore());
+                 .setJobBlockState(insert.jobBlock(), State.fresh());
     }
 
     @Override

@@ -453,7 +453,9 @@ public class RealtimeWorldInteraction extends
             RefusableInsert<BlockPos, MCHeldItem> insert,
             Boolean town
     ) {
-        inputs.work().setJobBlockState(insert.jobBlock(), insert.stateBefore());
+        inputs.work().setJobBlockState(insert.jobBlock(), State.fresh());
+        // Otherwise the villager grabs the item back from the undo record later and it's doubled.
+        inputs.entity().forgetInsertedItem(insert.item());
         // The item just left this slot, so there is room; dropping it is the fallback.
         if (!journal.addItemIfSlotAvailable(insert.item())) {
             inputs.entity().spawnAtLocation(insert.item().get().toMCItemStack());
