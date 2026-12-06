@@ -124,15 +124,16 @@ public class QuestBatches<
         this.factory = factory;
     }
 
-    public void initialize(
-            VillagerProvider<ROOM> villagers,
-            ImmutableList<BATCH> bs
-    ) {
+    /**
+     * Loads saved batches with their saved owners. A villager whose chunk loads
+     * later only looks missing now; see {@link #repairMissingOwners}.
+     */
+    public void initialize(ImmutableList<BATCH> bs) {
         if (!batches.isEmpty()) {
             Questown.LOGGER.error("QuestBatches were initialized twice :(");
         }
 
-        ImmutableList<BATCH> list = filterOutDuplicateCompletion(villagers, bs);
+        ImmutableList<BATCH> list = filterOutDuplicateCompletion(bs);
 
         batches.addAll(list);
         for (BATCH b : batches) {
@@ -160,20 +161,17 @@ public class QuestBatches<
     }
 
     private ImmutableList<BATCH> filterOutDuplicateCompletion(
-            VillagerProvider villagers,
             ImmutableList<BATCH> bs
     ) {
         Set<IdIgnoring<QUEST>> completedQuests = bs.stream()
                                                    .flatMap(v -> v.getAll().stream())
                                                    .filter(Quest::isComplete)
-                                                   .peek(q -> q.ownerUUID = coerceUUID(villagers, q.getUUID()))
-                                                   .peek(q -> q.ownerUUID = coerceUUID(villagers, q.getUUID()))
                                                    .map(IdIgnoring::new)
                                                    .collect(Collectors.toSet());
 
         ImmutableList.Builder<BATCH> bld = ImmutableList.builder();
         bs.forEach(v -> {
-            final VillagerUUID owner = coerceUUID(villagers, v.getUUID());
+            final VillagerUUID owner = v.getUUID();
             BATCH e = this.emptyBatch(v.getBatchUUID(), owner, v.reward);
             v.getAll().forEach(q -> {
                 switch (q.getType()) {
@@ -204,6 +202,20 @@ public class QuestBatches<
         return bld.build();
     }
 
+    /**
+     * Gives a missing villager's batches to another villager. Call it only once
+     * the villager entities have loaded, or a late-loading villager looks missing.
+     */
+    public void repairMissingOwners(VillagerProvider<ROOM> villagers) {
+        for (BATCH b : batches) {
+            VillagerUUID owner = b.getUUID();
+            VillagerUUID repaired = coerceUUID(villagers, owner);
+            if (!Objects.equals(owner, repaired)) {
+                b.getAll().forEach(q -> q.ownerUUID = repaired);
+            }
+        }
+    }
+
     @Nullable
     private static <KEY, ROOM extends Room, QUEST extends Quest<KEY, ROOM>, REWARD extends Reward, BATCH extends QuestBatch<KEY, ROOM, QUEST, REWARD>> VillagerUUID coerceUUID(
             VillagerProvider villagers,
@@ -212,7 +224,6 @@ public class QuestBatches<
         if (owner != null && villagers.isVillagerMissing(VillagerUUID.get(owner))) {
             VillagerUUID newOwner = VillagerUUID.from(villagers.getRandomVillager());
             if (newOwner == null) {
-                // TODO: This will always happen because the flag gets initialized before entities
                 QT.LOGGER.warn("Could not repair quest belonging to {} because no other villagers exist", owner);
             } else {
                 QT.LOGGER.warn("Replacing missing villager {} with {}", owner, newOwner);
