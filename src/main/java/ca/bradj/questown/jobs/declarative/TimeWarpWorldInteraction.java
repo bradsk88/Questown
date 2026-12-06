@@ -1,5 +1,6 @@
 package ca.bradj.questown.jobs.declarative;
 
+import ca.bradj.questown.QT;
 import ca.bradj.questown.integration.minecraft.MCContainer;
 import ca.bradj.questown.integration.minecraft.MCHeldItem;
 import ca.bradj.questown.integration.minecraft.MCTownItem;
@@ -285,23 +286,50 @@ public class TimeWarpWorldInteraction extends
             Collection<String> rules,
             Inputs inputs,
             WorkedSpot<BlockPos> position,
-            MCHeldItem item
+            MCHeldItem item,
+            RefusableInsert<BlockPos, MCHeldItem> insert
     ) {
+        // Track the inserted item for potential recovery if NO_SUPPLIES is encountered later
+        MCTownState recorded =
+                mcTownState.withInsertedItem(villagerIndex, position.workPosition(), item);
         MCTownState afterHook = PostInsertHook.run(
-                mcTownState,
+                recorded,
                 rules,
                 resolveWorld(inputs),
                 position,
                 item.get().toMCItemStack(),
                 ts -> ts.withBOPCleared(inputs.vUUID),
+                ts -> refusedInsert(ts, villagerIndex, position.workPosition(), insert),
                 inputs.vUUID
         );
         // PostInsertHook.run() returns null if no rules were applied
-        if (afterHook == null) {
-            afterHook = mcTownState;
+        return afterHook == null ? recorded : afterHook;
+    }
+
+    /**
+     * Undoes an insert: the villager gets the item back, the job block goes back
+     * to its first step, and the recovery record goes. With no room in the
+     * villager's inventory, the insert stands and recovery keeps the item.
+     */
+    static MCTownState refusedInsert(
+            MCTownState ts,
+            int villagerIndex,
+            BlockPos workPos,
+            RefusableInsert<BlockPos, MCHeldItem> insert
+    ) {
+        TownState.VillagerData<MCHeldItem> vd =
+                ts.getVillager(villagerIndex).withAddedItem(insert.item());
+        if (vd == null) {
+            QT.JOB_LOGGER.warn(
+                    "Villager {} has no room to take back {}; leaving it for recovery",
+                    villagerIndex,
+                    insert.item()
+            );
+            return ts;
         }
-        // Track the inserted item for potential recovery if NO_SUPPLIES is encountered later
-        return afterHook.withInsertedItem(villagerIndex, position.workPosition(), item);
+        return ts.withVillagerData(villagerIndex, vd)
+                 .withInsertedItemRemoved(villagerIndex, workPos, insert.item())
+                 .setJobBlockState(insert.jobBlock(), State.fresh());
     }
 
     @Override

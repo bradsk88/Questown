@@ -221,7 +221,8 @@ public class TestWorldAccess implements QTWorldAccess {
     @Override
     public boolean insertIntoSlot(BlockPos pos, int slot, ItemStack item) {
         List<ItemStack> slots = containers.get(pos);
-        if (slots == null) {
+        // Like MinecraftWorldAccess and WarpWorldAccess: a taken slot refuses the item.
+        if (slots == null || !slots.get(slot).isEmpty()) {
             return false;
         }
         slots.set(slot, item);
