@@ -61,6 +61,7 @@ class ContainerRuleTest {
                 coal,
                 new WorkedSpot<>(WORK_SPOT, 0),
                 town -> town,
+                town -> town,
                 java.util.UUID.randomUUID()
         );
 
@@ -78,21 +79,45 @@ class ContainerRuleTest {
     }
 
     @Test
-    void insertIntoSlot_shouldLogError_whenNotAContainer() {
+    void insertIntoSlot_refusesTheInsert_whenNotAContainer() {
         TestWorldAccess world = new TestWorldAccess(); // no container
 
-        ItemStack coal = new ItemStack(Items.COAL, 1);
+        Assertions.assertEquals(1, refusalsAfterInsert(world, 0));
+    }
+
+    @Test
+    void insertIntoSlot_refusesTheInsert_whenTheSlotIsTaken() {
+        TestWorldAccess world = new TestWorldAccess()
+                .withContainer(WORK_SPOT, 3)
+                .withContainerSlot(WORK_SPOT, 1, new ItemStack(Items.COAL, 1));
+
+        Assertions.assertEquals(1, refusalsAfterInsert(world, 1));
+    }
+
+    @Test
+    void insertIntoSlot_putsTheItemInTheSlot_whenItFits() {
+        TestWorldAccess world = new TestWorldAccess()
+                .withContainer(WORK_SPOT, 3);
+
+        Assertions.assertEquals(0, refusalsAfterInsert(world, 1));
+        Assertions.assertEquals(Items.COAL, world.getSlotContents(WORK_SPOT, 1).getItem());
+    }
+
+    private static int refusalsAfterInsert(TestWorldAccess world, int slot) {
+        int[] refusals = {0};
         AfterInsertItemEvent<Boolean> event = new AfterInsertItemEvent<>(
                 world,
-                coal,
+                new ItemStack(Items.COAL, 1),
                 new WorkedSpot<>(WORK_SPOT, 0),
                 town -> town,
+                town -> {
+                    refusals[0]++;
+                    return town;
+                },
                 java.util.UUID.randomUUID()
         );
-
-        InsertIntoSlotSpecialRule rule = new InsertIntoSlotSpecialRule(0);
-        // Should not throw — just logs an error
-        rule.afterInsertItem(true, event);
+        new InsertIntoSlotSpecialRule(slot).afterInsertItem(true, event);
+        return refusals[0];
     }
 
     // ========== TakeFromSlotSpecialRule ==========
@@ -156,6 +181,7 @@ class ContainerRuleTest {
                 wheat,
                 new WorkedSpot<>(WORK_SPOT, 0),
                 town -> town,
+                town -> town,
                 java.util.UUID.randomUUID()
         );
 
@@ -180,6 +206,7 @@ class ContainerRuleTest {
                 world,
                 wheat,
                 new WorkedSpot<>(WORK_SPOT, 0),
+                town -> town,
                 town -> town,
                 java.util.UUID.randomUUID()
         );
