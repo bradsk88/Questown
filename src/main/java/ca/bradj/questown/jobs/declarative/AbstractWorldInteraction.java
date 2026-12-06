@@ -471,7 +471,8 @@ public abstract class AbstractWorldInteraction<
                         extra,
                         getCurWorkedSpot(extra, ctx, workSpot.jobBlock()).withBefore(wsBefore.state()),
                         item,
-                        maxState
+                        maxState,
+                        new RefusableInsert<>(workSpot.jobBlock(), item)
                 );
                 if (out == null) {
                     out = ctx;
@@ -591,14 +592,26 @@ public abstract class AbstractWorldInteraction<
             EXTRA inputs,
             WorkedSpot<POS> position,
             HELD_ITEM item,
-            int maxState
+            int maxState,
+            RefusableInsert<POS, HELD_ITEM> insert
     ) {
         ProductionStatus o = ProductionStatus.fromJobBlockStatus(position.previousState(), maxState);
         Collection<String> rules = specialRules.get(o);
         if (rules == null || rules.isEmpty()) {
             return ctx;
         }
-        return postInsertHook(ctx, rules, inputs, position, item);
+        return postInsertHook(ctx, rules, inputs, position, item, insert);
+    }
+
+    /**
+     * What a rule needs to undo an insert: the job block and the item. An undone insert sends the
+     * job block back to its first step, so the block's preconditions (e.g. an empty slot) apply
+     * again and the villager doesn't retry an insert that can't land.
+     */
+    public record RefusableInsert<POS, HELD_ITEM>(
+            POS jobBlock,
+            HELD_ITEM item
+    ) {
     }
 
     protected abstract @Nullable TOWN postInsertHook(
@@ -606,7 +619,8 @@ public abstract class AbstractWorldInteraction<
             Collection<String> rules,
             EXTRA inputs,
             WorkedSpot<POS> position,
-            HELD_ITEM item
+            HELD_ITEM item,
+            RefusableInsert<POS, HELD_ITEM> insert
     );
 
     private @Nullable TOWN preExtractHook(

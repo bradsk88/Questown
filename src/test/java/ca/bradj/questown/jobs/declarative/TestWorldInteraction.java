@@ -262,7 +262,8 @@ public class TestWorldInteraction extends
             Collection<String> rules,
             Void inputs,
             WorkedSpot<Position> position,
-            GathererJournalTest.TestItem item
+            GathererJournalTest.TestItem item,
+            RefusableInsert<Position, GathererJournalTest.TestItem> insert
     ) {
         this.inserted = true;
         if (worldAccess != null && !rules.isEmpty()) {
@@ -271,7 +272,7 @@ public class TestWorldInteraction extends
             WorkedSpot<BlockPos> bpSpot = new WorkedSpot<>(blockPos, position.state());
             PostInsertHook.run(
                     aBoolean, rules, worldAccess, bpSpot, itemStack,
-                    t -> t, UUID.randomUUID()
+                    t -> t, t -> t, UUID.randomUUID()
             );
         }
         return null;

@@ -191,6 +191,7 @@ public class TestBlueprintRegistry {
         jobs.add(edgeCaseEntry("cook", "mutton", "blocked_kitchen_door", cookBlockedKitchenDoorBlueprint()));
         jobs.add(edgeCaseEntry("cook", "mutton", "door_flaps", cookDoorFlapsBlueprint()));
         jobs.add(edgeCaseEntry("cook", "fuel", "storage_full", cookStorageFullBlueprint()));
+        jobs.add(edgeCaseEntry("cook", "fuel", "fuel_slot_taken", cookFuelSlotTakenBlueprint()));
         jobs.add(entry(new JobID("baker", "bread"), bakerBlueprint()));
         jobs.add(entry(new JobID("crafter", "stick"), crafterBlueprint()));
         jobs.add(entry(new JobID("crafter", "wooden_axe"), blacksmithBlueprint()));
@@ -2613,6 +2614,97 @@ public class TestBlueprintRegistry {
                     }
                     return true;
                 });
+    }
+
+    /**
+     * Once the cook has started on the furnace (job block state 1, so the fuel-slot precondition no
+     * longer applies), a stick goes into the fuel slot and the cook's coal insert can't land. While the
+     * stick is there nothing burns, so the town's coal (chest + held + fuel slot + dropped) must not
+     * drop or rise, and the furnace must leave state 1 so the cook doesn't retry the insert forever.
+     */
+    private static TestBlueprint cookFuelSlotTakenBlueprint() {
+        TestBlueprint base = cookBlueprint();
+        int[] start = {-1};
+        int[] min = {Integer.MAX_VALUE};
+        int[] max = {Integer.MIN_VALUE};
+        int[] ticksAfter = {0};
+        boolean[] leftInsertStep = {false};
+        TestBlueprint rt = cookRealtimeBlueprint(base.supplyItems(), new TestExpectation(List.of(), 0, 100));
+        TestBlueprint.PostSpawnAction unlock = rt.postSpawnAction();
+        return rt.withPostSpawnAction((level, flagPos, town, output) -> {
+            unlock.run(level, flagPos, town, output);
+            BlockPos fp = flagPos.offset(COOK_FURNACE_OFFSET);
+            BlockPos cp = flagPos.offset(base.chestOffset());
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new Object() {
+                String last = "";
+                @net.minecraftforge.eventbus.api.SubscribeEvent
+                public void onTick_fuelSlotTaken(net.minecraftforge.event.TickEvent.ServerTickEvent event) { if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) { return; }
+                    if (town.isRemoved()) {
+                        net.minecraftforge.common.MinecraftForge.EVENT_BUS.unregister(this);
+                        return;
+                    }
+                    if (!(level.getBlockEntity(fp) instanceof AbstractFurnaceBlockEntity f)) {
+                        return;
+                    }
+                    for (LivingEntity e : town.getVillagerHandle().entities()) {
+                        if (!(e instanceof VisitorMobEntity v)) {
+                            continue;
+                        }
+                        State s = town.getRealWorkStatusHandle(v.getUUID()).getJobBlockState(fp);
+                        int held = (int) v.getJobJournalSnapshot().items().stream()
+                                .filter(h -> h.get().get().equals(Items.COAL)).count();
+                        int chest = 0;
+                        if (level.getBlockEntity(cp) instanceof Container c) {
+                            for (int i = 0; i < c.getContainerSize(); i++) {
+                                if (c.getItem(i).is(Items.COAL)) {
+                                    chest += c.getItem(i).getCount();
+                                }
+                            }
+                        }
+                        int slot = f.getItem(1).is(Items.COAL) ? f.getItem(1).getCount() : 0;
+                        int dropped = level.getEntitiesOfClass(ItemEntity.class, new AABB(fp).inflate(16)).stream()
+                                .filter(ie -> ie.getItem().is(Items.COAL)).mapToInt(ie -> ie.getItem().getCount()).sum();
+                        int total = chest + held + slot + dropped;
+                        String now = "job=" + v.getJobId() + " state=" + (s == null ? "none" : s.toShortString())
+                                + " held_coal=" + held + " chest_coal=" + chest + " fuel_slot=" + f.getItem(1)
+                                + " input_slot=" + f.getItem(0) + " dropped_coal=" + dropped + " total_coal=" + total;
+                        if (start[0] < 0 && s != null && s.processingState() == 1 && v.getJobId().jobId().equals("fuel")) {
+                            f.setItem(1, new ItemStack(Items.STICK, 1));
+                            start[0] = total;
+                            min[0] = total;
+                            max[0] = total;
+                            output.msg("fuel_slot_taken: stick put in the fuel slot at state 1; " + now);
+                            last = now;
+                            return;
+                        }
+                        if (start[0] >= 0 && ticksAfter[0] < 600) {
+                            ticksAfter[0]++;
+                            if (f.getItem(1).is(Items.STICK)) {
+                                min[0] = Math.min(min[0], total);
+                                max[0] = Math.max(max[0], total);
+                            }
+                            if (s == null || s.processingState() != 1) {
+                                leftInsertStep[0] = true;
+                            }
+                            if (!now.equals(last)) {
+                                output.msg("fuel_slot_taken: +" + ticksAfter[0] + "t " + now);
+                                last = now;
+                            }
+                        }
+                    }
+                }
+            });
+            return true;
+        }).withCustomAssertion((level, flagPos, town, output) -> {
+            output.msg("fuel_slot_taken: coal at the fill=" + start[0] + ", lowest while the stick held the slot=" + min[0]
+                    + ", highest=" + max[0] + ", furnace left state 1=" + leftInsertStep[0]);
+            if (start[0] < 0) {
+                output.msg("fuel_slot_taken: the cook never reached state 1 on cook/fuel");
+                return false;
+            }
+            // A rise is a duplicated coal, as much a failure as a lost one.
+            return min[0] >= start[0] && max[0] <= start[0] && leftInsertStep[0];
+        });
     }
 
     /** The kitchen furnace with coal in its fuel slot and five cooked beef in its output. */

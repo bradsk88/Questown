@@ -298,6 +298,11 @@ public class VisitorMobEntity extends PathfinderMob implements VillagerStats {
         this.workToUndo = null;
     }
 
+    /** Forgets one recorded insert, for an insert that was undone. */
+    public void forgetInsertedItem(MCHeldItem item) {
+        this.workToUndo = WorkToUndo.without(this.workToUndo, item);
+    }
+
     public boolean hasBlockOfProgress() {
         Boolean hasBOP = this.entityData.get(VisitorMobEntity.hasBOP);
         return hasBOP;
@@ -326,6 +331,25 @@ public class VisitorMobEntity extends PathfinderMob implements VillagerStats {
                     id, bp,
                     ImmutableList.<MCHeldItem>builder().addAll(workToUndo.itemsInserted()).add(item).build()
             );
+        }
+
+        public static @Nullable WorkToUndo without(
+                @Nullable VisitorMobEntity.WorkToUndo workToUndo,
+                MCHeldItem item
+        ) {
+            if (workToUndo == null) {
+                return null;
+            }
+            List<MCHeldItem> left = new ArrayList<>(workToUndo.itemsInserted());
+            int last = left.lastIndexOf(item);
+            if (last < 0) {
+                return workToUndo;
+            }
+            left.remove(last);
+            if (left.isEmpty()) {
+                return null;
+            }
+            return new WorkToUndo(workToUndo.jobID(), workToUndo.pos(), ImmutableList.copyOf(left));
         }
     }
 

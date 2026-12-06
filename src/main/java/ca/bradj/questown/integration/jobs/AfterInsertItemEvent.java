@@ -13,6 +13,9 @@ public record AfterInsertItemEvent<TOWN>(
         ItemStack inserted,
         WorkedSpot<BlockPos> workSpot,
         Function<TOWN, TOWN> bopClearer,
+        // Undoes the insert, for a rule that couldn't place the item: the villager
+        // gets it back and the job block goes back to its first step.
+        Function<TOWN, TOWN> refuseInsert,
         UUID inserter
 ) {
 }
