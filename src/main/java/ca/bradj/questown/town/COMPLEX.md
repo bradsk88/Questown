@@ -50,6 +50,35 @@ flowchart LR
   a diff, so it catches up afterwards), and villagers keep working in real time
   while the reference tick stays put, so the warp simulates those few ticks again.
 
+## Waking brings late villagers home
+
+> **Temporary stop-gap** until villager data moves into the flag (the flag owns each
+> villager and the entity is only its body, as tried on branch `townie-puppet`).
+> Everything in this section exists because the town state is captured from loaded
+> entities. Once it comes from the flag's own villager data, remove it.
+
+```mermaid
+flowchart LR
+    Save["any town state save<br/>(tick, morning)"] -- "not woken yet" --> Skip["keep the saved state"]
+    Abs["ABSENCE"] --> Late{"saved villager not loaded,<br/>no journal waiting?"}
+    Late -- "yes" --> Gate["spawn it at the gate from its record,<br/>register, save the state"]
+    Late -- "no" --> Warp["warp"]
+    Gate --> Warp
+    Body["its old body's chunk loads"] --> Disc["register: a live copy is listed,<br/>discard the body"]
+```
+
+- **A save captures only the villagers that are loaded.** Before the town wakes,
+  a villager whose chunk loads late isn't registered yet, so `putStateOnTile`
+  stores nothing until `FlagWake.hasWoken`. Otherwise the first save drops it and
+  its body finds no record when it loads.
+- **After a load the first decision is always ABSENCE**, so every restart runs
+  `bringLateVillagersHome` before the warp. The villager gets its saved record at
+  the gate, and the warp's respawn keeps it there. Anything its old body gained
+  after the last save is lost with the body.
+- **A villager with a journal waiting is left to its respawn.** A relocation copies
+  every never-absorbed villager into a journal and respawns the whole roster, so
+  bring-home skips them; otherwise each comes back twice and one body is discarded.
+
 ## Time jump while the town is awake
 
 ```mermaid

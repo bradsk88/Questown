@@ -384,6 +384,62 @@ public class TownFlagState {
         }
     }
 
+    /**
+     * A saved villager whose chunk hasn't loaded by the time the town wakes is spawned at the gate from its
+     * saved record, and the state is saved with it. Its old body is discarded if its chunk loads later.
+     * <p>
+     * TEMPORARY STOP-GAP until villager data moves into the flag; see LateVillagers.
+     */
+    private void bringLateVillagersHome(
+            TownFlagBlockEntity e,
+            CompoundTag flagTag,
+            ServerLevel sl
+    ) {
+        if (!flagTag.contains(NBT_TOWN_STATE)) {
+            return;
+        }
+        ImmutableList<TownState.VillagerData<MCHeldItem>> late = LateVillagers.notLoaded(
+                TownStateSerializer.loadVillagers(flagTag.getCompound(NBT_TOWN_STATE)),
+                loadedVillagers(e),
+                ImmutableSet.copyOf(AbsorbedJournals.absorbed(flagTag))
+        );
+        Vec3 gate = e.getVisitorJoinPos();
+        boolean broughtHome = false;
+        for (TownState.VillagerData<MCHeldItem> v : late) {
+            broughtHome |= spawnAtGate(e, sl, v, gate);
+        }
+        if (broughtHome) {
+            putStateOnTile(flagTag, e.getUUID(), e.getDebugLogger(QT.FLAG_LOGGER, DebugLogArgument.TOWN_STATE_CHANGES));
+        }
+    }
+
+    private static ImmutableSet<UUID> loadedVillagers(TownFlagBlockEntity e) {
+        return e.getVillagerHandle().entities().stream()
+                .filter(v -> !v.isRemoved())
+                .map(Entity::getUUID)
+                .collect(ImmutableSet.toImmutableSet());
+    }
+
+    private static boolean spawnAtGate(
+            TownFlagBlockEntity e,
+            ServerLevel sl,
+            TownState.VillagerData<MCHeldItem> v,
+            Vec3 gate
+    ) {
+        VisitorMobEntity home = new VisitorMobEntity(sl, e);
+        home.initialize(e, v.uuid, gate.x, gate.y, gate.z, v.journal);
+        if (!sl.addFreshEntity(home)) {
+            QT.FLAG_LOGGER.warn(
+                    "Villager {} has a body in the world that the town never registered, so it stays out of the town state",
+                    v.uuid
+            );
+            return false;
+        }
+        e.getVillagerHandle().register(home);
+        QT.FLAG_LOGGER.info("Villager {} had not loaded when the town woke; brought it home to the gate at {}", v.uuid, gate);
+        return true;
+    }
+
     public void load(CompoundTag tag) {
         if (tag.contains(NBT_TOWN_STATE)) {
             CompoundTag stateTag = tag.getCompound(NBT_TOWN_STATE);
@@ -424,6 +480,7 @@ public class TownFlagState {
                 return false;
             }
             case ABSENCE -> {
+                bringLateVillagersHome(e, flagTag, level);
                 // Catch up the daytime only; villagers sleep at night.
                 long warpTicks = daytimeTicks(lastTick, gt);
                 if (warpTicks > 10) {
@@ -722,6 +779,12 @@ public class TownFlagState {
             UUID uuid,
             TownInterface.DebugLogger logger
     ) {
+        if (!wake.hasWoken()) {
+            // Villagers whose chunks load late aren't registered yet, so saving now would drop them.
+            // TEMPORARY STOP-GAP until villager data moves into the flag; see LateVillagers.
+            logger.log("[Tile] Not storing state on {} before the town wakes", uuid);
+            return;
+        }
         @Nullable MCTownState state = captureState();
         if (state == null) {
             QT.FLAG_LOGGER.warn("TownState was null. Will not store.");
