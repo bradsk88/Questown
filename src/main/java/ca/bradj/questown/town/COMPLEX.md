@@ -62,6 +62,22 @@ flowchart LR
   moments after the previous tick is a sleep or a time command, not an absence.
   No warp runs, so it does not wait for the rooms.
 
+## Waking a dormant town
+
+```mermaid
+flowchart LR
+    Absorb["shutdown absorbs a villager:<br/>state saved on the flag,<br/>record removed from the town state"] --> Dormant["shutting down / dormant:<br/>town state never re-saved"]
+    Dormant --> Wake["wakeInPlace: queue a respawn<br/>per absorbed villager"]
+    Wake --> T["first tick: morning pass,<br/>or ABSENCE → warp → recoverMobs"]
+    T --> R["queued respawns run<br/>from the absorbed state"]
+```
+
+- **The town state is not saved while the town is shutting down or dormant**, so
+  a record left there is from before the shutdown. The wake's warp would respawn
+  it, and the queued respawn would be discarded as a duplicate.
+- Villagers never absorbed (not loaded when the shutdown began) keep their
+  record; relocation copies those into the absorbed state (`adoptTownState`).
+
 ## Paths that run outside the rooms gate
 
 ```mermaid

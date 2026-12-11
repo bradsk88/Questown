@@ -2,12 +2,14 @@ package ca.bradj.questown.town.entity;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AbsorbedJournalsTest {
@@ -91,6 +93,41 @@ class AbsorbedJournalsTest {
         putTownState(flag, villagerTag(first, "cook"));
 
         assertEquals("baker/bread", AbsorbedJournals.take(flag, second).orElseThrow().getString("job"));
+    }
+
+    @Test
+    void anAbsorbedVillagerLeavesTheTownStateSoTheWakeWarpCannotRespawnItsOldRecord() {
+        CompoundTag flag = new CompoundTag();
+        UUID absorbed = UUID.randomUUID();
+        UUID stillOut = UUID.randomUUID();
+        putTownState(flag, villagerTag(absorbed, "gatherer"), villagerTag(stillOut, "cook"));
+
+        AbsorbedJournals.leaveTownState(flag, TOWN_STATE, absorbed);
+
+        ListTag left = flag.getCompound(TOWN_STATE).getList("villagers", Tag.TAG_COMPOUND);
+        assertEquals(1, left.size());
+        assertEquals(stillOut, left.getCompound(0).getUUID("UUID"));
+    }
+
+    @Test
+    void leavingATownWithNoSavedStateDoesNotInventAnEmptyOne() {
+        CompoundTag flag = new CompoundTag();
+
+        AbsorbedJournals.leaveTownState(flag, TOWN_STATE, UUID.randomUUID());
+
+        assertFalse(flag.contains(TOWN_STATE));
+    }
+
+    @Test
+    void leavingTheTownStateKeepsTheAbsorbTimeSnapshotSoTheVillagerStillComesBack() {
+        CompoundTag flag = new CompoundTag();
+        UUID v = UUID.randomUUID();
+        putTownState(flag, villagerTag(v, "gatherer"));
+        AbsorbedJournals.remember(flag, v, villagerTag(v, "baker/bread"));
+
+        AbsorbedJournals.leaveTownState(flag, TOWN_STATE, v);
+
+        assertEquals("baker/bread", AbsorbedJournals.take(flag, v).orElseThrow().getString("job"));
     }
 
     @Test

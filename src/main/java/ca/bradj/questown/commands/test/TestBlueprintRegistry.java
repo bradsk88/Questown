@@ -434,6 +434,8 @@ public class TestBlueprintRegistry {
         Set<String> expected = new HashSet<>();
         return relocationRitualBase()
                 .withPostSpawnAction((level, flagPos, town, output) -> {
+                    // A lived-in town has a saved state from before the job change; the shutdown leaves it stale.
+                    town.publishStateToTileForTest();
                     for (VillagerUUID vuid : town.getVillagerHandle().getVillagerJobs().keySet()) {
                         town.getVillagerHandle().changeJobForVillager(vuid, KEPT_JOB, false);
                         expected.add(VillagerUUID.getStringUUID(vuid));
@@ -447,6 +449,12 @@ public class TestBlueprintRegistry {
                         return false;
                     }
                     town.wakeInPlace();
+                    // The monitor wound the clock back to morning, behind the flag's last tick at noon.
+                    // In play it only moves on: wake past noon, so the flag sees an absence, not a morning.
+                    level.setDayTime(6000 + Config.TOWN_SHUTDOWN_TICKS.get());
+                    // As in play, the woken flag ticks before the villagers come back, so the tick
+                    // that reads the town state sees none of them loaded.
+                    TownFlagBlockEntity.tick(level, flagPos, level.getBlockState(flagPos), town);
                     town.claimImmediateRewardsForTest();
                     return assertJobsKept(output, town, expected);
                 });
