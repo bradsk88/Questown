@@ -20,6 +20,11 @@ public final class FlagWake {
     private boolean initialized = false;
     private long lastTickWallMs = 0;
 
+    /** The flag has decided what the time since its load means. A reloaded flag hasn't until its rooms are back. */
+    public boolean hasWoken() {
+        return initialized;
+    }
+
     /** A new flag's first tick: its clock starts here. */
     public void onFirstTick(long nowMs) {
         initialized = true;
