@@ -75,6 +75,8 @@ flowchart LR
 - **Known gap: the realtime morning pass does not wait.** `handleIfNewMorning`
   runs before `updateStoredData`, so a reload inside the morning window runs the
   morning pass before the rooms exist. The warp's `runMissedMorning` does wait.
+  The realtime pass can also run before far villagers' chunks load, so the
+  quest owner repair in it reads the roster, not the loaded villagers.
 - **Dev and test warps skip the gate on purpose.** They run long after a load,
   when the rooms are already scanned.
 - The bedless capture waits on the same scan through the sleep module's

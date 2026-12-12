@@ -126,6 +126,13 @@ public class MCQuestBatch extends QuestBatch<ResourceLocation, MCRoom, MCQuest, 
         this.owner = owner;
     }
 
+    /** The batch's owner moves with its quests. */
+    @Override
+    public void reassign(@Nullable VillagerUUID owner) {
+        super.reassign(owner);
+        this.owner = owner;
+    }
+
     public static final class Inputs {
         private final UUID batchUUID;
         private final @Nullable VillagerUUID owner;
