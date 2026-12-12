@@ -361,6 +361,11 @@ public final class TownVillagerHandle {
         return displayNumbers.byVuid();
     }
 
+    /** Arrived and not dead, whether or not its chunk is loaded. */
+    boolean isOnRoster(UUID vuid) {
+        return displayNumbers.has(vuid);
+    }
+
     /** Villagers in the saved roster, which doesn't drop while their entities are unloaded. */
     long knownVillagerCount() {
         return displayNumbers.byVuid().size();

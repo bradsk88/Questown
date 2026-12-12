@@ -8,6 +8,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 // "Villager N" numbers only go up, and a number is never reused.
@@ -45,6 +46,18 @@ class VillagerDisplayNumbersTest {
         assertEquals(1, n.assign(A));
         assertEquals(1, n.assign(A), "a reload re-registering the same townie keeps its number");
         assertEquals(2, n.assign(B), "the idempotent re-assign did not burn a number");
+    }
+
+    @Test
+    void aVillagerStaysOnTheRosterUntilRetired_soUnloadingItsChunkDoesNotMakeItMissing() {
+        VillagerDisplayNumbers n = new VillagerDisplayNumbers();
+        assertFalse(n.has(A), "on the roster before arriving");
+        n.assign(A);
+        assertTrue(n.has(A), "off the roster after arriving");
+        n.retire(A);
+        assertFalse(n.has(A), "still on the roster after retiring");
+        n.restore(Map.of(B, 2), 2);
+        assertTrue(n.has(B), "off the roster after a restore");
     }
 
     @Test

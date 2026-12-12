@@ -26,6 +26,10 @@ public final class VillagerDisplayNumbers {
         return Compat.translatable("menu.villager.name", n);
     }
 
+    public boolean has(UUID vuid) {
+        return byVuid.containsKey(vuid);
+    }
+
     public void retire(UUID vuid) {
         byVuid.remove(vuid);
     }
