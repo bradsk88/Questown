@@ -741,6 +741,7 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
         super.onChunkUnloaded();
         // Unloaded, not destroyed: sub-block listeners stop.
         subBlocks.retire();
+        forgetServerRegistrations();
     }
 
     @Override
@@ -749,6 +750,18 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
         if (level != null && level.isClientSide()) {
             DeadDoorBubbles.unregister(this);
             AttentionBubbles.unregister(this);
+        }
+        forgetServerRegistrations();
+    }
+
+    /**
+     * A reload makes a new flag instance that registers itself, so this one
+     * must stop being reachable.
+     */
+    private void forgetServerRegistrations() {
+        if (level != null && !level.isClientSide()) {
+            TownFlags.unregister(this);
+            workHandle.stopListening();
         }
     }
 

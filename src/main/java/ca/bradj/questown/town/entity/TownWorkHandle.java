@@ -4,6 +4,7 @@ import ca.bradj.questown.QT;
 import ca.bradj.questown.blocks.JobBoardBlock;
 import ca.bradj.questown.blocks.OpenMenuListener;
 import ca.bradj.questown.blocks.TownFlagSubBlocks;
+import ca.bradj.questown.core.init.BlocksInit;
 import ca.bradj.questown.gui.AddWorkContainer;
 import ca.bradj.questown.gui.TownWorkContainer;
 import ca.bradj.questown.gui.UIWork;
@@ -112,6 +113,13 @@ public class TownWorkHandle implements WorkHandle, OpenMenuListener {
             jbb.addOpenMenuListener(self);
             subBlocks.register(matPos);
         });
+    }
+
+    /** Stops answering job board clicks. */
+    void stopListening() {
+        if (BlocksInit.JOB_BOARD_BLOCK.get() instanceof JobBoardBlock jbb) {
+            jbb.removeOpenMenuListener(this);
+        }
     }
 
     /** Forgets a broken job board. */

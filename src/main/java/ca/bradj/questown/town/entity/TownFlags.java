@@ -23,6 +23,16 @@ public class TownFlags {
         );
     }
 
+    /**
+     * Removes this exact instance; another instance under the same UUID (a
+     * relocated town's new flag) stays. A flag's UUID is new each load, so a
+     * reloaded town registers again under another key and its old instance
+     * must not stay behind.
+     */
+    static void unregister(TownFlagBlockEntity entity) {
+        flags.remove(entity.getUUID(), entity);
+    }
+
     public static java.util.Collection<TownFlagBlockEntity> all() {
         return java.util.Collections.unmodifiableCollection(flags.values());
     }
