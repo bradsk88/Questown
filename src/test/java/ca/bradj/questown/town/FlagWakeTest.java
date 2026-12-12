@@ -3,6 +3,8 @@ package ca.bradj.questown.town;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FlagWakeTest {
 
@@ -16,6 +18,16 @@ class FlagWakeTest {
         assertEquals(FlagWake.Action.WAIT_FOR_ROOMS, wake.onTick(DAY + 1, 1050, false));
         // The rooms are back: the absence is still an absence, not mistaken for a time jump.
         assertEquals(FlagWake.Action.ABSENCE, wake.onTick(DAY + 2, 1100, true));
+    }
+
+    @Test
+    void reload_hasNotWoken_untilTheRoomsAreBack() {
+        FlagWake wake = new FlagWake();
+        assertFalse(wake.hasWoken(), "a reloaded flag had woken before its first tick");
+        wake.onTick(DAY, 1000, false);
+        assertFalse(wake.hasWoken(), "the flag had woken while waiting for rooms");
+        wake.onTick(DAY + 1, 1050, true);
+        assertTrue(wake.hasWoken(), "the flag had not woken after the absence");
     }
 
     @Test
