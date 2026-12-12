@@ -16,14 +16,33 @@ final class AbsorbedJournals {
     private AbsorbedJournals() {
     }
 
-    static void remember(
+    /**
+     * Saves a villager as it is taken in, and removes it from the town state. A shut-down town doesn't save its
+     * state again until it wakes, so a record left there would be from before the shutdown, and the wake's warp
+     * would respawn it.
+     */
+    static void absorb(
             CompoundTag flagTag,
+            String townStateKey,
             UUID villager,
             CompoundTag villagerTag
     ) {
         CompoundTag journals = flagTag.getCompound(NBT_ABSORBED_JOURNALS);
         journals.put(villager.toString(), villagerTag);
         flagTag.put(NBT_ABSORBED_JOURNALS, journals);
+        leaveTownState(flagTag, townStateKey, villager);
+    }
+
+    private static void leaveTownState(
+            CompoundTag flagTag,
+            String townStateKey,
+            UUID villager
+    ) {
+        ListTag villagers = flagTag.getCompound(townStateKey).getList("villagers", Tag.TAG_COMPOUND);
+        villagers.removeIf(t -> {
+            CompoundTag v = (CompoundTag) t;
+            return v.hasUUID("UUID") && v.getUUID("UUID").equals(villager);
+        });
     }
 
     /** Saves every villager in the town state that has no saved state yet. Run before the respawns begin. */
