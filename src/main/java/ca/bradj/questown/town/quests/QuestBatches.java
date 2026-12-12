@@ -116,6 +116,7 @@ public class QuestBatches<
         // TODO: Update all functions to use VillagerUUID
         UUID getRandomVillager();
 
+        /** True only for a villager gone for good, not one whose chunk is unloaded. */
         boolean isVillagerMissing(UUID uuid);
     }
 
@@ -202,16 +203,13 @@ public class QuestBatches<
         return bld.build();
     }
 
-    /**
-     * Gives a missing villager's batches to another villager. Call it only once
-     * the villager entities have loaded, or a late-loading villager looks missing.
-     */
+    /** Gives a missing villager's batches to another villager. */
     public void repairMissingOwners(VillagerProvider<ROOM> villagers) {
         for (BATCH b : batches) {
             VillagerUUID owner = b.getUUID();
             VillagerUUID repaired = coerceUUID(villagers, owner);
             if (!Objects.equals(owner, repaired)) {
-                b.getAll().forEach(q -> q.ownerUUID = repaired);
+                b.reassign(repaired);
             }
         }
     }
