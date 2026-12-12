@@ -1959,8 +1959,7 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
     void rememberAbsorbedJournal(VisitorMobEntity absorbed) {
         CompoundTag villagerTag = TownStateSerializer.storeVillager(TownFlagState.captureVillager(this, absorbed));
         CompoundTag flagTag = Compat.getBlockStoredTagData(this);
-        AbsorbedJournals.remember(flagTag, absorbed.getUUID(), villagerTag);
-        AbsorbedJournals.leaveTownState(flagTag, TownFlagState.NBT_TOWN_STATE, absorbed.getUUID());
+        AbsorbedJournals.absorb(flagTag, TownFlagState.NBT_TOWN_STATE, absorbed.getUUID(), villagerTag);
         setChanged();
     }
 

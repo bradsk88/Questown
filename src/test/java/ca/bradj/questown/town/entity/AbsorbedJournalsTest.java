@@ -37,7 +37,7 @@ class AbsorbedJournalsTest {
     void respawnTakesTheAbsorbTimeSnapshot() {
         CompoundTag flag = new CompoundTag();
         UUID baker = UUID.randomUUID();
-        AbsorbedJournals.remember(flag, baker, villagerTag(baker, "baker/bread"));
+        AbsorbedJournals.absorb(flag, TOWN_STATE, baker, villagerTag(baker, "baker/bread"));
 
         Optional<CompoundTag> got = AbsorbedJournals.take(flag, baker);
 
@@ -48,7 +48,7 @@ class AbsorbedJournalsTest {
     void snapshotIsConsumedSoASecondRespawnDoesNotReuseIt() {
         CompoundTag flag = new CompoundTag();
         UUID baker = UUID.randomUUID();
-        AbsorbedJournals.remember(flag, baker, villagerTag(baker, "baker/bread"));
+        AbsorbedJournals.absorb(flag, TOWN_STATE, baker, villagerTag(baker, "baker/bread"));
 
         AbsorbedJournals.take(flag, baker);
 
@@ -59,8 +59,8 @@ class AbsorbedJournalsTest {
     void adoptingTheTownStateKeepsAnAbsorbTimeSnapshot() {
         CompoundTag flag = new CompoundTag();
         UUID v = UUID.randomUUID();
+        AbsorbedJournals.absorb(flag, TOWN_STATE, v, villagerTag(v, "baker/bread"));
         putTownState(flag, villagerTag(v, "gatherer"));
-        AbsorbedJournals.remember(flag, v, villagerTag(v, "baker/bread"));
 
         AbsorbedJournals.adoptTownState(flag, TOWN_STATE);
 
@@ -102,7 +102,7 @@ class AbsorbedJournalsTest {
         UUID stillOut = UUID.randomUUID();
         putTownState(flag, villagerTag(absorbed, "gatherer"), villagerTag(stillOut, "cook"));
 
-        AbsorbedJournals.leaveTownState(flag, TOWN_STATE, absorbed);
+        AbsorbedJournals.absorb(flag, TOWN_STATE, absorbed, villagerTag(absorbed, "baker/bread"));
 
         ListTag left = flag.getCompound(TOWN_STATE).getList("villagers", Tag.TAG_COMPOUND);
         assertEquals(1, left.size());
@@ -113,7 +113,8 @@ class AbsorbedJournalsTest {
     void leavingATownWithNoSavedStateDoesNotInventAnEmptyOne() {
         CompoundTag flag = new CompoundTag();
 
-        AbsorbedJournals.leaveTownState(flag, TOWN_STATE, UUID.randomUUID());
+        UUID v = UUID.randomUUID();
+        AbsorbedJournals.absorb(flag, TOWN_STATE, v, villagerTag(v, "cook"));
 
         assertFalse(flag.contains(TOWN_STATE));
     }
@@ -123,9 +124,8 @@ class AbsorbedJournalsTest {
         CompoundTag flag = new CompoundTag();
         UUID v = UUID.randomUUID();
         putTownState(flag, villagerTag(v, "gatherer"));
-        AbsorbedJournals.remember(flag, v, villagerTag(v, "baker/bread"));
 
-        AbsorbedJournals.leaveTownState(flag, TOWN_STATE, v);
+        AbsorbedJournals.absorb(flag, TOWN_STATE, v, villagerTag(v, "baker/bread"));
 
         assertEquals("baker/bread", AbsorbedJournals.take(flag, v).orElseThrow().getString("job"));
     }
@@ -143,7 +143,7 @@ class AbsorbedJournalsTest {
     void snapshotsLiveOnTheFlagTagSoTheyTravelWithAWholeTagCopy() {
         CompoundTag original = new CompoundTag();
         UUID baker = UUID.randomUUID();
-        AbsorbedJournals.remember(original, baker, villagerTag(baker, "baker/bread"));
+        AbsorbedJournals.absorb(original, TOWN_STATE, baker, villagerTag(baker, "baker/bread"));
 
         CompoundTag relocated = new CompoundTag();
         for (String key : original.getAllKeys()) {
@@ -159,8 +159,8 @@ class AbsorbedJournalsTest {
         CompoundTag flag = new CompoundTag();
         UUID a = UUID.randomUUID();
         UUID b = UUID.randomUUID();
-        AbsorbedJournals.remember(flag, a, villagerTag(a, "cook"));
-        AbsorbedJournals.remember(flag, b, villagerTag(b, "baker/bread"));
+        AbsorbedJournals.absorb(flag, TOWN_STATE, a, villagerTag(a, "cook"));
+        AbsorbedJournals.absorb(flag, TOWN_STATE, b, villagerTag(b, "baker/bread"));
 
         assertEquals(java.util.Set.of(a, b), java.util.Set.copyOf(AbsorbedJournals.absorbed(flag)));
 
