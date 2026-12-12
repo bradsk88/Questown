@@ -28,7 +28,6 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import static net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING;
@@ -40,7 +39,7 @@ public class JobBoardBlock extends RoomBlock {
     public MapCodec<JobBoardBlock> codec() { return CODEC; }
 
     public static final String ITEM_ID = "job_board_block";
-    private final ArrayList<OpenMenuListener> openMenuListeners = new ArrayList<>();
+    private final OpenMenuListeners openMenuListeners = new OpenMenuListeners();
 
     public JobBoardBlock(
     ) {
@@ -116,6 +115,10 @@ public class JobBoardBlock extends RoomBlock {
         this.openMenuListeners.add(l);
     }
 
+    public void removeOpenMenuListener(OpenMenuListener l) {
+        this.openMenuListeners.remove(l);
+    }
+
     @Override
     public InteractionResult useWithoutItem(
             BlockState p_60503_,
@@ -126,9 +129,8 @@ public class JobBoardBlock extends RoomBlock {
     ) {
         boolean clientSide = p_60504_.isClientSide();
         if (!clientSide) {
-            for (OpenMenuListener l : openMenuListeners) { // TODO: make listeners survive a reboot
-                l.openMenuRequested((ServerPlayer) p_60506_, false);
-            }
+            // TODO: make listeners survive a reboot
+            openMenuListeners.forEach(l -> l.openMenuRequested((ServerPlayer) p_60506_, false));
         }
         return InteractionResult.CONSUME;
     }
