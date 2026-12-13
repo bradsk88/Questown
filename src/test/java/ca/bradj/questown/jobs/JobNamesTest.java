@@ -13,6 +13,7 @@ class JobNamesTest {
         assertEquals("Rod (half day)", JobNames.variant("rod_half_day"));
         assertEquals("Sword (half day)", JobNames.variant("sword_half_day"));
         assertEquals("Shovel (full day)", JobNames.variant("shovel_full_day"));
+        assertEquals("Rod (quarter day)", JobNames.variant("rod_quarter_day"));
         assertEquals("Axe (medium trip)", JobNames.variant("axe_med"));
         assertEquals("Axe (short trip)", JobNames.variant("axe_short"));
     }
