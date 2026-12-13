@@ -861,6 +861,13 @@ seeds), the leftover terrain roofed the arena: dark, no sky, so the farmer fixtu
 `run/server.properties` — farmer/harvest_wheat 2/9 before, 9/9 after. Ticket:
 `.scratch/autotest-suite/farmer-warp-loses-container-on-some-seeds.md`.
 
+## The new flag's starting timber is cleared too (#460)
+
+A new flag seeds starting timber (fallen logs and two trees) around itself, after `flatten`.
+Its canopy can hang over a fixture's approach, so `TestExecutor` runs
+`TestArenaPreparer.clearAboveGround` over the same `buildVolume` right after the flag is placed,
+keeping only the flag block, and logs how many blocks it removed.
+
 ## Miner pace and storage-full fixtures (2026-10-21)
 
 Playtest report: "miner is very slow". `miner/coal [cycle_time]` and `hunter/sword [cycle_time]`
