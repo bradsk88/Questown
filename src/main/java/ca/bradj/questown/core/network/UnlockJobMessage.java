@@ -10,6 +10,7 @@ import ca.bradj.questown.jobs.JobID;
 import ca.bradj.questown.jobs.Jobs;
 import ca.bradj.questown.mc.Compat;
 import ca.bradj.questown.town.entity.TownFlagBlockEntity;
+import com.google.common.collect.ImmutableList;
 import net.minecraft.core.BlockPos;
 import ca.bradj.questown.loader.Channel;
 import net.minecraft.network.FriendlyByteBuf;
@@ -111,12 +112,21 @@ public record UnlockJobMessage(BlockPos flagPos, UUID villagerUUID, JobID id, bo
             ServerPlayer sender
     ) {
         flag.get().unlockSkillFromPlayer(villagerUUID, id);
-        String key = "messages.jobs.unlocked_by_mod";
         String villager = flag.get().getVillagerHandle().labelFor(villagerUUID);
-        MutableComponent msg = Compat.translatable(key, sender.getName(), id.toNiceString(), villager);
+        MutableComponent msg = unlockedMessage(sender.getName(), id, villager);
         for (Player player : sender.getLevel().players()) {
             Compat.sendMessage((ServerPlayer) player, msg);
         }
+    }
+
+    static MutableComponent unlockedMessage(
+            Component player,
+            JobID job,
+            String villager
+    ) {
+        ImmutableList<Component> jc = Jobs.getComponentsForTooltip(job);
+        Component jobName = Compat.translatable("menu.common.job_name", jc.get(0), jc.get(1));
+        return Compat.translatable("messages.jobs.unlocked_by_mod", player, jobName, villager);
     }
 }
 
