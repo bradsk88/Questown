@@ -1,5 +1,7 @@
 package ca.bradj.questown.blocks;
 
+import net.minecraft.core.BlockPos;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -19,7 +21,8 @@ final class OpenMenuListeners {
         listeners.remove(l);
     }
 
-    void forEach(Consumer<OpenMenuListener> action) {
-        List.copyOf(listeners).forEach(action);
+    /** Only the town that owns the clicked board answers, not every loaded town. */
+    void forOwnersOf(BlockPos board, Consumer<OpenMenuListener> action) {
+        List.copyOf(listeners).stream().filter(l -> l.ownsBoard(board)).forEach(action);
     }
 }

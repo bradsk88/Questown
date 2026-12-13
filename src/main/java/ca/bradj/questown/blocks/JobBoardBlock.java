@@ -126,7 +126,9 @@ public class JobBoardBlock extends RoomBlock {
         boolean clientSide = p_60504_.isClientSide();
         if (!clientSide) {
             // TODO: make listeners survive a reboot
-            openMenuListeners.forEach(l -> l.openMenuRequested((ServerPlayer) p_60506_, false));
+            openMenuListeners.forOwnersOf(
+                    p_60505_, l -> l.openMenuRequested((ServerPlayer) p_60506_, false)
+            );
         }
         return InteractionResult.CONSUME;
     }
