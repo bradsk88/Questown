@@ -112,7 +112,7 @@ public class ServerJobsRegistry {
         Component need = hasDoneAllRequests(townie)
                 ? Compat.translatable("message.questown.townie_status.requests_done")
                 : TownieNeedDetail.of(townie);
-        boolean keep = StatusNeedLine.keepsOwnLines(isWorking(status), DiningStages.isDiner(job));
+        boolean keep = keepsOwnLines(job, status);
         return ImmutableList.copyOf(StatusNeedLine.lines(getStatusText(job, status), need, keep));
     }
 
@@ -123,9 +123,21 @@ public class ServerJobsRegistry {
     public static ImmutableList<Ingredient> getNeededItems(VisitorMobEntity townie) {
         ImmutableList<Ingredient> wants = getWantedResourcesProvider(townie.getJobId())
                 .apply(Jobs.getHeldItems(townie.getInventory()));
-        return ImmutableList.copyOf(StatusNeedLine.neededItems(
-                wants, townie.getUnmetItemIngredient(), StatusNeedLine.keepsOwnLines(
-                        isWorking(townie.getStatusForServer()), DiningStages.isDiner(townie.getJobId()))));
+        boolean keep = keepsOwnLines(townie.getJobId(), townie.getStatusForServer());
+        return ImmutableList.copyOf(
+                StatusNeedLine.neededItems(wants, townie.getUnmetItemIngredient(), keep)
+        );
+    }
+
+    private static boolean keepsOwnLines(
+            JobID job,
+            @Nullable IStatus<?> status
+    ) {
+        return StatusNeedLine.keepsOwnLines(
+                isWorking(status),
+                isSpecialJob(job),
+                DiningStages.isDiner(job)
+        );
     }
 
     private static boolean isWorking(@Nullable IStatus<?> status) {
