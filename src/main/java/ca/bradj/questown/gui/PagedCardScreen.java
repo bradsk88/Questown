@@ -75,7 +75,7 @@ public final class PagedCardScreen<D> {
 
         this.backgroundHeight = 166 + extraHeight;
 
-        this.background = GuiArt.getRecipeBackground();
+        this.background = GuiArt.getRecipeGuiBackground();
         GuiSprite arrowNext = GuiArt.getArrowNext();
         GuiSprite arrowPrevious = GuiArt.getArrowPrevious();
 

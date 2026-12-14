@@ -3,6 +3,8 @@ package ca.bradj.questown.gui.villager.advancements;
 import ca.bradj.questown.core.network.QuestownNetwork;
 import ca.bradj.questown.core.network.OpenSkillDetailsMessage;
 import ca.bradj.questown.gui.CompatScreen;
+import ca.bradj.questown.gui.GuiArt;
+import ca.bradj.questown.gui.NineSlice;
 import ca.bradj.questown.gui.RenderContext;
 import ca.bradj.questown.gui.ScrollableScreen;
 import ca.bradj.questown.gui.VillagerTabs;
@@ -13,7 +15,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.advancements.FrameType;
 import net.minecraft.advancements.DisplayInfo;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -23,12 +24,12 @@ import java.util.Collection;
 import java.util.UUID;
 
 public class VillagerAdvancementsScreen extends CompatScreen implements ScrollableScreen {
-    private static final ResourceLocation WINDOW_LOCATION = new ResourceLocation("textures/gui/advancements/window.png");
     private static final Component VERY_SAD_LABEL = Compat.translatable("advancements.sad_label");
     private static final Component NO_ADVANCEMENTS_LABEL = Compat.translatable("advancements.empty");
     private static final Component TITLE = Compat.translatable("menu.jobs");
     public static final int backgroundWidth = 252;
     public static final int backgroundHeight = 140;
+    private final NineSlice background = GuiArt.getRecipeGuiBackground();
     private final BlockPos flagPos;
     private final UUID villagerUUID;
     private final boolean fromFlag;
@@ -124,6 +125,7 @@ public class VillagerAdvancementsScreen extends CompatScreen implements Scrollab
     ) {
         int i = (this.width - 252) / 2;
         int j = (this.height - 140) / 2;
+        this.renderFrame(ctx, i, j);
         this.renderInside(ctx, i, j);
         this.renderWindow(ctx, i, j);
         this.renderTooltips(ctx, mouseX, mouseY, i, j);
@@ -182,16 +184,30 @@ public class VillagerAdvancementsScreen extends CompatScreen implements Scrollab
 
     }
 
+    // The same panel as the other Questown screens; opaque, so it goes under the pane.
+    private void renderFrame(
+            RenderContext ctx,
+            int x,
+            int y
+    ) {
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+        this.background.draw(ctx, x, y, backgroundWidth, backgroundHeight);
+    }
+
     public void renderWindow(
             RenderContext ctx,
             int p_97358_,
             int p_97359_
     ) {
-        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-        RenderSystem.enableBlend();
-        RenderSystem.setShader(GameRenderer::getPositionTexShader);
-        RenderSystem.setShaderTexture(0, WINDOW_LOCATION);
-        ctx.blit(WINDOW_LOCATION, p_97358_, p_97359_, 0, 0, 252, 140);
+        // Inset edge around the pane, in slot colours.
+        int left = p_97358_ + 8;
+        int top = p_97359_ + 17;
+        int right = p_97358_ + 9 + 234;
+        int bottom = p_97359_ + 18 + 113;
+        ctx.fill(left, top, right, top + 1, 0xFF373737);
+        ctx.fill(left, top, left + 1, bottom, 0xFF373737);
+        ctx.fill(left + 1, bottom, right + 1, bottom + 1, 0xFFFFFFFF);
+        ctx.fill(right, top + 1, right + 1, bottom, 0xFFFFFFFF);
 
         ctx.text(TITLE, p_97358_ + 8, p_97359_ + 6, 4210752, false);
 
