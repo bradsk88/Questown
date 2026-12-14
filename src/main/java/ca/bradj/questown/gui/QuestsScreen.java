@@ -255,12 +255,21 @@ public class QuestsScreen<C extends AbstractQuestsContainer> extends AbstractPag
                 mouse
         );
 
+        boolean villagersTab = this.tabs instanceof Tabs t && t.hasTab(VILLAGERS_TAB);
+        @Nullable List<Component> cardTooltip = renderCardTooltip(
+                card,
+                removalTooltip,
+                renderedHeadTooltip,
+                renderedItemTooltip,
+                mouse,
+                recipe,
+                villagersTab
+        );
         if (!shownTitle.equals(fullTitle) && UtilClean.isCoordInBox(
                 mouse, new Coordinate(idX, idY), new Coordinate(titleRight, idY + this.font.lineHeight))) {
-            return ImmutableList.of(Compat.literal(fullTitle));
+            return QuestCardTooltip.withFullTitle(Compat.literal(fullTitle), cardTooltip);
         }
-        return renderCardTooltip(card, removalTooltip, renderedHeadTooltip, renderedItemTooltip, mouse, recipe,
-                this.tabs instanceof Tabs t && t.hasTab(VILLAGERS_TAB));
+        return cardTooltip;
     }
 
     private static @Nullable List<Component> renderCardTooltip(
