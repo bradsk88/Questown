@@ -9,6 +9,7 @@ import ca.bradj.questown.loader.ItemHandler;
 import ca.bradj.questown.Questown;
 import ca.bradj.questown.blocks.BlockOfProgress;
 import ca.bradj.questown.blocks.FlagPhase;
+import ca.bradj.questown.blocks.RoomBlock;
 import ca.bradj.questown.blocks.TownFlagBlock;
 import ca.bradj.questown.blocks.TownFlagSubBlocks;
 import ca.bradj.questown.items.RelocationDeedItem;
@@ -18,6 +19,7 @@ import ca.bradj.questown.core.advancements.ApproachTownTrigger;
 import ca.bradj.questown.core.advancements.RoomTrigger;
 import ca.bradj.questown.core.advancements.VisitorTrigger;
 import ca.bradj.questown.core.init.AdvancementsInit;
+import ca.bradj.questown.core.init.BlocksInit;
 import ca.bradj.questown.core.init.TilesInit;
 import ca.bradj.questown.core.init.items.ItemsInit;
 import ca.bradj.questown.gui.FlagTabsEmbedding;
@@ -1581,10 +1583,11 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
         if (level == null) {
             return;
         }
-        net.minecraft.world.level.block.state.BlockState state =
-                ca.bradj.questown.core.init.BlocksInit.JOB_BOARD_BLOCK.get().defaultBlockState();
-        level.setBlockAndUpdate(pos, state);
+        RoomBlock board = (RoomBlock) BlocksInit.JOB_BOARD_BLOCK.get();
+        level.setBlockAndUpdate(pos, board.defaultBlockState());
         registerJobsBoard(pos);
+        // A player's placement also makes the board its own block room, which work seeking walks to.
+        getRoomHandle().registerBlockAsRoom(RoomBlock.getRoomId(board), pos);
     }
 
     // Dev-only: the empty cells inside this flag's registered rooms. A block placed in one is inside the room.
