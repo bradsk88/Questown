@@ -46,7 +46,7 @@ class AbstractAdvanceTimeTest {
         }
 
         @Override
-        public @Nullable JobID getRandomFinishableWork(JobID jobID, Signals.DayTime dayTime, long ticksElapsed) {
+        public @Nullable JobID getRandomFinishableWork(JobID jobID, VillagerUUID vuid, Signals.DayTime dayTime, long ticksElapsed) {
             getRandomFinishableWorkCalls++;
             return TEST_JOB;
         }
@@ -79,13 +79,13 @@ class AbstractAdvanceTimeTest {
         }
 
         @Override
-        public @Nullable JobID getRandomFinishableWork(JobID jobID, Signals.DayTime dayTime, long ticksElapsed) {
+        public @Nullable JobID getRandomFinishableWork(JobID jobID, VillagerUUID vuid, Signals.DayTime dayTime, long ticksElapsed) {
             getRandomFinishableWorkCalls++;
             return TEST_JOB;
         }
 
         @Override
-        public java.util.List<JobID> getPreselectedJobs(JobID currentJob) {
+        public java.util.List<JobID> getPreselectedJobs(JobID currentJob, VillagerUUID vuid) {
             return java.util.List.of(TEST_JOB);
         }
 
@@ -127,7 +127,7 @@ class AbstractAdvanceTimeTest {
 
         // Act - Call all methods that would normally call Minecraft registries
         work.recomputeNow();
-        JobID resolvedJob = work.getRandomFinishableWork(TEST_JOB, new Signals.DayTime(1000), 5000);
+        JobID resolvedJob = work.getRandomFinishableWork(TEST_JOB, TEST_VILLAGER, new Signals.DayTime(1000), 5000);
         long duration = work.getTotalDuration(TEST_JOB, TEST_VILLAGER);
         int ticksPerCycle = work.getWarpTicksPerCycle(TEST_JOB, TEST_VILLAGER);
 
@@ -206,7 +206,7 @@ class AbstractAdvanceTimeTest {
     void warperFactoryInterface_shouldBeImplementable_withoutMinecraft() {
         // Arrange
         AbstractAdvanceTime.WarperFactory<Object, TownState<?, ?, ?, ?, ?>> factory =
-                (work, fallbackJobID, villagerIndex) -> {
+                (work, fallbackJobID, villagerIndex, vuid) -> {
                     // Return a simple warper that tracks calls
                     return new Warper<>() {
                         @Override
@@ -225,7 +225,8 @@ class AbstractAdvanceTimeTest {
         Warper<Object, TownState<?, ?, ?, ?, ?>> warper = factory.createWarper(
                 new TestWork(),
                 TEST_JOB,
-                0
+                0,
+                TEST_VILLAGER
         );
 
         // Assert
@@ -354,7 +355,7 @@ class AbstractAdvanceTimeTest {
         };
 
         AbstractAdvanceTime.WarperFactory<Object, StubTown> factory =
-                (work, fallbackJobID, villagerIndex) -> new Warper<>() {
+                (work, fallbackJobID, villagerIndex, vuid) -> new Warper<>() {
                     @Override
                     public StubTown warp(Object level, StubTown liveState, long currentTick, long ticksPassed, int villagerNum) {
                         laborCurrentTicks.add(currentTick);
@@ -414,7 +415,7 @@ class AbstractAdvanceTimeTest {
         };
 
         AbstractAdvanceTime.WarperFactory<Object, StubTown> factory =
-                (work, fallbackJobID, villagerIndex) -> new Warper<>() {
+                (work, fallbackJobID, villagerIndex, vuid) -> new Warper<>() {
                     @Override
                     public StubTown warp(Object level, StubTown liveState, long currentTick, long ticksPassed, int villagerNum) {
                         return liveState;
@@ -467,7 +468,7 @@ class AbstractAdvanceTimeTest {
             return town;
         };
         AbstractAdvanceTime.WarperFactory<Object, StubTown> factory =
-                (work, fallbackJobID, villagerIndex) -> new Warper<>() {
+                (work, fallbackJobID, villagerIndex, vuid) -> new Warper<>() {
                     @Override
                     public StubTown warp(Object level, StubTown liveState, long currentTick, long ticksPassed, int villagerNum) {
                         laborRan[0] = true;
