@@ -14,8 +14,9 @@ import java.util.List;
  * {@link #renderScreenContent} and {@link #showTooltip} without naming the render-argument type.
  *
  * Render order:
- * {@code renderPrologue} → {@code super.render} (which calls {@code renderBackground} →
- * {@code renderScreenSurface}, then the renderable widgets) → {@code renderScreenContent}.
+ * {@code renderPrologue} → {@code renderBackground} (the dimmed world, for every leaf) →
+ * {@code renderScreenSurface} → {@code super.render} (the renderable widgets) →
+ * {@code renderScreenContent}.
  */
 public abstract class CompatScreen extends Screen {
 
@@ -32,7 +33,8 @@ public abstract class CompatScreen extends Screen {
         RenderContext ctx = this.renderContext(gui);
         this.pendingTooltip = null;
         this.renderPrologue(ctx, mouseX, mouseY, partialTicks);
-        // 1.20.6's Screen.render draws the background first; 1.19.2's leaves it to the screen.
+        // 1.19.2's Screen.render leaves the dimmed world to the screen: every leaf gets it here.
+        this.renderBackground(gui);
         this.renderScreenSurface(ctx, mouseX, mouseY, partialTicks);
         super.render(gui, mouseX, mouseY, partialTicks);
         this.renderScreenContent(ctx, mouseX, mouseY, partialTicks);

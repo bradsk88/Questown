@@ -107,16 +107,6 @@ public class VillagerAdvancementsScreen extends CompatScreen implements Scrollab
     }
 
     @Override
-    protected void renderScreenSurface(
-            RenderContext ctx,
-            int mouseX,
-            int mouseY,
-            float partialTicks
-    ) {
-        this.renderBackground(ctx.pose());
-    }
-
-    @Override
     protected void renderScreenContent(
             RenderContext ctx,
             int mouseX,
