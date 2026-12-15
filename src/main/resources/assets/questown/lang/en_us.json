@@ -5,6 +5,7 @@
   "message.questown.townie_need.cant_reach": "They can't find a way there.",
   "message.questown.townie_need.cant_reach.room": "They can't get into the %s. Is its door blocked?",
   "message.questown.townie_need.unmet_item": "They don't have the supplies they need to work.",
+  "message.questown.townie_need.locked_skill": "Unlock %s to use the supplies already in storage.",
   "message.questown.townie_need.unmet_item.item": "They need %s to work.",
   "message.questown.townie_need.no_storage": "Every chest is full: they have nowhere to put what they made.",
   "message.questown.townie_need.missing_room": "They need a new room to work.",

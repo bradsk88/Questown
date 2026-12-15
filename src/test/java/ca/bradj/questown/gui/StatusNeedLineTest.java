@@ -73,4 +73,25 @@ class StatusNeedLineTest {
         Assertions.assertTrue(StatusNeedLine.isWorking(ca.bradj.questown.jobs.production.ProductionStatus.WAITING_FOR_TIMED_STATE));
         Assertions.assertFalse(StatusNeedLine.isWorking(ca.bradj.questown.jobs.production.ProductionStatus.IDLE));
     }
+
+    private static final ca.bradj.questown.jobs.JobID BEEF = new ca.bradj.questown.jobs.JobID("cook", "beef");
+    private static final ca.bradj.questown.jobs.JobID PORK = new ca.bradj.questown.jobs.JobID("cook", "porkchop");
+    private static final ca.bradj.questown.jobs.JobID MUTTON = new ca.bradj.questown.jobs.JobID("cook", "mutton");
+
+    @Test
+    void lockedSkill_namesALockedSkillWhoseSuppliesAreStored() {
+        // Mutton is unlocked; beef is stored but locked; pork is locked with nothing stored.
+        Assertions.assertEquals(
+                java.util.Optional.of(BEEF),
+                StatusNeedLine.lockedSkill(List.of(MUTTON, BEEF, PORK), MUTTON::equals, java.util.Set.of(MUTTON, BEEF))
+        );
+    }
+
+    @Test
+    void lockedSkill_noneWhenOnlyUnlockedSkillsCanRun() {
+        Assertions.assertEquals(
+                java.util.Optional.empty(),
+                StatusNeedLine.lockedSkill(List.of(MUTTON, PORK), MUTTON::equals, java.util.Set.of(MUTTON))
+        );
+    }
 }

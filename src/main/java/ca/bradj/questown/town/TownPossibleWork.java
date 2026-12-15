@@ -33,6 +33,7 @@ import ca.bradj.questown.town.interfaces.VillagerHolder;
 import ca.bradj.questown.world.MinecraftWorldAccess;
 import com.google.common.base.Preconditions;
 import com.google.common.collect.ImmutableList;
+import com.google.common.collect.ImmutableSet;
 import joptsimple.internal.Strings;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -68,6 +69,7 @@ public class TownPossibleWork {
     private final UnsafeTown town = new UnsafeTown(getClass());
 
     private final Map<String, List<JobID>> preselectedJobs = new HashMap<>();
+    private final Map<String, ImmutableSet<JobID>> runnableJobs = new HashMap<>();
     /** The warp's job list, scored without slot preconditions, since the warp fills the slots itself. */
     private final Map<String, List<JobID>> warpPreselectedJobs = new HashMap<>();
     private final Map<UUID, JobCycler> villagerCyclers = new HashMap<>();
@@ -198,11 +200,28 @@ public class TownPossibleWork {
         warpPreselectedJobs.put(root, band(unfilteredJobs, JobPossibility::warpScore));
         // Needs come from the world, not the score: a job can score well and still wait on a supply.
         refreshUnmetNeeds(root, unfilteredJobs);
+        runnableJobs.put(root, unfilteredJobs.stream()
+                .filter(TownPossibleWork::canRunNow)
+                .map(JobPossibility::jobID)
+                .collect(ImmutableSet.toImmutableSet()));
         t.getDebugLogger(QT.FLAG_LOGGER, DebugLogArgument.JOB_POSSIBILITIES_COMPUTE).log(
                 "Prepared for {}: [{}]",
                 root,
                 Strings.join(preselected.stream().map(JobID::jobId).toList(), ",")
         );
+    }
+
+    /** Every input, tool and site the job needs is in town now. An ALWAYS_CONSIDER job skips the checks, so it never counts. */
+    private static boolean canRunNow(JobPossibility p) {
+        JobFacts f = p.facts();
+        return f != null && f.firstBlockedState() == -1 && f.anyStateHasRoom() && f.roomKey() == null
+                && f.blockedOnLabel() == null
+                && !p.work().getSpecialGlobalRules().contains(SpecialRules.ALWAYS_CONSIDER);
+    }
+
+    /** The root's jobs, unlocked or not, that could start now, as of its last scoring pass. */
+    public ImmutableSet<JobID> runnableJobs(String root) {
+        return runnableJobs.getOrDefault(root, ImmutableSet.of());
     }
 
     private static ImmutableList<JobID> band(
