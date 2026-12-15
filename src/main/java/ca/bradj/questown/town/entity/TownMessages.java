@@ -86,22 +86,11 @@ public class TownMessages {
         QuestownNetwork.sendToPlayer(p, new ShowTutorialToastMessage(titleKey, descriptionKey));
     }
 
-    public void roomRecipeCreated(
-            MCRoom roomDoorPos,
-            Optional<ResourceLocation> match
-    ) {
-        roomRecipeCreated(roomDoorPos.getDoorPos(), match);
-    }
-
-    /** "Created X at location [x, z]". */
-    public void roomRecipeCreated(
-            Position where,
-            Optional<ResourceLocation> match
-    ) {
+    /** "X created". */
+    public void roomRecipeCreated(Optional<ResourceLocation> match) {
         broadcastMessage(
                 "messages.building.recipe_created",
-                RoomRecipes.getName(match),
-                where.getUIString()
+                RoomRecipes.getName(match)
         );
     }
 

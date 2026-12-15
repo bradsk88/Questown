@@ -1070,7 +1070,7 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
         ServerLevel l = getServerLevel();
         world.swapBlocks(l, match);
         if (broadcast) {
-            messages.roomRecipeCreated(room, getTopMatch(this::recipesFromLevel, match));
+            messages.roomRecipeCreated(getTopMatch(this::recipesFromLevel, match));
         }
         BlockPos pos = Positions.ToBlock(room.doorPos, room.yCoord);
         if (match.anyMatch(SpecialQuests.JOB_BOARD)) {
@@ -1085,14 +1085,13 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
         runForTopMatch(this::recipesFromLevel, match, r -> quests.markQuestAsComplete(room, r));
     }
 
-    /** A block room (job board, welcome mat, mineshaft) at {@code block}, announced at the block. */
+    /** A block room (job board, welcome mat, mineshaft), announced once. */
     void blockRoomCreated(
             MCRoom room,
-            RoomRecipeMatch<MCRoom> match,
-            BlockPos block
+            RoomRecipeMatch<MCRoom> match
     ) {
         roomRecipeCreated(room, match, false);
-        messages.roomRecipeCreated(Positions.FromBlockPos(block), getTopMatch(this::recipesFromLevel, match));
+        messages.roomRecipeCreated(getTopMatch(this::recipesFromLevel, match));
     }
 
 

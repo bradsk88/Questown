@@ -130,7 +130,7 @@ public class TownRoomsHandle implements RoomsHolder, Supplier<TownFlagBlockEntit
                 pos, getBlockRoomBlock(pos, t)
         );
         RoomRecipeMatch<MCRoom> m = new RoomRecipeMatches<>(room, ImmutableList.of(blockId), blocks.entrySet());
-        t.blockRoomCreated(room, m, pos);
+        t.blockRoomCreated(room, m);
     }
 
     private static @NotNull Block getBlockRoomBlock(
