@@ -390,12 +390,19 @@ public class ItemJobsScreen extends CompatScreen {
         int stripY = bgY + delegate.backgroundHeight - stripHeight - buttonHeight - 4 - (BIG_PADDING * 2);
         rc.fill(bgX, stripY, bgX + backgroundWidth, stripY + stripHeight - 2, RenderUtil.SHADOW);
         int i = 0;
-        for (UUID uuid : d.villagersWhoCanDoJob()) {
+        List<Component> tt5 = null;
+        for (UIJob.Face face : d.faces()) {
             int stripOffset = (stripHeight - (Util.faceWidth * 2)) / 2;
             stripOffset -= 1;
-            blitFace(rc, bgX + Util.faceWidth - 3, stripY + stripOffset, uuid, i++);
+            int faceX = bgX + Util.faceWidth - 3 + (Util.faceWidth * 4 * i++);
+            int faceY = stripY + stripOffset;
+            Util.blitFace(rc.gui(), face.villager(), faceX, faceY, 2);
+            if (UtilClean.isCoordInBox(mouse.x(), mouse.y(), faceX, faceY, Util.faceWidth * 2, Util.faceWidth * 2)) {
+                String key = face.knows() ? "menu.item_jobs.face.knows" : "menu.item_jobs.face.can_learn";
+                tt5 = List.of(Compat.translatable(key, face.name()));
+            }
         }
-        return UtilClean.lastNonNull(tt1, tt2, tt3, tt4);
+        return UtilClean.lastNonNull(tt1, tt2, tt3, tt4, tt5);
     }
 
     private List<Ingredient> putRequestedItemFirst(List<Ingredient> v) {
@@ -431,16 +438,6 @@ public class ItemJobsScreen extends CompatScreen {
         );
         GuiRect textArea = GuiRect.centerTextArea(pageArea, font, jobName);
         rc.darkText(jobName, textArea.getX(), textArea.getY());
-    }
-
-    private static void blitFace(
-            RenderContext rc,
-            int x,
-            int y,
-            UUID uuid,
-            int i
-    ) {
-        Util.blitFace(rc.gui(), uuid, x + (Util.faceWidth * 4 * i), y, 2);
     }
 
     @Override

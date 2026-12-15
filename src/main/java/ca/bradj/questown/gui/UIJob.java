@@ -14,16 +14,24 @@ import java.util.UUID;
 
 public record UIJob(
         JobID jobId,
-        ImmutableList<UUID> villagersWhoCanDoJob,
+        ImmutableList<Face> faces,
         ImmutableList<Ingredient> ingredients,
         ImmutableList<Ingredient> tools,
         ResourceLocation roomNameTranslationKey,
         ImmutableList<Ingredient> roomRecipe,
         ImmutableList<ItemStack> result
 ) {
+    /** A villager in the job's line: one who knows the job, or one a Block of Progress can teach it next. */
+    public record Face(
+            UUID villager,
+            String name,
+            boolean knows
+    ) {
+    }
+
     public static UIJob fromNetwork(FriendlyByteBuf buf) {
         JobID jobId = NetworkCompat.fromNetworkJobID(buf);
-        List<UUID> vs = buf.readList(b -> b.readUUID());
+        List<Face> vs = buf.readList(b -> new Face(b.readUUID(), b.readUtf(), b.readBoolean()));
         List<String> in = buf.readList(b -> b.readUtf());
         List<String> tl = buf.readList(b -> b.readUtf());
         ResourceLocation rrName = buf.readResourceLocation();
@@ -41,7 +49,11 @@ public record UIJob(
         List<String> toolIDs = uiJob.tools().stream().map(Ingredients::toString).toList();
         List<String> roomRecipe = uiJob.roomRecipe().stream().map(Ingredients::toString).toList();
 
-        buf.writeCollection(uiJob.villagersWhoCanDoJob(), (b, v) -> b.writeUUID(v));
+        buf.writeCollection(uiJob.faces(), (b, v) -> {
+            b.writeUUID(v.villager());
+            b.writeUtf(v.name());
+            b.writeBoolean(v.knows());
+        });
         buf.writeCollection(ingIDs, (b, v) -> b.writeUtf(v));
         buf.writeCollection(toolIDs, (b, v) -> b.writeUtf(v));
         buf.writeUtf(uiJob.roomNameTranslationKey().toString());
@@ -53,7 +65,7 @@ public record UIJob(
             JobID jobId,
             List<String> in,
             List<String> tl,
-            List<UUID> vs,
+            List<Face> vs,
             ResourceLocation rrNameKey,
             List<String> rr,
             List<ItemStack> result
