@@ -28,6 +28,30 @@ flowchart TD
 - A flag with no reference tick yet (just placed) seeds it on its first tick and
   never warps.
 
+## A stopped flag hides its villagers
+
+```mermaid
+flowchart LR
+    Stop["no living player in TOWN_TICK_RADIUS"] --> Hide["hideVillagers: save the state,<br/>discard every body with a record,<br/>set villagers_hidden"]
+    Hide --> Asleep["stopped ticks return at once;<br/>no state saves; a body whose<br/>chunk loads is discarded"]
+    Asleep --> Back["first ticking tick, before anything else:<br/>recoverMobs from the saved state"]
+    Back --> Wake["FlagWake.onTick as usual"]
+```
+
+- **The flag stops at 100 blocks, but villager bodies tick as far as the
+  simulation distance.** A body left in the world would keep working while the
+  town saves nothing, and the warp on return would do that work again from the
+  stop-time state (the same beef cooked twice, the coal it carried lost).
+- **The marker is in the flag's NBT**, so a restart while stopped still respawns
+  them. `putStateOnTile` refuses to save while it is set: the capture reads
+  loaded bodies, so it would drop every hidden villager.
+- **They come back before the morning pass**, which would count a missing
+  villager as gone and give its quests away. The warp, if the absence earns one,
+  then replaces them from the warped state as before.
+- **A body with no saved record stays in the world** (a villager spawned before
+  the town's first save). `recoverMobs` on return discards it, as any warp does.
+- The stop tick returns after hiding; before, it ran one more full tick.
+
 ## After a load: the absence waits for the rooms
 
 ```mermaid

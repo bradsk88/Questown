@@ -205,6 +205,19 @@ public class TownFlagTicker extends AbstractTownFlagTicker<TownFlagTicker.TickDa
     }
 
     @Override
+    protected void hideVillagers(TickData tickData) {
+        TownFlagBlockEntity e = tickData.entity();
+        e.state.hideVillagers(e, Compat.getBlockStoredTagData(e));
+        e.setChangedMC(tickData.level(), tickData.blockEntityPos(), tickData.level().getBlockState(tickData.blockEntityPos()));
+    }
+
+    @Override
+    protected void bringBackHiddenVillagers(TickData tickData) {
+        TownFlagBlockEntity e = tickData.entity();
+        e.state.bringBackHiddenVillagers(e, Compat.getBlockStoredTagData(e), tickData.level());
+    }
+
+    @Override
     protected boolean allPlayersLeftArea(
             TickData tickData,
             boolean playersNearbyOnPrevTick

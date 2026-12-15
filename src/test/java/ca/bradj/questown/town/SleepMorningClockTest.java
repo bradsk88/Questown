@@ -136,6 +136,14 @@ class SleepMorningClockTest {
         }
 
         @Override
+        protected void hideVillagers(Object data) {
+        }
+
+        @Override
+        protected void bringBackHiddenVillagers(Object data) {
+        }
+
+        @Override
         protected boolean allPlayersLeftArea(Object data, boolean playersNearbyOnPrevTick) {
             return false;
         }
