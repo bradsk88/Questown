@@ -16,7 +16,9 @@ import ca.bradj.questown.core.network.OpenFlagMenuMessage;
 import ca.bradj.questown.core.network.QuestownNetwork;
 import ca.bradj.questown.gui.FlagTabs;
 import ca.bradj.questown.gui.FlagTabsEmbedding;
+import ca.bradj.questown.core.Config;
 import ca.bradj.questown.mc.Compat;
+import ca.bradj.questown.town.entity.TownFlags;
 import ca.bradj.questown.mc.MapC;
 import ca.bradj.questown.town.entity.TownFlagBlockEntity;
 import ca.bradj.questown.town.quests.Quest;
@@ -312,6 +314,24 @@ public class TownFlagBlock extends BaseEntityBlock {
         if (level.getBlockEntity(pos) instanceof TownFlagBlockEntity flag) {
             flag.grantStarterMap(player);
         }
+        warnIfNearAnotherFlag(level, pos, player);
+    }
+
+    /** Each flag claims campfires within CampfireSearchRadius, so two flags closer than twice that can claim the same one. */
+    private static void warnIfNearAnotherFlag(
+            Level level,
+            BlockPos pos,
+            ServerPlayer player
+    ) {
+        int apart = 2 * Compat.configGet(Config.CAMPFIRE_SEARCH_RADIUS).get();
+        TownFlags.nearestOther(level, pos, apart).ifPresent(other -> player.displayClientMessage(
+                Compat.translatable(
+                        "messages.town_flag.near_other_flag",
+                        (int) Math.sqrt(other.getBlockPos().distSqr(pos)),
+                        apart
+                ),
+                false
+        ));
     }
 
     public InteractionResult useWithoutItem(
