@@ -30,7 +30,6 @@ public class VillagerTabs extends Tabs implements SubUI {
             @Nullable Runnable sScreenFn,
             @Nullable Runnable skillScreenFn,
             @Nullable Runnable changeRootScreenFn,
-            @Nullable Runnable econScreenFn,
             @Nullable Runnable bopScreenFn,
             boolean showBopTab,
             boolean bopTabAttention,
@@ -39,7 +38,7 @@ public class VillagerTabs extends Tabs implements SubUI {
             boolean showChangeRootTab,
             boolean changeRootAttention
     ) {
-        super(build(invScreenFn, qScreenFn, sScreenFn, skillScreenFn, changeRootScreenFn, econScreenFn, bopScreenFn, showBopTab, bopTabAttention, showSkillsTab, showInventoryTab, showChangeRootTab, changeRootAttention));
+        super(build(invScreenFn, qScreenFn, sScreenFn, skillScreenFn, changeRootScreenFn, bopScreenFn, showBopTab, bopTabAttention, showSkillsTab, showInventoryTab, showChangeRootTab, changeRootAttention));
     }
 
     static @NotNull ImmutableList<Tab> build(
@@ -48,7 +47,6 @@ public class VillagerTabs extends Tabs implements SubUI {
             @Nullable Runnable sScreenFn,
             @Nullable Runnable skillScreenFn,
             @Nullable Runnable changeRootScreenFn,
-            @Nullable Runnable econScreenFn,
             @Nullable Runnable bopScreenFn,
             boolean showBopTab,
             boolean bopTabAttention,
@@ -68,13 +66,7 @@ public class VillagerTabs extends Tabs implements SubUI {
                     false
             ));
         }
-        b.add(new Tab(
-                (rc, x, y) -> {
-                    int txBefore = RenderSystem.getShaderTexture(0);
-                    Util.blitTab(rc.gui(), x, y, 0);
-                    RenderSystem.setShaderTexture(0, txBefore);
-                }, setScreen(econScreenFn), "tooltips.economics", econScreenFn == null, false
-        ));
+        // No economics tab: a villager's needs list isn't useful yet (VillagerEconomicsScreen is kept for when it is).
         b.add(new Tab(
                 (rc, x, y) -> {
                     int txBefore = RenderSystem.getShaderTexture(0);
@@ -174,7 +166,6 @@ public class VillagerTabs extends Tabs implements SubUI {
                 factory.apply(OpenVillagerMenuMessage.STATS),
                 skillFn,
                 factory.apply(OpenVillagerMenuMessage.CHANGE_ROOT),
-                factory.apply(OpenVillagerMenuMessage.ECONOMICS),
                 bopFn,
                 bop.shown(),
                 bop.attention(),
