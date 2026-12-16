@@ -51,6 +51,9 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
     private final Map<UUID, DowntimeState> downtime = new HashMap<>();
     private final Map<UUID, Long> mostRecentFoodAttempt = new HashMap<>();
     private final Map<UUID, Boolean> starving = new HashMap<>();
+    // Once a day at most: a villager still unfed this long after it started looking for food.
+    static final int FOOD_SHORT_FULLNESS = -2400;
+    private boolean saidFoodShortToday = false;
 
     // Serialized
     private final Map<UUID, Boolean> jobChangesPending = new HashMap<>();
@@ -190,6 +193,9 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
     public void tick(
             Signals signals
     ) {
+        if (signals == Signals.MORNING) {
+            saidFoodShortToday = false;
+        }
         if (signals != Signals.NIGHT) {
             tickHunger();
         }
@@ -222,6 +228,10 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
         int base = configs.baseFullness;
         BiConsumer<Integer, ENTITY> then = (newVal, e) -> {
             logHunger("Updating hunger level to {} for {}", newVal, UtilClean.truncateMiddle(delegator.getUUID(e)));
+            if (newVal <= FOOD_SHORT_FULLNESS && !saidFoodShortToday) {
+                saidFoodShortToday = true;
+                delegator.broadcastMessage("messages.villagers.food_short");
+            }
             if (newVal <= 0 && Math.abs(newVal) % 10 == 0) {
                 logHunger("Broadcasting starving status for {}", UtilClean.truncateMiddle(delegator.getUUID(e)));
                 hungryListeners.forEach(l -> l.accept(e));

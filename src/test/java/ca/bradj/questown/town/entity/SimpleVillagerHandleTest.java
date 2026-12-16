@@ -1134,4 +1134,48 @@ class SimpleVillagerHandleTest {
                 "no mood effect is applied when every townie had a bed"
         );
     }
+
+    private static SimpleVillagerHandle<String, UUID> unfedVillager(TestDelegator t) {
+        SimpleVillagerHandle<String, UUID> handle = newHandle(t);
+        UUID villager = UUID.randomUUID();
+        handle.initialize(
+                ImmutableMap.of(villager, SimpleVillagerHandle.FOOD_SHORT_FULLNESS + 2),
+                ImmutableMap.of(),
+                ImmutableMap.of(),
+                ImmutableMap.of(),
+                ImmutableMap.of(),
+                true
+        );
+        handle.register(villager);
+        return handle;
+    }
+
+    private static long foodShortLines(TestDelegator t) {
+        return t.broadcast.stream().filter(b -> b.startsWith("messages.villagers.food_short")).count();
+    }
+
+    @Test
+    public void unfedLongAfterSeekingFood_saysFoodIsShortOnceADay() {
+        TestDelegator t = new TestDelegator();
+        SimpleVillagerHandle<String, UUID> handle = unfedVillager(t);
+
+        for (int i = 0; i < 10; i++) {
+            handle.tick(Signals.NOON);
+        }
+
+        Assertions.assertEquals(1, foodShortLines(t), t.broadcast.toString());
+    }
+
+    @Test
+    public void stillUnfedNextMorning_saysItAgain() {
+        TestDelegator t = new TestDelegator();
+        SimpleVillagerHandle<String, UUID> handle = unfedVillager(t);
+        for (int i = 0; i < 5; i++) {
+            handle.tick(Signals.NOON);
+        }
+
+        handle.tick(Signals.MORNING);
+
+        Assertions.assertEquals(2, foodShortLines(t), t.broadcast.toString());
+    }
 }
