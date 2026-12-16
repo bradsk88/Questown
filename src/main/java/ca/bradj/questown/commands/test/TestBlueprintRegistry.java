@@ -182,6 +182,7 @@ public class TestBlueprintRegistry {
         jobs.add(edgeCaseEntry("cook", "fuel", "fuelled_output_ready", cookOutputReadyBlueprint()));
         jobs.add(edgeCaseEntry("cook", "fuel", "no_coal", cookNoCoalBlueprint()));
         jobs.add(edgeCaseEntry("cook", "fuel", "requests_done", cookRequestsDoneBlueprint()));
+        jobs.add(edgeCaseEntry("cook", "fuel", "board_not_asking", cookBoardNotAskingBlueprint()));
         jobs.add(edgeCaseEntry("cook", "fuel", "open_request_no_pork", cookOpenRequestNoPorkBlueprint()));
         jobs.add(edgeCaseEntry("cook", "fuel", "open_request_no_coal", cookOpenRequestNoCoalBlueprint()));
         jobs.add(edgeCaseEntry("cook", "fuel", "working_no_bubble", cookWorkingNoBubbleBlueprint()));
@@ -2874,6 +2875,71 @@ public class TestBlueprintRegistry {
                     }
                     return anyCoalNeed;
                 });
+    }
+
+    /**
+     * The board asks only for sticks, which the cook can't make, so the board keeps it idle with
+     * raw mutton and coal in storage. It must say why, both while seeking work and while relaxing:
+     * "The job board doesn't ask for anything I make."
+     */
+    private static TestBlueprint cookBoardNotAskingBlueprint() {
+        TestBlueprint base = cookRealtimeBlueprint(
+                List.of(new ItemStack(Items.MUTTON, 16), new ItemStack(Items.COAL, 16)),
+                new TestExpectation(List.of(), 0, 100),
+                6000
+        );
+        TestBlueprint.PostSpawnAction unlockDefaults = base.postSpawnAction();
+        boolean[] seenSeeking = {false};
+        boolean[] seenRelaxing = {false};
+        boolean[] cooked = {false};
+        return base.withPostSpawnAction((level, flagPos, town, output) -> {
+            unlockDefaults.run(level, flagPos, town, output);
+            town.getWorkHandle().requestWork(WorkRequest.of(Items.STICK));
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new Object() {
+                @net.minecraftforge.eventbus.api.SubscribeEvent
+                public void onTick_boardNotAsking(net.minecraftforge.event.TickEvent.ServerTickEvent event) {
+                    if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) {
+                        return;
+                    }
+                    if (town.isRemoved()) {
+                        net.minecraftforge.common.MinecraftForge.EVENT_BUS.unregister(this);
+                        return;
+                    }
+                    for (LivingEntity e : town.getVillagerHandle().entities()) {
+                        if (!(e instanceof VisitorMobEntity v)) {
+                            continue;
+                        }
+                        JobID job = v.getJobId();
+                        if (!cooked[0] && "mutton".equals(job.jobId())) {
+                            cooked[0] = true;
+                            output.msg("[board not asking] INVALID: the cook took " + job + " with only a stick request");
+                        }
+                        String text = ServerJobsRegistry.getStatusText(job, v.getStatusForServer(), v).toString();
+                        if (!text.contains("townie_status.board_not_asking")) {
+                            continue;
+                        }
+                        if (!seenSeeking[0] && ca.bradj.questown.jobs.declarative.nomc.WorkSeekerJob.isSeekingWork(job)) {
+                            seenSeeking[0] = true;
+                            output.msg("[board not asking] line shown while seeking work: " + job);
+                        }
+                        if (!seenRelaxing[0] && ca.bradj.questown.jobs.declarative.DowntimeWork.matches(job)) {
+                            seenRelaxing[0] = true;
+                            output.msg("[board not asking] line shown while relaxing: " + job);
+                        }
+                    }
+                }
+            });
+            return true;
+        }).withCustomAssertion((level, flagPos, town, output) -> {
+            for (LivingEntity e : town.getVillagerHandle().entities()) {
+                if (e instanceof VisitorMobEntity v) {
+                    output.msg("[board not asking] end: job=" + v.getJobId() + " text="
+                            + ServerJobsRegistry.getStatusText(v.getJobId(), v.getStatusForServer(), v));
+                }
+            }
+            output.msg("[board not asking] seeking=" + seenSeeking[0] + " relaxing=" + seenRelaxing[0]);
+            return !cooked[0] && seenSeeking[0] && seenRelaxing[0];
+        });
     }
 
     /**
