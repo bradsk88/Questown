@@ -1395,7 +1395,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
 
         // The first storeroom upgrade comes here, as storage starts to fill.
         MCQuest storageUpgradeQuest = MCQuest.upgrade(batchUUID, null, SpecialQuests.STORE_ROOM_SMALL, STORE_ROOM_MEDIUM);
-        storageUpgradeQuest.setFlavorText("Storage fills fast. Upgrade before production stops.");
+        storageUpgradeQuest.setFlavorText("Storage fills fast. Put a second chest in your storeroom before production stops.");
         q.addNewQuest(storageUpgradeQuest);
 
         // The follow-up brings villager 3; this batch gives the Block of Progress the cook skill costs.
