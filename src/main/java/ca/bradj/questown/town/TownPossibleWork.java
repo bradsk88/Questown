@@ -214,8 +214,7 @@ public class TownPossibleWork {
     /** Every input, tool and site the job needs is in town now. An ALWAYS_CONSIDER job skips the checks, so it never counts. */
     private static boolean canRunNow(JobPossibility p) {
         JobFacts f = p.facts();
-        return f != null && f.firstBlockedState() == -1 && f.anyStateHasRoom() && f.roomKey() == null
-                && f.blockedOnLabel() == null
+        return f != null && f.startableNow()
                 && !p.work().getSpecialGlobalRules().contains(SpecialRules.ALWAYS_CONSIDER);
     }
 
@@ -479,7 +478,7 @@ public class TownPossibleWork {
         );
     }
 
-    private record JobFacts(
+    record JobFacts(
             int highestState,
             String description,
             boolean anyStateHasRoom,
@@ -501,6 +500,11 @@ public class TownPossibleWork {
                 @Nullable String blockedOnLabel
         ) {
             this(highestState, description, anyStateHasRoom, roomKey, firstBlockedState, missingIngredientLabel, missingToolLabel, blockedOnLabel, false);
+        }
+
+        /** Nothing blocks any state, and no block waits on a slot (a fueled furnace scores 0 for cook/fuel). */
+        boolean startableNow() {
+            return firstBlockedState == -1 && anyStateHasRoom && roomKey == null && blockedOnLabel == null && !slotUnmet;
         }
 
         /** The job's site exists but no block is ready yet. Nothing is missing, so no need is recorded. */
