@@ -107,8 +107,8 @@ public class TownFlagMenus {
                 ),
                 OpenFlagMenuMessage.ECONOMICS,
                 () -> {
-                    QuestownNetwork.sendToPlayer(sender, new EconomicsUpdate(flag.getEconomicsHandle().getAggregatedItems(null),
-                            flag.getEconomicsHandle().getRecentItems(Util.getTick(sender.getLevel()))));
+                    QuestownNetwork.sendToPlayer(sender, new EconomicsUpdate(flag.getEconomicsHandle().getAllTimeItems(),
+                            flag.getEconomicsHandle().getPastDayItems(Util.getTick(sender.getLevel()))));
                     openMenu(
                             sender, (windowId, inv, p) -> new TownEconomicsMenu(
                                     windowId, realFlagInfo
