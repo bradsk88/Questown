@@ -191,11 +191,11 @@ public class VillagerAdvancementsContent {
     public void drawContents(RenderContext ctx) {
         if (!this.initializedToCenter) {
             this.scrollX = (double) (117 - (this.maxX + this.minX) / 2);
-            this.scrollY = (double) (56 - (this.maxY + this.minY) / 2);
+            this.scrollY = (double) (VillagerAdvancementsScreen.PANE_HEIGHT / 2 - (this.maxY + this.minY) / 2);
             this.initializedToCenter = true;
         }
         ctx.pose().pushPose();
-        ctx.fill(234, 113, 0, 0, -16777216);
+        ctx.fill(234, VillagerAdvancementsScreen.PANE_HEIGHT, 0, 0, -16777216);
         net.minecraft.resources.ResourceLocation resourcelocation = this.display.getBackground();
         if (resourcelocation != null) {
             int i = Mth.floor(this.scrollX);
@@ -204,7 +204,7 @@ public class VillagerAdvancementsContent {
             int l = j % 16;
 
             for (int i1 = -1; i1 <= 15; ++i1) {
-                for (int j1 = -1; j1 <= 8; ++j1) {
+                for (int j1 = -1; j1 <= VillagerAdvancementsScreen.PANE_HEIGHT / 16 + 1; ++j1) {
                     ctx.blit(resourcelocation, k + 16 * i1, l + 16 * j1, 0.0F, 0.0F, 16, 16, 16, 16);
                 }
             }
@@ -227,11 +227,11 @@ public class VillagerAdvancementsContent {
     ) {
         ctx.pose().pushPose();
         ctx.pose().translate(0.0, 0.0, -200.0);
-        ctx.fill(0, 0, 234, 113, Mth.floor(this.fade * 255.0F) << 24);
+        ctx.fill(0, 0, 234, VillagerAdvancementsScreen.PANE_HEIGHT, Mth.floor(this.fade * 255.0F) << 24);
         boolean flag = false;
         int i = Mth.floor(this.scrollX);
         int j = Mth.floor(this.scrollY);
-        if (p_97185_ > 0 && p_97185_ < 234 && p_97186_ > 0 && p_97186_ < 113) {
+        if (p_97185_ > 0 && p_97185_ < 234 && p_97186_ > 0 && p_97186_ < VillagerAdvancementsScreen.PANE_HEIGHT) {
             Iterator var9 = this.widgets.values().iterator();
 
             boolean found = false;
@@ -273,8 +273,8 @@ public class VillagerAdvancementsContent {
             this.scrollX = Mth.clamp(this.scrollX + p_97152_, (double) (-(this.maxX - 234)), 0.0);
         }
 
-        if (this.maxY - this.minY > 113) {
-            this.scrollY = Mth.clamp(this.scrollY + p_97153_, (double) (-(this.maxY - 113)), 0.0);
+        if (this.maxY - this.minY > VillagerAdvancementsScreen.PANE_HEIGHT) {
+            this.scrollY = Mth.clamp(this.scrollY + p_97153_, (double) (-(this.maxY - VillagerAdvancementsScreen.PANE_HEIGHT)), 0.0);
         }
     }
 
