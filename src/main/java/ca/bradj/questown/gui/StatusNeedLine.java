@@ -1,17 +1,11 @@
 package ca.bradj.questown.gui;
 
 import ca.bradj.questown.jobs.IStatus;
-import ca.bradj.questown.jobs.JobID;
 import ca.bradj.questown.jobs.production.ProductionStatus;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Comparator;
 import java.util.List;
-import java.util.Optional;
-import java.util.Set;
-import java.util.function.Predicate;
 
 /**
  * How a villager's missing item reaches its status tooltip and needs row: shown while the villager is
@@ -54,17 +48,5 @@ public final class StatusNeedLine {
             return jobWants;
         }
         return List.of(unmetItem);
-    }
-
-    /** For a relaxing villager: a skill it could unlock now whose supplies, tools and site are all in town. */
-    public static Optional<JobID> lockedSkill(
-            Collection<JobID> unlockable,
-            Predicate<JobID> unlocked,
-            Set<JobID> runnable
-    ) {
-        return unlockable.stream()
-                .filter(j -> !unlocked.test(j))
-                .filter(runnable::contains)
-                .min(Comparator.comparing(JobID::toString));
     }
 }

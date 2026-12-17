@@ -41,6 +41,7 @@ public class VillagerAdvancementsScreen extends CompatScreen implements Scrollab
             UUID villagerUUID,
             Collection<JobID> unlockedJobs,
             Collection<JobID> unlockableJobs,
+            Collection<JobID> stockedLockedJobs,
             JobID currentJob,
             boolean showBlockOfProgressTab,
             boolean showInventoryTab
@@ -63,6 +64,7 @@ public class VillagerAdvancementsScreen extends CompatScreen implements Scrollab
                 currentJob,
                 unlockedJobs,
                 unlockableJobs,
+                stockedLockedJobs,
                 currentJob == null || isCreative() ? VillagerAdvancements.all() : VillagerAdvancements.all().branch(currentJob.rootId())
         );
         this.flagPos = flagPos;

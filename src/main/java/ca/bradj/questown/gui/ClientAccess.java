@@ -32,6 +32,7 @@ public class ClientAccess {
             UUID villagerUUID,
             Collection<JobID> unlockedJobs,
             Collection<JobID> unlockableJobs,
+            Collection<JobID> stockedLockedJobs,
             JobID currentJob,
             boolean showBlockOfProgressTab,
             boolean showInventoryTab
@@ -41,6 +42,7 @@ public class ClientAccess {
                 villagerUUID,
                 unlockedJobs,
                 unlockableJobs,
+                stockedLockedJobs,
                 currentJob,
                 showBlockOfProgressTab,
                 showInventoryTab

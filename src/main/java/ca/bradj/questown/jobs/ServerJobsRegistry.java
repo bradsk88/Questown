@@ -28,8 +28,6 @@ import ca.bradj.questown.jobs.requests.WorkRequest;
 import ca.bradj.questown.mc.Compat;
 import ca.bradj.questown.mc.Util;
 import ca.bradj.questown.town.NoOpWarper;
-import ca.bradj.questown.town.interfaces.TownInterface;
-import ca.bradj.questown.town.interfaces.VillagerHolder;
 import ca.bradj.questown.town.Warper;
 import ca.bradj.questown.world.QTWorldAccess;
 import ca.bradj.questown.town.workstatus.State;
@@ -119,28 +117,8 @@ public class ServerJobsRegistry {
         } else {
             need = TownieNeedDetail.of(townie);
         }
-        if (need == null && DowntimeWork.matches(job)) {
-            need = lockedSkillLine(townie);
-        }
         boolean keep = keepsOwnLines(job, status);
         return ImmutableList.copyOf(StatusNeedLine.lines(getStatusText(job, status), need, keep));
-    }
-
-    /** "Unlock X to use the supplies already in storage", when a skill it could unlock has everything it needs. */
-    private static @Nullable Component lockedSkillLine(VisitorMobEntity townie) {
-        TownInterface town = townie.getTown();
-        if (town == null) {
-            return null;
-        }
-        UUID uuid = townie.getUUID();
-        VillagerHolder vh = town.getVillagerHandle();
-        return StatusNeedLine.lockedSkill(
-                vh.getUnlockableSkills(uuid),
-                j -> vh.isUnlocked(uuid, j),
-                town.getPossibleWork().runnableJobs(townie.getJobId().rootId())
-        ).map(j -> (Component) Compat.translatable(
-                "message.questown.townie_need.locked_skill", Jobs.getVariantNameComponent(j)
-        )).orElse(null);
     }
 
     private static boolean hasDoneAllRequests(VisitorMobEntity townie) {

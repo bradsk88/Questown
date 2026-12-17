@@ -48,6 +48,7 @@ public class VillagerAdvancementsContent {
             @Nullable JobID currentJob,
             Collection<JobID> unlockedJobs,
             Collection<JobID> unlockableJobs,
+            Collection<JobID> stockedLockedJobs,
             JobRelationship allJobs
     ) {
         this.unlockedJobs = unlockedJobs;
@@ -79,7 +80,10 @@ public class VillagerAdvancementsContent {
                     DisplayInfo di = new DisplayInfo(
                             VillagerAdvancements.getIcon(adv.id()),
                             Jobs.getVariantNameComponent(adv.id()),
-                            Compat.literal(""),
+                            // A locked skill the town already has supplies for says so when hovered.
+                            stockedLockedJobs.contains(adv.id())
+                                    ? Compat.translatable("menu.jobs.supplies_in_storage")
+                                    : Compat.literal(""),
                             display.getBackground(),
                             display.getFrame(),
                             false,
