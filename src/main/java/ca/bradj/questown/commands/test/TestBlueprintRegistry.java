@@ -181,7 +181,9 @@ public class TestBlueprintRegistry {
         // exercised.
         jobs.add(edgeCaseEntry("cook", "fuel", "fuelled_output_ready", cookOutputReadyBlueprint()));
         jobs.add(edgeCaseEntry("cook", "fuel", "no_coal", cookNoCoalBlueprint()));
+        jobs.add(edgeCaseEntry("cook", "fuel", "locked_top_band", cookLockedTopBandBlueprint()));
         jobs.add(edgeCaseEntry("cook", "fuel", "requests_done", cookRequestsDoneBlueprint()));
+        jobs.add(edgeCaseEntry("cook", "fuel", "board_not_asking", cookBoardNotAskingBlueprint()));
         jobs.add(edgeCaseEntry("cook", "fuel", "open_request_no_pork", cookOpenRequestNoPorkBlueprint()));
         jobs.add(edgeCaseEntry("cook", "fuel", "open_request_no_coal", cookOpenRequestNoCoalBlueprint()));
         jobs.add(edgeCaseEntry("cook", "fuel", "working_no_bubble", cookWorkingNoBubbleBlueprint()));
@@ -2847,6 +2849,79 @@ public class TestBlueprintRegistry {
     }
 
     /**
+     * A cook that knows stock_ingredients (always considered, so it scores between the bands) but
+     * not porkchop, with two porkchops stored: the locked porkchop recipe is fully ready. Once the
+     * furnace is fuelled the cook has no ready job of its own, so it must still be offered
+     * stock_ingredients; a locked job in the top band must not hide its lower-band jobs.
+     */
+    private static TestBlueprint cookLockedTopBandBlueprint() {
+        TestBlueprint base = cookRealtimeBlueprint(
+                List.of(new ItemStack(Items.PORKCHOP, 2), new ItemStack(Items.COAL, 4)),
+                new TestExpectation(List.of(), 0, 100),
+                3000
+        );
+        TestBlueprint.PostSpawnAction unlockDefaults = base.postSpawnAction();
+        JobID stock = new JobID("cook", "stock_ingredients");
+        JobID porkchop = new JobID("cook", "porkchop");
+        Set<JobID> jobsSeen = new HashSet<>();
+        boolean[] invalid = {false};
+        // Set once only the locked porkchop job is in the root's band; a stock pick counts after that.
+        boolean[] topOnlySeen = {false};
+        boolean[] stockAfterTopOnly = {false};
+        return base.withPostSpawnAction((level, flagPos, town, output) -> {
+            unlockDefaults.run(level, flagPos, town, output);
+            for (LivingEntity e : town.getVillagerHandle().entities()) {
+                town.getVillagerHandle().unlockJob(e.getUUID(), stock);
+                if (town.getVillagerHandle().isUnlocked(e.getUUID(), porkchop)) {
+                    invalid[0] = true;
+                    output.msg("[locked band] INVALID: the cook already knows cook:porkchop");
+                }
+            }
+            List<String> lastList = new ArrayList<>();
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new Object() {
+                @net.minecraftforge.eventbus.api.SubscribeEvent
+                public void onTick_lockedBand(net.minecraftforge.event.TickEvent.ServerTickEvent event) {
+                    if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) {
+                        return;
+                    }
+                    if (town.isRemoved()) {
+                        net.minecraftforge.common.MinecraftForge.EVENT_BUS.unregister(this);
+                        return;
+                    }
+                    List<String> list = town.getPossibleWork().getFor(stock).stream().map(JobID::jobId).toList();
+                    if (list.equals(List.of("porkchop"))) {
+                        topOnlySeen[0] = true;
+                    }
+                    if (!list.equals(lastList)) {
+                        output.msg("[locked band] cook list: " + list);
+                        lastList.clear();
+                        lastList.addAll(list);
+                    }
+                    for (LivingEntity e : town.getVillagerHandle().entities()) {
+                        if (!(e instanceof VisitorMobEntity v)) {
+                            continue;
+                        }
+                        if (jobsSeen.add(v.getJobId())) {
+                            output.msg("[locked band] cook took " + v.getJobId());
+                        }
+                        if (topOnlySeen[0] && !stockAfterTopOnly[0] && stock.equals(v.getJobId())) {
+                            stockAfterTopOnly[0] = true;
+                            output.msg("[locked band] cook took stock_ingredients while only porkchop was in the top band");
+                        }
+                    }
+                }
+            });
+            return true;
+        }).withCustomAssertion((level, flagPos, town, output) -> {
+            output.msg("[locked band] jobs seen: " + jobsSeen + " topOnlySeen=" + topOnlySeen[0]);
+            if (!topOnlySeen[0]) {
+                output.msg("[locked band] INVALID: porkchop was never alone in the top band");
+            }
+            return !invalid[0] && topOnlySeen[0] && stockAfterTopOnly[0];
+        });
+    }
+
+    /**
      * A kitchen with raw mutton (the cook's starter recipe) and no fuel anywhere. The cook can't
      * fuel the furnace, so it must say so: the need bubble names coal (UNMET_ITEM on a coal key),
      * which is what tells the player to bring fuel. A relaxing (downtime) villager's bubble is
@@ -2874,6 +2949,71 @@ public class TestBlueprintRegistry {
                     }
                     return anyCoalNeed;
                 });
+    }
+
+    /**
+     * The board asks only for sticks, which the cook can't make, so the board keeps it idle with
+     * raw mutton and coal in storage. It must say why, both while seeking work and while relaxing:
+     * "The job board doesn't ask for anything I make."
+     */
+    private static TestBlueprint cookBoardNotAskingBlueprint() {
+        TestBlueprint base = cookRealtimeBlueprint(
+                List.of(new ItemStack(Items.MUTTON, 16), new ItemStack(Items.COAL, 16)),
+                new TestExpectation(List.of(), 0, 100),
+                6000
+        );
+        TestBlueprint.PostSpawnAction unlockDefaults = base.postSpawnAction();
+        boolean[] seenSeeking = {false};
+        boolean[] seenRelaxing = {false};
+        boolean[] cooked = {false};
+        return base.withPostSpawnAction((level, flagPos, town, output) -> {
+            unlockDefaults.run(level, flagPos, town, output);
+            town.getWorkHandle().requestWork(WorkRequest.of(Items.STICK));
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new Object() {
+                @net.minecraftforge.eventbus.api.SubscribeEvent
+                public void onTick_boardNotAsking(net.minecraftforge.event.TickEvent.ServerTickEvent event) {
+                    if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) {
+                        return;
+                    }
+                    if (town.isRemoved()) {
+                        net.minecraftforge.common.MinecraftForge.EVENT_BUS.unregister(this);
+                        return;
+                    }
+                    for (LivingEntity e : town.getVillagerHandle().entities()) {
+                        if (!(e instanceof VisitorMobEntity v)) {
+                            continue;
+                        }
+                        JobID job = v.getJobId();
+                        if (!cooked[0] && "mutton".equals(job.jobId())) {
+                            cooked[0] = true;
+                            output.msg("[board not asking] INVALID: the cook took " + job + " with only a stick request");
+                        }
+                        String text = ServerJobsRegistry.getStatusText(job, v.getStatusForServer(), v).toString();
+                        if (!text.contains("townie_status.board_not_asking")) {
+                            continue;
+                        }
+                        if (!seenSeeking[0] && ca.bradj.questown.jobs.declarative.nomc.WorkSeekerJob.isSeekingWork(job)) {
+                            seenSeeking[0] = true;
+                            output.msg("[board not asking] line shown while seeking work: " + job);
+                        }
+                        if (!seenRelaxing[0] && ca.bradj.questown.jobs.declarative.DowntimeWork.matches(job)) {
+                            seenRelaxing[0] = true;
+                            output.msg("[board not asking] line shown while relaxing: " + job);
+                        }
+                    }
+                }
+            });
+            return true;
+        }).withCustomAssertion((level, flagPos, town, output) -> {
+            for (LivingEntity e : town.getVillagerHandle().entities()) {
+                if (e instanceof VisitorMobEntity v) {
+                    output.msg("[board not asking] end: job=" + v.getJobId() + " text="
+                            + ServerJobsRegistry.getStatusText(v.getJobId(), v.getStatusForServer(), v));
+                }
+            }
+            output.msg("[board not asking] seeking=" + seenSeeking[0] + " relaxing=" + seenRelaxing[0]);
+            return !cooked[0] && seenSeeking[0] && seenRelaxing[0];
+        });
     }
 
     /**

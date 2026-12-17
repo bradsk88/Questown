@@ -111,9 +111,14 @@ public class ServerJobsRegistry {
             IStatus<?> status,
             VisitorMobEntity townie
     ) {
-        Component need = hasDoneAllRequests(townie)
-                ? Compat.translatable("message.questown.townie_status.requests_done")
-                : TownieNeedDetail.of(townie);
+        Component need;
+        if (hasDoneAllRequests(townie)) {
+            need = Compat.translatable("message.questown.townie_status.requests_done");
+        } else if (boardNotAsking(townie)) {
+            need = Compat.translatable("message.questown.townie_status.board_not_asking");
+        } else {
+            need = TownieNeedDetail.of(townie);
+        }
         if (need == null && DowntimeWork.matches(job)) {
             need = lockedSkillLine(townie);
         }
@@ -140,6 +145,10 @@ public class ServerJobsRegistry {
 
     private static boolean hasDoneAllRequests(VisitorMobEntity townie) {
         return townie.getTown() != null && townie.getTown().getPossibleWork().hasDoneAllRequests(townie.getUUID());
+    }
+
+    private static boolean boardNotAsking(VisitorMobEntity townie) {
+        return townie.getTown() != null && townie.getTown().getPossibleWork().boardNotAsking(townie.getUUID());
     }
 
     public static ImmutableList<Ingredient> getNeededItems(VisitorMobEntity townie) {

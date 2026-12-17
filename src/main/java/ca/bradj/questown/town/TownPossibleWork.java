@@ -70,6 +70,8 @@ public class TownPossibleWork {
 
     private final Map<String, List<JobID>> preselectedJobs = new HashMap<>();
     private final Map<String, ImmutableSet<JobID>> runnableJobs = new HashMap<>();
+    /** Each root's scored jobs, so each villager's band is cut from the jobs it has unlocked. */
+    private final Map<String, List<ScoredJob>> scoredJobs = new HashMap<>();
     /** The warp's job list, scored without slot preconditions, since the warp fills the slots itself. */
     private final Map<String, List<JobID>> warpPreselectedJobs = new HashMap<>();
     private final Map<UUID, JobCycler> villagerCyclers = new HashMap<>();
@@ -82,6 +84,8 @@ public class TownPossibleWork {
     private final UnmetNeedTracker unmetNeeds = new UnmetNeedTracker();
     // Idle villagers whose requests are all stocked.
     private final Set<UUID> requestsDone = new HashSet<>();
+    // Idle villagers the board asks for nothing.
+    private final Set<UUID> boardNotAsking = new HashSet<>();
 
     /** Half a millisecond of each tick for rescoring jobs. */
     private static final long RECOMPUTE_NANOS_PER_TICK = 500_000;
@@ -197,6 +201,7 @@ public class TownPossibleWork {
 
         ImmutableList<JobID> preselected = band(unfilteredJobs, v -> v.score.value);
         preselectedJobs.put(root, preselected);
+        scoredJobs.put(root, unfilteredJobs.stream().map(v -> new ScoredJob(v.jobID, v.score.value)).toList());
         warpPreselectedJobs.put(root, band(unfilteredJobs, JobPossibility::warpScore));
         // Needs come from the world, not the score: a job can score well and still wait on a supply.
         refreshUnmetNeeds(root, unfilteredJobs);
@@ -301,14 +306,26 @@ public class TownPossibleWork {
             for (VisitorMobEntity villager : townies) {
                 boolean shownItemOrRoom = villager.getNeed() == TownieNeed.UNMET_ITEM
                         || villager.getNeed() == TownieNeed.MISSING_ROOM;
-                if (WorkSeekerJob.isSeekingWork(villager.getJobId()) && hasDoneAllRequests(t, villager.getUUID(), unfilteredJobs)) {
+                // The board is why an idle villager waits, so it says so while relaxing too.
+                boolean idle = WorkSeekerJob.isSeekingWork(villager.getJobId()) || DowntimeWork.matches(villager.getJobId());
+                List<RequestsDone.JobView> views = idle ? jobViews(t, villager.getUUID(), unfilteredJobs) : List.of();
+                if (idle && RequestsDone.allDone(views)) {
                     requestsDone.add(villager.getUUID());
+                    boardNotAsking.remove(villager.getUUID());
                     if (shownItemOrRoom) {
                         villager.setNeed(TownieNeed.NONE);
                     }
                     continue;
                 }
                 requestsDone.remove(villager.getUUID());
+                if (idle && RequestsDone.notAsked(views, !t.getWorkHandle().getBoardRequests().isEmpty())) {
+                    boardNotAsking.add(villager.getUUID());
+                    if (shownItemOrRoom) {
+                        villager.setNeed(TownieNeed.NONE);
+                    }
+                    continue;
+                }
+                boardNotAsking.remove(villager.getUUID());
                 if (!showsUnmetNeed(villager.getJobId(), villager.getStatusForServer())) {
                     if (shownItemOrRoom) {
                         villager.setNeed(TownieNeed.NONE);
@@ -350,12 +367,12 @@ public class TownPossibleWork {
         }
     }
 
-    private static boolean hasDoneAllRequests(
+    private static List<RequestsDone.JobView> jobViews(
             TownFlagBlockEntity t,
             UUID villager,
             List<JobPossibility> jobs
     ) {
-        List<RequestsDone.JobView> views = jobs.stream()
+        return jobs.stream()
                 .filter(p -> p.facts() != null && p.board() != null)
                 .filter(p -> t.getVillagerHandle().isUnlocked(villager, p.jobID()))
                 .map(p -> new RequestsDone.JobView(
@@ -364,12 +381,16 @@ public class TownPossibleWork {
                         ServerJobsRegistry.makesNothing(p.jobID())
                 ))
                 .toList();
-        return RequestsDone.allDone(views);
     }
 
     /** Whether this idle villager's requests are all stocked. Server only. */
     public boolean hasDoneAllRequests(UUID townie) {
         return requestsDone.contains(townie);
+    }
+
+    /** Whether this idle villager makes nothing the job board asks for. Server only. */
+    public boolean boardNotAsking(UUID townie) {
+        return boardNotAsking.contains(townie);
     }
 
     /** Whether this villager has unlocked any of the jobs that need a key, so it asks only for its own needs. */
@@ -414,6 +435,9 @@ public class TownPossibleWork {
             QT.FLAG_LOGGER.error("Failed to name supply item for job {}", work.id, e);
             return null;
         }
+    }
+
+    private record ScoredJob(JobID jobID, double score) {
     }
 
     private record JobPossibility(
@@ -771,11 +795,15 @@ public class TownPossibleWork {
             WorksBehaviour.TownData td
     ) {
         JobCycler cycler = villagerCyclers.computeIfAbsent(villagerUUID, k -> new JobCycler());
-        // Only the jobs this villager has unlocked.
+        // Only the jobs this villager has unlocked, banded among themselves: a locked job in the top band must not hide them.
         VillagerHolder vh = town.getUnsafe().getVillagerHandle();
-        ImmutableList<JobID> possible = getFor(currentJob).stream()
-                .filter(jobID -> vh.isUnlocked(villagerUUID, jobID))
-                .collect(ImmutableList.toImmutableList());
+        ImmutableList<JobID> possible = JobScoreBands.bandAmong(
+                scoredJobs.getOrDefault(currentJob.rootId(), List.of()),
+                v -> vh.isUnlocked(villagerUUID, v.jobID()),
+                ScoredJob::score,
+                Config.PREFERRED_JOB_ACCEPTANCE.get(),
+                Config.MIN_JOB_ACCEPTANCE.get()
+        ).stream().map(ScoredJob::jobID).collect(ImmutableList.toImmutableList());
         return cycler.nextValid(possible, canAlwaysStart, canFitInDay, requestedResults, td,
                 job -> ServerJobsRegistry.tripLength(villagerUUID, job),
                 ServerJobsRegistry::getAvailableAtLevel);
