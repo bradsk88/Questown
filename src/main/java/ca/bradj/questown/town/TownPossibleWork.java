@@ -68,6 +68,8 @@ public class TownPossibleWork {
     private final UnsafeTown town = new UnsafeTown(getClass());
 
     private final Map<String, List<JobID>> preselectedJobs = new HashMap<>();
+    /** Each root's scored jobs, so each villager's band is cut from the jobs it has unlocked. */
+    private final Map<String, List<ScoredJob>> scoredJobs = new HashMap<>();
     /** The warp's job list, scored without slot preconditions, since the warp fills the slots itself. */
     private final Map<String, List<JobID>> warpPreselectedJobs = new HashMap<>();
     private final Map<UUID, JobCycler> villagerCyclers = new HashMap<>();
@@ -195,6 +197,7 @@ public class TownPossibleWork {
 
         ImmutableList<JobID> preselected = band(unfilteredJobs, v -> v.score.value);
         preselectedJobs.put(root, preselected);
+        scoredJobs.put(root, unfilteredJobs.stream().map(v -> new ScoredJob(v.jobID, v.score.value)).toList());
         warpPreselectedJobs.put(root, band(unfilteredJobs, JobPossibility::warpScore));
         // Needs come from the world, not the score: a job can score well and still wait on a supply.
         refreshUnmetNeeds(root, unfilteredJobs);
@@ -396,6 +399,9 @@ public class TownPossibleWork {
             QT.FLAG_LOGGER.error("Failed to name supply item for job {}", work.id, e);
             return null;
         }
+    }
+
+    private record ScoredJob(JobID jobID, double score) {
     }
 
     private record JobPossibility(
@@ -748,11 +754,15 @@ public class TownPossibleWork {
             WorksBehaviour.TownData td
     ) {
         JobCycler cycler = villagerCyclers.computeIfAbsent(villagerUUID, k -> new JobCycler());
-        // Only the jobs this villager has unlocked.
+        // Only the jobs this villager has unlocked, banded among themselves: a locked job in the top band must not hide them.
         VillagerHolder vh = town.getUnsafe().getVillagerHandle();
-        ImmutableList<JobID> possible = getFor(currentJob).stream()
-                .filter(jobID -> vh.isUnlocked(villagerUUID, jobID))
-                .collect(ImmutableList.toImmutableList());
+        ImmutableList<JobID> possible = JobScoreBands.bandAmong(
+                scoredJobs.getOrDefault(currentJob.rootId(), List.of()),
+                v -> vh.isUnlocked(villagerUUID, v.jobID()),
+                ScoredJob::score,
+                Config.PREFERRED_JOB_ACCEPTANCE.get(),
+                Config.MIN_JOB_ACCEPTANCE.get()
+        ).stream().map(ScoredJob::jobID).collect(ImmutableList.toImmutableList());
         return cycler.nextValid(possible, canAlwaysStart, canFitInDay, requestedResults, td,
                 job -> ServerJobsRegistry.tripLength(villagerUUID, job),
                 ServerJobsRegistry::getAvailableAtLevel);

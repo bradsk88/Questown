@@ -18,6 +18,18 @@ class JobScoreBandsTest {
     }
 
     @Test
+    void lockedTopJob_doesNotHideAnUnlockedLowerBandJob() {
+        // The cook knows stock_ingredients but not porkchop, and porkchop is fully ready.
+        List<Job> jobs = List.of(
+                new Job("porkchop", 1.0),
+                new Job("stock_ingredients", JobScoreBands.alwaysConsiderScore(PREFERRED, MIN))
+        );
+        List<String> out = JobScoreBands.bandAmong(jobs, j -> !j.id().equals("porkchop"), Job::score, PREFERRED, MIN)
+                .stream().map(Job::id).toList();
+        Assertions.assertEquals(List.of("stock_ingredients"), out);
+    }
+
+    @Test
     void alwaysConsiderScore_sitsBetweenTheTwoBands() {
         double s = JobScoreBands.alwaysConsiderScore(PREFERRED, MIN);
         Assertions.assertTrue(s > MIN, "must stay in the minimum band: " + s);
