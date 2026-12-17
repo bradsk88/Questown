@@ -40,4 +40,27 @@ class RequestsDoneTest {
         Assertions.assertFalse(RequestsDone.allDone(List.of(UNREQUESTED)));
         Assertions.assertFalse(RequestsDone.allDone(List.of()));
     }
+
+    @Test
+    void boardAsksForNoneOfItsProducts_isNotAsked() {
+        // A cook with beef to cook while the board asks only for sticks.
+        Assertions.assertTrue(RequestsDone.notAsked(List.of(UNREQUESTED, SUPPORT_ON_OPEN), true));
+    }
+
+    @Test
+    void emptyBoard_isNotNotAsked() {
+        Assertions.assertFalse(RequestsDone.notAsked(List.of(UNREQUESTED), false));
+    }
+
+    @Test
+    void anyProductRequested_isNotNotAsked() {
+        Assertions.assertFalse(RequestsDone.notAsked(List.of(UNREQUESTED, STOCKED), true));
+        Assertions.assertFalse(RequestsDone.notAsked(List.of(UNREQUESTED, OPEN), true));
+    }
+
+    @Test
+    void onlySupportJobs_areNotNotAsked() {
+        Assertions.assertFalse(RequestsDone.notAsked(List.of(SUPPORT_ON_OPEN), true));
+        Assertions.assertFalse(RequestsDone.notAsked(List.of(), true));
+    }
 }
