@@ -22,6 +22,24 @@ public final class RequestsDone {
     ) {
     }
 
+    /** The board has requests, but none for anything this villager makes, so the board keeps it idle. Support jobs don't count. */
+    public static boolean notAsked(Collection<JobView> jobs, boolean boardHasRequests) {
+        if (!boardHasRequests) {
+            return false;
+        }
+        boolean makesSomething = false;
+        for (JobView j : jobs) {
+            if (j.makesNothing()) {
+                continue;
+            }
+            if (j.answersOpenRequest() || j.answersStockedRequest()) {
+                return false;
+            }
+            makesSomething = true;
+        }
+        return makesSomething;
+    }
+
     public static boolean allDone(Collection<JobView> jobs) {
         boolean fillsStocked = false;
         for (JobView j : jobs) {
