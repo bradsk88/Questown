@@ -181,6 +181,7 @@ public class TestBlueprintRegistry {
         // exercised.
         jobs.add(edgeCaseEntry("cook", "fuel", "fuelled_output_ready", cookOutputReadyBlueprint()));
         jobs.add(edgeCaseEntry("cook", "fuel", "no_coal", cookNoCoalBlueprint()));
+        jobs.add(edgeCaseEntry("cook", "fuel", "locked_top_band", cookLockedTopBandBlueprint()));
         jobs.add(edgeCaseEntry("cook", "fuel", "requests_done", cookRequestsDoneBlueprint()));
         jobs.add(edgeCaseEntry("cook", "fuel", "open_request_no_pork", cookOpenRequestNoPorkBlueprint()));
         jobs.add(edgeCaseEntry("cook", "fuel", "open_request_no_coal", cookOpenRequestNoCoalBlueprint()));
@@ -2843,6 +2844,79 @@ public class TestBlueprintRegistry {
                 output.msg("cook fixture: unlocked cook default work for " + uuid);
             }
             return true;
+        });
+    }
+
+    /**
+     * A cook that knows stock_ingredients (always considered, so it scores between the bands) but
+     * not porkchop, with two porkchops stored: the locked porkchop recipe is fully ready. Once the
+     * furnace is fuelled the cook has no ready job of its own, so it must still be offered
+     * stock_ingredients; a locked job in the top band must not hide its lower-band jobs.
+     */
+    private static TestBlueprint cookLockedTopBandBlueprint() {
+        TestBlueprint base = cookRealtimeBlueprint(
+                List.of(new ItemStack(Items.PORKCHOP, 2), new ItemStack(Items.COAL, 4)),
+                new TestExpectation(List.of(), 0, 100),
+                3000
+        );
+        TestBlueprint.PostSpawnAction unlockDefaults = base.postSpawnAction();
+        JobID stock = new JobID("cook", "stock_ingredients");
+        JobID porkchop = new JobID("cook", "porkchop");
+        Set<JobID> jobsSeen = new HashSet<>();
+        boolean[] invalid = {false};
+        // Set once only the locked porkchop job is in the root's band; a stock pick counts after that.
+        boolean[] topOnlySeen = {false};
+        boolean[] stockAfterTopOnly = {false};
+        return base.withPostSpawnAction((level, flagPos, town, output) -> {
+            unlockDefaults.run(level, flagPos, town, output);
+            for (LivingEntity e : town.getVillagerHandle().entities()) {
+                town.getVillagerHandle().unlockJob(e.getUUID(), stock);
+                if (town.getVillagerHandle().isUnlocked(e.getUUID(), porkchop)) {
+                    invalid[0] = true;
+                    output.msg("[locked band] INVALID: the cook already knows cook:porkchop");
+                }
+            }
+            List<String> lastList = new ArrayList<>();
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new Object() {
+                @net.minecraftforge.eventbus.api.SubscribeEvent
+                public void onTick_lockedBand(net.minecraftforge.event.TickEvent.ServerTickEvent event) {
+                    if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) {
+                        return;
+                    }
+                    if (town.isRemoved()) {
+                        net.minecraftforge.common.MinecraftForge.EVENT_BUS.unregister(this);
+                        return;
+                    }
+                    List<String> list = town.getPossibleWork().getFor(stock).stream().map(JobID::jobId).toList();
+                    if (list.equals(List.of("porkchop"))) {
+                        topOnlySeen[0] = true;
+                    }
+                    if (!list.equals(lastList)) {
+                        output.msg("[locked band] cook list: " + list);
+                        lastList.clear();
+                        lastList.addAll(list);
+                    }
+                    for (LivingEntity e : town.getVillagerHandle().entities()) {
+                        if (!(e instanceof VisitorMobEntity v)) {
+                            continue;
+                        }
+                        if (jobsSeen.add(v.getJobId())) {
+                            output.msg("[locked band] cook took " + v.getJobId());
+                        }
+                        if (topOnlySeen[0] && !stockAfterTopOnly[0] && stock.equals(v.getJobId())) {
+                            stockAfterTopOnly[0] = true;
+                            output.msg("[locked band] cook took stock_ingredients while only porkchop was in the top band");
+                        }
+                    }
+                }
+            });
+            return true;
+        }).withCustomAssertion((level, flagPos, town, output) -> {
+            output.msg("[locked band] jobs seen: " + jobsSeen + " topOnlySeen=" + topOnlySeen[0]);
+            if (!topOnlySeen[0]) {
+                output.msg("[locked band] INVALID: porkchop was never alone in the top band");
+            }
+            return !invalid[0] && topOnlySeen[0] && stockAfterTopOnly[0];
         });
     }
 
