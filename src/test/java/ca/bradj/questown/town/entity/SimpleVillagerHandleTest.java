@@ -1178,4 +1178,33 @@ class SimpleVillagerHandleTest {
 
         Assertions.assertEquals(2, foodShortLines(t), t.broadcast.toString());
     }
+
+    @Test
+    public void nightfall_bedlessVillager_saysSoInChat() {
+        TestDelegator t = new TestDelegator();
+        SimpleVillagerHandle<String, UUID> handle = newHandle(t);
+        UUID bedded = UUID.randomUUID();
+        ((TestSleepModule) t.sleepModule).bedded.add(bedded);
+        handle.register(UUID.randomUUID());
+        handle.register(bedded);
+
+        handle.tick(Signals.NOON);
+        handle.tick(Signals.EVENING);
+
+        Assertions.assertEquals(List.of("messages.villagers.no_bed_tonight.one []"), t.broadcast);
+    }
+
+    @Test
+    public void nightfall_everyVillagerHasABed_saysNothing() {
+        TestDelegator t = new TestDelegator();
+        SimpleVillagerHandle<String, UUID> handle = newHandle(t);
+        UUID bedded = UUID.randomUUID();
+        ((TestSleepModule) t.sleepModule).bedded.add(bedded);
+        handle.register(bedded);
+
+        handle.tick(Signals.NOON);
+        handle.tick(Signals.EVENING);
+
+        Assertions.assertEquals(List.of(), t.broadcast);
+    }
 }

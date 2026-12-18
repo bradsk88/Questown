@@ -212,6 +212,12 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
             bedlessLedger.recordBedless(bedless);
             QT.FLAG_LOGGER.info("Nightfall: {} of {} townies have no bed for the night",
                     bedless.size(), entities.size());
+            // They wake up sleepless, so say so while the player can still add a bed.
+            if (bedless.size() == 1) {
+                delegator.broadcastMessage("messages.villagers.no_bed_tonight.one");
+            } else if (bedless.size() > 1) {
+                delegator.broadcastMessage("messages.villagers.no_bed_tonight.many", bedless.size());
+            }
         }
     }
 
