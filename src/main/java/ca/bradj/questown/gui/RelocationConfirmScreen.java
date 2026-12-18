@@ -68,11 +68,6 @@ public class RelocationConfirmScreen extends CompatScreen {
     }
 
     @Override
-    protected void renderPrologue(RenderContext ctx, int mouseX, int mouseY, float partialTicks) {
-        ctx.fillGradient(0, 0, this.width, this.height, -1072689136, -804253680);
-    }
-
-    @Override
     protected void renderScreenSurface(RenderContext ctx, int mouseX, int mouseY, float partialTicks) {
         int x = (this.width - backgroundWidth) / 2;
         int y = (this.height - backgroundHeight) / 2;
