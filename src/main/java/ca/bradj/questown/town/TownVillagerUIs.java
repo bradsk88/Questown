@@ -286,6 +286,14 @@ public class TownVillagerUIs {
                 flag::getEconomicsHandle,
                 unlockedJobs,
                 unlockableJobs,
+                LockedSkillSupplies.stocked(
+                        unlockableJobs,
+                        j -> {
+                            Set<JobID> u = unlockedJobs.get(villagerId);
+                            return u != null && u.contains(j);
+                        },
+                        j -> flag.getPossibleWork().runnableJobs(j.rootId()).contains(j)
+                ),
                 villagerId,
                 flag.getVillagerHandle().isJobChangePending(e.getVUID()),
                 showInventoryTab,
@@ -311,6 +319,8 @@ public class TownVillagerUIs {
             VillagerStatsData stats, VillagerEconomicsData econ, Supplier<NoMCEconomics> econHandle,
             Map<UUID, ? extends Set<JobID>> unlockedJobs,
             Set<JobID> unlockableJobs,
+            /** Locked skills whose supplies, tools and site are all in town now. */
+            Set<JobID> stockedLockedJobs,
             UUID villagerId,
             boolean jobChangePending,
             boolean showInventoryTab,
@@ -410,6 +420,7 @@ public class TownVillagerUIs {
                             d.entity().getUUID(),
                             vUnlocked,
                             d.unlockableJobs,
+                            d.stockedLockedJobs(),
                             d.entity().getJobId(),
                             d.entity().hasBlockOfProgress(),
                             d.showInventoryTab()
