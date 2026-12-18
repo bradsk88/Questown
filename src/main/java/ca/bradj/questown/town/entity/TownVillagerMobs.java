@@ -36,6 +36,12 @@ public class TownVillagerMobs {
                     "Villager entity exists but is not present on town state. This is a bug and may cause unexpected behaviour.");
             return;
         }
+        if (TownFlagState.villagersHidden(Compat.getBlockStoredTagData(town))) {
+            // Its record respawns it when the flag ticks again; this body would work while the town isn't saving.
+            QT.FLAG_LOGGER.info("Discarding villager {}'s body: its town flag is stopped and its villagers are hidden", visitorMobEntity.getUUID());
+            visitorMobEntity.discard();
+            return;
+        }
         town.villagerHandle.register(visitorMobEntity);
         TownState.VillagerData<MCHeldItem> m = match.get();
         visitorMobEntity.initialize(town, m.uuid, m.xPosition, m.yPosition, m.zPosition, m.journal);

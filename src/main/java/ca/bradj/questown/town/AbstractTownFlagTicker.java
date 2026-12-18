@@ -47,17 +47,18 @@ public abstract class AbstractTownFlagTicker<TICK_DATA, VILLAGERS> {
         boolean alreadyStopped = stopped;
         stopped = allPlayersLeftArea(data, !alreadyStopped);
         if (stopped) {
-            if (alreadyStopped) {
-                return;
+            if (!alreadyStopped) {
+                storeInactiveState(data);
+                hideVillagers(data);
             }
-            storeInactiveState(data);
+            return;
         }
+        // Before anything else reads the villagers: the morning pass would count a hidden one as gone.
+        bringBackHiddenVillagers(data);
 
         // Must tick sub-blocks even with debug mode enabled,
         // because non-ticked sub-blocks will self-destruct.
-        if (!stopped) {
-            notifySubBlocksOfTick(data);
-        }
+        notifySubBlocksOfTick(data);
 
         if (runDebugTask()) {
             return;
@@ -218,6 +219,12 @@ public abstract class AbstractTownFlagTicker<TICK_DATA, VILLAGERS> {
     protected abstract void notifySubBlocksOfTick(TICK_DATA data);
 
     protected abstract void storeInactiveState(TICK_DATA data);
+
+    /** The flag just stopped: save the villagers and remove their bodies, so none works while the town isn't saving. */
+    protected abstract void hideVillagers(TICK_DATA data);
+
+    /** Respawns villagers hidden by {@link #hideVillagers}, from the state saved when they were hidden. */
+    protected abstract void bringBackHiddenVillagers(TICK_DATA data);
 
     protected abstract boolean allPlayersLeftArea(
             TICK_DATA data,
