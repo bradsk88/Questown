@@ -182,6 +182,7 @@ public class VisitorMobEntity extends PathfinderMob implements VillagerStats {
     private int freezeTicks;
     /** Ticks in a row the job has been IDLE; 0 when a job is set. Server only, not saved. */
     private int idleTicks;
+    private final NeedHold needHold = new NeedHold();
 
     public VisitorMobEntity(
             EntityType<? extends PathfinderMob> ownType,
@@ -449,14 +450,14 @@ public class VisitorMobEntity extends PathfinderMob implements VillagerStats {
     /** A villager stopped for lack of storage gets the bubble at once. It wins over a missing item, and clears only itself. */
     private void syncStorageNeed(IStatus<?> jobStatus) {
         boolean blocked = ca.bradj.questown.jobs.production.ProductionStatus.NO_SPACE.equals(jobStatus);
-        if (blocked && (getNeed() == TownieNeed.NONE || getNeed() == TownieNeed.UNMET_ITEM || getNeed() == TownieNeed.MISSING_ROOM)) {
+        if (blocked && getNeed() != TownieNeed.CANT_REACH) {
             setNeed(TownieNeed.NO_STORAGE);
         } else if (!blocked && getNeed() == TownieNeed.NO_STORAGE) {
             setNeed(TownieNeed.NONE);
         }
     }
 
-    /** A missing-item or missing-room need clears the moment the villager starts working, eats or relaxes. */
+    /** A missing-item or missing-room need asks to clear once the villager starts working, eats or relaxes ({@link NeedHold} keeps it a while unless working). */
     private void clearNeedWhileWorking(JobID jobId, IStatus<?> jobStatus) {
         TownieNeed n = getNeed();
         if (n != TownieNeed.UNMET_ITEM && n != TownieNeed.MISSING_ROOM) {
@@ -467,10 +468,32 @@ public class VisitorMobEntity extends PathfinderMob implements VillagerStats {
         }
     }
 
+    /** A shown need clears only once its cause has been gone a while, unless the villager is working. */
     public void setNeed(TownieNeed newNeed) {
         if (getLevel().isClientSide()) {
             return;
         }
+        long tick = getLevel().getGameTime();
+        if (newNeed.isNeeded()) {
+            needHold.shown(tick);
+        } else if (getNeed().isNeeded() && !needHold.mayClear(tick, isWorkingForNeeds())) {
+            return;
+        }
+        applyNeed(newNeed);
+    }
+
+    private void clearHeldNeedWhenDue() {
+        if (needHold.clearDue(getLevel().getGameTime(), isWorkingForNeeds())) {
+            applyNeed(TownieNeed.NONE);
+        }
+    }
+
+    private boolean isWorkingForNeeds() {
+        IStatus<?> s = getStatusForServer();
+        return s != null && s.clearsNeedsAtOnce();
+    }
+
+    private void applyNeed(TownieNeed newNeed) {
         if (newNeed.name().equals(this.entityData.get(need))) {
             return;
         }
@@ -691,6 +714,7 @@ public class VisitorMobEntity extends PathfinderMob implements VillagerStats {
         if (j.isInitialized()) {
             entityData.set(status, j.getStatusToSyncToClient());
             syncStorageNeed(j.getStatus());
+            clearHeldNeedWhenDue();
             idleTicks = ProductionStatus.IDLE.equals(j.getStatus()) ? idleTicks + 1 : 0;
             clearNeedWhileWorking(j.getId(), j.getStatus());
             entityData.set(
