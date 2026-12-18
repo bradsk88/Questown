@@ -230,9 +230,10 @@ widgets; `AbstractContainerScreen.render` = `renderBackground(→renderBg) + wid
 renderLabels`. So both bases reduce to `renderPrologue → super.render → renderScreenContent`, with
 the per-screen background/labels folded into the vanilla hooks the base already overrides:
 
-- **`CompatScreen`** (plain `Screen` leaves): `renderPrologue` (a full-canvas fill) → `super.render`
-  (which calls `renderBackground` → `renderScreenSurface` — the panel, e.g. `ctx.drawNineNine` — then
-  the renderable widgets) → `renderScreenContent` (text, item icons).
+- **`CompatScreen`** (plain `Screen` leaves), since #470: `renderPrologue` → `renderBackground`
+  (the dimmed world, drawn by the base for every leaf, so no leaf fills its own) →
+  `renderScreenSurface` (the panel, e.g. `ctx.drawNineNine`) → `super.render` (the renderable
+  widgets) → `renderScreenContent` (text, item icons).
 - **`CompatContainerScreen`** (`AbstractContainerScreen` leaves): `renderPrologue` (per-frame state,
   e.g. the button active flag) → `super.render` (which calls `renderBackground` → `renderBgContent`
   — the NineNine panel + inventory slots — then the widgets, the slots, and `renderLabelsContent`)

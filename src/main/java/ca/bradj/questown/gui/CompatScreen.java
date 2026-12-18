@@ -15,9 +15,10 @@ import java.util.List;
  * {@link #renderPrologue}, {@link #renderScreenSurface} and {@link #renderScreenContent},
  * and its {@link #showTooltip} surface, without ever naming the render-argument type.
  *
- * Render order (mirrors the per-screen 1.20.6 chain):
- * {@code renderPrologue} → {@code super.render} (which calls {@code renderBackground} →
- * {@code renderScreenSurface}, then the renderable widgets) → {@code renderScreenContent}.
+ * Render order:
+ * {@code renderPrologue} → {@code renderBackground} (the dimmed world, for every leaf) →
+ * {@code renderScreenSurface} → {@code super.render} (the renderable widgets) →
+ * {@code renderScreenContent}.
  */
 public abstract class CompatScreen extends Screen {
 
@@ -27,11 +28,13 @@ public abstract class CompatScreen extends Screen {
 
     @Override
     public final void render(GuiGraphics gui, int mouseX, int mouseY, float partialTicks) {
-        this.renderPrologue(this.renderContext(gui), mouseX, mouseY, partialTicks);
-        // 1.20.1's Screen.render does not draw a background; the screen draws its surface first.
-        this.renderScreenSurface(this.renderContext(gui), mouseX, mouseY, partialTicks);
+        RenderContext ctx = this.renderContext(gui);
+        this.renderPrologue(ctx, mouseX, mouseY, partialTicks);
+        // 1.20.1's Screen.render leaves the dimmed world to the screen: every leaf gets it here.
+        this.renderBackground(gui);
+        this.renderScreenSurface(ctx, mouseX, mouseY, partialTicks);
         super.render(gui, mouseX, mouseY, partialTicks);
-        this.renderScreenContent(this.renderContext(gui), mouseX, mouseY, partialTicks);
+        this.renderScreenContent(ctx, mouseX, mouseY, partialTicks);
     }
 
     @Override

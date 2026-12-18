@@ -75,11 +75,6 @@ public class DormantFlagScreen extends CompatScreen {
     }
 
     @Override
-    protected void renderPrologue(RenderContext ctx, int mouseX, int mouseY, float partialTicks) {
-        ctx.fillGradient(0, 0, this.width, this.height, -1072689136, -804253680);
-    }
-
-    @Override
     protected void renderScreenSurface(RenderContext ctx, int mouseX, int mouseY, float partialTicks) {
         int y = (this.height - panelHeight) / 2;
         this.background.draw(ctx, pageLeftX, y, backgroundWidth, panelHeight);
