@@ -268,7 +268,7 @@
   "tooltips.villagers.job.diner.status_2.2": "",
   "tooltips.items.wand.active": "Right-click on doors to register them with town flag [%s %s %s]",
   "quests.build_a": "Build a %s",
-  "quests.upgrade": "%s -> %s",
+  "quests.upgrade": "Upgrade to %2$s",
   "quests.completed_suffix": "%s ✓",
   "quests.job_change": "%s will become a %s",
   "quests.job_owner": "Quest belongs to %s",

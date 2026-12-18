@@ -238,10 +238,6 @@ public class QuestRemoveConfirmScreen extends CompatContainerScreen<TownRemoveQu
         Inventory dummyInv = new Inventory(null);
         Collection<Ingredient> ingredients = recipe.getIngredients();
         ingredients = RoomRecipes.filterSpecialBlocks(ingredients);
-        if (recipe.getType() == Quest.QuestType.JOB_CHANGE) {
-            // Job-change quests always need a Block of Progress, so the card leaves it out.
-            ingredients = ImmutableList.of();
-        }
         int j = 0;
 
         ImmutableList.Builder<Slot> b = ImmutableList.builder();

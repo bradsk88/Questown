@@ -553,10 +553,6 @@ public class QuestsScreen<C extends AbstractQuestsContainer> extends AbstractPag
     ) {
         Collection<Ingredient> ingredients = recipe.getIngredients();
         ingredients = RoomRecipes.filterSpecialBlocks(ingredients);
-        if (recipe.getType() == Quest.QuestType.JOB_CHANGE) {
-            // Job-change quests always need a Block of Progress, so the card leaves it out.
-            ingredients = ImmutableList.of();
-        }
         if (ingredients.isEmpty() && SpecialQuests.EMPTY_ROOM.equals(recipe.getWantedId())) {
             // Any room counts, so the card shows the door the wand is used on.
             ingredients = ImmutableList.of(Ingredient.of(Items.OAK_DOOR));
