@@ -343,7 +343,8 @@ public class TownPossibleWork {
                     room = primary != null ? null : unmetNeeds.primaryRoom(root, villager.getUUID(), holds);
                 }
                 if (room != null) {
-                    if (villager.getNeed() != TownieNeed.MISSING_ROOM && villager.getNeed() != TownieNeed.NO_STORAGE) {
+                    // Set every pass, so a shown bubble's hold counts from the last pass that needed it.
+                    if (villager.getNeed() != TownieNeed.NO_STORAGE) {
                         villager.setNeed(TownieNeed.MISSING_ROOM);
                     }
                     if (!room.equals(villager.getUnmetItem())) {
@@ -353,7 +354,7 @@ public class TownPossibleWork {
                 }
                 if (primary != null) {
                     // No storage outranks it.
-                    if (villager.getNeed() != TownieNeed.UNMET_ITEM && villager.getNeed() != TownieNeed.NO_STORAGE) {
+                    if (villager.getNeed() != TownieNeed.NO_STORAGE) {
                         villager.setNeed(TownieNeed.UNMET_ITEM);
                     }
                     if (!primary.equals(villager.getUnmetItem())) {

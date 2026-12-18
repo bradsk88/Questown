@@ -15,6 +15,8 @@ import ca.bradj.questown.gui.VillagerStatsMenu;
 import ca.bradj.questown.integration.minecraft.MCHeldItem;
 import ca.bradj.questown.jobs.*;
 import ca.bradj.questown.jobs.declarative.nomc.WorkSeekerJob;
+import ca.bradj.questown.jobs.DiningStages;
+import ca.bradj.questown.jobs.declarative.DowntimeWork;
 import ca.bradj.questown.jobs.gatherer.GathererUnmappedNoToolWorkQtrDay;
 import ca.bradj.questown.jobs.production.ProductionStatus;
 import ca.bradj.questown.mc.Compat;
@@ -468,7 +470,7 @@ public class VisitorMobEntity extends PathfinderMob implements VillagerStats {
         }
     }
 
-    /** A shown need clears only once its cause has been gone a while, unless the villager is working. */
+    /** A shown need clears only once its cause has been gone a while, unless the villager is working, relaxing or eating. */
     public void setNeed(TownieNeed newNeed) {
         if (getLevel().isClientSide()) {
             return;
@@ -476,21 +478,25 @@ public class VisitorMobEntity extends PathfinderMob implements VillagerStats {
         long tick = getLevel().getGameTime();
         if (newNeed.isNeeded()) {
             needHold.shown(tick);
-        } else if (getNeed().isNeeded() && !needHold.mayClear(tick, isWorkingForNeeds())) {
+        } else if (getNeed().isNeeded() && !needHold.mayClear(tick, clearsNeedAtOnce())) {
             return;
         }
         applyNeed(newNeed);
     }
 
     private void clearHeldNeedWhenDue() {
-        if (needHold.clearDue(getLevel().getGameTime(), isWorkingForNeeds())) {
+        if (needHold.clearDue(getLevel().getGameTime(), clearsNeedAtOnce())) {
             applyNeed(TownieNeed.NONE);
         }
     }
 
-    private boolean isWorkingForNeeds() {
+    private boolean clearsNeedAtOnce() {
         IStatus<?> s = getStatusForServer();
-        return s != null && s.clearsNeedsAtOnce();
+        if (s != null && s.clearsNeedsAtOnce()) {
+            return true;
+        }
+        // A relaxing or eating villager shows no bubble.
+        return DowntimeWork.matches(getJobId()) || DiningStages.isDiner(getJobId());
     }
 
     private void applyNeed(TownieNeed newNeed) {

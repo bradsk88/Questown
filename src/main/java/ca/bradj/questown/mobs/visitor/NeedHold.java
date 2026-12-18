@@ -2,8 +2,8 @@ package ca.bradj.questown.mobs.visitor;
 
 /**
  * Keeps a shown need bubble up until its cause has been gone for {@link #HOLD_TICKS}, so a need
- * that comes and goes with the job status doesn't blink. A villager that starts working clears it
- * at once.
+ * that comes and goes with the job status doesn't blink. The caller says when a clear may skip the
+ * hold (a villager working, relaxing or eating). Show it every tick its cause holds.
  */
 public class NeedHold {
 
@@ -20,17 +20,17 @@ public class NeedHold {
     }
 
     /** Whether a clear asked for at this tick may happen now. If not, it waits for {@link #clearDue}. */
-    public boolean mayClear(long tick, boolean working) {
-        clearPending = !working && held(tick);
+    public boolean mayClear(long tick, boolean atOnce) {
+        clearPending = !atOnce && held(tick);
         return !clearPending;
     }
 
     /** Whether a clear that had to wait may happen now. */
-    public boolean clearDue(long tick, boolean working) {
+    public boolean clearDue(long tick, boolean atOnce) {
         if (!clearPending) {
             return false;
         }
-        return mayClear(tick, working);
+        return mayClear(tick, atOnce);
     }
 
     private boolean held(long tick) {
