@@ -21,4 +21,11 @@ public record ItemEconomicsData(
         }
         return Compat.translatable("questown.menu.needs_in_period", itemName, timesNeeded, PERIOD_DAYS);
     }
+
+    public static Component neededAllTimeTooltip(Component itemName, int timesNeeded) {
+        if (timesNeeded == 1) {
+            return Compat.translatable("questown.menu.needs_once_all_time", itemName);
+        }
+        return Compat.translatable("questown.menu.needs_all_time", itemName, timesNeeded);
+    }
 }

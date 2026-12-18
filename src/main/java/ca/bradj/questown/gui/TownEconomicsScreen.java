@@ -146,8 +146,9 @@ public class TownEconomicsScreen extends AbstractPagedCardScreen<TownEconomicsMe
                 Ingredient ingr = Ingredients.fromString(card.data().ingredientKey());
                 Component itemName = Ingredients.getName(ingr);
                 int timesNeeded = card.data().timesNeeded();
-                List<Component> lines = new ArrayList<>(List.of(
-                        ItemEconomicsData.neededTooltip(itemName, timesNeeded)
+                List<Component> lines = new ArrayList<>(List.of(showRecent
+                        ? ItemEconomicsData.neededTooltip(itemName, timesNeeded)
+                        : ItemEconomicsData.neededAllTimeTooltip(itemName, timesNeeded)
                 ));
                 if (bonusFoodAvailable() && isFoodCard(card)) {
                     lines.add(Compat.translatable("questown.menu.free_food_card.tooltip"));
