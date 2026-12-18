@@ -459,14 +459,14 @@ public class VisitorMobEntity extends PathfinderMob implements VillagerStats {
         }
     }
 
-    /** A missing-item or missing-room need asks to clear once the villager starts working, eats or relaxes ({@link NeedHold} keeps it a while unless working). */
+    /** A missing-item or missing-room need clears the moment the villager starts working, eats or relaxes. */
     private void clearNeedWhileWorking(JobID jobId, IStatus<?> jobStatus) {
         TownieNeed n = getNeed();
         if (n != TownieNeed.UNMET_ITEM && n != TownieNeed.MISSING_ROOM) {
             return;
         }
         if (ca.bradj.questown.town.TownPossibleWork.clearsShownNeed(jobId, jobStatus, idleTicks)) {
-            setNeed(TownieNeed.NONE);
+            clearNeedNow();
         }
     }
 
@@ -482,6 +482,14 @@ public class VisitorMobEntity extends PathfinderMob implements VillagerStats {
             return;
         }
         applyNeed(newNeed);
+    }
+
+    /** Clears the need without the {@link NeedHold}: the town has decided the villager no longer needs it. */
+    public void clearNeedNow() {
+        if (getLevel().isClientSide()) {
+            return;
+        }
+        applyNeed(TownieNeed.NONE);
     }
 
     private void clearHeldNeedWhenDue() {
