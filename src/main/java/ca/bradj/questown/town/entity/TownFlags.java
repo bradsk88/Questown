@@ -2,9 +2,12 @@ package ca.bradj.questown.town.entity;
 
 import ca.bradj.questown.QT;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.Level;
 
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 public class TownFlags {
@@ -35,6 +38,18 @@ public class TownFlags {
 
     public static java.util.Collection<TownFlagBlockEntity> all() {
         return java.util.Collections.unmodifiableCollection(flags.values());
+    }
+
+    /** The nearest loaded flag in {@code level} within {@code radius} blocks of {@code pos}, other than one at {@code pos}. */
+    public static Optional<TownFlagBlockEntity> nearestOther(
+            Level level,
+            BlockPos pos,
+            int radius
+    ) {
+        return flags.values().stream()
+                .filter(f -> f.getLevel() == level && !f.getBlockPos().equals(pos))
+                .filter(f -> f.getBlockPos().distSqr(pos) <= (double) radius * radius)
+                .min(Comparator.comparingDouble(f -> f.getBlockPos().distSqr(pos)));
     }
 
     /** Whether a loaded flag owns the welcome mat at {@code pos}. */
