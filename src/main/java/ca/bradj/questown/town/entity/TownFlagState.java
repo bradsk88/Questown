@@ -87,6 +87,7 @@ public class TownFlagState {
     }
     static final String NBT_TIME_WARP_REFERENCE_TICK = String.format("%s_last_tick", Questown.MODID);
     static final String NBT_TOWN_STATE = String.format("%s_town_state", Questown.MODID);
+    static final String NBT_VILLAGERS_HIDDEN = String.format("%s_villagers_hidden", Questown.MODID);
     private final TownFlagBlockEntity parent;
     private final FlagWake wake = new FlagWake();
     private final Stack<Function<TownFlagBlockEntity, MCTownState>> townInit = new Stack<>();
@@ -361,9 +362,7 @@ public class TownFlagState {
     ) {
         ImmutableList<LivingEntity> entitiesSnapshot = ImmutableList.copyOf(e.getVillagerHandle().entities());
         for (LivingEntity entity : entitiesSnapshot) {
-            e.getVillagerHandle().remove(entity);
-            entity.stopSleeping();
-            entity.remove(Entity.RemovalReason.DISCARDED);
+            discardBody(e, entity);
         }
 
         if (Compat.getBlockStoredTagData(e).contains(NBT_TOWN_STATE)) {
@@ -385,6 +384,61 @@ public class TownFlagState {
             }
             e.getDebugLogger(QT.FLAG_LOGGER, DebugLogArgument.TIME_WARP).log("Loaded villager state from NBT: {}", villagers);
         }
+    }
+
+    private static void discardBody(TownFlagBlockEntity e, LivingEntity entity) {
+        e.getVillagerHandle().remove(entity);
+        entity.stopSleeping();
+        entity.remove(Entity.RemovalReason.DISCARDED);
+    }
+
+    /**
+     * The flag stopped because no player is near, so the town stops saving. A villager body left in a loaded
+     * chunk would keep working, and the warp on return would do that work again from the saved state. So the
+     * state is saved now and the bodies are removed; {@link #bringBackHiddenVillagers} respawns them from it.
+     * <p>
+     * A body with no saved record is left in the world: removing it would lose the villager.
+     */
+    void hideVillagers(
+            TownFlagBlockEntity e,
+            CompoundTag flagTag
+    ) {
+        e.writeTownData(flagTag);
+        putStateOnTile(flagTag, e.getUUID(), e.getDebugLogger(QT.FLAG_LOGGER, DebugLogArgument.TOWN_STATE_CHANGES));
+        if (!flagTag.contains(NBT_TOWN_STATE)) {
+            return;
+        }
+        ImmutableSet<UUID> saved = TownStateSerializer.loadVillagers(flagTag.getCompound(NBT_TOWN_STATE)).stream()
+                .map(v -> v.uuid)
+                .collect(ImmutableSet.toImmutableSet());
+        int hidden = 0;
+        for (LivingEntity entity : ImmutableList.copyOf(e.getVillagerHandle().entities())) {
+            if (!saved.contains(entity.getUUID())) {
+                QT.FLAG_LOGGER.warn("Villager {} has no saved record, so it stays in the world while the flag is stopped", entity.getUUID());
+                continue;
+            }
+            discardBody(e, entity);
+            hidden++;
+        }
+        flagTag.putBoolean(NBT_VILLAGERS_HIDDEN, true);
+        QT.FLAG_LOGGER.info("Hid {} villager(s) while town flag {} is stopped", hidden, e.getUUID());
+    }
+
+    static boolean villagersHidden(CompoundTag flagTag) {
+        return flagTag.getBoolean(NBT_VILLAGERS_HIDDEN);
+    }
+
+    void bringBackHiddenVillagers(
+            TownFlagBlockEntity e,
+            CompoundTag flagTag,
+            ServerLevel sl
+    ) {
+        if (!villagersHidden(flagTag)) {
+            return;
+        }
+        flagTag.remove(NBT_VILLAGERS_HIDDEN);
+        recoverMobs(e, sl);
+        QT.FLAG_LOGGER.info("Town flag {} is ticking again: brought back its hidden villagers", e.getUUID());
     }
 
     /**
@@ -786,6 +840,11 @@ public class TownFlagState {
             // Villagers whose chunks load late aren't registered yet, so saving now would drop them.
             // TEMPORARY STOP-GAP until villager data moves into the flag; see LateVillagers.
             logger.log("[Tile] Not storing state on {} before the town wakes", uuid);
+            return;
+        }
+        if (villagersHidden(flagTag)) {
+            // Their bodies are gone, so a capture now would drop them.
+            logger.log("[Tile] Not storing state on {} while its villagers are hidden", uuid);
             return;
         }
         @Nullable MCTownState state = captureState();
