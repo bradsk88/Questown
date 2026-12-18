@@ -15,9 +15,10 @@ import java.util.List;
  * {@link #renderPrologue}, {@link #renderScreenSurface} and {@link #renderScreenContent},
  * and its {@link #showTooltip} surface, without ever naming the render-argument type.
  *
- * Render order (mirrors the per-screen 1.20.6 chain):
- * {@code renderPrologue} → {@code super.render} (which calls {@code renderBackground} →
- * {@code renderScreenSurface}, then the renderable widgets) → {@code renderScreenContent}.
+ * Render order:
+ * {@code renderPrologue} → {@code super.render} (which calls {@code renderBackground}: the
+ * blurred world, for every leaf, then {@code renderScreenSurface}; then the renderable widgets)
+ * → {@code renderScreenContent}.
  */
 public abstract class CompatScreen extends Screen {
 
@@ -34,6 +35,7 @@ public abstract class CompatScreen extends Screen {
 
     @Override
     public void renderBackground(GuiGraphics gui, int mouseX, int mouseY, float partialTicks) {
+        this.renderBlurredBackground(partialTicks);
         this.renderScreenSurface(this.renderContext(gui), mouseX, mouseY, partialTicks);
     }
 

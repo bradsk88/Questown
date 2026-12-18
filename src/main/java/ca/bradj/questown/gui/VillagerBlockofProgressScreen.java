@@ -32,7 +32,7 @@ public class VillagerBlockofProgressScreen extends CompatContainerScreen<Village
         super.imageWidth = 256;
         super.imageHeight = 220;
 
-        this.background = GuiArt.getRecipeBackground();
+        this.background = GuiArt.getRecipeGuiBackground();
         this.tabs = VillagerTabs.forMenu(menu);
     }
 

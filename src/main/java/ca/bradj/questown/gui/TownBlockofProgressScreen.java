@@ -45,7 +45,7 @@ public class TownBlockofProgressScreen extends CompatContainerScreen<TownBlockof
         super.imageWidth = 256;
         super.imageHeight = 220;
 
-        this.background = GuiArt.getRecipeBackground();
+        this.background = GuiArt.getRecipeGuiBackground();
         this.tabs = FlagTabs.forMenu(menu, "tooltips.blocks_of_progress");
     }
 
