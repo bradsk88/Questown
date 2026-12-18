@@ -132,6 +132,15 @@ A: Jobs are **auto-assigned** by the system based on town needs.
 A: **Create a JSON file only**. Jobs are defined declaratively in JSON
 configuration files, not in Java code.
 
+**Q: The crafter's first skill turns saplings into sticks, and in town only a
+gatherer finds saplings. If no villager is a gatherer, the Stick quest stalls.
+Is that a bug?**
+
+A: No, it's intended. Players can easily get saplings themselves in almost
+every biome, and putting them in a town chest unblocks the crafter. (Seen in
+the 2026-12-14 playtest: the town's only gatherer became the crafter, and
+the Stick quest waited at 5/8 until the next gatherer arrived.)
+
 ---
 
 ## Architecture Challenges
