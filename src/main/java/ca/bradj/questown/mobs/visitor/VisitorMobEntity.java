@@ -180,6 +180,8 @@ public class VisitorMobEntity extends PathfinderMob implements VillagerStats {
     private boolean initialized;
     private final Collection<Function<Void, Void>> cleanupJobListeners = new ArrayList<>();
     private int freezeTicks;
+    /** Ticks in a row the job has been IDLE; 0 when a job is set. Server only, not saved. */
+    private int idleTicks;
 
     public VisitorMobEntity(
             EntityType<? extends PathfinderMob> ownType,
@@ -378,6 +380,7 @@ public class VisitorMobEntity extends PathfinderMob implements VillagerStats {
         job = () -> initializedJob;
         entityData.set(jobName, initializedJob.getJobName().translationKey());
         QT.VILLAGER_LOGGER.info("Job changed to {} for {} [from {}]", initializedJob.getId(), uuid, curJobName);
+        idleTicks = 0;
         clearNeedWhileWorking(initializedJob.getId(), initializedJob.getStatus());
         Collection<? extends Runnable> newCleanup = oldJob.notifyListenersOfNewJob(l -> {
             Function<Void, Void> out = initializedJob.addStatusListener(l);
@@ -453,13 +456,13 @@ public class VisitorMobEntity extends PathfinderMob implements VillagerStats {
         }
     }
 
-    /** A missing-item or missing-room need clears the moment the villager starts working. */
+    /** A missing-item or missing-room need clears the moment the villager starts working, eats or relaxes. */
     private void clearNeedWhileWorking(JobID jobId, IStatus<?> jobStatus) {
         TownieNeed n = getNeed();
         if (n != TownieNeed.UNMET_ITEM && n != TownieNeed.MISSING_ROOM) {
             return;
         }
-        if (!ca.bradj.questown.town.TownPossibleWork.showsUnmetNeed(jobId, jobStatus)) {
+        if (ca.bradj.questown.town.TownPossibleWork.clearsShownNeed(jobId, jobStatus, idleTicks)) {
             setNeed(TownieNeed.NONE);
         }
     }
@@ -480,6 +483,11 @@ public class VisitorMobEntity extends PathfinderMob implements VillagerStats {
 
     public TownieNeed getNeed() {
         return TownieNeed.fromName(this.entityData.get(need));
+    }
+
+    /** Server only: ticks in a row the job has been IDLE. */
+    public int getIdleTicks() {
+        return idleTicks;
     }
 
     /** Server only: the item behind the {@code UNMET_ITEM} need. */
@@ -683,6 +691,7 @@ public class VisitorMobEntity extends PathfinderMob implements VillagerStats {
         if (j.isInitialized()) {
             entityData.set(status, j.getStatusToSyncToClient());
             syncStorageNeed(j.getStatus());
+            idleTicks = ProductionStatus.IDLE.equals(j.getStatus()) ? idleTicks + 1 : 0;
             clearNeedWhileWorking(j.getId(), j.getStatus());
             entityData.set(
                     heldItem, j.getInventory()
