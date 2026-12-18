@@ -453,13 +453,13 @@ public class VisitorMobEntity extends PathfinderMob implements VillagerStats {
         }
     }
 
-    /** A missing-item or missing-room need clears the moment the villager starts working. */
+    /** A missing-item or missing-room need clears the moment the villager starts working, eats or relaxes. */
     private void clearNeedWhileWorking(JobID jobId, IStatus<?> jobStatus) {
         TownieNeed n = getNeed();
         if (n != TownieNeed.UNMET_ITEM && n != TownieNeed.MISSING_ROOM) {
             return;
         }
-        if (!ca.bradj.questown.town.TownPossibleWork.showsUnmetNeed(jobId, jobStatus)) {
+        if (ca.bradj.questown.town.TownPossibleWork.clearsShownNeed(jobId, jobStatus)) {
             setNeed(TownieNeed.NONE);
         }
     }

@@ -825,6 +825,17 @@ public class TownPossibleWork {
         return ProductionStatus.NO_SUPPLIES.equals(status) || ProductionStatus.NO_JOBSITE.equals(status);
     }
 
+    /**
+     * Whether a villager's shown item or room need can go now: it is eating or relaxing, or its job is past IDLE and not stuck.
+     * IDLE says nothing yet: a job the board hands out again starts IDLE and is back to NO_SUPPLIES a tick later.
+     */
+    public static boolean clearsShownNeed(JobID currentJob, @Nullable IStatus<?> status) {
+        if (DowntimeWork.matches(currentJob) || DiningStages.isDiner(currentJob)) {
+            return true;
+        }
+        return !ProductionStatus.IDLE.equals(status) && !showsUnmetNeed(currentJob, status);
+    }
+
     public void invalidate() {
         shouldRecompute = true;
     }

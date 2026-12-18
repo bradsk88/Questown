@@ -33,4 +33,30 @@ class TownPossibleWorkUnmetNeedTest {
     void eatingVillager_showsNoUnmetNeed() {
         Assertions.assertFalse(TownPossibleWork.showsUnmetNeed(new JobID("cook", "dining_no_table"), ProductionStatus.NO_SUPPLIES));
     }
+
+    /** The board hands a stuck cook the same job again; its first tick is IDLE, then NO_SUPPLIES. The bubble must not blink. */
+    @Test
+    void freshJobStillIdle_keepsShownNeed() {
+        Assertions.assertFalse(TownPossibleWork.clearsShownNeed(new JobID("cook", "stock_ingredients"), ProductionStatus.IDLE));
+    }
+
+    @Test
+    void jobPastIdleAndWorking_clearsShownNeed() {
+        Assertions.assertTrue(TownPossibleWork.clearsShownNeed(new JobID("cook", "stock_ingredients"), ProductionStatus.GOING_TO_JOB));
+    }
+
+    @Test
+    void jobStuckForSupplies_keepsShownNeed() {
+        Assertions.assertFalse(TownPossibleWork.clearsShownNeed(new JobID("cook", "stock_ingredients"), ProductionStatus.NO_SUPPLIES));
+    }
+
+    @Test
+    void relaxingVillagerWhileIdle_clearsShownNeed() {
+        Assertions.assertTrue(TownPossibleWork.clearsShownNeed(DowntimeWork.getIdFor(new JobID("cook", "mutton")), ProductionStatus.IDLE));
+    }
+
+    @Test
+    void eatingVillagerWhileIdle_clearsShownNeed() {
+        Assertions.assertTrue(TownPossibleWork.clearsShownNeed(new JobID("cook", "dining_no_table"), ProductionStatus.IDLE));
+    }
 }
