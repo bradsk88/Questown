@@ -17,6 +17,7 @@ import ca.bradj.questown.mc.Compat;
 import ca.bradj.questown.mobs.visitor.VisitorMobEntity;
 import ca.bradj.questown.town.econ.NoMCEconomics;
 import ca.bradj.questown.town.entity.TownFlagBlockEntity;
+import ca.bradj.questown.town.interfaces.VillagerHolder;
 import ca.bradj.questown.town.special.SpecialQuests;
 import ca.bradj.roomrecipes.recipes.RecipesInit;
 import ca.bradj.roomrecipes.recipes.RoomRecipe;
@@ -42,7 +43,6 @@ import org.jetbrains.annotations.Nullable;
 import java.util.*;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
-import java.util.stream.Collectors;
 
 public class TownVillagerUIs {
 
@@ -52,14 +52,6 @@ public class TownVillagerUIs {
             Collection<? extends LivingEntity> entities,
             Ingredient itemToShowJobsFor
     ) {
-        Map<JobID, List<UUID>> vb = new HashMap<>();
-        for (LivingEntity entity : entities) {
-            if (!(entity instanceof VisitorMobEntity vme)) {
-                continue;
-            }
-            UtilClean.addOrInitializeList(vb, vme.getJobId(), vme.getUUID());
-        }
-
         ImmutableMap.Builder<ResourceLocation, RoomRecipe> rMapB = ImmutableMap.builder();
         SpecialQuests.SPECIAL_QUESTS.forEach(rMapB::put);
         sender.getLevel().getRecipeManager().getAllRecipesFor(RecipesInit.ROOM).forEach(v -> rMapB.put(v.getId(), v));
@@ -83,7 +75,7 @@ public class TownVillagerUIs {
 
             b.add(new UIJob(
                     j.getId(),
-                    ImmutableList.copyOf(vb.values().stream().flatMap(Collection::stream).collect(Collectors.toSet())),
+                    faces(unsafeTown, entities, j.getId()),
                     ImmutableList.copyOf(dj.initialIngredients.values()),
                     ImmutableList.copyOf(dj.initialTools.values()),
                     dj.location().baseRoom(),
@@ -140,14 +132,6 @@ public class TownVillagerUIs {
             Collection<? extends LivingEntity> entities,
             JobID childJob
     ) {
-        Map<JobID, List<UUID>> vb = new HashMap<>();
-        for (LivingEntity entity : entities) {
-            if (!(entity instanceof VisitorMobEntity vme)) {
-                continue;
-            }
-            UtilClean.addOrInitializeList(vb, vme.getJobId(), vme.getUUID());
-        }
-
         ImmutableMap.Builder<ResourceLocation, RoomRecipe> rMapB = ImmutableMap.builder();
         SpecialQuests.SPECIAL_QUESTS.forEach(rMapB::put);
         sender.getLevel().getRecipeManager().getAllRecipesFor(RecipesInit.ROOM).forEach(v -> rMapB.put(v.getId(), v));
@@ -161,7 +145,7 @@ public class TownVillagerUIs {
                                                       .collect(ImmutableList.toImmutableList());
         ImmutableList.Builder<UIJob> b = ImmutableList.builder();
         for (JobID job : jubz) {
-            UIJob card = uiJob(unsafe, vb, job, rMap);
+            UIJob card = uiJob(unsafe, entities, job, rMap);
             if (card != null) {
                 b.add(card);
             }
@@ -181,13 +165,7 @@ public class TownVillagerUIs {
             boolean locked,
             int flagBops
     ) {
-        Map<JobID, List<UUID>> vb = new HashMap<>();
-        for (LivingEntity entity : entities) {
-            if (entity instanceof VisitorMobEntity vme) {
-                UtilClean.addOrInitializeList(vb, vme.getJobId(), vme.getUUID());
-            }
-        }
-        UIJob card = uiJob(unsafe, vb, job, roomRecipes(sender));
+        UIJob card = uiJob(unsafe, entities, job, roomRecipes(sender));
         if (card == null) {
             QT.GUI_LOGGER.error("No details for skill {}", job);
             return;
@@ -204,7 +182,7 @@ public class TownVillagerUIs {
 
     private static @Nullable UIJob uiJob(
             TownFlagBlockEntity unsafe,
-            Map<JobID, List<UUID>> villagersByJob,
+            Collection<? extends LivingEntity> entities,
             JobID job,
             ImmutableMap<ResourceLocation, RoomRecipe> rMap
     ) {
@@ -214,13 +192,34 @@ public class TownVillagerUIs {
         }
         return new UIJob(
                 j.getId(),
-                ImmutableList.copyOf(villagersByJob.values().stream().flatMap(Collection::stream).collect(Collectors.toSet())),
+                faces(unsafe, entities, job),
                 ImmutableList.copyOf(dj.initialIngredients.values()),
                 ImmutableList.copyOf(dj.initialTools.values()),
                 dj.location().baseRoom(),
                 getRoomIngredients(dj, rMap),
                 skillResults(unsafe, job)
         );
+    }
+
+    /** A job card's faces: villagers in the job's line who know it, or whom a Block of Progress can teach it next (the skills tab's rule). */
+    private static ImmutableList<UIJob.Face> faces(
+            TownFlagBlockEntity unsafe,
+            Collection<? extends LivingEntity> entities,
+            JobID job
+    ) {
+        VillagerHolder villagers = unsafe.getVillagerHandle();
+        ImmutableList.Builder<UIJob.Face> b = ImmutableList.builder();
+        for (LivingEntity entity : entities) {
+            if (!(entity instanceof VisitorMobEntity vme) || !vme.getJobId().sameRoot(job)) {
+                continue;
+            }
+            UUID uuid = vme.getUUID();
+            boolean knows = job.equals(vme.getJobId()) || villagers.isUnlocked(uuid, job);
+            if (knows || villagers.getUnlockableSkills(uuid).contains(job)) {
+                b.add(new UIJob.Face(uuid, villagers.labelFor(uuid), knows));
+            }
+        }
+        return b.build();
     }
 
     public static void showUI(

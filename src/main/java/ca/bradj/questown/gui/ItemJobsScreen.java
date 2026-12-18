@@ -39,6 +39,8 @@ public class ItemJobsScreen extends CompatScreen {
 
 
     public static final int EXTRA_HEIGHT = 56;
+    // A skill shows one card: no page selector, so the card and the panel lose its rows.
+    private static final int PAGER_ROWS_HEIGHT = 2 * BIG_PADDING;
     private final List<UIJob> jobs;
     private final PagedCardScreen<UIJob> delegate;
     private @NotNull Ingredient requestedItem;
@@ -82,7 +84,8 @@ public class ItemJobsScreen extends CompatScreen {
                 this::renderCardContent,
                 3,
                 16,
-                EXTRA_HEIGHT
+                skillVillager == null ? EXTRA_HEIGHT : EXTRA_HEIGHT - PAGER_ROWS_HEIGHT,
+                skillVillager == null
         );
         this.jobs = ImmutableList.copyOf(jobs);
         this.requestedItem = requestedItem;
@@ -220,15 +223,17 @@ public class ItemJobsScreen extends CompatScreen {
             ItemStack bop = ca.bradj.questown.mc.Compat.copyWithCount(ItemsInit.BLOCK_OF_PROGRESS.get().getDefaultInstance(), Math.min(flagBops, 64));
             ctx.renderItemAndDecorations(bop, flagBopIconX(), flagBopIconY());
         }
-        String renderString = skillVillager == null ? "Jobs:" : title.getString() + ":";
+        // "Jobs:" introduces the requested item; a skill's card names its job itself.
         GuiRect textArea = getTitleArea();
-        ctx.lightText(renderString, textArea.getX(), textArea.getY());
-        Ingredients.render(
-                ctx,
-                requestedItem,
-                textArea.getX() + textArea.getWidth() - 16,
-                textArea.getY() - 6
-        );
+        if (skillVillager == null) {
+            ctx.lightText("Jobs:", textArea.getX(), textArea.getY());
+            Ingredients.render(
+                    ctx,
+                    requestedItem,
+                    textArea.getX() + textArea.getWidth() - 16,
+                    textArea.getY() - 6
+            );
+        }
         List<Component> cardTooltip = this.delegate.afterRender(ctx, mouseX, mouseY, partialTicks, jobs, false);
         if (jobs.isEmpty()) {
             // Under the page buttons, so it never covers "Page 1 / 1".
@@ -239,7 +244,9 @@ public class ItemJobsScreen extends CompatScreen {
                     Compat.translatable("menu.item_jobs.none_known")
             );
         }
-        renderTooltips(ctx, mouseX, mouseY, textArea.expandBy(4));
+        if (skillVillager == null) {
+            renderTooltips(ctx, mouseX, mouseY, textArea.expandBy(4));
+        }
         if (cardTooltip != null && !cardTooltip.isEmpty()) {
             this.showTooltip(cardTooltip.stream().map(Compat::componentText).toList());
         }
@@ -324,7 +331,7 @@ public class ItemJobsScreen extends CompatScreen {
         Function<PagedCardScreen.CardCoordinates, PagedCardScreen.CardCoordinates> down2 = (cc) -> cc.shiftedDown(24);
         Function<PagedCardScreen.CardCoordinates, PagedCardScreen.CardCoordinates> down3 = (cc) -> cc.shiftedDown(30);
 
-        renderJobTitle(rc, d);
+        renderJobTitle(rc, d, c);
 
         TriFunction<CardCoordinates, List<Ingredient>, Boolean, List<Component>> renderStrip = (cc, ings, shiftRight) ->
                 RenderUtil.stripOfRequestableItems(
@@ -383,12 +390,19 @@ public class ItemJobsScreen extends CompatScreen {
         int stripY = bgY + delegate.backgroundHeight - stripHeight - buttonHeight - 4 - (BIG_PADDING * 2);
         rc.fill(bgX, stripY, bgX + backgroundWidth, stripY + stripHeight - 2, RenderUtil.SHADOW);
         int i = 0;
-        for (UUID uuid : d.villagersWhoCanDoJob()) {
+        List<Component> tt5 = null;
+        for (UIJob.Face face : d.faces()) {
             int stripOffset = (stripHeight - (Util.faceWidth * 2)) / 2;
             stripOffset -= 1;
-            blitFace(rc, bgX + Util.faceWidth - 3, stripY + stripOffset, uuid, i++);
+            int faceX = bgX + Util.faceWidth - 3 + (Util.faceWidth * 4 * i++);
+            int faceY = stripY + stripOffset;
+            Util.blitFace(rc.gui(), face.villager(), faceX, faceY, 2);
+            if (UtilClean.isCoordInBox(mouse.x(), mouse.y(), faceX, faceY, Util.faceWidth * 2, Util.faceWidth * 2)) {
+                String key = face.knows() ? "menu.item_jobs.face.knows" : "menu.item_jobs.face.can_learn";
+                tt5 = List.of(Compat.translatable(key, face.name()));
+            }
         }
-        return UtilClean.lastNonNull(tt1, tt2, tt3, tt4);
+        return UtilClean.lastNonNull(tt1, tt2, tt3, tt4, tt5);
     }
 
     private List<Ingredient> putRequestedItemFirst(List<Ingredient> v) {
@@ -406,10 +420,17 @@ public class ItemJobsScreen extends CompatScreen {
 
     private void renderJobTitle(
             RenderContext rc,
-            UIJob d
+            UIJob d,
+            PagedCardScreen.CardCoordinates card
     ) {
-        GuiRect pageArea = GuiRect.union(delegate.previousPage.getArea(), delegate.nextPage.getArea());
-        pageArea = pageArea.moveDown(20);
+        // The panel's width inside its border, a button-high row 12 below the card's top.
+        int bgX = card.leftX() - BIG_PADDING;
+        GuiRect pageArea = new GuiRect(
+                bgX + borderPadding,
+                card.topY() + 12,
+                backgroundWidth - (2 * borderPadding),
+                buttonHeight
+        );
         Component jobName = Compat.translatable(
                 "menu.common.job_name",
                 Jobs.getRootNameComponent(d.jobId()),
@@ -417,16 +438,6 @@ public class ItemJobsScreen extends CompatScreen {
         );
         GuiRect textArea = GuiRect.centerTextArea(pageArea, font, jobName);
         rc.darkText(jobName, textArea.getX(), textArea.getY());
-    }
-
-    private static void blitFace(
-            RenderContext rc,
-            int x,
-            int y,
-            UUID uuid,
-            int i
-    ) {
-        Util.blitFace(rc.gui(), uuid, x + (Util.faceWidth * 4 * i), y, 2);
     }
 
     @Override
