@@ -42,6 +42,7 @@ class PostDowntimeWarperNoOpGuardTest {
                 new NoWorkFlagStateWork(),
                 SEEKING_WORK,
                 0,
+                VillagerUUID.random(),
                 new BlockPos(0, 64, 0),
                 List.of(),
                 null
@@ -78,12 +79,12 @@ class PostDowntimeWarperNoOpGuardTest {
         }
 
         @Override
-        public JobID getRandomFinishableWork(JobID jobID, DayTime dayTime, long ticksElapsed) {
+        public JobID getRandomFinishableWork(JobID jobID, VillagerUUID vuid, DayTime dayTime, long ticksElapsed) {
             return null;
         }
 
         @Override
-        public List<JobID> getPreselectedJobs(JobID currentJob) {
+        public List<JobID> getPreselectedJobs(JobID currentJob, VillagerUUID vuid) {
             return List.of();
         }
 
