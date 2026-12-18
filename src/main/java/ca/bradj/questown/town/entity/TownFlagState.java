@@ -65,12 +65,14 @@ public class TownFlagState {
         @Nullable
         ca.bradj.questown.jobs.JobID getRandomFinishableWork(
                 ca.bradj.questown.jobs.JobID jobID,
+                ca.bradj.questown.core.VillagerUUID vuid,
                 ca.bradj.questown.jobs.Signals.DayTime dayTime,
                 long ticksElapsed
         );
 
         java.util.List<ca.bradj.questown.jobs.JobID> getPreselectedJobs(
-                ca.bradj.questown.jobs.JobID currentJob
+                ca.bradj.questown.jobs.JobID currentJob,
+                ca.bradj.questown.core.VillagerUUID vuid
         );
 
         long getTotalDuration(
@@ -278,6 +280,7 @@ public class TownFlagState {
             @Override
             public @Nullable JobID getRandomFinishableWork(
                     JobID currentJob,
+                    VillagerUUID vuid,
                     Signals.DayTime dayTime,
                     long ticksElapsed
             ) {
@@ -287,7 +290,7 @@ public class TownFlagState {
                 Predicate<JobID> canFit = p -> ServerJobsRegistry.canFit(null, p, dayTime);
                 Predicate<JobID> canAlwaysStart = p -> ServerJobsRegistry.canAlwaysStart(null, p);
 
-                List<JobID> possibleWork = e.getPossibleWork().getForWarp(currentJob);
+                List<JobID> possibleWork = e.getPossibleWork().getForWarp(currentJob, vuid);
 
                 // First try to choose from preselected jobs that match a request
                 JobID work = TownVillagerData.chooseFromList(
@@ -304,8 +307,8 @@ public class TownFlagState {
             }
 
             @Override
-            public List<JobID> getPreselectedJobs(JobID currentJob) {
-                return e.getPossibleWork().getForWarp(currentJob);
+            public List<JobID> getPreselectedJobs(JobID currentJob, VillagerUUID vuid) {
+                return e.getPossibleWork().getForWarp(currentJob, vuid);
             }
 
             @Override

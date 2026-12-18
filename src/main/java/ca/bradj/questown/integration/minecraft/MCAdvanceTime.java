@@ -49,8 +49,8 @@ public class MCAdvanceTime extends AbstractAdvanceTime<
             Collection<BlockPos> roomPositions,
             @Nullable QTWorldAccess warpWorld
     ) {
-        return (work, fallbackJobID, villagerIndex) ->
-                new PostDowntimeWarper(townWork, fallbackJobID, villagerIndex, townFlagPos, roomPositions, warpWorld);
+        return (work, fallbackJobID, villagerIndex, vuid) ->
+                new PostDowntimeWarper(townWork, fallbackJobID, villagerIndex, vuid, townFlagPos, roomPositions, warpWorld);
     }
 
     @Override

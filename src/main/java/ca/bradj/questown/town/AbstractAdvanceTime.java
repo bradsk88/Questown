@@ -48,6 +48,7 @@ public abstract class AbstractAdvanceTime<
         @Nullable
         JobID getRandomFinishableWork(
                 JobID jobID,
+                VillagerUUID vuid,
                 Signals.DayTime dayTime,
                 long ticksElapsed
         );
@@ -70,7 +71,8 @@ public abstract class AbstractAdvanceTime<
         Warper<LEVEL, TOWN> createWarper(
                 Work work,
                 JobID fallbackJobID,
-                int villagerIndex
+                int villagerIndex,
+                VillagerUUID vuid
         );
     }
 
@@ -193,7 +195,8 @@ public abstract class AbstractAdvanceTime<
             Warper<LEVEL, TOWN> vWarper = warperFactory.createWarper(
                     work,
                     v.journal.jobId(),
-                    villagerIndex
+                    villagerIndex,
+                    VillagerUUID.from(v.uuid)
             );
 
             // Create warp steps for this villager

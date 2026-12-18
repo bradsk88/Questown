@@ -1,6 +1,7 @@
 package ca.bradj.questown.town;
 
 import ca.bradj.questown.QT;
+import ca.bradj.questown.core.VillagerUUID;
 import ca.bradj.questown.integration.minecraft.MCTownState;
 import ca.bradj.questown.jobs.JobID;
 import ca.bradj.questown.jobs.ServerJobsRegistry;
@@ -30,6 +31,7 @@ public class PostDowntimeWarper implements Warper<ServerLevel, MCTownState> {
     private final TownFlagState.Work work;
     private final JobID fallbackJobID;
     private final int villagerIndex;
+    private final VillagerUUID vuid;
     private final BlockPos townFlagPos;
     private final Collection<BlockPos> roomPositions;
     private final @Nullable QTWorldAccess warpWorld;
@@ -38,6 +40,7 @@ public class PostDowntimeWarper implements Warper<ServerLevel, MCTownState> {
             TownFlagState.Work work,
             JobID fallbackJobID,
             int villagerIndex,
+            VillagerUUID vuid,
             BlockPos townFlagPos,
             Collection<BlockPos> roomPositions,
             @Nullable QTWorldAccess warpWorld
@@ -45,6 +48,7 @@ public class PostDowntimeWarper implements Warper<ServerLevel, MCTownState> {
         this.work = work;
         this.fallbackJobID = fallbackJobID;
         this.villagerIndex = villagerIndex;
+        this.vuid = vuid;
         this.townFlagPos = townFlagPos;
         this.roomPositions = roomPositions;
         this.warpWorld = warpWorld;
@@ -64,7 +68,7 @@ public class PostDowntimeWarper implements Warper<ServerLevel, MCTownState> {
     public JobID resolveJob(long ticksPassed, boolean villagerHasItems) {
         if (cycleJobs == null) {
             work.recomputeNow();
-            cycleJobs = new ArrayList<>(work.getPreselectedJobs(fallbackJobID));
+            cycleJobs = new ArrayList<>(work.getPreselectedJobs(fallbackJobID, vuid));
             cycleJobs.removeIf(ServerJobsRegistry::isExcludedFromWarp);
             Collections.shuffle(cycleJobs);
             cycleIndex = 0;
