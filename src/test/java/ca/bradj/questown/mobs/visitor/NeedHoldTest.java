@@ -81,6 +81,31 @@ class NeedHoldTest {
     }
 
     @Test
+    void aRestingVillager_clearsAnItemOrRoomBubbleAtOnce() {
+        Assertions.assertTrue(NeedHold.clearsAtOnce(TownieNeed.UNMET_ITEM, true, false));
+        Assertions.assertTrue(NeedHold.clearsAtOnce(TownieNeed.MISSING_ROOM, true, false));
+    }
+
+    @Test
+    void aRestingVillager_keepsAStorageBubble() {
+        // A storage-blocked miner starting downtime: its first tick isn't NO_SPACE, but the bubble must not blink.
+        Assertions.assertFalse(NeedHold.clearsAtOnce(TownieNeed.NO_STORAGE, true, false));
+        Assertions.assertFalse(NeedHold.clearsAtOnce(TownieNeed.NO_STORAGE, true, true));
+    }
+
+    @Test
+    void aWorkingVillager_clearsAnyBubbleAtOnce() {
+        Assertions.assertTrue(NeedHold.clearsAtOnce(TownieNeed.NO_STORAGE, false, true));
+        Assertions.assertTrue(NeedHold.clearsAtOnce(TownieNeed.UNMET_ITEM, false, true));
+    }
+
+    @Test
+    void aVillagerNeitherRestingNorWorking_isHeld() {
+        Assertions.assertFalse(NeedHold.clearsAtOnce(TownieNeed.NO_STORAGE, false, false));
+        Assertions.assertFalse(NeedHold.clearsAtOnce(TownieNeed.UNMET_ITEM, false, false));
+    }
+
+    @Test
     void nothingWaiting_noClearIsDue() {
         NeedHold hold = new NeedHold();
 

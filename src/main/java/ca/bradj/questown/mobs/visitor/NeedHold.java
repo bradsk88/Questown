@@ -13,6 +13,17 @@ public class NeedHold {
     private long lastShownTick = Long.MIN_VALUE;
     private boolean clearPending;
 
+    /**
+     * Whether clearing the shown need may skip the hold. A relaxing or eating villager shows no item
+     * or room bubble, but keeps a storage bubble, which comes back each time it tries to work.
+     */
+    public static boolean clearsAtOnce(TownieNeed shown, boolean resting, boolean working) {
+        if (resting) {
+            return shown == TownieNeed.UNMET_ITEM || shown == TownieNeed.MISSING_ROOM;
+        }
+        return working;
+    }
+
     /** The need is (still) true at this tick. */
     public void shown(long tick) {
         lastShownTick = tick;

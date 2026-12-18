@@ -491,12 +491,9 @@ public class VisitorMobEntity extends PathfinderMob implements VillagerStats {
     }
 
     private boolean clearsNeedAtOnce() {
+        boolean resting = DowntimeWork.matches(getJobId()) || DiningStages.isDiner(getJobId());
         IStatus<?> s = getStatusForServer();
-        if (s != null && s.clearsNeedsAtOnce()) {
-            return true;
-        }
-        // A relaxing or eating villager shows no bubble.
-        return DowntimeWork.matches(getJobId()) || DiningStages.isDiner(getJobId());
+        return NeedHold.clearsAtOnce(getNeed(), resting, s != null && s.clearsNeedsAtOnce());
     }
 
     private void applyNeed(TownieNeed newNeed) {
