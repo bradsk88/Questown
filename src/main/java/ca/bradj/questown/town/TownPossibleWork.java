@@ -327,7 +327,7 @@ public class TownPossibleWork {
                 }
                 boardNotAsking.remove(villager.getUUID());
                 if (!showsUnmetNeed(villager.getJobId(), villager.getStatusForServer())) {
-                    if (shownItemOrRoom) {
+                    if (shownItemOrRoom && clearsShownNeed(villager.getJobId(), villager.getStatusForServer(), villager.getIdleTicks())) {
                         villager.setNeed(TownieNeed.NONE);
                     }
                     continue;
@@ -825,15 +825,21 @@ public class TownPossibleWork {
         return ProductionStatus.NO_SUPPLIES.equals(status) || ProductionStatus.NO_JOBSITE.equals(status);
     }
 
+    /** How long an IDLE job keeps a shown need. A job the board hands out again is IDLE for one tick. */
+    static final int IDLE_GRACE_TICKS = 20;
+
     /**
-     * Whether a villager's shown item or room need can go now: it is eating or relaxing, or its job is past IDLE and not stuck.
-     * IDLE says nothing yet: a job the board hands out again starts IDLE and is back to NO_SUPPLIES a tick later.
+     * Whether a villager's shown item or room need can go now: it is eating or relaxing, or its job is not stuck.
+     * A brief IDLE says nothing yet: a job the board hands out again starts IDLE and is back to NO_SUPPLIES a tick later.
      */
-    public static boolean clearsShownNeed(JobID currentJob, @Nullable IStatus<?> status) {
+    public static boolean clearsShownNeed(JobID currentJob, @Nullable IStatus<?> status, int idleTicks) {
         if (DowntimeWork.matches(currentJob) || DiningStages.isDiner(currentJob)) {
             return true;
         }
-        return !ProductionStatus.IDLE.equals(status) && !showsUnmetNeed(currentJob, status);
+        if (ProductionStatus.IDLE.equals(status) && idleTicks < IDLE_GRACE_TICKS) {
+            return false;
+        }
+        return !showsUnmetNeed(currentJob, status);
     }
 
     public void invalidate() {
