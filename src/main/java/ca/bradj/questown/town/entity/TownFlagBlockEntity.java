@@ -2095,12 +2095,14 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
         return true;
     }
 
+    /** A quest reward. Says so in chat, as a villager's level-up deposit does. */
     public void grantBlockOfProgress(int amount) {
         for (int i = 0; i < amount; i++) {
             bopStacks.add(new ItemStack(ItemsInit.BLOCK_OF_PROGRESS.get()));
         }
         setChanged();
         syncBopFull();
+        messages.broadcastMessage("messages.bop.earned");
     }
 
     public boolean isBoardAutoRequest() {

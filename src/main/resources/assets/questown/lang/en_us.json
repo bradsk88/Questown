@@ -83,6 +83,7 @@
   "messages.town_flag.quest_batch_added": "A new batch of quests was added to the town flag.",
   "messages.town_flag.damaged": "WARNING: Removing the town flag will corrupt the flag's village. Only do this if you don't care about the village.",
   "messages.town_flag.loading": "Town Flag needs a moment to start up. Try again shortly.",
+  "messages.town_flag.near_other_flag": "Another town flag is only %s blocks away. Towns this close can claim the same campfire, so place flags at least %s blocks apart.",
   "message.baker.bread_still_baking": "Bread will be ready in %d ticks",
   "message.baker.villagers_will_add_wheat": "Baker villagers can add wheat and coal to bake bread",
   "message.baker.villagers_will_add_coal": "Baker villagers can add coal to bake bread",
