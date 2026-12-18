@@ -58,6 +58,8 @@ public final class PagedCardScreen<D> {
     public final int MAX_CARDS_PER_PAGE;
     public final int cardHeight;
     private final int buttonY;
+    // False: one card, no page selector, and the card starts at the top of the panel.
+    private final boolean paged;
     private int currentPage = 0;
 
     public PagedCardScreen(
@@ -70,6 +72,21 @@ public final class PagedCardScreen<D> {
             int buttonY,
             int extraHeight
     ) {
+        this(height, width, cardsData, setRenderColorForCard, renderCardContent, heightScale, buttonY, extraHeight, true);
+    }
+
+    public PagedCardScreen(
+            Supplier<Integer> height,
+            Supplier<Integer> width,
+            Supplier<List<D>> cardsData,
+            Consumer<D> setRenderColorForCard,
+            CardRenderer<D> renderCardContent,
+            int heightScale,
+            int buttonY,
+            int extraHeight,
+            boolean paged
+    ) {
+        this.paged = paged;
         this.height = height;
         this.width = width;
 
@@ -107,8 +124,10 @@ public final class PagedCardScreen<D> {
         int bgY = (screenHeight - bgHeight) / 2;
         int x = bgX;
         int y = bgY;
-        int pageStringY = y + BIG_PADDING;
-        y = pageStringY + BIG_PADDING;
+        if (paged) {
+            int pageStringY = y + BIG_PADDING;
+            y = pageStringY + BIG_PADDING;
+        }
         int MAX_CARDS_PER_PAGE = getCardsPerPage(bgHeight, cardHeight);
 
         int startIndex = currentPage * MAX_CARDS_PER_PAGE;
@@ -148,6 +167,9 @@ public final class PagedCardScreen<D> {
     protected void afterInit(
             Consumer<IconButton> addRenderableWidget
     ) {
+        if (!paged) {
+            return;
+        }
         int y = (this.height.get() - backgroundHeight) / 2;
         int pageStringY = y + borderPadding;
         int x = ((this.width.get() - backgroundWidth) / 2);
@@ -189,6 +211,9 @@ public final class PagedCardScreen<D> {
             float partialTicks,
             List<D> cardsData
     ) {
+        if (!paged) {
+            return;
+        }
         int bgX = (this.width.get() - backgroundWidth) / 2;
         int totalPages = Pages.count(cardsData.size(), MAX_CARDS_PER_PAGE);
         String pageString = "Page " + (currentPage + 1) + " / " + totalPages;
