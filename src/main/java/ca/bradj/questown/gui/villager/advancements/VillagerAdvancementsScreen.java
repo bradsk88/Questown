@@ -28,7 +28,10 @@ public class VillagerAdvancementsScreen extends CompatScreen implements Scrollab
     private static final Component NO_ADVANCEMENTS_LABEL = Compat.translatable("advancements.empty");
     private static final Component TITLE = Compat.translatable("menu.jobs");
     public static final int backgroundWidth = 252;
-    public static final int backgroundHeight = 140;
+    // As tall as the tallest Questown screen (ItemJobsScreen: 166 + EXTRA_HEIGHT).
+    public static final int backgroundHeight = 222;
+    // The skill tree's pane: 18 above it for the title, 9 below.
+    static final int PANE_HEIGHT = backgroundHeight - 27;
     private final NineSlice background = GuiArt.getRecipeGuiBackground();
     private final BlockPos flagPos;
     private final UUID villagerUUID;
@@ -114,7 +117,7 @@ public class VillagerAdvancementsScreen extends CompatScreen implements Scrollab
             float partialTicks
     ) {
         int i = (this.width - 252) / 2;
-        int j = (this.height - 140) / 2;
+        int j = (this.height - backgroundHeight) / 2;
         this.renderFrame(ctx, i, j);
         this.renderInside(ctx, i, j);
         this.renderWindow(ctx, i, j);
@@ -158,13 +161,13 @@ public class VillagerAdvancementsScreen extends CompatScreen implements Scrollab
     ) {
         VillagerAdvancementsContent advancementtab = this.content;
         if (advancementtab == null) {
-            ctx.fill(p_97377_ + 9, p_97378_ + 18, p_97377_ + 9 + 234, p_97378_ + 18 + 113, -16777216);
+            ctx.fill(p_97377_ + 9, p_97378_ + 18, p_97377_ + 9 + 234, p_97378_ + 18 + PANE_HEIGHT, -16777216);
             int i = p_97377_ + 9 + 117;
-            ctx.centered(NO_ADVANCEMENTS_LABEL, i, p_97378_ + 18 + 56 - 4, -1);
-            ctx.centered(VERY_SAD_LABEL, i, p_97378_ + 18 + 113 - 9, -1);
+            ctx.centered(NO_ADVANCEMENTS_LABEL, i, p_97378_ + 18 + PANE_HEIGHT / 2 - 4, -1);
+            ctx.centered(VERY_SAD_LABEL, i, p_97378_ + 18 + PANE_HEIGHT - 9, -1);
         } else {
             // Keep the tiles inside the pane.
-            ctx.enableScissor(p_97377_ + 9, p_97378_ + 18, p_97377_ + 9 + 234, p_97378_ + 18 + 113);
+            ctx.enableScissor(p_97377_ + 9, p_97378_ + 18, p_97377_ + 9 + 234, p_97378_ + 18 + PANE_HEIGHT);
             ctx.pose().pushPose();
             ctx.pose().translate(p_97377_ + 9, p_97378_ + 18, 0.0F);
             advancementtab.drawContents(ctx);
@@ -193,7 +196,7 @@ public class VillagerAdvancementsScreen extends CompatScreen implements Scrollab
         int left = p_97358_ + 8;
         int top = p_97359_ + 17;
         int right = p_97358_ + 9 + 234;
-        int bottom = p_97359_ + 18 + 113;
+        int bottom = p_97359_ + 18 + PANE_HEIGHT;
         ctx.fill(left, top, right, top + 1, 0xFF373737);
         ctx.fill(left, top, left + 1, bottom, 0xFF373737);
         ctx.fill(left + 1, bottom, right + 1, bottom + 1, 0xFFFFFFFF);
@@ -202,7 +205,7 @@ public class VillagerAdvancementsScreen extends CompatScreen implements Scrollab
         ctx.text(TITLE, p_97358_ + 8, p_97359_ + 6, 4210752, false);
 
         int bgX = (this.width - 252) / 2;
-        int bgY = (this.height - 140) / 2;
+        int bgY = (this.height - backgroundHeight) / 2;
         this.tabs.draw(ctx, bgX, bgY);
     }
 

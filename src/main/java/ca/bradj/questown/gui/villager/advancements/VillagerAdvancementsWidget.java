@@ -275,7 +275,7 @@ public class VillagerAdvancementsWidget {
         }
 
         boolean flag = p_97275_ + p_97272_ + this.x + this.width + 26 >= this.tab.getScreen().width;
-        boolean flag1 = 113 - p_97273_ - this.y - 26 <= 6 + this.description.size() * 9;
+        boolean flag1 = VillagerAdvancementsScreen.PANE_HEIGHT - p_97273_ - this.y - 26 <= 6 + this.description.size() * 9;
         int advancementwidgettype;
         int advancementwidgettype1;
         int advancementwidgettype2;
