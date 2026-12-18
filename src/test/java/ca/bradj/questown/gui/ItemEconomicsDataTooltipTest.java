@@ -21,4 +21,19 @@ class ItemEconomicsDataTooltipTest {
     void severalNeedsReadTimes() {
         Assertions.assertEquals("questown.menu.needs_in_past_day", keyOf(6));
     }
+
+    private static String allTimeKeyOf(int timesNeeded) {
+        var contents = ItemEconomicsData.neededAllTimeTooltip(Compat.literal("Coal"), timesNeeded).getContents();
+        return ((TranslatableContents) contents).getKey();
+    }
+
+    @Test
+    void allTime_aSingleNeedReadsOnce() {
+        Assertions.assertEquals("questown.menu.needs_once_all_time", allTimeKeyOf(1));
+    }
+
+    @Test
+    void allTime_severalNeedsReadTimes() {
+        Assertions.assertEquals("questown.menu.needs_all_time", allTimeKeyOf(6));
+    }
 }
