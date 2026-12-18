@@ -1568,6 +1568,10 @@ blocked on an item, `TownPossibleWork`), so "last 1000 ticks" counts needs that 
 window, not ongoing ones. The villager economics pane keeps all-time only. Seen in game
 (`overnight-shots/econ-recent.png`); gui-lint OK.
 
+Since #479 the two views are "View: all time" and "View: past day": `TownFlagMenus` sends
+`NoMCEconomics.getAllTimeItems()` and `getPastDayItems(now)` (both from its `periods` counts, all
+villagers, most needed first), so the window is one in-game day instead of 1000 ticks.
+
 ## "Switch after this trip" says so (dev 2026-10-30)
 
 The choice gave no feedback (r23). Dev: a chat line on confirm and a note on the villager card
