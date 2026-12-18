@@ -523,6 +523,7 @@
   "menu.questown.quests.job_unlock_1": "A villager needs the %s job. Unlock it for a villager with a Block of Progress",
   "menu.jobs.root.title": "Jobs",
   "menu.jobs.root.description": "What this villager can learn",
+  "menu.jobs.supplies_in_storage": "Supplies in storage",
   "menu.jobs": "Jobs",
   "menu.decline": "Decline",
   "menu.back": "Back",

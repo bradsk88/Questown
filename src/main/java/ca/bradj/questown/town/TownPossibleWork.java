@@ -33,6 +33,7 @@ import ca.bradj.questown.town.interfaces.VillagerHolder;
 import ca.bradj.questown.world.MinecraftWorldAccess;
 import com.google.common.base.Preconditions;
 import com.google.common.collect.ImmutableList;
+import com.google.common.collect.ImmutableSet;
 import joptsimple.internal.Strings;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -68,6 +69,7 @@ public class TownPossibleWork {
     private final UnsafeTown town = new UnsafeTown(getClass());
 
     private final Map<String, List<JobID>> preselectedJobs = new HashMap<>();
+    private final Map<String, ImmutableSet<JobID>> runnableJobs = new HashMap<>();
     /** Each root's scored jobs, so each villager's band is cut from the jobs it has unlocked. */
     private final Map<String, List<ScoredJob>> scoredJobs = new HashMap<>();
     /** The warp's job list, scored without slot preconditions, since the warp fills the slots itself. */
@@ -203,11 +205,27 @@ public class TownPossibleWork {
         warpPreselectedJobs.put(root, band(unfilteredJobs, JobPossibility::warpScore));
         // Needs come from the world, not the score: a job can score well and still wait on a supply.
         refreshUnmetNeeds(root, unfilteredJobs);
+        runnableJobs.put(root, unfilteredJobs.stream()
+                .filter(TownPossibleWork::canRunNow)
+                .map(JobPossibility::jobID)
+                .collect(ImmutableSet.toImmutableSet()));
         t.getDebugLogger(QT.FLAG_LOGGER, DebugLogArgument.JOB_POSSIBILITIES_COMPUTE).log(
                 "Prepared for {}: [{}]",
                 root,
                 Strings.join(preselected.stream().map(JobID::jobId).toList(), ",")
         );
+    }
+
+    /** Every input, tool and site the job needs is in town now. An ALWAYS_CONSIDER job skips the checks, so it never counts. */
+    private static boolean canRunNow(JobPossibility p) {
+        JobFacts f = p.facts();
+        return f != null && f.startableNow()
+                && !p.work().getSpecialGlobalRules().contains(SpecialRules.ALWAYS_CONSIDER);
+    }
+
+    /** The root's jobs, unlocked or not, that could start now, as of its last scoring pass. */
+    public ImmutableSet<JobID> runnableJobs(String root) {
+        return runnableJobs.getOrDefault(root, ImmutableSet.of());
     }
 
     private static ImmutableList<JobID> band(
@@ -484,7 +502,7 @@ public class TownPossibleWork {
         );
     }
 
-    private record JobFacts(
+    record JobFacts(
             int highestState,
             String description,
             boolean anyStateHasRoom,
@@ -506,6 +524,11 @@ public class TownPossibleWork {
                 @Nullable String blockedOnLabel
         ) {
             this(highestState, description, anyStateHasRoom, roomKey, firstBlockedState, missingIngredientLabel, missingToolLabel, blockedOnLabel, false);
+        }
+
+        /** Nothing blocks any state, and no block waits on a slot (a fueled furnace scores 0 for cook/fuel). */
+        boolean startableNow() {
+            return firstBlockedState == -1 && anyStateHasRoom && roomKey == null && blockedOnLabel == null && !slotUnmet;
         }
 
         /** The job's site exists but no block is ready yet. Nothing is missing, so no need is recorded. */

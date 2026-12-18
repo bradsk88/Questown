@@ -15,6 +15,7 @@ public final class OpenVillagerAdvancementsMenuMessage {
     private final UUID villagerUUID;
     private final Collection<JobID> unlockedJobs;
     private final Collection<JobID> unlockableJobs;
+    private final Collection<JobID> stockedLockedJobs;
     private final JobID currentJob;
     private final boolean showBlockOfProgressTab;
     private final boolean showInventoryTab;
@@ -24,6 +25,7 @@ public final class OpenVillagerAdvancementsMenuMessage {
             UUID villagerUUID,
             Collection<JobID> unlockedJobs,
             Collection<JobID> unlockableJobs,
+            Collection<JobID> stockedLockedJobs,
             JobID currentJob,
             boolean showBlockOfProgressTab,
             boolean showInventoryTab
@@ -32,6 +34,7 @@ public final class OpenVillagerAdvancementsMenuMessage {
         this.villagerUUID = villagerUUID;
         this.unlockedJobs = unlockedJobs;
         this.unlockableJobs = unlockableJobs;
+        this.stockedLockedJobs = stockedLockedJobs;
         this.currentJob = currentJob;
         this.showBlockOfProgressTab = showBlockOfProgressTab;
         this.showInventoryTab = showInventoryTab;
@@ -47,6 +50,7 @@ public final class OpenVillagerAdvancementsMenuMessage {
         buffer.writeUUID(msg.villagerUUID);
         buffer.writeCollection(msg.unlockedJobs, NetworkCompat::toNetwork);
         buffer.writeCollection(msg.unlockableJobs, NetworkCompat::toNetwork);
+        buffer.writeCollection(msg.stockedLockedJobs, NetworkCompat::toNetwork);
         NetworkCompat.toNetwork(buffer, msg.currentJob());
         buffer.writeBoolean(msg.showBlockOfProgressTab);
         buffer.writeBoolean(msg.showInventoryTab);
@@ -56,6 +60,7 @@ public final class OpenVillagerAdvancementsMenuMessage {
         return new OpenVillagerAdvancementsMenuMessage(
                 new BlockPos(buffer.readInt(), buffer.readInt(), buffer.readInt()),
                 buffer.readUUID(),
+                buffer.readList(NetworkCompat::fromNetworkJobID),
                 buffer.readList(NetworkCompat::fromNetworkJobID),
                 buffer.readList(NetworkCompat::fromNetworkJobID),
                 NetworkCompat.fromNetworkJobID(buffer),
@@ -74,6 +79,7 @@ public final class OpenVillagerAdvancementsMenuMessage {
                         villagerUUID,
                         unlockedJobs,
                         unlockableJobs,
+                        stockedLockedJobs,
                         currentJob,
                         showBlockOfProgressTab,
                         showInventoryTab
