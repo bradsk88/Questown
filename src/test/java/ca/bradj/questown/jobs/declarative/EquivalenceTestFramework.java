@@ -268,6 +268,7 @@ public class EquivalenceTestFramework {
             @Override
             public ca.bradj.questown.jobs.JobID getRandomFinishableWork(
                     ca.bradj.questown.jobs.JobID jobID,
+                    ca.bradj.questown.core.VillagerUUID vuid,
                     ca.bradj.questown.jobs.Signals.DayTime dayTime,
                     long ticksElapsed
             ) {

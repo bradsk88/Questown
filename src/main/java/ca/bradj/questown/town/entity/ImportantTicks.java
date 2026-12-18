@@ -30,10 +30,11 @@ public class ImportantTicks {
             @Override
             public JobID getRandomFinishableWork(
                     JobID jobID,
+                    VillagerUUID vuid,
                     Signals.DayTime dayTime,
                     long ticksElapsed
             ) {
-                return w.getRandomFinishableWork(jobID, dayTime, ticksElapsed);
+                return w.getRandomFinishableWork(jobID, vuid, dayTime, ticksElapsed);
             }
 
             @Override
@@ -123,7 +124,7 @@ public class ImportantTicks {
         w.recomputeNow();
         // Use a virtual morning time to ensure canFit() doesn't reject jobs during warp.
         // The actual game tick when warp happens is irrelevant for tick spacing calculation.
-        JobID resolvedJob = w.getRandomFinishableWork(jobID, new Signals.DayTime(1000), ticksPassed);
+        JobID resolvedJob = w.getRandomFinishableWork(jobID, uuid, new Signals.DayTime(1000), ticksPassed);
 
         if (resolvedJob == null) {
             // Current job can't be completed and no alternative work found.

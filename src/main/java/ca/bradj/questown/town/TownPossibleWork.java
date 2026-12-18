@@ -4,6 +4,7 @@ import ca.bradj.questown.QT;
 import ca.bradj.questown.commands.DebugLogArgument;
 import ca.bradj.questown.core.Config;
 import ca.bradj.questown.core.UtilClean;
+import ca.bradj.questown.core.VillagerUUID;
 import ca.bradj.questown.gui.Ingredients;
 import ca.bradj.questown.integration.minecraft.MCContainer;
 import ca.bradj.questown.integration.minecraft.MCHeldItem;
@@ -768,6 +769,15 @@ public class TownPossibleWork {
 
     public ImmutableList<JobID> getForWarp(JobID jobId) {
         return UtilClean.getOrDefaultCollection(warpPreselectedJobs, jobId.rootId(), ImmutableList.of());
+    }
+
+    /** The warp's jobs for one villager: only the ones it has unlocked, as {@link #nextForVillager} offers. */
+    public ImmutableList<JobID> getForWarp(JobID jobId, VillagerUUID villager) {
+        VillagerHolder vh = town.getUnsafe().getVillagerHandle();
+        UUID uuid = VillagerUUID.get(villager);
+        return getForWarp(jobId).stream()
+                .filter(jobID -> vh.isUnlocked(uuid, jobID))
+                .collect(ImmutableList.toImmutableList());
     }
 
     /** Dev-only: each of the root's jobs with its score and why it can't start, plus the board's requests. */

@@ -40,7 +40,7 @@ class ImportantTicksTest {
         }
 
         @Override
-        public JobID getRandomFinishableWork(JobID jobID, Signals.DayTime dayTime, long ticksElapsed) {
+        public JobID getRandomFinishableWork(JobID jobID, VillagerUUID vuid, Signals.DayTime dayTime, long ticksElapsed) {
             return resolvedJob;
         }
 
@@ -199,12 +199,12 @@ class ImportantTicksTest {
             public void recomputeNow() {}
 
             @Override
-            public JobID getRandomFinishableWork(JobID jobID, Signals.DayTime dayTime, long ticksElapsed) {
+            public JobID getRandomFinishableWork(JobID jobID, VillagerUUID vuid, Signals.DayTime dayTime, long ticksElapsed) {
                 return TEST_JOB;
             }
 
             @Override
-            public java.util.List<JobID> getPreselectedJobs(JobID currentJob) {
+            public java.util.List<JobID> getPreselectedJobs(JobID currentJob, VillagerUUID vuid) {
                 return java.util.List.of(TEST_JOB);
             }
 
@@ -223,7 +223,7 @@ class ImportantTicksTest {
         AbstractAdvanceTime.Work adapted = ImportantTicks.adaptWork(flagStateWork);
 
         // Assert
-        Assertions.assertEquals(TEST_JOB, adapted.getRandomFinishableWork(TEST_JOB, new Signals.DayTime(1000), 1000));
+        Assertions.assertEquals(TEST_JOB, adapted.getRandomFinishableWork(TEST_JOB, TEST_VILLAGER, new Signals.DayTime(1000), 1000));
         Assertions.assertEquals(500, adapted.getTotalDuration(TEST_JOB, TEST_VILLAGER));
         Assertions.assertEquals(8, adapted.getWarpTicksPerCycle(TEST_JOB, TEST_VILLAGER));
     }
