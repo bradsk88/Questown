@@ -196,6 +196,9 @@ public class TestBlueprintRegistry {
         jobs.add(edgeCaseEntry("cook", "fuel", "fuel_slot_taken", cookFuelSlotTakenBlueprint()));
         jobs.add(entry(new JobID("baker", "bread"), bakerBlueprint()));
         jobs.add(entry(new JobID("crafter", "stick"), crafterBlueprint()));
+        // A new town reaches the outfitter's wooden tool quests before any smithy quest. No hoe
+        // scenario: with every job unlocked the pickaxe (priority 3000) always beats the hoe (2999).
+        jobs.add(entry(new JobID("crafter", "wooden_pickaxe"), crafterWoodenToolBlueprint("minecraft:wooden_pickaxe")));
         jobs.add(entry(new JobID("crafter", "wooden_axe"), blacksmithBlueprint()));
         jobs.add(entry(new JobID("smelter", "process_ore"), smelterBlueprint()));
         jobs.add(entry(new JobID("soup_cook", "one_mushroom_stew"), soupCookBlueprint()));
@@ -3495,6 +3498,22 @@ public class TestBlueprintRegistry {
         );
     }
 
+    private static TestBlueprint crafterWoodenToolBlueprint(String tool) {
+        return indoorRoomBlueprint(
+                Blocks.CRAFTING_TABLE.defaultBlockState(),
+                null,
+                List.of(
+                        new ItemStack(Items.STICK, 16),
+                        new ItemStack(Items.OAK_PLANKS, 32)
+                ),
+                new ResourceLocation(Questown.MODID, "crafting_room"),
+                new TestExpectation(
+                        List.of(new ExpectedProduct(tool, 1, null)),
+                        1, 100
+                )
+        );
+    }
+
     private static TestBlueprint blacksmithBlueprint() {
         return indoorRoomBlueprint(
                 BlocksInit.BLACKSMITHS_TABLE_BLOCK.get().defaultBlockState(),
@@ -3507,8 +3526,6 @@ public class TestBlueprintRegistry {
                 new TestExpectation(
                         List.of(
                                 new ExpectedProduct("minecraft:wooden_axe", 0, null),
-                                new ExpectedProduct("minecraft:wooden_pickaxe", 0, null),
-                                new ExpectedProduct("minecraft:wooden_hoe", 0, null),
                                 new ExpectedProduct("minecraft:wooden_shovel", 0, null)
                         ),
                         1, 100
