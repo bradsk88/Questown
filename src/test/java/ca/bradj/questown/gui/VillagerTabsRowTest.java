@@ -23,13 +23,13 @@ class VillagerTabsRowTest {
 
     private static List<String> titles(boolean showInventoryTab) {
         Runnable inv = showInventoryTab ? OPEN : null;
-        return VillagerTabs.build(inv, OPEN, null, OPEN, OPEN, OPEN, OPEN, true, false, true, showInventoryTab, true, false)
+        return VillagerTabs.build(inv, OPEN, null, OPEN, OPEN, OPEN, true, false, true, showInventoryTab, true, false)
                 .stream().map(Tab::titleKey).toList();
     }
 
     private static List<String> litTitles(boolean showInventoryTab) {
         Runnable inv = showInventoryTab ? OPEN : null;
-        return VillagerTabs.build(inv, OPEN, null, OPEN, OPEN, OPEN, OPEN, true, false, true, showInventoryTab, true, false)
+        return VillagerTabs.build(inv, OPEN, null, OPEN, OPEN, OPEN, true, false, true, showInventoryTab, true, false)
                 .stream().filter(Tab::selected).map(Tab::titleKey).toList();
     }
 
@@ -47,7 +47,7 @@ class VillagerTabsRowTest {
 
     @Test
     void hiddenChangeRoot_omitsTheChangeJobTab() {
-        List<String> titles = VillagerTabs.build(OPEN, OPEN, null, OPEN, OPEN, OPEN, OPEN, true, false, true, true, false, false)
+        List<String> titles = VillagerTabs.build(OPEN, OPEN, null, OPEN, OPEN, OPEN, true, false, true, true, false, false)
                 .stream().map(Tab::titleKey).toList();
         assertEquals(false, titles.contains("tooltips.change_root"));
         assertEquals(true, titles(true).contains("tooltips.change_root"));
@@ -55,10 +55,16 @@ class VillagerTabsRowTest {
 
     @Test
     void noSkillsYet_showsALockedSkillsTab_notLit() {
-        List<Tab> tabs = VillagerTabs.build(OPEN, OPEN, null, null, OPEN, OPEN, OPEN, true, false, false, true, true, false);
+        List<Tab> tabs = VillagerTabs.build(OPEN, OPEN, null, null, OPEN, OPEN, true, false, false, true, true, false);
         Tab skills = tabs.stream().filter(t -> t.titleKey().startsWith("tooltips.skills")).findFirst().orElseThrow();
         assertEquals("tooltips.skills.locked", skills.titleKey());
         assertEquals(false, skills.selected());
+    }
+
+    @Test
+    void noEconomicsTab() {
+        assertEquals(false, titles(true).contains("tooltips.economics"));
+        assertEquals(false, titles(false).contains("tooltips.economics"));
     }
 
     @Test
