@@ -36,7 +36,6 @@ import ca.bradj.questown.mobs.visitor.TownieNeed;
 import ca.bradj.questown.mobs.visitor.VisitorMobEntity;
 import ca.bradj.questown.InventoryFullStrategy;
 import ca.bradj.questown.integration.minecraft.MCTownState;
-import ca.bradj.questown.items.StockRequestItem;
 import ca.bradj.questown.core.VillagerUUID;
 import ca.bradj.questown.jobs.IStatus;
 import ca.bradj.questown.jobs.JobID;
@@ -136,9 +135,6 @@ public class TestBlueprintRegistry {
         if ("soup_cook".equals(jobId.rootId())) {
             return soupCookBlueprint();
         }
-        if ("explorer".equals(jobId.rootId())) {
-            return explorerBlueprint();
-        }
         if ("gatherer".equals(jobId.rootId())) {
             return gathererBlueprint();
         }
@@ -150,12 +146,6 @@ public class TestBlueprintRegistry {
         }
         if ("fisher".equals(jobId.rootId())) {
             return fisherBlueprint();
-        }
-        if ("arborist".equals(jobId.rootId())) {
-            return arboristCutTreesBlueprint();
-        }
-        if ("organizer".equals(jobId.rootId())) {
-            return organizerFetchBlueprint();
         }
         return null;
     }
@@ -203,7 +193,7 @@ public class TestBlueprintRegistry {
         jobs.add(entry(new JobID("smelter", "process_ore"), smelterBlueprint()));
         jobs.add(entry(new JobID("soup_cook", "one_mushroom_stew"), soupCookBlueprint()));
         jobs.add(entry(new JobID("gatherer", "axe"), gathererBlueprint()));
-        jobs.add(entry(new JobID("explorer", "explore"), explorerBlueprint()));
+        // TODO: The explorer is not in this line yet. For its implementation and autotest see #403.
         jobs.add(entry(new JobID("hunter", "sword"), hunterBlueprint()));
         // One warp day must not out-produce realtime: OneDayYieldCaps.HUNTER is the most generous
         // trip tier across a day's productive ticks.
@@ -254,19 +244,13 @@ public class TestBlueprintRegistry {
         jobs.add(edgeCaseEntry("crafter", "display_weapons", "full_frame", displayWeaponsFullFrameBlueprint()));
         jobs.add(edgeCaseEntry("crafter", "display_weapons", "corner_frames", displayWeaponsCornerFramesBlueprint()));
         jobs.add(edgeCaseEntry("crafter", "display_armor", "fullest_stand", displayArmorFullestStandBlueprint()));
-        jobs.add(entry(new JobID("arborist", "cut_trees"), arboristCutTreesBlueprint()));
-        jobs.add(entry(new JobID("arborist", "plant_sapling"), arboristPlantSaplingBlueprint()));
-        jobs.add(edgeCaseEntry("arborist", "cut_trees", "full_cycle", arboristFullCycleBlueprint()));
-
-        // Organizer/fetch: realtime, then the warp fetch-relocation model
-        // (RelocateRequestedItemWarpRule), both with source->target conservation.
-        jobs.add(entry(new JobID("organizer", "fetch"), organizerFetchBlueprint()));
+        // TODO: The arborist and organizer are not in this line yet. For their implementation and
+        //  autotests see #407.
         // nav/roof_gatherer drives the REAL gatherer job (which walks gate <-> supply chests, so
         // its container nav target is actually exercised) in a supply room whose roof is
         // reachable, with the supplies chest at yCoord+1 under a head-height grass ledge. The
         // entry name (not the JobID) selects it via only=nav/roof_gatherer.
         jobs.add(new TestEntry("nav/roof_gatherer", new JobID("gatherer", "axe"), navGathererBlueprint(), "nav"));
-        jobs.add(edgeCaseEntry("organizer", "fetch", "warp", organizerFetchWarpBlueprint()));
 
         // Edge case tests
         jobs.add(edgeCaseEntry("farmer", "harvest_wheat", "night_start", farmerNightStartBlueprint()));
@@ -2000,312 +1984,6 @@ public class TestBlueprintRegistry {
         return TestResultChecker.snapshotItemCounts(state).getOrDefault(itemId, 0);
     }
 
-    /**
-     * Fenced farm plot containing a bare 4-high oak_log column with a reachable base
-     * (no leaves; deterministic 4-log drop count). The arborist is in-town work, so the
-     * chop runs during warp and deposits oak_logs in the chest.
-     * <p>
-     * Warp-only (realtimePhase=false): the chopped column is a non-renewable resource within
-     * the arena, so a post-warp realtime re-run would have no tree left to chop. Realtime/warp
-     * parity for the chop seam is structurally guaranteed (both paths share
-     * {@code event.world().chopTree(...)}); the full plant→grow→chop cycle is exercised by the
-     * full-cycle blueprint.
-     */
-    private static TestBlueprint arboristCutTreesBlueprint() {
-        List<BlockPlacement> blocks = new ArrayList<>();
-
-        int ox = 4;
-        int oz = -3;
-
-        for (int x = 0; x < 7; x++) {
-            for (int z = 0; z < 7; z++) {
-                boolean isEdge = x == 0 || x == 6 || z == 0 || z == 6;
-                BlockPos offset = new BlockPos(ox + x, 0, oz + z);
-                if (isEdge) {
-                    if (x == 3 && z == 6) {
-                        blocks.add(new BlockPlacement(offset, Blocks.OAK_FENCE_GATE.defaultBlockState()));
-                    } else {
-                        blocks.add(new BlockPlacement(offset, Blocks.OAK_FENCE.defaultBlockState()));
-                    }
-                } else {
-                    blocks.add(new BlockPlacement(offset.below(), Blocks.DIRT.defaultBlockState()));
-                }
-            }
-        }
-
-        // A bare 4-high oak_log column at an interior cell, base reachable from the floor.
-        BlockPos trunkBase = new BlockPos(ox + 3, 0, oz + 3);
-        for (int y = 0; y < 4; y++) {
-            blocks.add(new BlockPlacement(trunkBase.above(y), Blocks.OAK_LOG.defaultBlockState()));
-        }
-
-        BlockPos chestOffset = new BlockPos(ox + 1, 0, oz + 5);
-        blocks.add(new BlockPlacement(chestOffset.below(), Blocks.DIRT.defaultBlockState()));
-
-        BlockPos gateOffset = new BlockPos(ox + 3, 0, oz + 6);
-
-        List<ItemStack> supplies = List.of(
-                new ItemStack(Items.WOODEN_AXE, 1)
-        );
-
-        TestExpectation expectation = new TestExpectation(
-                List.of(new ExpectedProduct("minecraft:oak_log", 4, null)),
-                1,
-                100
-        );
-
-        return new TestBlueprint(
-                RoomType.FARM,
-                blocks,
-                supplies,
-                gateOffset,
-                chestOffset,
-                SpecialQuests.FARM,
-                expectation
-        );
-    }
-
-    /**
-     * Fenced farm plot of bare tillable ground ({@code grass_block}, in {@code #questown:tillables})
-     * with open sky above. The arborist plants saplings; {@code GrowTreesWarpRule} grows them into
-     * real trees in the warp snapshot. Asserts the sapling supply is consumed (planting happened);
-     * the grow→chop end-to-end is asserted by the full-cycle blueprint.
-     */
-    private static TestBlueprint arboristPlantSaplingBlueprint() {
-        List<BlockPlacement> blocks = new ArrayList<>();
-
-        int ox = 4;
-        int oz = -3;
-
-        for (int x = 0; x < 7; x++) {
-            for (int z = 0; z < 7; z++) {
-                boolean isEdge = x == 0 || x == 6 || z == 0 || z == 6;
-                BlockPos offset = new BlockPos(ox + x, 0, oz + z);
-                if (isEdge) {
-                    if (x == 3 && z == 6) {
-                        blocks.add(new BlockPlacement(offset, Blocks.OAK_FENCE_GATE.defaultBlockState()));
-                    } else {
-                        blocks.add(new BlockPlacement(offset, Blocks.OAK_FENCE.defaultBlockState()));
-                    }
-                } else {
-                    // Tillable workspot with open air above for planting + tree growth.
-                    blocks.add(new BlockPlacement(offset, Blocks.GRASS_BLOCK.defaultBlockState()));
-                }
-            }
-        }
-
-        BlockPos chestOffset = new BlockPos(ox + 1, 0, oz + 5);
-        blocks.removeIf(bp -> bp.offset().equals(chestOffset));
-        blocks.add(new BlockPlacement(chestOffset.below(), Blocks.DIRT.defaultBlockState()));
-
-        BlockPos gateOffset = new BlockPos(ox + 3, 0, oz + 6);
-
-        List<ItemStack> supplies = List.of(
-                new ItemStack(Items.OAK_SAPLING, 16)
-        );
-
-        TestExpectation expectation = new TestExpectation(
-                List.of(new ExpectedProduct("minecraft:oak_sapling", -16, -1)),
-                1,
-                100
-        );
-
-        return new TestBlueprint(
-                RoomType.FARM,
-                blocks,
-                supplies,
-                gateOffset,
-                chestOffset,
-                SpecialQuests.FARM,
-                expectation
-        );
-    }
-
-    /**
-     * Arborist warp cycle: a fenced farm with a starter 4-high oak_log column at the floor (so
-     * cut_trees is finishable from warp start) PLUS oak_sapling BLOCKS pre-seeded at the floor
-     * (yCoord), as if planted in a prior warp. During the warp, {@code seedFarmSaplings} records
-     * the saplings and {@code GrowTreesWarpRule} attempts to grow them via {@code growTreeAt}
-     * (the in-warp worldgen path), while the cut_trees villager chops the starter column.
-     * <p>
-     * Asserts the full grow→chop cycle: >=5 logs, which is only reachable if the seeded sapling
-     * grows into a tree (the starter column alone is 4) and cut_trees chops it in the same warp.
-     * For growth to place a tree, the sapling needs a clear footprint — guaranteed by the jobs-track
-     * flatten clearing the whole build volume + tree headroom (see {@code TestArenaPreparer
-     * .buildVolume}).
-     */
-    private static TestBlueprint arboristFullCycleBlueprint() {
-        List<BlockPlacement> blocks = new ArrayList<>();
-
-        int ox = 4;
-        int oz = -3;
-
-        for (int x = 0; x < 7; x++) {
-            for (int z = 0; z < 7; z++) {
-                boolean isEdge = x == 0 || x == 6 || z == 0 || z == 6;
-                BlockPos offset = new BlockPos(ox + x, 0, oz + z);
-                if (isEdge) {
-                    if (x == 3 && z == 6) {
-                        blocks.add(new BlockPlacement(offset, Blocks.OAK_FENCE_GATE.defaultBlockState()));
-                    } else {
-                        blocks.add(new BlockPlacement(offset, Blocks.OAK_FENCE.defaultBlockState()));
-                    }
-                } else {
-                    // Dirt support a level below the floor; floor (yCoord) left open for saplings/trees.
-                    blocks.add(new BlockPlacement(offset.below(), Blocks.DIRT.defaultBlockState()));
-                }
-            }
-        }
-
-        // Starter 4-high oak_log column (base at yCoord) so cut_trees is finishable at warp start.
-        BlockPos trunkBase = new BlockPos(ox + 1, 0, oz + 1);
-        for (int y = 0; y < 4; y++) {
-            blocks.add(new BlockPlacement(trunkBase.above(y), Blocks.OAK_LOG.defaultBlockState()));
-        }
-
-        // One oak sapling centered in the 5x5 interior. An oak's foliage radius (2) spans the whole
-        // interior, so only ONE tree fits — saplings any closer block each other's footprint (a
-        // sapling block isn't "free" for growth). The starter column shares the plot because logs
-        // ARE "free". seedFarmSaplings records this sapling and GrowTreesWarpRule grows it mid-warp
-        // into a trunk at the floor (yCoord, where cut_trees scans), so it is chopped in the same warp.
-        BlockPos saplingOffset = new BlockPos(ox + 3, 0, oz + 3);
-        blocks.add(new BlockPlacement(saplingOffset, Blocks.OAK_SAPLING.defaultBlockState()));
-
-        BlockPos chestOffset = new BlockPos(ox + 1, 0, oz + 5);
-        blocks.add(new BlockPlacement(chestOffset.below(), Blocks.DIRT.defaultBlockState()));
-
-        BlockPos gateOffset = new BlockPos(ox + 3, 0, oz + 6);
-
-        List<ItemStack> supplies = List.of(
-                new ItemStack(Items.WOODEN_AXE, 1)
-        );
-
-        TestExpectation expectation = new TestExpectation(
-                List.of(
-                        // The seeded sapling must grow and be chopped in the same warp: the warp
-                        // fells one whole trunk here, and the starter column alone is only 4 logs, so
-                        // >=5 can only be reached by chopping the GROWN oak. Growth is deterministic
-                        // (TreeFeatureResolver.seededFor), so the grown trunk is a fixed 5 logs every
-                        // run, never the 4..6 of level.random.
-                        //
-                        // LOAD-BEARING COORDINATE: the "5" is the deterministic oak height for the
-                        // seed pos.asLong() of the sapling at (ox+3, oz+3) under the ORIGIN. Moving the arena origin or this sapling offset re-seeds the
-                        // RNG and can drop the grown trunk to 4 (then this fails, predictably — not a
-                        // flake). If you relocate it, re-pin this threshold to the new deterministic
-                        // height. It also assumes the single felled trunk is the grown oak (job-block
-                        // scan reaches (7,0) before the 4-log starter at (5,-2)).
-                        new ExpectedProduct("minecraft:oak_log", 5, null)
-                ),
-                1,
-                500
-        );
-
-        return new TestBlueprint(
-                RoomType.FARM,
-                blocks,
-                supplies,
-                gateOffset,
-                chestOffset,
-                SpecialQuests.FARM,
-                expectation
-        );
-    }
-
-    // --- Organizer / fetch ---
-
-    // A distinctive ingredient guaranteed absent from the flattened arena. The fetch relocates it
-    // from the supply store room to the requested target store room; a relocation is a town-wide
-    // no-op, so the per-position container oracle is the only thing that can gate it.
-    private static final String ORGANIZER_ITEM = "minecraft:emerald";
-    private static final int ORGANIZER_FETCH_COUNT = 4;
-
-    // Two store rooms either side of the flag (all offsets flag-relative). buildSupplyRoom(ox, oz)
-    // builds only the SHELL (walls + door at (ox+2,0,oz+4)); chests are placed explicitly below.
-    //
-    // The TARGET chest (in the target room, placed by RoomBuilder.placeChest) holds the stock_request
-    // and is its own delivery destination: TownContainers.setWorkSpot stamps the request's job-block
-    // to the chest it sits in, and FetcherHack delivers the fetched item there. The requested
-    // ingredient lives in a SEPARATE chest in the supply room — separate because
-    // FetcherHack.containsUsableRequest only treats a request as "usable" if the requested item
-    // exists in some chest OTHER than the request's own.
-    private static final BlockPos ORGANIZER_TARGET_CHEST = new BlockPos(-4, 0, -1);
-    private static final BlockPos ORGANIZER_TARGET_DOOR = new BlockPos(-4, 0, 2);
-    private static final BlockPos ORGANIZER_SUPPLY_DOOR = new BlockPos(4, 0, 2);
-    private static final BlockPos ORGANIZER_INGREDIENT_CHEST = new BlockPos(4, 0, -1);
-
-    private static List<BlockPlacement> organizerRoomBlocks() {
-        List<BlockPlacement> blocks = new ArrayList<>();
-        blocks.addAll(buildSupplyRoom(-6, -2).blocks); // target store room shell (chest via placeChest)
-        blocks.addAll(buildSupplyRoom(2, -2).blocks);  // supply store room shell
-        blocks.add(new BlockPlacement(ORGANIZER_INGREDIENT_CHEST, Blocks.CHEST.defaultBlockState()));
-        return blocks;
-    }
-
-    /**
-     * Both-sides conservation: the target chest gains the ingredient AND the supply (ingredient)
-     * chest loses it, while the town-wide total is unchanged (a relocation neither creates nor
-     * destroys). Together this gates a real fetch and rejects the dupe (target gains, source
-     * unchanged => town-wide +N) and loss (source loses, target unchanged => town-wide -N) modes.
-     */
-    private static TestExpectation organizerConservation() {
-        return new TestExpectation(
-                List.of(new ExpectedProduct(ORGANIZER_ITEM, 0, 0)),
-                0, 0
-        ).withContainerContents(List.of(
-                new ExpectedContainerContent(ORGANIZER_TARGET_CHEST, ORGANIZER_ITEM, 1, null),
-                new ExpectedContainerContent(ORGANIZER_INGREDIENT_CHEST, ORGANIZER_ITEM, null, -1)
-        ));
-    }
-
-    /**
-     * Post-placement setup: assert the distinctive ingredient is absent (setup-sanity guard against
-     * arena residue), then fabricate the StockRequestItem in the target chest (mirroring
-     * {@code CreateStockRequestFromUIMessage}: only the {@code request} NBT — the workspot is stamped
-     * at runtime by {@code TownContainers.setWorkSpot}) and seed the ingredient in the supply chest.
-     */
-    private static TestBlueprint.PostPlacementSetup organizerSetupHook() {
-        return (level, flagPos, town, output) -> {
-            MCTownState state = town.captureCurrentState();
-            if (state != null) {
-                int pre = TestResultChecker.snapshotItemCounts(state).getOrDefault(ORGANIZER_ITEM, 0);
-                if (pre != 0) {
-                    output.error("[organizer] zero-pre-existing guard tripped: found " + pre
-                            + " " + ORGANIZER_ITEM + " in town before seeding");
-                    return false;
-                }
-            }
-            BlockPos targetChest = flagPos.offset(ORGANIZER_TARGET_CHEST);
-            BlockPos ingredientChest = flagPos.offset(ORGANIZER_INGREDIENT_CHEST);
-
-            ItemStack request = ItemsInit.STOCK_REQUEST.get().getDefaultInstance();
-            {
-                net.minecraft.nbt.CompoundTag t = Compat.itemDataTag(request);
-                StockRequestItem.writeToNBT(t, WorkRequest.of(Items.EMERALD));
-                Compat.setItemDataTag(request, t);
-            }
-            if (!putInChest(level, targetChest, request)) {
-                output.error("[organizer] target chest not found at " + targetChest.toShortString());
-                return false;
-            }
-            if (!putInChest(level, ingredientChest, new ItemStack(Items.EMERALD, ORGANIZER_FETCH_COUNT))) {
-                output.error("[organizer] ingredient chest not found at " + ingredientChest.toShortString());
-                return false;
-            }
-            output.msg("[organizer] seeded request at " + targetChest.toShortString() + ", "
-                    + ORGANIZER_FETCH_COUNT + " " + ORGANIZER_ITEM + " at " + ingredientChest.toShortString());
-            return true;
-        };
-    }
-
-    private static boolean putInChest(ServerLevel level, BlockPos pos, ItemStack stack) {
-        BlockEntity be = level.getBlockEntity(pos);
-        if (!(be instanceof Container container)) {
-            return false;
-        }
-        container.setItem(0, stack);
-        return true;
-    }
-
     // Offsets for the nav/roof_gatherer scenario (flag-relative). The supply room shell is
     // buildSupplyRoom(4, -2): interior x 5..7, z -1..1, floor feet y=0, roof y=2, door at (6,0,2).
     private static final BlockPos NAV_MAT_OFFSET = new BlockPos(3, 0, 0);
@@ -2455,75 +2133,6 @@ public class TestBlueprintRegistry {
                     }
                     return true;
                 });
-    }
-
-    /**
-     * Phase A — realtime green baseline. Proves the realtime fetch relocates the requested
-     * ingredient source->target (request chest gains it, ingredient chest loses it). Warp is
-     * skipped (the warp model is the deferred follow-up track — see the Phase B XFAIL below).
-     * <p>
-     * Greening this required repairing the fetcher's realtime status seam, which had rotted while
-     * the job sat archived: {@code FetcherHack.computeStatusOverride} (wired via {@code
-     * DeclarativeJob.getComputeStatusOverrideForSpecialJobs}) now drives the acquire→fetch→deliver
-     * status, that override is propagated into {@code journal.getStatus()} (so the supply getter
-     * actually engages), and {@code TownContainers.setWorkSpot} guards a null warp-scan room.
-     */
-    private static TestBlueprint organizerFetchBlueprint() {
-        TestBlueprint base = new TestBlueprint(
-                RoomType.INDOOR,
-                organizerRoomBlocks(),
-                List.of(), // the setup hook seeds chests; no auto-filled supplies
-                ORGANIZER_TARGET_DOOR,
-                ORGANIZER_TARGET_CHEST,
-                SpecialQuests.STORE_ROOM_SMALL,
-                organizerConservation(),
-                ORGANIZER_SUPPLY_DOOR, // supplyDoorOffset: registers the supply room
-                null,                  // warpAmountOverride
-                null,                  // startTimeTick
-                null,                  // villagerCount
-                true,                  // realtimePhase
-                1500,                  // realtimeTicks: multi-hop fetch budget, verified ample (the
-                                       // fetcher loops continuously, relocating >=1 emerald well within)
-                false,                 // drainHungerBeforeTest
-                true,                  // skipWarp
-                organizerConservation(), // realtimeExpectation: the per-position conservation gate
-                null,                  // minExpectedFullnessAfter
-                null,                  // extraBlockRoomOffset
-                null,                  // extraBlockRoomId
-                null,                  // expectedVillagerHeld
-                false                  // useNaturalWarp
-        );
-        return base.withSetupHook(organizerSetupHook());
-    }
-
-    /**
-     * Warp fetch relocation: the realtime setup on the warp path, where
-     * {@code RelocateRequestedItemWarpRule} (a global rule in organizer_fetcher.json) moves the
-     * requested ingredient source->target on the warp town state, so the per-position conservation
-     * holds.
-     */
-    private static TestBlueprint organizerFetchWarpBlueprint() {
-        TestBlueprint base = new TestBlueprint(
-                RoomType.INDOOR,
-                organizerRoomBlocks(),
-                List.of(),
-                ORGANIZER_TARGET_DOOR,
-                ORGANIZER_TARGET_CHEST,
-                SpecialQuests.STORE_ROOM_SMALL,
-                organizerConservation(), // warp checkResults gates on this (incl. containerContents)
-                ORGANIZER_SUPPLY_DOOR,
-                null,                  // warpAmountOverride (suite default)
-                null,                  // startTimeTick
-                null,                  // villagerCount
-                false,                 // realtimePhase = false (warp-only)
-                null,                  // realtimeTicks
-                false,                 // drainHungerBeforeTest
-                false,                 // skipWarp = false (run warp)
-                null,                  // realtimeExpectation
-                null, null, null, null,
-                false                  // useNaturalWarp
-        );
-        return base.withSetupHook(organizerSetupHook());
     }
 
     private static TestBlueprint cookBlueprint() {
@@ -3663,31 +3272,6 @@ public class TestBlueprintRegistry {
             output.msg("gatherer one_day_loot: " + total + " items (cap " + OneDayYieldCaps.GATHERER + ") " + loot);
             return total >= 1 && total <= OneDayYieldCaps.GATHERER;
         });
-    }
-
-    private static TestBlueprint explorerBlueprint() {
-        // The ==1 knowledge-growth assertion is bounded by SUPPLY, not by warp ticks:
-        // 1 paper => exactly 1 gatherer map can be made => exactly 1 scout => knowledge grows by 1.
-        // The cooked_beef just keeps the villager fed. Load-bearing — do not raise the paper count.
-        // The warp amount only needs to be "big enough" to complete one full leaver cycle; 2500 was
-        // too short (the villager produced nothing), so we match the suite default that every other
-        // passing leaver job (gatherer:axe, hunter, miner, fisher) uses.
-        // The explorer is the only leaver job whose product REPLACES a consumed input:
-        // it turns 1 paper + 1 food into 1 gatherer map, so the town's net item count is
-        // unchanged. The inherited wildcard ("* grows by >= 1") therefore can't gate it —
-        // assert the actual product (exactly one gatherer map) plus the knowledge growth.
-        return welcomeMatBlueprint(List.of(
-                new ItemStack(Items.PAPER, 1),
-                new ItemStack(Items.COOKED_BEEF, 1)
-        )).withExpectation(new TestExpectation(
-                List.of(
-                        new ExpectedProduct("questown:gatherer_map", 1, 1),
-                        // Paper is carried as a held tool but consumed once per trip
-                        // (CONSUME_HELD_PAPER) so it isn't infinitely reusable.
-                        new ExpectedProduct("minecraft:paper", -1, -1)
-                ),
-                1, 100
-        )).withMinKnowledgeGrowth(1).withWarpAmountOverride(24000);
     }
 
     private static TestBlueprint hunterBlueprint() {
