@@ -50,6 +50,9 @@ public interface TutorialTownView {
     /** Adds the bed and storage quests a villager-bringing {@code reward} needs. */
     void provisionArrival(MCReward reward, Collection<ResourceLocation> wanted, Consumer<ResourceLocation> addRoomQuest);
 
+    /** Bedroom quests still to post: the beds the town lacks, less the bedroom quests already open. */
+    int bedroomQuestsNeeded();
+
     /** Reveals {@code skill} so the skills tab can offer it once its level and parent allow. */
     void revealSkill(JobID skill);
 

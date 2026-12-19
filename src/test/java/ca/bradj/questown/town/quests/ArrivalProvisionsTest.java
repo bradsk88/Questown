@@ -41,4 +41,20 @@ class ArrivalProvisionsTest {
 
         Assertions.assertFalse(p.storageQuest());
     }
+
+    @Test
+    void arrivalWithoutABed_asksForOneBedroom() {
+        Assertions.assertEquals(1, ArrivalProvisions.bedQuestsOnArrival(1, 0));
+    }
+
+    @Test
+    void openBedroomQuests_coverTheShortfall() {
+        Assertions.assertEquals(0, ArrivalProvisions.bedQuestsOnArrival(1, 1));
+        Assertions.assertEquals(1, ArrivalProvisions.bedQuestsOnArrival(2, 1));
+    }
+
+    @Test
+    void arrivalWithASpareBed_asksForNothing() {
+        Assertions.assertEquals(0, ArrivalProvisions.bedQuestsOnArrival(0, 2));
+    }
 }

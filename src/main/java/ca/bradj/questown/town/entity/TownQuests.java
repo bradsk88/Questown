@@ -308,6 +308,29 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         }
     }
 
+    /** After a new villager arrives: a batch of bedroom quests for the beds the town lacks and no open quest asks for. */
+    void provisionBedsOnArrival(TownInterface town) {
+        int add = bedroomQuestsNeeded(town, questBatches);
+        if (add == 0) {
+            return;
+        }
+        MCQuestBatch batch = new MCQuestBatch(UUID.randomUUID(), null, new MCRewardList(town));
+        for (int i = 0; i < add; i++) {
+            batch.addNewQuest(null, SpecialQuests.BEDROOM);
+        }
+        questBatches.add(batch);
+        QT.QUESTS_LOGGER.info("Villager arrived without a bed: added {} bedroom quest(s)", add);
+    }
+
+    /** Bedroom quests still to post: the beds the town lacks, less the bedroom quests already open. */
+    static int bedroomQuestsNeeded(TownInterface town, MCQuestBatches questBatches) {
+        ServerLevel level = town.getServerLevel();
+        int open = (int) questBatches.getAll().stream()
+                                     .filter(q -> !q.isComplete() && QuestBatchSeed.isBedRoom(level, q.getWantedId()))
+                                     .count();
+        return ArrivalProvisions.bedQuestsOnArrival(town.missingBeds(), open);
+    }
+
     private static void provisionArrival(TutorialTownView view, MCQuestBatch batch) {
         view.provisionArrival(
                 batch.getReward(),
@@ -825,8 +848,9 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
                 afterHunterGatherer = true;
                 continue;
             }
+            // Onboarding only: an arrival's bedroom batch is not this one.
             if (afterHunterGatherer && !b.getAll().isEmpty()
-                    && b.getAll().stream().allMatch(q -> POST_HUNTER_ROOMS.contains(q.getWantedId()))) {
+                    && b.getAll().stream().allMatch(q -> q.isOnboarding() && POST_HUNTER_ROOMS.contains(q.getWantedId()))) {
                 return b;
             }
         }
@@ -1360,8 +1384,10 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         hunterQuest.setFlavorText("Right-click a villager and use Blocks of Progress");
         q.addNewQuest(hunterQuest);
 
-        MCQuest bedroomQuest = MCQuest.standalone(batchUUID, null, SpecialQuests.BEDROOM);
-        q.addNewQuest(bedroomQuest);
+        // A bedroom, unless an open quest (villager 1's arrival) already asks for it.
+        if (view.bedroomQuestsNeeded() > 0) {
+            q.addNewQuest(MCQuest.standalone(batchUUID, null, SpecialQuests.BEDROOM));
+        }
 
         MCQuestBatch qq = q.withRewardUponCompletion(view.makeReward(TutorialTownView.PHASE_HUNTER_GATHERER));
         // Onboarding-flagged, so the job change gets the promised job.
