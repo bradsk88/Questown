@@ -836,7 +836,7 @@ public class TownPossibleWork {
     }
 
     /** How long an IDLE job keeps a shown need. A job the board hands out again is IDLE for one tick. */
-    static final int IDLE_GRACE_TICKS = 20;
+    public static final int IDLE_GRACE_TICKS = 20;
 
     /**
      * Whether a villager's shown item or room need can go now: it is eating or relaxing, or its job is not stuck.
