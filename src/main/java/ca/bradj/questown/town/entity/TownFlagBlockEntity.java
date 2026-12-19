@@ -1355,6 +1355,11 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
     }
 
     @Override
+    public void announceVillagerHurt(Component deathMessage) {
+        messages.villagerHurt(deathMessage);
+    }
+
+    @Override
     public Vec3 getVisitorJoinPos() {
         return pois.getVisitorJoinPos(getServerLevel(), getBlockPos());
     }
