@@ -400,7 +400,7 @@ public class TestExecutor {
         assignmentTownies = new HashSet<>(tfbe.getVillagerHandle().getVillagerJobs().keySet());
         for (VillagerUUID vuid : tfbe.getVillagerHandle().getVillagerJobs().keySet()) {
             tfbe.getVillagerHandle().changeJobForVillager(vuid, jobId, false);
-            tfbe.getVillagerHandle().unlockJob(VillagerUUID.get(vuid), jobId);
+            unlockAsOnJobChange(vuid);
         }
         msg("Assigned job " + jobId.rootId() + ":" + jobId.jobId() + " to " +
                 blueprint.effectiveVillagerCount() + " villager(s)");
@@ -592,6 +592,14 @@ public class TestExecutor {
         waitTicks++;
     }
 
+    /** The job and its root's starting jobs, as a villager gets when it changes job in play. */
+    private void unlockAsOnJobChange(VillagerUUID vuid) {
+        tfbe.getVillagerHandle().unlockJob(VillagerUUID.get(vuid), jobId);
+        for (JobID defaultWork : ServerJobsRegistry.getDefaultWork(jobId)) {
+            tfbe.getVillagerHandle().unlockJob(VillagerUUID.get(vuid), defaultWork);
+        }
+    }
+
     private void reassignJob() {
         if (tfbe.getVillagerHandle().getVillagerJobs().isEmpty()) {
             error("No villager to reassign");
@@ -600,7 +608,7 @@ public class TestExecutor {
         }
         for (VillagerUUID vuid : tfbe.getVillagerHandle().getVillagerJobs().keySet()) {
             tfbe.getVillagerHandle().changeJobForVillager(vuid, jobId, false);
-            tfbe.getVillagerHandle().unlockJob(VillagerUUID.get(vuid), jobId);
+            unlockAsOnJobChange(vuid);
         }
         msg("Reassigned job " + jobId.rootId() + ":" + jobId.jobId());
         phase = Phase.REFILL_CHEST;

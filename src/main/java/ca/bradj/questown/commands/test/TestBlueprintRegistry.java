@@ -175,7 +175,7 @@ public class TestBlueprintRegistry {
                     output.msg("Townie needs at end of supplied farmer run: " + needs);
                     return needs.stream().noneMatch(n -> n == TownieNeed.UNMET_ITEM);
                 })));
-        jobs.add(entry(new JobID("cook", "simple_furnace_food"), cookBlueprint()));
+        jobs.add(entry(new JobID("cook", "simple_furnace_food"), cookStarterBlueprint()));
         // A cook whose furnace is already fuelled and holds cooked food must take the food out. The
         // cook starts on cook/fuel with all starting jobs unlocked; realtime, so job selection is
         // exercised.
@@ -2589,6 +2589,32 @@ public class TestBlueprintRegistry {
         );
     }
 
+    /**
+     * The {@link #cookBlueprint()} kitchen stocked with mutton: simple_furnace_food is a recipe template, and a
+     * new cook knows only its starter recipe, so the warp cooks mutton.
+     */
+    private static TestBlueprint cookStarterBlueprint() {
+        TestBlueprint base = cookBlueprint();
+        return new TestBlueprint(
+                base.roomType(), base.blocks(),
+                List.of(
+                        new ItemStack(Items.MUTTON, 32),
+                        new ItemStack(Items.COAL, 32),
+                        new ItemStack(Items.STICK, 16)
+                ),
+                base.doorOrGateOffset(), base.chestOffset(), base.roomId(),
+                new TestExpectation(
+                        List.of(
+                                new ExpectedProduct("minecraft:cooked_mutton", 3, 8),
+                                new ExpectedProduct("minecraft:mutton", -8, -3),
+                                new ExpectedProduct("minecraft:coal", -5, -2)
+                        ),
+                        1,
+                        100
+                )
+        );
+    }
+
     /** Furnace offset in {@link #cookBlueprint()} (ox + 1, 0, oz + 1). */
     private static final BlockPos COOK_FURNACE_OFFSET = new BlockPos(5, 0, -1);
 
@@ -3120,6 +3146,11 @@ public class TestBlueprintRegistry {
                     }
                     IStatus<?> status = v.getStatusForServer();
                     if (ProductionStatus.NO_SUPPLIES.equals(status) || ProductionStatus.NO_JOBSITE.equals(status)) {
+                        return;
+                    }
+                    // A new job starts IDLE, and a shown need stays through the grace (TownPossibleWork.clearsShownNeed).
+                    if (ProductionStatus.IDLE.equals(status)
+                            && v.getIdleTicks() < ca.bradj.questown.town.TownPossibleWork.IDLE_GRACE_TICKS) {
                         return;
                     }
                     workingTicks[0]++;
