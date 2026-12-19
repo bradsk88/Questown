@@ -247,6 +247,11 @@ public class ProductionStatus implements IProductionStatus<ProductionStatus> {
     }
 
     @Override
+    public boolean clearsNeedsAtOnce() {
+        return isWorkingOnProduction();
+    }
+
+    @Override
     public @Nullable String getCategoryId() {
         if (isWorkingOnProduction()) {
             return null; // Should use job ID
