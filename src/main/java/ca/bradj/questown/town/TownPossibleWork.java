@@ -314,7 +314,7 @@ public class TownPossibleWork {
                     requestsDone.add(villager.getUUID());
                     boardNotAsking.remove(villager.getUUID());
                     if (shownItemOrRoom) {
-                        villager.setNeed(TownieNeed.NONE);
+                        villager.clearNeedNow();
                     }
                     continue;
                 }
@@ -322,14 +322,14 @@ public class TownPossibleWork {
                 if (idle && RequestsDone.notAsked(views, !t.getWorkHandle().getBoardRequests().isEmpty())) {
                     boardNotAsking.add(villager.getUUID());
                     if (shownItemOrRoom) {
-                        villager.setNeed(TownieNeed.NONE);
+                        villager.clearNeedNow();
                     }
                     continue;
                 }
                 boardNotAsking.remove(villager.getUUID());
                 if (!showsUnmetNeed(villager.getJobId(), villager.getStatusForServer())) {
                     if (shownItemOrRoom && clearsShownNeed(villager.getJobId(), villager.getStatusForServer(), villager.getIdleTicks())) {
-                        villager.setNeed(TownieNeed.NONE);
+                        villager.clearNeedNow();
                     }
                     continue;
                 }
@@ -343,7 +343,8 @@ public class TownPossibleWork {
                     room = primary != null ? null : unmetNeeds.primaryRoom(root, villager.getUUID(), holds);
                 }
                 if (room != null) {
-                    if (villager.getNeed() != TownieNeed.MISSING_ROOM && villager.getNeed() != TownieNeed.NO_STORAGE) {
+                    // Set every pass, so a shown bubble's hold counts from the last pass that needed it.
+                    if (villager.getNeed() != TownieNeed.NO_STORAGE) {
                         villager.setNeed(TownieNeed.MISSING_ROOM);
                     }
                     if (!room.equals(villager.getUnmetItem())) {
@@ -353,13 +354,14 @@ public class TownPossibleWork {
                 }
                 if (primary != null) {
                     // No storage outranks it.
-                    if (villager.getNeed() != TownieNeed.UNMET_ITEM && villager.getNeed() != TownieNeed.NO_STORAGE) {
+                    if (villager.getNeed() != TownieNeed.NO_STORAGE) {
                         villager.setNeed(TownieNeed.UNMET_ITEM);
                     }
                     if (!primary.equals(villager.getUnmetItem())) {
                         villager.setUnmetItem(primary);
                     }
                 } else if (shownItemOrRoom) {
+                    // Its cause is gone: the bubble waits out the hold, in case it comes back.
                     villager.setNeed(TownieNeed.NONE);
                 }
             }
