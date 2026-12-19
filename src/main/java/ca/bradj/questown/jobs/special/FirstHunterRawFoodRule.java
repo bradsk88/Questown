@@ -5,6 +5,8 @@ import ca.bradj.questown.integration.jobs.AfterGenerateResultsEvent;
 import ca.bradj.questown.integration.jobs.JobPhaseModifier;
 import ca.bradj.questown.integration.minecraft.MCHeldItem;
 import ca.bradj.questown.integration.minecraft.MCTownItem;
+import ca.bradj.questown.jobs.gatherer.GathererTools;
+import ca.bradj.questown.jobs.gatherer.Loots;
 import ca.bradj.questown.town.entity.TownFlagBlockEntity;
 import ca.bradj.questown.town.interfaces.QuestsHolder;
 import ca.bradj.questown.town.quests.LootDeliveries;
@@ -37,9 +39,28 @@ public class FirstHunterRawFoodRule extends JobPhaseModifier {
             return;
         }
         List<MCHeldItem> out = new ArrayList<>();
-        out.add(MCHeldItem.fromMCItemStack(new ItemStack(ITEM)));
+        out.add(guaranteedFood(event.results()));
         out.addAll(event.results());
         event.replaceResults().accept(out);
+    }
+
+    /** The hunter's table when the trip brought no tagged loot to copy from. */
+    static final GathererTools.LootTablePrefix HUNTER_PREFIX = new GathererTools.LootTablePrefix("jobs/hunter_sword");
+
+    /**
+     * The mutton, tagged with the trip's loot table and biome like the rest of the hunt, so the town's
+     * knowledge learns it. A trip with no tagged loot uses the hunter's table in the unmapped-trip biome.
+     */
+    static MCHeldItem guaranteedFood(Iterable<MCHeldItem> results) {
+        MCTownItem food = MCTownItem.fromMCItemStack(new ItemStack(ITEM));
+        for (MCHeldItem r : results) {
+            String prefix = r.acquiredViaLootTablePrefix();
+            String biome = r.foundInBiome();
+            if (prefix != null && biome != null) {
+                return MCHeldItem.fromLootTable(food, new GathererTools.LootTablePrefix(prefix), new ResourceLocation(biome));
+            }
+        }
+        return MCHeldItem.fromLootTable(food, HUNTER_PREFIX, Loots.fallbackBiome);
     }
 
     /** Registered with {@code LootDeliveries}: raw food reaching the open raw-food quest uses up the guarantee. */
