@@ -500,6 +500,7 @@
   "job_board.auto_request.tooltip.off": "Auto-post is OFF: new jobs do not post their first request here - post requests yourself with the + button. Click to turn on.",
   "menu.quests.food": "Food",
   "menu.quests.raw_food": "Raw Food",
+  "menu.quests.saplings": "Saplings",
   "menu.quests.cooked_food": "Cooked Food",
   "menu.quests.room_quest": "Build a room containing the blocks shown here",
   "menu.quests.room_upgrade_quest": "Upgrade an existing room by adding the blocks shown here",

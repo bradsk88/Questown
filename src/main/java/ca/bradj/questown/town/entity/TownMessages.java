@@ -145,7 +145,7 @@ public class TownMessages {
             int countNeeded
     ) {
         return switch (type) {
-            case ITEM -> Compat.translatable("menu.common.quantity", Compat.getItemName(wantedId), countNeeded);
+            case ITEM -> Compat.translatable("menu.common.quantity", ca.bradj.questown.gui.UIQuest.lootName(wantedId), countNeeded);
             case LOOT -> ca.bradj.questown.gui.UIQuest.lootName(wantedId);
             case JOB_CHANGE -> Compat.translatable("questown.menu.quests.job_change", jobName(wantedId));
             case JOB_UNLOCK -> Compat.translatable("questown.menu.quests.job_unlock", jobName(wantedId));

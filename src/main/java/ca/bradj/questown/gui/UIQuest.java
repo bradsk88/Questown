@@ -1,7 +1,6 @@
 package ca.bradj.questown.gui;
 
 import ca.bradj.questown.Questown;
-import ca.bradj.questown.loader.Loader;
 import ca.bradj.questown.blocks.RoomBlock;
 import ca.bradj.questown.blocks.entity.BlockAsRoomEntity;
 import ca.bradj.questown.core.VillagerUUID;
@@ -202,8 +201,7 @@ public class UIQuest implements Comparable<UIQuest> {
     ) {
         return switch (v.getType()) {
             case ROOM -> getRoomIngredients(v, rMap);
-            case ITEM -> Collections.nCopies(v.getCountNeeded(), Ingredient.of(Loader.itemFromId(v.getWantedId())));
-            case LOOT -> Collections.nCopies(v.getCountNeeded(), Ingredients.asIngredient(v.getWantedId()));
+            case ITEM, LOOT -> Collections.nCopies(v.getCountNeeded(), Ingredients.asIngredient(v.getWantedId()));
             case JOB_CHANGE -> ImmutableList.of(Ingredient.of(ItemsInit.BLOCK_OF_PROGRESS.get()));
             case JOB_UNLOCK -> ImmutableList.of(Ingredient.of(ItemsInit.BLOCK_OF_PROGRESS.get()));
             case CONCURRENT_JOBS -> ImmutableList.of(Ingredient.of(ItemsInit.BLOCK_OF_PROGRESS.get()));
@@ -270,7 +268,7 @@ public class UIQuest implements Comparable<UIQuest> {
         return switch (type) {
             case ROOM -> RoomRecipes.getName(wantedId);
             case ITEM -> {
-                MutableComponent name = Compat.translatable("menu.common.quantity", Compat.getItemName(wantedId), ingredients.size());
+                MutableComponent name = Compat.translatable("menu.common.quantity", lootName(wantedId), ingredients.size());
                 if (deposited != null) {
                     name.append(Compat.literal(" (" + Math.min(deposited, ingredients.size()) + "/" + ingredients.size() + ")"));
                 }
