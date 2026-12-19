@@ -1,13 +1,21 @@
 package ca.bradj.questown.gui;
 
 import ca.bradj.questown.core.Coordinate;
+import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiComponent;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.block.model.ItemTransforms;
 import net.minecraft.client.renderer.entity.ItemRenderer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
@@ -123,6 +131,101 @@ public record RenderContext(
             itemRenderer.renderAndDecorateItem(stack, x, y);
             itemRenderer.renderGuiItemDecorations(font, stack, x, y);
         });
+    }
+
+    /**
+     * An item at a fraction of its brightness, like a locked skill's icon. 1.19.2's
+     * renderGuiItem resets the shader colour before it draws, so the shade goes on each vertex.
+     */
+    public void renderItemShaded(ItemStack stack, int x, int y, float shade) {
+        Minecraft mc = Minecraft.getInstance();
+        BakedModel model = itemRenderer.getModel(stack, null, mc.player, 0);
+        withPoseOnModelView(() -> {
+            mc.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).setFilter(false, false);
+            RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_BLOCKS);
+            RenderSystem.enableBlend();
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+            // Same placement as renderGuiItem: a 16px item centred in the slot, y up.
+            PoseStack modelView = RenderSystem.getModelViewStack();
+            modelView.pushPose();
+            modelView.translate(x, y, 100f + itemRenderer.blitOffset);
+            modelView.translate(8, 8, 0);
+            modelView.scale(1f, -1f, 1f);
+            modelView.scale(16f, 16f, 16f);
+            RenderSystem.applyModelViewMatrix();
+            MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+            boolean flat = !model.usesBlockLight();
+            if (flat) {
+                Lighting.setupForFlatItems();
+            }
+            itemRenderer.render(
+                    stack, ItemTransforms.TransformType.GUI, false, new PoseStack(),
+                    type -> new ShadedVertices(buffers.getBuffer(type), shade),
+                    LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, model
+            );
+            buffers.endBatch();
+            RenderSystem.enableDepthTest();
+            if (flat) {
+                Lighting.setupFor3DItems();
+            }
+            modelView.popPose();
+            RenderSystem.applyModelViewMatrix();
+        });
+    }
+
+    /** Passes vertices through with their colour scaled by {@code shade}. */
+    private record ShadedVertices(VertexConsumer inner, float shade) implements VertexConsumer {
+        @Override
+        public VertexConsumer vertex(double x, double y, double z) {
+            inner.vertex(x, y, z);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer color(int r, int g, int b, int a) {
+            inner.color((int) (r * shade), (int) (g * shade), (int) (b * shade), a);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer uv(float u, float v) {
+            inner.uv(u, v);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer overlayCoords(int u, int v) {
+            inner.overlayCoords(u, v);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer uv2(int u, int v) {
+            inner.uv2(u, v);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer normal(float x, float y, float z) {
+            inner.normal(x, y, z);
+            return this;
+        }
+
+        @Override
+        public void endVertex() {
+            inner.endVertex();
+        }
+
+        @Override
+        public void defaultColor(int r, int g, int b, int a) {
+            inner.defaultColor((int) (r * shade), (int) (g * shade), (int) (b * shade), a);
+        }
+
+        @Override
+        public void unsetDefaultColor() {
+            inner.unsetDefaultColor();
+        }
     }
 
     /**
