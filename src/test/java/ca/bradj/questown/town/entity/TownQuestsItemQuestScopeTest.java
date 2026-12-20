@@ -81,4 +81,25 @@ class TownQuestsItemQuestScopeTest {
             assertTrue(q.getType() == Quest.QuestType.ITEM ? q.isComplete() : !q.isComplete(), q.getType().toString());
         }
     }
+
+    @Test
+    void aTagItemQuest_sumsEveryItemInTheTag() {
+        // 4 oak + 4 birch saplings fill "8 saplings"; unit tests have no tags bound, so the match stands in for the tag.
+        ResourceLocation saplings = new ResourceLocation("minecraft", "saplings");
+        TownQuests quests = new TownQuests();
+        quests.questBatches.addChangeListener(NO_OP_LISTENER);
+        addBatch(quests, MCQuest.item(UUID.randomUUID(), null, saplings, 8));
+
+        quests.questBatches.processItemQuests(
+                ImmutableList.of(
+                        MCTownItem.fromMCItemStack(new ItemStack(Items.OAK_SAPLING, 4)),
+                        MCTownItem.fromMCItemStack(new ItemStack(Items.BIRCH_SAPLING, 4))
+                ),
+                (wanted, stack) -> saplings.equals(wanted)
+                        && (stack.get() == Items.OAK_SAPLING || stack.get() == Items.BIRCH_SAPLING),
+                TownQuests.TRACKER
+        );
+
+        assertTrue(quests.questBatches.getAll().stream().allMatch(Quest::isComplete));
+    }
 }

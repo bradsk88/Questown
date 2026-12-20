@@ -44,6 +44,10 @@ public final class QuestPathParser {
         if (json.has("skill")) {
             return new QuestPath.Step(QuestPath.Kind.SKILL, string(json, "skill"), 1);
         }
+        if (json.has("item")) {
+            int count = json.has("count") ? json.get("count").getAsInt() : 1;
+            return new QuestPath.Step(QuestPath.Kind.ITEM, string(json, "item"), count);
+        }
         if (json.has("loot")) {
             int count = json.has("count") ? json.get("count").getAsInt() : 1;
             return new QuestPath.Step(QuestPath.Kind.LOOT, string(json, "loot"), count);
@@ -54,7 +58,7 @@ public final class QuestPathParser {
             }
             return new QuestPath.Step(QuestPath.Kind.LEVEL, string(json, "level"), json.get("at").getAsInt());
         }
-        throw new IllegalArgumentException(where + ": a quest needs one of room, job_change, skill, loot, level: " + json);
+        throw new IllegalArgumentException(where + ": a quest needs one of room, job_change, skill, item, loot, level: " + json);
     }
 
     private static String string(JsonObject json, String key) {

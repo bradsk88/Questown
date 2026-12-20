@@ -1,7 +1,6 @@
 package ca.bradj.questown.gui;
 
 import ca.bradj.questown.Questown;
-import ca.bradj.questown.loader.Loader;
 import ca.bradj.questown.blocks.RoomBlock;
 import ca.bradj.questown.blocks.entity.BlockAsRoomEntity;
 import ca.bradj.questown.core.VillagerUUID;
@@ -9,6 +8,7 @@ import ca.bradj.questown.core.init.items.ItemsInit;
 import ca.bradj.questown.jobs.JobID;
 import ca.bradj.questown.jobs.Jobs;
 import ca.bradj.questown.logic.RoomRecipes;
+import ca.bradj.questown.loader.Loader;
 import ca.bradj.questown.mc.Compat;
 import ca.bradj.questown.town.quests.*;
 import ca.bradj.questown.town.rewards.ChangeJobReward;
@@ -25,6 +25,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
@@ -50,13 +51,13 @@ public class UIQuest implements Comparable<UIQuest> {
     private final ResourceLocation wantedId;
 
 
-    /** A LOOT quest's name: its tag's name, or the wanted item's own name. */
+    /** An ITEM or LOOT quest's name: the wanted item's own name, or its tag's name. */
     public static MutableComponent lootName(ResourceLocation wantedId) {
-        String key = LootQuestNames.key(wantedId);
-        if (key == null) {
-            return Compat.getItemName(wantedId).copy();
+        Item item = Loader.itemFromId(wantedId);
+        if (item == null || item == Items.AIR) {
+            return Ingredients.tagName(wantedId.toString());
         }
-        return Compat.translatable(key);
+        return Compat.getItemName(item).copy();
     }
     private final Quest.QuestType type;
     private final ImmutableList<Ingredient> ingredients;
@@ -247,8 +248,7 @@ public class UIQuest implements Comparable<UIQuest> {
     ) {
         return switch (v.getType()) {
             case ROOM -> getRoomIngredients(v, rMap);
-            case ITEM -> Collections.nCopies(v.getCountNeeded(), Ingredient.of(Loader.itemFromId(v.getWantedId())));
-            case LOOT -> Collections.nCopies(v.getCountNeeded(), Ingredients.asIngredient(v.getWantedId()));
+            case ITEM, LOOT -> Collections.nCopies(v.getCountNeeded(), Ingredients.asIngredient(v.getWantedId()));
             case JOB_CHANGE -> ImmutableList.of(Ingredient.of(ItemsInit.BLOCK_OF_PROGRESS.get()));
             case JOB_UNLOCK -> ImmutableList.of(Ingredient.of(ItemsInit.BLOCK_OF_PROGRESS.get()));
             case CONCURRENT_JOBS -> ImmutableList.of(Ingredient.of(ItemsInit.BLOCK_OF_PROGRESS.get()));
@@ -315,7 +315,7 @@ public class UIQuest implements Comparable<UIQuest> {
         return switch (type) {
             case ROOM -> numbered(RoomRecipes.getName(wantedId));
             case ITEM -> {
-                MutableComponent name = numbered(Compat.translatable("menu.common.quantity", Compat.getItemName(wantedId), ingredients.size()));
+                MutableComponent name = numbered(Compat.translatable("menu.common.quantity", lootName(wantedId), ingredients.size()));
                 if (deposited != null) {
                     name.append(Compat.literal(" (" + Math.min(deposited, ingredients.size()) + "/" + ingredients.size() + ")"));
                 }

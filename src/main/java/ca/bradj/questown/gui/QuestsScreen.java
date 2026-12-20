@@ -354,7 +354,7 @@ public class QuestsScreen<C extends AbstractQuestsContainer> extends AbstractPag
 
     private static ImmutableList<Component> renderItemQuestTooltip(UIQuest recipe) {
         int size = recipe.getIngredients().size();
-        Component name = Compat.getItemName(recipe.getWantedId());
+        Component name = UIQuest.lootName(recipe.getWantedId());
         return ImmutableList.of(Compat.translatable("menu.quests.item_quest", size, name));
     }
 

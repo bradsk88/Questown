@@ -6,6 +6,7 @@ import com.google.common.collect.ImmutableList;
 import com.google.gson.JsonElement;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -30,7 +31,7 @@ public class Ingredients {
         JsonElement j = toJson(item);
         String tag = getTag(j);
         if (tag != null) {
-            return Compat.translatableWithFallback("#" + tag, tagFallbackName(tag));
+            return tagName(tag);
         }
         if (j.isJsonObject() && j.getAsJsonObject().has("item")) {
             String tKey = j.getAsJsonObject().get("item").getAsString();
@@ -40,6 +41,11 @@ public class Ingredients {
             }
         }
         return Compat.translatable("this");
+    }
+
+    /** A tag's name: its "#namespace:path" lang entry, or its path in words. */
+    public static MutableComponent tagName(String tag) {
+        return Compat.translatableWithFallback("#" + tag, tagFallbackName(tag));
     }
 
     /** A tag's name when the lang file has none: its path in words, never the raw id. */
