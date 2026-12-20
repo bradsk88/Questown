@@ -13,6 +13,7 @@ import ca.bradj.questown.integration.minecraft.MCHeldItem;
 import ca.bradj.questown.jobs.declarative.SoundInfo;
 import ca.bradj.questown.jobs.declarative.WorkWorldInteractions;
 import ca.bradj.questown.jobs.gatherer.GathererTools;
+import ca.bradj.questown.jobs.gatherer.LootTrip;
 import ca.bradj.questown.jobs.gatherer.Loots;
 import ca.bradj.questown.jobs.production.ProductionStatus;
 import ca.bradj.questown.mc.Compat;
@@ -716,6 +717,14 @@ public class ResourceJobLoader {
                                 new GathererTools.LootTablePath(resultDefault)
                         )
                 );
+            }
+
+            @Override
+            public LootTrip trip(
+                    ServerLevel level,
+                    Collection<MCHeldItem> heldItems
+            ) {
+                return Loots.trip(new GathererTools.LootTablePrefix(resultPrefix), heldItems);
             }
 
             @Override

@@ -4,6 +4,7 @@ import ca.bradj.questown.integration.SpecialRulesRegistry;
 import ca.bradj.questown.integration.jobs.AfterGenerateResultsEvent;
 import ca.bradj.questown.integration.jobs.JobPhaseModifier;
 import ca.bradj.questown.integration.minecraft.MCHeldItem;
+import ca.bradj.questown.jobs.gatherer.LootTrip;
 import ca.bradj.questown.town.entity.TownFlagBlockEntity;
 import com.google.common.collect.ImmutableList;
 import net.minecraft.server.level.ServerLevel;
@@ -26,6 +27,7 @@ public class PostGenerateResultsHook {
             @Nullable TownFlagBlockEntity flag,
             ServerLevel level,
             Iterable<MCHeldItem> generated,
+            @Nullable LootTrip trip,
             Supplier<Iterable<MCHeldItem>> reroll
     ) {
         if (rules.isEmpty()) {
@@ -35,7 +37,7 @@ public class PostGenerateResultsHook {
         Iterable<MCHeldItem> out = processMulti(generated, appliers, (current, a) -> {
             AtomicReference<Iterable<MCHeldItem>> results = new AtomicReference<>(current);
             a.afterGenerateResults(new AfterGenerateResultsEvent(
-                    flag, level, ImmutableList.copyOf(current), reroll, results::set));
+                    flag, level, ImmutableList.copyOf(current), trip, reroll, results::set));
             return results.get();
         });
         return out == null ? generated : out;

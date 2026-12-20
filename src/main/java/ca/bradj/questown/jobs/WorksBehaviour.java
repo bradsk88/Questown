@@ -30,7 +30,6 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.function.BiFunction;
 import java.util.function.Function;
 
 public class WorksBehaviour {
@@ -43,7 +42,7 @@ public class WorksBehaviour {
             Function<TimeWarpWorldInteraction.Inputs, Claim> claimSpots,
             int pauseForAction,
             WorkStates states,
-            BiFunction<ServerLevel, Collection<MCHeldItem>, Iterable<MCHeldItem>> resultGenerator,
+            ResultGenerator<MCHeldItem> resultGenerator,
             Map<ProductionStatus, Collection<String>> specialRules,
             int experiencePerCompletion
     ) {
@@ -76,8 +75,8 @@ public class WorksBehaviour {
         );
     }
 
-    public static BiFunction<ServerLevel, Collection<MCHeldItem>, Iterable<MCHeldItem>> noOutput() {
-        return (s, j) -> ImmutableSet.of();
+    public static ResultGenerator<MCHeldItem> noOutput() {
+        return ResultGenerator.alwaysEmpty();
     }
 
     public static WorkSpecialRules standardProductionRules() {
@@ -221,7 +220,7 @@ public class WorksBehaviour {
                         },
                         world.actionDuration(),
                         states,
-                        world.resultGenerator()::generate,
+                        world.resultGenerator(),
                         special.specialStatusRules(),
                         // The same XP the real-time path pays.
                         ServerJobsRegistry.getExperienceEarned(jobId, JobExperience.formula(
@@ -264,7 +263,7 @@ public class WorksBehaviour {
                         special.specialStatusRules(),
                         special.specialGlobalRules(),
                         expiration,
-                        world.resultGenerator()::generate,
+                        world.resultGenerator(),
                         workSound
                 ).withFinishedProductNeedsStorage(!productConsumed);
             }
@@ -283,7 +282,7 @@ public class WorksBehaviour {
                         special.specialStatusRules(),
                         special.specialGlobalRules(),
                         expiration,
-                        world.resultGenerator()::generate,
+                        world.resultGenerator(),
                         workSound
                 ).withFinishedProductNeedsStorage(!productConsumed);
             }

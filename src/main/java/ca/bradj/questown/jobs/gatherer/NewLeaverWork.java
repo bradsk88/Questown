@@ -90,6 +90,14 @@ public class NewLeaverWork {
                             }
 
                             @Override
+                            public LootTrip trip(
+                                    ServerLevel level,
+                                    Collection<MCHeldItem> heldItems
+                            ) {
+                                return Loots.trip(lootTablePrefix, heldItems);
+                            }
+
+                            @Override
                             public boolean isResultAlwaysEmpty() {
                                 return false;
                             }

@@ -114,7 +114,7 @@ public class DeclarativeJob extends
             ImmutableMap<ProductionStatus, Collection<String>> specialStatusRules,
             ImmutableList<String> specialGlobalRules,
             ExpirationRules expiration,
-            BiFunction<ServerLevel, Collection<MCHeldItem>, Iterable<MCHeldItem>> resultGenerator,
+            ResultGenerator<MCHeldItem> resultGenerator,
             @Nullable SoundInfo sound
     ) {
         super(
@@ -283,7 +283,7 @@ public class DeclarativeJob extends
     protected RealtimeWorldInteraction initWorldInteraction(
             int maxState,
             DeclarativeJobChecks<MCExtra, MCHeldItem, MCTownItem, RoomRecipeMatch<MCRoom>, BlockPos> checks,
-            BiFunction<ServerLevel, Collection<MCHeldItem>, Iterable<MCHeldItem>> resultGenerator,
+            ResultGenerator<MCHeldItem> resultGenerator,
             Map<ProductionStatus, Collection<String>> specialRules,
             Function<MCExtra, Claim> claimSpots,
             BiFunction<MCExtra, NeedsRegistrations.Need, String> getUnmetNeed,
