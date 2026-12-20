@@ -287,6 +287,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
     /** When {@code reward} brings a villager, adds the bedroom quests its bed needs and a storage room quest. */
     static void provisionArrival(
             TownInterface town,
+            MCQuestBatches questBatches,
             MCReward reward,
             Collection<ResourceLocation> wanted,
             Consumer<ResourceLocation> addRoomQuest
@@ -294,7 +295,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         ServerLevel level = town.getServerLevel();
         ArrivalProvisions plan = ArrivalProvisions.plan(
                 reward.contains(RewardsInit.VISITOR.get()),
-                town.missingBedsWithArrivals(1),
+                bedsNoOpenQuestAsksFor(town, questBatches, 1),
                 (int) wanted.stream().filter(id -> QuestBatchSeed.isBedRoom(level, id)).count(),
                 wanted.stream().anyMatch(STORAGE_ROOMS::contains)
         );
@@ -331,6 +332,27 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
                                      .filter(q -> !q.isComplete() && QuestBatchSeed.isBedRoom(level, q.getWantedId()))
                                      .count();
         return ArrivalProvisions.bedQuestsOnArrival(town.missingBeds(), open);
+    }
+
+    /**
+     * Beds a new batch has to ask for: one per villager, per villager an open batch will bring, and per
+     * {@code arrivals}, less the town's beds and the bedroom quests already open in any batch.
+     */
+    static int bedsNoOpenQuestAsksFor(TownInterface town, MCQuestBatches questBatches, int arrivals) {
+        Map<ResourceLocation, RoomRecipe> recipes = RoomRecipes.hydrate(town.getServerLevel().getRecipeManager(), true);
+        int coming = 0;
+        int openBedQuests = 0;
+        for (MCQuestBatch b : questBatches.getAllBatches()) {
+            List<MCQuest> open = b.getAll().stream().filter(q -> !q.isComplete()).toList();
+            if (open.isEmpty()) {
+                continue;
+            }
+            if (b.getReward().contains(RewardsInit.VISITOR.get())) {
+                coming++;
+            }
+            openBedQuests += (int) open.stream().filter(q -> QuestBatchSeed.isBedRoom(recipes, q.getWantedId())).count();
+        }
+        return ArrivalProvisions.bedQuestsOnArrival(town.missingBedsWithArrivals(coming + arrivals), openBedQuests);
     }
 
     private static void provisionArrival(TutorialTownView view, MCQuestBatch batch) {
@@ -604,7 +626,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         pendingQuests = null;
 
         boolean canGrowMore = pop.grow(
-                town::missingBeds,
+                () -> bedsNoOpenQuestAsksFor(town, questBatches, 0),
                 () -> getNeededRooms(town.getEconomicsHandle()).stream().filter(v -> TownQuests.isNotSpecial(v.id()))
                                                                .toList(),
                 () -> {
@@ -644,7 +666,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
             PendingReward pr = questRequests.pop();
             MCDelayedReward rw = new MCDelayedReward(town, pr.reward());
             MCQuestBatch q = pop.get(rw, pr.owner());
-            provisionArrival(town, rw, q.getAll().stream().map(Quest::getWantedId).toList(),
+            provisionArrival(town, questBatches, rw, q.getAll().stream().map(Quest::getWantedId).toList(),
                     id -> q.addNewQuest(null, id));
             q.getAll().forEach(quest -> quest.setDiscardable(true));
             questBatches.add(q);
