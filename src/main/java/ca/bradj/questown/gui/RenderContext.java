@@ -1,16 +1,24 @@
 package ca.bradj.questown.gui;
 
 import ca.bradj.questown.core.Coordinate;
+import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.ItemRenderer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import org.joml.Matrix4f;
 
 import java.util.List;
 
@@ -108,6 +116,89 @@ public record RenderContext(
     public void renderItemAndDecorations(ItemStack stack, int x, int y) {
         gui.renderItem(stack, x, y);
         gui.renderItemDecorations(font, stack, x, y);
+    }
+
+    /**
+     * An item at a fraction of its brightness, like a locked skill's icon. Draws as
+     * {@link GuiGraphics#renderItem(ItemStack, int, int)} does, with the shade on each vertex.
+     */
+    public void renderItemShaded(ItemStack stack, int x, int y, float shade) {
+        Minecraft mc = Minecraft.getInstance();
+        BakedModel model = itemRenderer.getModel(stack, mc.level, mc.player, 0);
+        PoseStack pose = gui.pose();
+        pose.pushPose();
+        pose.translate(x + 8, y + 8, 150);
+        pose.mulPoseMatrix(new Matrix4f().scaling(1f, -1f, 1f));
+        pose.scale(16f, 16f, 16f);
+        boolean flat = !model.usesBlockLight();
+        if (flat) {
+            Lighting.setupForFlatItems();
+        }
+        MultiBufferSource.BufferSource buffers = gui.bufferSource();
+        itemRenderer.render(
+                stack, ItemDisplayContext.GUI, false, pose,
+                type -> new ShadedVertices(buffers.getBuffer(type), shade),
+                LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, model
+        );
+        gui.flush();
+        if (flat) {
+            Lighting.setupFor3DItems();
+        }
+        pose.popPose();
+    }
+
+    /** Passes vertices through with their colour scaled by {@code shade}. */
+    private record ShadedVertices(VertexConsumer inner, float shade) implements VertexConsumer {
+        @Override
+        public VertexConsumer vertex(double x, double y, double z) {
+            inner.vertex(x, y, z);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer color(int r, int g, int b, int a) {
+            inner.color((int) (r * shade), (int) (g * shade), (int) (b * shade), a);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer uv(float u, float v) {
+            inner.uv(u, v);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer overlayCoords(int u, int v) {
+            inner.overlayCoords(u, v);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer uv2(int u, int v) {
+            inner.uv2(u, v);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer normal(float x, float y, float z) {
+            inner.normal(x, y, z);
+            return this;
+        }
+
+        @Override
+        public void endVertex() {
+            inner.endVertex();
+        }
+
+        @Override
+        public void defaultColor(int r, int g, int b, int a) {
+            inner.defaultColor((int) (r * shade), (int) (g * shade), (int) (b * shade), a);
+        }
+
+        @Override
+        public void unsetDefaultColor() {
+            inner.unsetDefaultColor();
+        }
     }
 
     // Vanilla's own checkbox art (1.20.6 sprite atlas), so a toggle looks like a vanilla control
