@@ -12,7 +12,7 @@ public record ArrivalProvisions(int bedQuests, boolean storageQuest) {
     public static final ArrivalProvisions NONE = new ArrivalProvisions(0, false);
 
     /**
-     * @param missingBedsWithArrival beds the town lacks once the villager arrives
+     * @param missingBedsWithArrival beds the town lacks once the villager arrives, less those open quests ask for
      * @param bedQuestsInBatch       bedroom quests the batch already has
      */
     public static ArrivalProvisions plan(

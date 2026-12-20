@@ -127,7 +127,7 @@ class TownFlagTutorialAdapter implements TutorialTownView {
             Collection<ResourceLocation> wanted,
             Consumer<ResourceLocation> addRoomQuest
     ) {
-        TownQuests.provisionArrival(flag, reward, wanted, addRoomQuest);
+        TownQuests.provisionArrival(flag, questBatches, reward, wanted, addRoomQuest);
     }
 
     @Override
