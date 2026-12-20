@@ -174,6 +174,10 @@ public class TownMessages {
         return Compat.translatable("jobs." + JobID.fromRL(jobQuestId).rootId());
     }
 
+    public void villagerHurt(Component deathMessage) {
+        broadcastMessage("messages.villager.hurt", deathMessage);
+    }
+
     public void questLost(MCQuest quest) {
         broadcastMessage(
                 "messages.town_flag.quest_lost",

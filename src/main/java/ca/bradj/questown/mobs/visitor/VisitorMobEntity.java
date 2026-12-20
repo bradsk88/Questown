@@ -45,6 +45,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.DebugPackets;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -178,6 +179,9 @@ public class VisitorMobEntity extends PathfinderMob implements VillagerStats {
 
     private @Nullable WorkToUndo workToUndo;
     private BlockPos wanderTarget;
+    /** Hurt units a lethal hit adds; each heals in DamageTicks awake, faster in bed. */
+    private static final int HURT_DAMAGE_UNITS = 6;
+    private boolean killedOnPurpose;
     private final List<ChangeListener> changeListeners = new ArrayList<>();
     private boolean initialized;
     private final Collection<Function<Void, Void>> cleanupJobListeners = new ArrayList<>();
@@ -1180,9 +1184,53 @@ public class VisitorMobEntity extends PathfinderMob implements VillagerStats {
     }
 
     @Override
+    public void kill() {
+        // Commands and cleanup still kill; only harm sends a villager to bed.
+        this.killedOnPurpose = true;
+        super.kill();
+    }
+
+    @Override
     public void die(DamageSource p_21014_) {
+        if (!killedOnPurpose && town != null && town.isInitialized() && getLevel() instanceof ServerLevel sl) {
+            recoverFromLethalHit(sl, p_21014_);
+            return;
+        }
         this.releasePoi(MemoryModuleType.HOME);
         super.die(p_21014_);
+    }
+
+    /** Villagers can't die: a lethal hit sends them to their bed, hurt, and tells the players. */
+    private void recoverFromLethalHit(
+            ServerLevel sl,
+            DamageSource source
+    ) {
+        Component deathMessage = getCombatTracker().getDeathMessage();
+        setHealth(getMaxHealth());
+        clearFire();
+        setAirSupply(getMaxAirSupply());
+        removeAllEffects();
+        resetFallDistance();
+        var villagers = town.getVillagerHandle();
+        for (int i = 0; i < HURT_DAMAGE_UNITS; i++) {
+            villagers.addDamage(uuid);
+        }
+        setArrowCount((int) (villagers.getDamageTicksLeft(uuid) / Compat.configGet(Config.DAMAGE_TICKS).get()));
+
+        Optional<GlobalPos> bed = getBrain().getMemory(MemoryModuleType.HOME)
+                                            .filter(home -> home.dimension().equals(sl.dimension()));
+        if (bed.isPresent()) {
+            Vec3 from = position();
+            BlockPos to = bed.get().pos();
+            poofHere(sl);
+            getNavigation().stop();
+            teleportTo(to.getX() + 0.5, to.getY() + 0.5625, to.getZ() + 0.5);
+            poofHere(sl);
+            QT.VILLAGER_LOGGER.info("[hurt] {} poofed from {} to its bed at {} ({})", uuid, from, to, source.getMsgId());
+        } else {
+            rescueToGate("hurt with no bed: " + source.getMsgId());
+        }
+        town.announceVillagerHurt(deathMessage);
     }
 
     @Override

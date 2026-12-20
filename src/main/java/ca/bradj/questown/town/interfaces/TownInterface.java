@@ -16,6 +16,7 @@ import ca.bradj.questown.town.econ.NoMCEconomics;
 import ca.bradj.questown.town.quests.MCReward;
 import ca.bradj.questown.town.quests.QuestBatches;
 import ca.bradj.roomrecipes.serialization.MCRoom;
+import net.minecraft.network.chat.Component;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -40,6 +41,9 @@ public interface TownInterface extends QuestBatches.VillagerProvider<MCRoom> {
     void addMorningReward(MCReward ev);
 
     Vec3 getVisitorJoinPos();
+
+    /** Tells the players a villager took a lethal hit and is recovering in bed. */
+    void announceVillagerHurt(Component deathMessage);
 
     Collection<BlockPos> getTownAnchors();
 
