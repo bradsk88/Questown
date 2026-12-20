@@ -77,6 +77,15 @@ class QuestPathTest {
     }
 
     @Test
+    void parse_readsAnItemQuest_tagAndCount() {
+        QuestPath p = parse("""
+                {"id": "x", "batches": [{"id": "a", "quests": [{"item": "minecraft:saplings", "count": 8}]}]}""");
+
+        Assertions.assertEquals(new QuestPath.Step(QuestPath.Kind.ITEM, "minecraft:saplings", 8), p.batches().get(0).quests().get(0));
+        Assertions.assertEquals(List.of(), QuestPathValidator.errors(p));
+    }
+
+    @Test
     void parse_rejectsALevelQuestWithNoLevel() {
         Assertions.assertThrows(IllegalArgumentException.class, () -> parse("""
                 {"id": "x", "batches": [{"id": "a", "quests": [{"level": "crafter"}]}]}"""));

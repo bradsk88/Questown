@@ -68,14 +68,16 @@ import static ca.bradj.questown.roomrecipes.Matches.runForTopMatch;
 
 public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         ActiveRecipes.ChangeListener<MCRoom, RoomRecipeMatch<MCRoom>> {
-    private static final QuestBatches.Tracker<ResourceLocation, MCTownItem, MCQuest> TRACKER = new QuestBatches.Tracker<ResourceLocation, MCTownItem, MCQuest>() {
+    static final QuestBatches.Tracker<ResourceLocation, MCTownItem, MCQuest> TRACKER = new QuestBatches.Tracker<ResourceLocation, MCTownItem, MCQuest>() {
         @Override
         public int addCount(
                 Map<ResourceLocation, Integer> map,
+                MCQuest quest,
                 MCTownItem stack
         ) {
+            // Keyed by the quest's id, so a tag quest sums every item in the tag.
             return map.merge(
-                    Compat.getItemId(stack.get()),
+                    quest.getWantedId(),
                     stack.toMCItemStack().getCount(),
                     Integer::sum
             );
@@ -1013,6 +1015,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
                 job.setFlavorText("Right-click a villager and use Blocks of Progress");
                 yield job;
             }
+            case ITEM -> MCQuest.item(batchUUID, null, new ResourceLocation(s.id()), s.count());
             case LOOT -> MCQuest.loot(batchUUID, null, new ResourceLocation(s.id()), s.count());
             case SKILL -> MCQuest.namedSkillUnlock(batchUUID, null, pathJob(s.id()));
             case LEVEL -> MCQuest.villagerLevel(batchUUID, null, s.id(), s.count());

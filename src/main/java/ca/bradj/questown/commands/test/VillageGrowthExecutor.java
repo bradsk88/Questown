@@ -973,7 +973,12 @@ public final class VillageGrowthExecutor {
             }
             Item item = Loader.itemFromId(wanted);
             if (item == null || item == net.minecraft.world.item.Items.AIR) {
-                continue;
+                // A tag quest (saplings): deposit the tag's first item.
+                ItemStack[] inTag = ca.bradj.questown.gui.Ingredients.asIngredient(wanted).getItems();
+                if (inTag.length == 0) {
+                    continue;
+                }
+                item = inTag[0].getItem();
             }
             if (deposit(new ItemStack(item, q.getCountNeeded()))) {
                 msg("Deposited " + q.getCountNeeded() + "x " + wanted + " toward quest " + q.toShortString());
