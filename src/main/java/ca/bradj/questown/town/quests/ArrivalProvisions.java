@@ -27,4 +27,14 @@ public record ArrivalProvisions(int bedQuests, boolean storageQuest) {
         int beds = Math.max(0, missingBedsWithArrival - bedQuestsInBatch);
         return new ArrivalProvisions(beds, !batchHasStorageQuest);
     }
+
+    /**
+     * Bedroom quests to add once a new villager has arrived, whatever brought it.
+     *
+     * @param missingBeds   beds the town lacks, the new villager counted
+     * @param openBedQuests bedroom quests already open in any batch
+     */
+    public static int bedQuestsOnArrival(int missingBeds, int openBedQuests) {
+        return Math.max(0, missingBeds - openBedQuests);
+    }
 }

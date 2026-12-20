@@ -72,6 +72,10 @@ class TownQuestsMinerOnboardingTest {
     private static TutorialTownView view() {
         return new TutorialTownView() {
             @Override
+            public int bedroomQuestsNeeded() {
+                return 0;
+            }
+            @Override
             public void provisionArrival(
                     ca.bradj.questown.town.quests.MCReward reward,
                     java.util.Collection<net.minecraft.resources.ResourceLocation> wanted,

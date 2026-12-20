@@ -76,12 +76,15 @@ public class SpawnVisitorReward extends MCReward {
         }
         Vec3 vjp = entity.getVisitorJoinPos();
         // A returning villager keeps its saved state.
-        ImmutableSnapshot<MCHeldItem, ?> initJournal = Optional.ofNullable(villagerUUID)
-                .flatMap(entity::takeRespawnJournal)
-                .orElseGet(SpawnVisitorReward::newVisitorJournal);
+        Optional<ImmutableSnapshot<MCHeldItem, ?>> returning = Optional.ofNullable(villagerUUID)
+                .flatMap(entity::takeRespawnJournal);
+        ImmutableSnapshot<MCHeldItem, ?> initJournal = returning.orElseGet(SpawnVisitorReward::newVisitorJournal);
         vEntity.initialize(entity, VillagerUUID.get(initUUID), vjp.x, vjp.y, vjp.z, initJournal);
         entity.getVillagerHandle().register(vEntity);
         sl.addFreshEntity(vEntity);
+        if (returning.isEmpty()) {
+            entity.getQuestHandle().provisionBedsOnArrival();
+        }
         QT.QUESTS_LOGGER.debug("Spawned visitor {} at {}", vEntity.getUUID(), vEntity.getOnPos());
     }
 
