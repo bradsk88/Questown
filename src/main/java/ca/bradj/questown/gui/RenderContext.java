@@ -110,6 +110,13 @@ public record RenderContext(
         gui.renderItemDecorations(font, stack, x, y);
     }
 
+    /** An item at a fraction of its brightness, like a locked skill's icon. */
+    public void renderItemShaded(ItemStack stack, int x, int y, float shade) {
+        gui.setColor(shade, shade, shade, 1f);
+        gui.renderItem(stack, x, y);
+        gui.setColor(1f, 1f, 1f, 1f);
+    }
+
     // Vanilla's own checkbox art (1.20.6 sprite atlas), so a toggle looks like a vanilla control
     // (docs/ui-principles.md 1). Vanilla itself draws the 20x20 sprite scaled to its box size.
     private static final ResourceLocation CHECKBOX = new ResourceLocation("widget/checkbox");
