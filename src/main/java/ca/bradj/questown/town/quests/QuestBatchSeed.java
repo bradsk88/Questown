@@ -69,7 +69,14 @@ public class QuestBatchSeed extends AbstractQuestGarden<MCQuestBatch, ResourceLo
             ServerLevel level,
             ResourceLocation roomId
     ) {
-        Map<ResourceLocation, RoomRecipe> rr = RoomRecipes.hydrate(level.getRecipeManager(), true);
+        return isBedRoom(RoomRecipes.hydrate(level.getRecipeManager(), true), roomId);
+    }
+
+    /** {@link #isBedRoom(ServerLevel, ResourceLocation)} with the recipes already hydrated, for checking many rooms. */
+    public static boolean isBedRoom(
+            Map<ResourceLocation, RoomRecipe> rr,
+            ResourceLocation roomId
+    ) {
         RoomRecipe recipe = rr.get(roomId);
         if (recipe == null) {
             return false;
