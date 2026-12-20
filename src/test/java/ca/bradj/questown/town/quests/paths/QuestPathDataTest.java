@@ -220,7 +220,7 @@ class QuestPathDataTest {
         return switch (s.kind()) {
             case JOB_CHANGE, SKILL -> jobs.contains(s.id()) ? List.of() : List.of(where + ": no job " + s.id());
             case ROOM -> roomExists(s.id()) ? List.of() : List.of(where + ": no room recipe " + s.id());
-            case LOOT -> s.id().contains(":") ? List.of() : List.of(where + ": loot wants a namespaced id " + s.id());
+            case ITEM, LOOT -> s.id().contains(":") ? List.of() : List.of(where + ": " + s.kind() + " wants a namespaced id " + s.id());
             case LEVEL -> jobs.stream().anyMatch(j -> j.startsWith(s.id() + "/"))
                     ? List.of() : List.of(where + ": no job root " + s.id());
         };

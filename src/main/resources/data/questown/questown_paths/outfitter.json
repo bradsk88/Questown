@@ -7,6 +7,7 @@
       "quests": [
         {"room": "questown:crafting_room"},
         {"job_change": "crafter/stick"},
+        {"item": "minecraft:saplings", "count": 8},
         {"loot": "minecraft:stick", "count": 8}
       ]
     },

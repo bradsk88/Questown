@@ -67,7 +67,7 @@ public class QuestBatches<
     }
 
     public interface Tracker<ITEM_KEY, ITEM, QUEST> {
-        int addCount(Map<ITEM_KEY, Integer> map, ITEM item);
+        int addCount(Map<ITEM_KEY, Integer> map, QUEST quest, ITEM item);
         void removeCount(Map<ITEM_KEY, Integer> map, QUEST quest);
     }
 
@@ -92,7 +92,7 @@ public class QuestBatches<
             if (quest.isEmpty()) {
                 continue;
             }
-            int result = tracker.addCount(itemCounts, stack);
+            int result = tracker.addCount(itemCounts, quest.get(), stack);
             if (result >= quest.get().getCountNeeded()) {
                 markItemQuestAsComplete(quest.get().getWantedId());
                 stacksToFind.remove(quest.get());

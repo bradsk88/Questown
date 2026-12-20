@@ -12,7 +12,7 @@ public record QuestPath(String id, ImmutableList<Batch> batches) {
     }
 
     public enum Kind {
-        ROOM, JOB_CHANGE, LOOT, SKILL, LEVEL
+        ROOM, JOB_CHANGE, ITEM, LOOT, SKILL, LEVEL
     }
 
     /** One quest: a room recipe, a job ({@code root/job}), an item with a count, or a job root and the level to reach. */
