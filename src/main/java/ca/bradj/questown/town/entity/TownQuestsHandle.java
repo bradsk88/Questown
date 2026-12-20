@@ -20,6 +20,7 @@ import ca.bradj.questown.town.quests.LootDeliveries;
 import ca.bradj.questown.town.quests.MCQuest;
 import ca.bradj.questown.town.quests.MCQuestBatch;
 import ca.bradj.questown.town.quests.MCReward;
+import ca.bradj.questown.town.quests.QuestOrdinals;
 import ca.bradj.questown.town.rewards.AddBatchOfQuestsForVisitorReward;
 import ca.bradj.questown.town.rewards.AddRandomUpgradeQuest;
 import com.google.common.collect.ImmutableList;
@@ -242,7 +243,9 @@ public class TownQuestsHandle implements QuestsHolder {
             MCQuestBatch batch
     ) {
         final TownInterface t = unsafeGetTown();
-        List<UIQuest> quests = UIQuest.fromLevel(sp.getLevel(), batch);
+        Map<MCQuest, Integer> ordinals = QuestOrdinals.of(getAllQuestsWithRewards().stream()
+                                                              .map(AbstractMap.SimpleEntry::getKey).toList());
+        List<UIQuest> quests = UIQuest.fromLevel(sp.getLevel(), batch, ordinals);
         Compat.openScreen(
                 sp, new MenuProvider() {
                     @Override

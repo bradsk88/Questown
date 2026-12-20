@@ -3,6 +3,7 @@ package ca.bradj.questown.town.entity;
 import ca.bradj.questown.QT;
 import ca.bradj.questown.core.UtilClean;
 import ca.bradj.questown.core.network.QuestownNetwork;
+import ca.bradj.questown.core.network.ShowPathStartedToastMessage;
 import ca.bradj.questown.core.network.ShowTutorialToastMessage;
 import ca.bradj.questown.jobs.JobID;
 import ca.bradj.questown.jobs.Jobs;
@@ -81,6 +82,17 @@ public class TownMessages {
         }
     }
 
+    void broadcastPathStartedToast(String nameKey, ResourceLocation iconItem) {
+        if (level == null) {
+            QT.FLAG_LOGGER.debug("Skipping path started toast before TownMessages was initialized: {}", nameKey);
+            return;
+        }
+        QT.FLAG_LOGGER.info("Broadcasting path started toast: {}", nameKey);
+        for (ServerPlayer p : level.getServer().getPlayerList().getPlayers()) {
+            QuestownNetwork.sendToPlayer(p, new ShowPathStartedToastMessage(nameKey, iconItem));
+        }
+    }
+
     void sendTutorialToast(ServerPlayer p, String titleKey, String descriptionKey) {
         QT.FLAG_LOGGER.info("Sending tutorial toast to {}: {} {}", p.getName().getString(), titleKey, descriptionKey);
         QuestownNetwork.sendToPlayer(p, new ShowTutorialToastMessage(titleKey, descriptionKey));
@@ -145,7 +157,7 @@ public class TownMessages {
             int countNeeded
     ) {
         return switch (type) {
-            case ITEM -> Compat.translatable("menu.common.quantity", Compat.getItemName(wantedId), countNeeded);
+            case ITEM -> Compat.translatable("menu.common.quantity", ca.bradj.questown.gui.UIQuest.lootName(wantedId), countNeeded);
             case LOOT -> ca.bradj.questown.gui.UIQuest.lootName(wantedId);
             case JOB_CHANGE -> Compat.translatable("questown.menu.quests.job_change", jobName(wantedId));
             case JOB_UNLOCK -> Compat.translatable("questown.menu.quests.job_unlock", jobName(wantedId));
