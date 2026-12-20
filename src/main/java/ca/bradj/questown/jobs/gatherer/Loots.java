@@ -107,6 +107,14 @@ public class Loots {
         return loot.stream().map(v -> MCHeldItem.fromLootTable(v, lt.prefix(), biome)).toList();
     }
 
+    /** The trip {@code getFromLootTables} draws from with these held items: the map's biome, else {@link #fallbackBiome}. */
+    public static LootTrip trip(
+            GathererTools.LootTablePrefix prefix,
+            Collection<MCHeldItem> heldItems
+    ) {
+        return new LootTrip(prefix, finalizeBiome(heldItems));
+    }
+
     @NotNull
     private static ResourceLocation finalizeBiome(Collection<MCHeldItem> journal) {
         @Nullable ResourceLocation biome = GathererMap.computeBiome(journal);

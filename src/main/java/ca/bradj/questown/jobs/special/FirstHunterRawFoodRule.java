@@ -37,7 +37,7 @@ public class FirstHunterRawFoodRule extends JobPhaseModifier {
             return;
         }
         List<MCHeldItem> out = new ArrayList<>();
-        out.add(MCHeldItem.fromMCItemStack(new ItemStack(ITEM)));
+        out.add(event.tripLoot(new ItemStack(ITEM)));
         out.addAll(event.results());
         event.replaceResults().accept(out);
     }

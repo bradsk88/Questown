@@ -4,6 +4,7 @@ import ca.bradj.questown.integration.minecraft.MCHeldItem;
 import ca.bradj.questown.integration.minecraft.MCTownItem;
 import ca.bradj.questown.jobs.GathererJournalTest;
 import ca.bradj.questown.jobs.JobID;
+import ca.bradj.questown.jobs.ResultGenerator;
 import ca.bradj.questown.town.Claim;
 import ca.bradj.questown.town.interfaces.ImmutableWorkStateContainer;
 import ca.bradj.questown.town.workstatus.State;
@@ -70,7 +71,7 @@ class TimeWarpWorldInteractionTest {
                 interval, // interval - THE KEY PARAMETER
                 0, // maxState
                 checks,
-                (level, items) -> ImmutableList.of(), // resultGenerator
+                ResultGenerator.alwaysEmpty(), // resultGenerator
                 inputs -> null, // claimSpots
                 ImmutableMap.of(), // specialRules
                 ImmutableList.of(), // roomPositions

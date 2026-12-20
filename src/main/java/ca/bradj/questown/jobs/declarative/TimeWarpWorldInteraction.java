@@ -37,7 +37,6 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Map;
 import java.util.UUID;
-import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -60,7 +59,7 @@ public class TimeWarpWorldInteraction extends
     public record Inputs(MCTownState town, ServerLevel level, UUID vUUID) {
     }
 
-    private final BiFunction<ServerLevel, Collection<MCHeldItem>, Iterable<MCHeldItem>> resultGenerator;
+    private final ResultGenerator<MCHeldItem> resultGenerator;
 
     public TimeWarpWorldInteraction(
             BlockPos townPos,
@@ -69,7 +68,7 @@ public class TimeWarpWorldInteraction extends
             int interval,
             int maxState,
             DeclarativeJobChecks<Inputs, MCHeldItem, MCTownItem, RoomRecipeMatch<MCRoom>, BlockPos> checks,
-            BiFunction<ServerLevel, Collection<MCHeldItem>, Iterable<MCHeldItem>> resultGenerator,
+            ResultGenerator<MCHeldItem> resultGenerator,
             Function<TimeWarpWorldInteraction.Inputs, Claim> claimSpots,
             Map<ProductionStatus, Collection<String>> specialRules,
             Collection<BlockPos> roomPositions,
@@ -411,8 +410,9 @@ public class TimeWarpWorldInteraction extends
                 extractionRules(),
                 flagBlockEntityAt(inputs.level(), townPos),
                 inputs.level(),
-                resultGenerator.apply(inputs.level(), mcHeldItems),
-                () -> resultGenerator.apply(inputs.level(), mcHeldItems)
+                resultGenerator.generate(inputs.level(), mcHeldItems),
+                resultGenerator.trip(inputs.level(), mcHeldItems),
+                () -> resultGenerator.generate(inputs.level(), mcHeldItems)
         );
     }
 
