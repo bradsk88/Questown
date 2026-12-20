@@ -219,7 +219,35 @@ public class VillagerAdvancementsContent {
         this.root.drawConnectivity(ctx, i2, j2, true);
         this.root.drawConnectivity(ctx, i2, j2, false);
         this.root.draw(ctx, i2, j2);
+        drawMoreArrows(ctx, j2);
         ctx.pose().popPose();
+    }
+
+    /**
+     * A tree taller than the pane gets a small arrow at each edge that cuts nodes off, so the
+     * player knows to scroll. The pane never scrolls by itself.
+     */
+    private void drawMoreArrows(RenderContext ctx, int scrollY) {
+        int left = 234 - 11;
+        if (scrollY + this.minY < 0) {
+            drawArrow(ctx, left, 3, true);
+        }
+        if (scrollY + this.maxY > VillagerAdvancementsScreen.PANE_HEIGHT) {
+            drawArrow(ctx, left, VillagerAdvancementsScreen.PANE_HEIGHT - 8, false);
+        }
+    }
+
+    // A 7px wide, 4px tall white triangle with a black drop shadow.
+    private static void drawArrow(RenderContext ctx, int left, int top, boolean up) {
+        for (int pass = 0; pass < 2; pass++) {
+            int offset = pass == 0 ? 1 : 0;
+            int color = pass == 0 ? 0xFF000000 : 0xFFFFFFFF;
+            for (int row = 0; row < 4; row++) {
+                int half = up ? row : 3 - row;
+                int y = top + row + offset;
+                ctx.fill(left + 3 - half + offset, y, left + 4 + half + offset, y + 1, color);
+            }
+        }
     }
 
     public void drawTooltips(
