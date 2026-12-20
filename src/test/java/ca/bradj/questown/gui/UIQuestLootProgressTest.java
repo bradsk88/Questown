@@ -18,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 /** The "(n/m)" on a LOOT quest card, capped at the target, and absent when there is no progress. */
 class UIQuestLootProgressTest {
 
+    // Unit tests load no mod lang file, so the tag is named by its path in words.
     private static final ResourceLocation FOOD = new ResourceLocation("questown", "villager_food");
 
     @BeforeAll
@@ -28,17 +29,17 @@ class UIQuestLootProgressTest {
 
     @Test
     void lootCard_showsExtractedOverTarget() {
-        assertEquals("menu.quests.food (3/8)", uiQuest(3).getName().getString());
+        assertEquals("Villager Food (3/8)", uiQuest(3).getName().getString());
     }
 
     @Test
     void lootCard_capsAtTheTarget() {
-        assertEquals("menu.quests.food (8/8)", uiQuest(12).getName().getString());
+        assertEquals("Villager Food (8/8)", uiQuest(12).getName().getString());
     }
 
     @Test
     void lootCard_noSuffixWhenProgressUncomputed() {
-        assertEquals("menu.quests.food", uiQuest(null).getName().getString());
+        assertEquals("Villager Food", uiQuest(null).getName().getString());
     }
 
     private static UIQuest uiQuest(Integer deposited) {

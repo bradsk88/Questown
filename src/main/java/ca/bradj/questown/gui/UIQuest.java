@@ -8,6 +8,7 @@ import ca.bradj.questown.core.init.items.ItemsInit;
 import ca.bradj.questown.jobs.JobID;
 import ca.bradj.questown.jobs.Jobs;
 import ca.bradj.questown.logic.RoomRecipes;
+import ca.bradj.questown.loader.Loader;
 import ca.bradj.questown.mc.Compat;
 import ca.bradj.questown.town.quests.*;
 import ca.bradj.questown.town.rewards.ChangeJobReward;
@@ -24,6 +25,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
@@ -49,13 +51,13 @@ public class UIQuest implements Comparable<UIQuest> {
     private final ResourceLocation wantedId;
 
 
-    /** A LOOT quest's name: its tag's name, or the wanted item's own name. */
+    /** An ITEM or LOOT quest's name: the wanted item's own name, or its tag's name. */
     public static MutableComponent lootName(ResourceLocation wantedId) {
-        String key = LootQuestNames.key(wantedId);
-        if (key == null) {
-            return Compat.getItemName(wantedId).copy();
+        Item item = Loader.itemFromId(wantedId);
+        if (item == null || item == Items.AIR) {
+            return Ingredients.tagName(wantedId.toString());
         }
-        return Compat.translatable(key);
+        return Compat.getItemName(item).copy();
     }
     private final Quest.QuestType type;
     private final ImmutableList<Ingredient> ingredients;
