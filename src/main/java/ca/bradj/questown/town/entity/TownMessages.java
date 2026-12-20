@@ -19,6 +19,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -26,6 +27,12 @@ public class TownMessages {
     // Every chat line from the flag goes through one queue, an interval apart, so a burst of events isn't a wall of chat.
     private static final int BROADCAST_SPACING_TICKS = 100;
     private final BroadcastPacer<Component> pacer = new BroadcastPacer<>(BROADCAST_SPACING_TICKS);
+    // A wall broken while building often goes back within seconds; "destroyed" waits that long, per door.
+    private static final int DESTROYED_HOLD_TICKS = 200;
+    private final HeldLines<Position, HeldDestroyed> heldDestroyed = new HeldLines<>(DESTROYED_HOLD_TICKS);
+
+    private record HeldDestroyed(@Nullable ResourceLocation recipe, Runnable send) {
+    }
 
     private ServerLevel level;
 
@@ -52,14 +59,39 @@ public class TownMessages {
 
     /** Sends one queued line once the interval allows. Called every flag tick. */
     public void flushBroadcasts() {
+        if (level == null) {
+            pacer.clear();
+            heldDestroyed.clear();
+            return;
+        }
+        heldDestroyed.release(level.getGameTime(), h -> h.send().run());
         if (pacer.isEmpty()) {
             return;
         }
+        pacer.flush(level.getGameTime(), this::sendNow);
+    }
+
+    /** "X destroyed at location [x, z]", sent only if no room comes back at that door within the hold. */
+    private void holdDestroyed(
+            Position door,
+            @Nullable ResourceLocation recipe
+    ) {
         if (level == null) {
-            pacer.clear();
             return;
         }
-        pacer.flush(level.getGameTime(), this::sendNow);
+        Component name = RoomRecipes.getName(Optional.ofNullable(recipe));
+        String where = door.getUIString();
+        QT.FLAG_LOGGER.info("Holding broadcast for {} ticks: messages.building.room_destroyed {} {}", DESTROYED_HOLD_TICKS, name, where);
+        heldDestroyed.hold(door, new HeldDestroyed(recipe, () -> broadcastMessage(
+                "messages.building.room_destroyed", name, where
+        )), level.getGameTime());
+    }
+
+    /** A room is back at {@code door}: its held "destroyed" line is dropped. */
+    private Optional<HeldDestroyed> roomBack(Position door) {
+        Optional<HeldDestroyed> was = heldDestroyed.cancel(door);
+        was.ifPresent(h -> QT.FLAG_LOGGER.info("Dropped held broadcast: a room came back at {}", door.getUIString()));
+        return was;
     }
 
     private void sendNow(Component line) {
@@ -110,6 +142,11 @@ public class TownMessages {
             Position where,
             Optional<ResourceLocation> match
     ) {
+        Optional<HeldDestroyed> was = roomBack(where);
+        if (was.isPresent() && Objects.equals(was.get().recipe(), match.orElse(null))) {
+            // Came back as it was: nothing to say.
+            return;
+        }
         broadcastMessage(
                 "messages.building.recipe_created",
                 RoomRecipes.getName(match),
@@ -122,6 +159,7 @@ public class TownMessages {
             ResourceLocation newMatchID,
             MCRoom newRoom
     ) {
+        roomBack(newRoom.getDoorPos());
         broadcastMessage(
                 "messages.building.room_changed",
                 Compat.translatable("room." + oldMatchID.getPath()),
@@ -135,12 +173,7 @@ public class TownMessages {
             MCRoom roomDoorPos,
             @Nullable ResourceLocation oldRecipeId
     ) {
-        broadcastMessage(
-                "messages.building.room_destroyed",
-                RoomRecipes.getName(Optional.ofNullable(oldRecipeId)),
-                roomDoorPos.getDoorPos()
-                           .getUIString()
-        );
+        holdDestroyed(roomDoorPos.getDoorPos(), oldRecipeId);
     }
 
     public void questCompleted(MCQuest quest) {
@@ -216,6 +249,7 @@ public class TownMessages {
             @Nullable ResourceLocation recipe,
             Position doorPos
     ) {
+        roomBack(doorPos);
         if (recipe == null) {
             broadcastMessage(
                     "messages.building.room_created",
@@ -234,6 +268,7 @@ public class TownMessages {
             @Nullable ResourceLocation recipe,
             Position doorPos
     ) {
+        roomBack(doorPos);
         broadcastMessage(
                 "messages.building.room_size_changed",
                 RoomRecipes.getName(Optional.ofNullable(recipe)),
@@ -245,10 +280,6 @@ public class TownMessages {
             @Nullable ResourceLocation recipe,
             Position doorPos
     ) {
-        broadcastMessage(
-                "messages.building.room_destroyed",
-                RoomRecipes.getName(Optional.ofNullable(recipe)),
-                doorPos.getUIString()
-        );
+        holdDestroyed(doorPos, recipe);
     }
 }
