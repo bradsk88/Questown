@@ -193,8 +193,14 @@ public class VillagerAdvancementsWidget {
                 Util.blitState();
                 RenderSystem.setShaderColor(shade, shade, shade, 1f);
                 ctx.blit(WIDGETS_LOCATION, x, y, ft, v1, v2, v3);
-                ctx.renderItemAndDecorations(this.display.getIcon(), p_97268_ + this.x + 8, p_97269_ + this.y + 5);
                 RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+                int iconX = p_97268_ + this.x + 8;
+                int iconY = p_97269_ + this.y + 5;
+                if (unlocked) {
+                    ctx.renderItemAndDecorations(this.display.getIcon(), iconX, iconY);
+                } else {
+                    ctx.renderItemShaded(this.display.getIcon(), iconX, iconY, LOCKED_SHADE);
+                }
             }
         }
 
