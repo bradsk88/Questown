@@ -4,6 +4,7 @@ import ca.bradj.questown.integration.minecraft.MCHeldItem;
 import ca.bradj.questown.integration.minecraft.MCTownItem;
 import ca.bradj.questown.integration.minecraft.MCTownState;
 import ca.bradj.questown.jobs.JobID;
+import ca.bradj.questown.jobs.ResultGenerator;
 import ca.bradj.questown.jobs.declarative.TimeWarpWorldInteraction.Inputs;
 import ca.bradj.questown.town.TownState;
 import ca.bradj.questown.town.workstatus.State;
@@ -74,7 +75,7 @@ class TimeWarpExperienceTest {
                 );
         return new TimeWarpWorldInteraction(
                 BlockPos.ZERO, new JobID("test", "test"), 0, 50, 0, checks,
-                (level, items) -> ImmutableList.of(), inputs -> null, ImmutableMap.of(),
+                ResultGenerator.alwaysEmpty(), inputs -> null, ImmutableMap.of(),
                 ImmutableList.of(), null, null
         ).withExperiencePerCompletion(xp);
     }

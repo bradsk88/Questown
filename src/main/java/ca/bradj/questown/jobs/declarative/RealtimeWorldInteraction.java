@@ -53,7 +53,7 @@ public class RealtimeWorldInteraction extends
             java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     private final ProductionJournal<MCTownItem, MCHeldItem> journal;
-    private final BiFunction<ServerLevel, Collection<MCHeldItem>, Iterable<MCHeldItem>> resultGenerator;
+    private final ResultGenerator<MCHeldItem> resultGenerator;
     private final @Nullable SoundInfo sound;
 
     public RealtimeWorldInteraction(
@@ -62,7 +62,7 @@ public class RealtimeWorldInteraction extends
             int maxState,
             DeclarativeJobChecks<MCExtra, MCHeldItem, MCTownItem, RoomRecipeMatch<MCRoom>, BlockPos> checks,
             Map<ProductionStatus, Collection<String>> specialRules,
-            BiFunction<ServerLevel, Collection<MCHeldItem>, Iterable<MCHeldItem>> resultGenerator,
+            ResultGenerator<MCHeldItem> resultGenerator,
             Function<MCExtra, Claim> claimSpots,
             BiFunction<MCExtra, NeedsRegistrations.Need, String> getUnmetNeed,
             Supplier<String> jobRoom,
@@ -217,8 +217,9 @@ public class RealtimeWorldInteraction extends
                 extractionRules(),
                 resolveFlagFromTown(inputs),
                 level,
-                resultGenerator.apply(level, mcHeldItems),
-                () -> resultGenerator.apply(level, mcHeldItems)
+                resultGenerator.generate(level, mcHeldItems),
+                resultGenerator.trip(level, mcHeldItems),
+                () -> resultGenerator.generate(level, mcHeldItems)
         );
     }
 
