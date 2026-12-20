@@ -172,6 +172,13 @@ public class TownQuestsHandle implements QuestsHolder {
     }
 
     @Override
+    public void provisionBedsOnArrival() {
+        TownFlagBlockEntity t = unsafeGetTown();
+        t.quests.provisionBedsOnArrival(t);
+        t.setChanged();
+    }
+
+    @Override
     public void addBasicsBatch() {
         TownFlagBlockEntity t = unsafeGetTown();
         t.quests.addBasicsBatch();
