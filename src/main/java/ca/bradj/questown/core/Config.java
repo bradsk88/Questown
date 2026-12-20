@@ -87,6 +87,7 @@ public class Config {
     public static final ConfigValue<Long> MAX_TICKS_WITHOUT_FOOD;
     public static final ConfigValue<Long> BUFFER_TICKS_AFTER_FOOD_ATTEMPT;
     public static final ConfigValue<Long> DAMAGE_TICKS;
+    public static final ConfigValue<Boolean> HOSTILE_MOBS_TARGET_VILLAGERS;
     public static final ConfigValue<Long> MOOD_TICK_INTERVAL;
     public static final ConfigValue<Integer> NEUTRAL_MOOD;
     public static final ConfigValue<Long> MOOD_EFFECT_DURATION_ATE_UNCOMFORTABLY;
@@ -284,6 +285,9 @@ public class Config {
         DAMAGE_TICKS = BUILDER.comment(
                 "The number of ticks that it will take for one point of damage to heal when no effects are present"
         ).defineInRange("DamageTicks", 1000L, 1L, 24000L);
+        HOSTILE_MOBS_TARGET_VILLAGERS = BUILDER.comment(
+                "Zombies, skeletons and illagers attack villagers. Villagers can't die: a lethal hit sends them to bed, hurt."
+        ).define("HostileMobsTargetVillagers", true);
 
         // Villager Leveling Config
         BUILDER.push("Leveling");
