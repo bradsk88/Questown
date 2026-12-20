@@ -1,7 +1,9 @@
 package ca.bradj.questown.jobs;
 
+import ca.bradj.questown.jobs.gatherer.LootTrip;
 import com.google.common.collect.ImmutableList;
 import net.minecraft.server.level.ServerLevel;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
 
@@ -12,6 +14,14 @@ public interface ResultGenerator<T> {
     );
 
     boolean isResultAlwaysEmpty();
+
+    /** The loot table and biome {@code generate} draws from with these held items, or null when its results aren't loot. */
+    default @Nullable LootTrip trip(
+            ServerLevel level,
+            Collection<T> heldItems
+    ) {
+        return null;
+    }
 
     static <T> ResultGenerator<T> alwaysEmpty() {
         return new ResultGenerator<>() {
