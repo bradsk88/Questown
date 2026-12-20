@@ -35,6 +35,9 @@ public interface QuestsHolder {
 
     void addEmptyRoomBatch();
 
+    /** After a new villager arrives: bedroom quests for the beds the town lacks. */
+    void provisionBedsOnArrival();
+
     /** Discards a batch as the remove button does. False when there is no such open batch. */
     boolean removeBatch(UUID batchID);
 

@@ -131,6 +131,11 @@ class TownFlagTutorialAdapter implements TutorialTownView {
     }
 
     @Override
+    public int bedroomQuestsNeeded() {
+        return TownQuests.bedroomQuestsNeeded(flag, questBatches);
+    }
+
+    @Override
     public void revealSkill(JobID skill) {
         flag.getTownVillagerHandle().revealSkill(skill);
     }

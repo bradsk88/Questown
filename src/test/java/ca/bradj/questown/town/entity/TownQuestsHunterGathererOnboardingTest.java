@@ -58,8 +58,7 @@ class TownQuestsHunterGathererOnboardingTest {
     }
 
     @Test
-    void hunterGathererBatch_carriesTheBedForTheVillagerItBrings() {
-        // This batch brings villager 2, so it carries its bed.
+    void hunterGathererBatch_carriesABedroom_whenTheTownLacksABed() {
         TownQuests quests = new TownQuests();
         quests.addHunterGatherer(view());
 
@@ -67,8 +66,27 @@ class TownQuestsHunterGathererOnboardingTest {
         assertTrue(batch.getAll().stream().anyMatch(q -> SpecialQuests.BEDROOM.equals(q.getWantedId())));
     }
 
+    @Test
+    void hunterGathererBatch_skipsTheBedroom_whenAnOpenQuestAlreadyAsksForIt() {
+        // Villager 1's arrival already posted its bedroom quest.
+        TownQuests quests = new TownQuests();
+        quests.addHunterGatherer(view(0));
+
+        MCQuestBatch batch = quests.questBatches.getAllBatches().iterator().next();
+        assertTrue(batch.getAll().stream().noneMatch(q -> SpecialQuests.BEDROOM.equals(q.getWantedId())));
+    }
+
     private static TutorialTownView view() {
+        return view(1);
+    }
+
+    private static TutorialTownView view(int bedroomQuestsNeeded) {
         return new TutorialTownView() {
+            @Override
+            public int bedroomQuestsNeeded() {
+                return bedroomQuestsNeeded;
+            }
+
             @Override
             public void provisionArrival(
                     ca.bradj.questown.town.quests.MCReward reward,

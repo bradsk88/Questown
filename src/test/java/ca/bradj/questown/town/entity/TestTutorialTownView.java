@@ -20,6 +20,7 @@ class TestTutorialTownView implements TutorialTownView {
     }
 
     private int villagerCount;
+    private int bedroomQuestsNeeded;
     private java.util.Set<String> villagerRoots;
     private boolean tutorialBopGranted;
     private int bopGranted;
@@ -48,6 +49,11 @@ class TestTutorialTownView implements TutorialTownView {
     @Override
     public int villagerCount() {
         return villagerCount;
+    }
+
+    @Override
+    public int bedroomQuestsNeeded() {
+        return bedroomQuestsNeeded;
     }
 
     @Override
@@ -131,12 +137,18 @@ class TestTutorialTownView implements TutorialTownView {
 
     static class Builder {
         private int villagerCount = 1;
+        private int bedroomQuestsNeeded = 1;
         private java.util.Set<String> villagerRoots = java.util.Set.of();
         private boolean tutorialBopGranted = false;
         private ResourceLocation roomForJob = new ResourceLocation("questown", "farm");
 
         Builder villagerCount(int count) {
             this.villagerCount = count;
+            return this;
+        }
+
+        Builder bedroomQuestsNeeded(int needed) {
+            this.bedroomQuestsNeeded = needed;
             return this;
         }
 
@@ -159,6 +171,7 @@ class TestTutorialTownView implements TutorialTownView {
         TestTutorialTownView build() {
             TestTutorialTownView view = new TestTutorialTownView();
             view.villagerCount = villagerCount;
+            view.bedroomQuestsNeeded = bedroomQuestsNeeded;
             view.villagerRoots = villagerRoots;
             view.tutorialBopGranted = tutorialBopGranted;
             view.roomForJob = roomForJob;
