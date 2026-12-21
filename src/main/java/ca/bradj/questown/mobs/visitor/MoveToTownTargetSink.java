@@ -32,8 +32,6 @@ public class MoveToTownTargetSink extends Behavior<Mob> {
     /** Ticks a villager may fail to reach somewhere before it asks for help. Counts failure, not travel, so a long walk is never cut short. */
     private static final int CANT_REACH_GIVEUP_TICKS = 200;
 
-    /** Unstick shoves allowed before a villager gives up on a target it can't follow its path to. */
-    private static final int MAX_UNSTICK_ATTEMPTS = 3;
     private int remainingCooldown;
     @Nullable
     private Path path;
@@ -44,7 +42,7 @@ public class MoveToTownTargetSink extends Behavior<Mob> {
     private int stuckTicks;
     private BlockPos entityPrevPosLastUnstick;
     private int reallyStuckTicks;
-    private int failedUnsticks;
+    private final UnstickBudget unsticks = new UnstickBudget();
     private final StrandedRescue stranded = new StrandedRescue();
 
     public MoveToTownTargetSink() {
@@ -146,8 +144,10 @@ public class MoveToTownTargetSink extends Behavior<Mob> {
     ) {
         p_23610_.getBrain().setMemory(MemoryModuleType.PATH, this.path);
         p_23610_.getNavigation().moveTo(this.path, (double) this.speedModifier);
-        // A new attempt gets every shove again.
-        failedUnsticks = 0;
+        // A new target gets every shove again; the same target keeps its count across walks.
+        if (lastTargetPos != null) {
+            unsticks.startWalk(lastTargetPos);
+        }
     }
 
     protected void tick(
@@ -196,6 +196,9 @@ public class MoveToTownTargetSink extends Behavior<Mob> {
                 rescue(vme, brain, "gave up reaching its target outside the town");
                 return;
             }
+            if (unsticks.isSpent()) {
+                unsticks.giveUp();
+            }
             vme.setNeed(TownieNeed.CANT_REACH);
             vme.setUnmetItem(unreachableRoomKey(vme, brain));
             brain.eraseMemory(MemoryModuleType.WALK_TARGET);
@@ -222,7 +225,7 @@ public class MoveToTownTargetSink extends Behavior<Mob> {
             Direction unstickTarget = Compat.getRandomHorizontal(p_23617_);
             QT.JOB_LOGGER.debug("Unsticking from {} by pushing MORE in direction {}", entityBlockPos, unstickTarget);
             p_23618_.push(unstickTarget.getStepX() * 2, unstickTarget.getStepY() * 2, unstickTarget.getStepZ() * 2);
-            failedUnsticks++;
+            unsticks.failedUnstick();
             stuckTicks = 0;
             reallyStuckTicks = 0;
             brain.eraseMemory(MemoryModuleType.PATH);
@@ -259,7 +262,7 @@ public class MoveToTownTargetSink extends Behavior<Mob> {
         stranded.reset();
         stuckTicks = 0;
         reallyStuckTicks = 0;
-        failedUnsticks = 0;
+        unsticks.reset();
     }
 
     /** The recipe id of the room holding the walk target, or "" outside a room. */
@@ -276,8 +279,7 @@ public class MoveToTownTargetSink extends Behavior<Mob> {
                     .orElse("");
     }
 
-    private void clearCantReachNeed(Mob mob) {
-        failedUnsticks = 0;
+    private static void clearCantReachNeed(Mob mob) {
         if (!(mob instanceof VisitorMobEntity vme)) {
             return;
         }
@@ -290,7 +292,7 @@ public class MoveToTownTargetSink extends Behavior<Mob> {
             ServerLevel level,
             Brain<?> brain
     ) {
-        if (failedUnsticks >= MAX_UNSTICK_ATTEMPTS) {
+        if (unsticks.isSpent()) {
             return true;
         }
         Optional<Long> unreachableSince = brain.getMemory(MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE);
@@ -310,12 +312,16 @@ public class MoveToTownTargetSink extends Behavior<Mob> {
         Brain<?> brain = p_23593_.getBrain();
         if (this.reachedTarget(p_23593_, p_23594_)) {
             brain.eraseMemory(MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE);
+            unsticks.reset();
             clearCantReachNeed(p_23593_);
         } else {
             boolean flag = this.path != null && this.path.canReach();
             if (flag) {
                 brain.eraseMemory(MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE);
-                clearCantReachNeed(p_23593_);
+                // A path to the target it gave up on is the path it couldn't follow: the bubble stays.
+                if (unsticks.pathClearsBubble(blockpos)) {
+                    clearCantReachNeed(p_23593_);
+                }
             } else if (!brain.hasMemoryValue(MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE)) {
                 brain.setMemory(MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE, p_23595_);
             }

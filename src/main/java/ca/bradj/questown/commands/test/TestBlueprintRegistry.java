@@ -181,6 +181,7 @@ public class TestBlueprintRegistry {
         jobs.add(edgeCaseEntry("cook", "mutton", "rest_then_eat", cookDoorwayKitchenBlueprint(true, false)));
         jobs.add(edgeCaseEntry("cook", "mutton", "raw_food_only", cookDoorwayKitchenBlueprint(true, true)));
         jobs.add(edgeCaseEntry("cook", "mutton", "blocked_kitchen_door", cookBlockedKitchenDoorBlueprint()));
+        jobs.add(edgeCaseEntry("cook", "mutton", "stuck_on_path", cookStuckOnPathBlueprint()));
         jobs.add(edgeCaseEntry("cook", "mutton", "door_flaps", cookDoorFlapsBlueprint()));
         jobs.add(edgeCaseEntry("cook", "fuel", "storage_full", cookStorageFullBlueprint()));
         jobs.add(edgeCaseEntry("cook", "fuel", "fuel_slot_taken", cookFuelSlotTakenBlueprint()));
@@ -4153,6 +4154,57 @@ public class TestBlueprintRegistry {
                 .withCustomAssertion((level, flagPos, town, output) -> {
                     output.msg("[blocked-door] unreachable room named: " + named[0]);
                     return new ResourceLocation(Questown.MODID, "kitchen_small").equals(named[0]);
+                });
+    }
+
+    /**
+     * A path it can't follow: the cook can't move (slowness), so its path to the store room always
+     * "reaches" but it only ever gets unstick shoves. Every walk ends long before the third shove;
+     * the shoves must still add up to a give-up with a CANT_REACH need. A shove can also land it where
+     * no path reaches, which gives up by the no-path route instead; that doesn't count.
+     */
+    private static TestBlueprint cookStuckOnPathBlueprint() {
+        int[] tick = {0};
+        int[] cantReachAt = {-1};
+        boolean[] noPathRoute = {false};
+        TestBlueprint base = cookDoorwayKitchenBlueprint(false, false);
+        return base
+                .withRealtimeTicks(6000)
+                .withRealtimeExpectation(new TestExpectation(List.of(), 0, 100))
+                .withPostSpawnAction((level, flagPos, town, output) -> {
+                    if (base.postSpawnAction() != null && !base.postSpawnAction().run(level, flagPos, town, output)) {
+                        return false;
+                    }
+                    for (LivingEntity e : town.getVillagerHandle().entities()) {
+                        e.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                                net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 1_000_000, 127, false, false));
+                    }
+                    output.msg("[stuck-on-path] cook slowed to a stop");
+                    net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new Object() {
+                        @net.minecraftforge.eventbus.api.SubscribeEvent
+                        public void onTick_qtbrStuck(net.minecraftforge.event.TickEvent.ServerTickEvent event) { if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) { return; }
+                            tick[0]++;
+                            for (LivingEntity e : town.getVillagerHandle().entities()) {
+                                VisitorMobEntity v = (VisitorMobEntity) e;
+                                if (tick[0] % 500 == 0) {
+                                    output.msg("[stuck-on-path] t=" + tick[0] + " at " + v.blockPosition()
+                                            + " need=" + v.getNeed() + " slowed=" + v.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN));
+                                }
+                                if (cantReachAt[0] < 0 && v.getNeed() == TownieNeed.CANT_REACH) {
+                                    cantReachAt[0] = tick[0];
+                                    // The no-path give-up leaves this memory set; the unstick give-up had a path.
+                                    noPathRoute[0] = v.getBrain().hasMemoryValue(net.minecraft.world.entity.ai.memory.MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE);
+                                    output.msg("[stuck-on-path] CANT_REACH at t=" + tick[0] + " at " + v.blockPosition()
+                                            + " noPathRoute=" + noPathRoute[0]);
+                                }
+                            }
+                        }
+                    });
+                    return true;
+                })
+                .withCustomAssertion((level, flagPos, town, output) -> {
+                    output.msg("[stuck-on-path] first CANT_REACH at t=" + cantReachAt[0] + " noPathRoute=" + noPathRoute[0]);
+                    return cantReachAt[0] >= 0 && !noPathRoute[0];
                 });
     }
 
