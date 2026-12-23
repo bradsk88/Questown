@@ -8,7 +8,6 @@ import ca.bradj.questown.core.Config;
 import ca.bradj.questown.core.Pair;
 import ca.bradj.questown.core.advancements.VisitorTrigger;
 import ca.bradj.questown.core.init.AdvancementsInit;
-import ca.bradj.questown.gui.ItemEconomicsData;
 import ca.bradj.questown.jobs.Signals;
 import ca.bradj.questown.mc.Compat;
 import ca.bradj.questown.mc.Util;
@@ -38,20 +37,6 @@ public class TownFlagTicker extends AbstractTownFlagTicker<TownFlagTicker.TickDa
 
     // Check storage for paused board requests every 5 seconds.
     private static final long STOCK_CHECK_INTERVAL = 100;
-
-    @Override
-    protected void triggerUnmetNeedsAdvancement(TickData tickData) {
-        AdvancementsInit.VISITOR_TRIGGER.triggerForNearestPlayer(
-                tickData.level(),
-                VisitorTrigger.Triggers.FirstUnmetNeeds,
-                tickData.blockEntityPos()
-        );
-    }
-
-    @Override
-    protected ImmutableList<ItemEconomicsData> getTownLevelItemEconomics(TickData tickData) {
-        return tickData.entity().getEconomicsHandle().getAggregatedItems(null);
-    }
 
     @Override
     protected boolean applyNewEconomicsData(TickData tickData) {
