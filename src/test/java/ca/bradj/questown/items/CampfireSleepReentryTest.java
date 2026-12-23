@@ -2,14 +2,12 @@ package ca.bradj.questown.items;
 
 import ca.bradj.questown.town.entity.TownFlagBlockEntity;
 import com.mojang.authlib.GameProfile;
-import com.mojang.datafixers.util.Either;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.valueproviders.UniformInt;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.dimension.BuiltinDimensionTypes;
@@ -36,7 +34,7 @@ class CampfireSleepReentryTest {
     }
 
     @Test
-    void useWhileAsleep_placesNoBed() {
+    void useWhileAsleep_startsNoSecondSleep() {
         BlockPos campfire = new BlockPos(0, 70, 0);
         ServerLevel level = litCampfireInOpenAir(campfire);
         ServerPlayer player = Mockito.mock(ServerPlayer.class);
@@ -44,8 +42,6 @@ class CampfireSleepReentryTest {
         Mockito.when(player.getUUID()).thenReturn(UUID.randomUUID());
         Mockito.when(player.getGameProfile()).thenReturn(new GameProfile(UUID.randomUUID(), "Dev"));
         Mockito.when(player.position()).thenReturn(Vec3.atCenterOf(campfire).add(0, 0, -1));
-        Mockito.when(player.startSleepInBed(any(BlockPos.class)))
-               .thenReturn(Either.left(Player.BedSleepingProblem.OTHER_PROBLEM));
 
         TownFlagBlockEntity flag = Mockito.mock(TownFlagBlockEntity.class);
         Mockito.when(flag.getBlockPos()).thenReturn(campfire.north(3));
@@ -53,10 +49,10 @@ class CampfireSleepReentryTest {
         CampfireSleepHandler.beginCampfireSleep(player, level, campfire, flag);
 
         Mockito.verify(level, Mockito.never()).setBlock(any(BlockPos.class), any(BlockState.class), anyInt());
-        Mockito.verify(player, Mockito.never()).startSleepInBed(any(BlockPos.class));
+        Mockito.verify(player, Mockito.never()).startSleeping(any(BlockPos.class));
     }
 
-    private static DimensionType overworld() {
+    static DimensionType overworld() {
         return new DimensionType(
                 OptionalLong.empty(), true, false, false, true, 1.0, true, false, -64, 384, 384,
                 BlockTags.INFINIBURN_OVERWORLD, BuiltinDimensionTypes.OVERWORLD_EFFECTS, 0.0f,
@@ -65,12 +61,13 @@ class CampfireSleepReentryTest {
     }
 
     /** Open air with a lit campfire at {@code campfire}. */
-    private static ServerLevel litCampfireInOpenAir(BlockPos campfire) {
+    static ServerLevel litCampfireInOpenAir(BlockPos campfire) {
         ServerLevel level = Mockito.mock(ServerLevel.class);
         BlockState air = Mockito.mock(BlockState.class);
         Mockito.when(air.isFaceSturdy(Mockito.any(net.minecraft.world.level.Level.class),
                 any(BlockPos.class), Mockito.any(Direction.class)))
                .thenReturn(true);
+        Mockito.when(air.getMaterial()).thenReturn(net.minecraft.world.level.material.Material.AIR);
         Mockito.when(air.getFluidState())
                .thenReturn(net.minecraft.world.level.material.Fluids.EMPTY.defaultFluidState());
         Mockito.when(level.getBlockState(any(BlockPos.class))).thenReturn(air);
