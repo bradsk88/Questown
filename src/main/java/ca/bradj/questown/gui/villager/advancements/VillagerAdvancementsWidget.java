@@ -375,7 +375,14 @@ public class VillagerAdvancementsWidget {
             }
         }
 
-        ctx.renderItemAndDecorations(this.display.getIcon(), p_97272_ + this.x + 8, p_97273_ + this.y + 5);
+        int iconX = p_97272_ + this.x + 8;
+        int iconY = p_97273_ + this.y + 5;
+        if (unknown) {
+            // Still black under the cursor, so hovering doesn't reveal the skill.
+            ctx.renderItemShaded(this.display.getIcon(), iconX, iconY, 0f);
+        } else {
+            ctx.renderItemAndDecorations(this.display.getIcon(), iconX, iconY);
+        }
     }
 
     protected void render9Sprite(
