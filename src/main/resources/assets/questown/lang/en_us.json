@@ -116,6 +116,7 @@
   "tooltips.blocks_of_progress": "Blocks of Progress",
   "tooltips.change_root": "Change Profession",
   "questown.tooltips.villagers.job_common.status_1.DOWNTIME": "%s is relaxing for a moment.",
+  "questown.tooltips.villagers.job_common.status_1.DOWNTIME_NIGHT": "%s is resting.",
   "questown.tooltips.villagers.job_common.click_to_learn": "(Click to learn about jobs)",
   "tooltips.villagers.job.inventory.locked": "This item was given by a player. Gatherer will not drop it.",
   "tooltips.villagers.job.needs": "%s needs %s to do their job",

@@ -10,6 +10,7 @@ import ca.bradj.questown.jobs.production.ProductionStatus;
 import ca.bradj.questown.mc.Compat;
 import com.google.common.collect.ImmutableList;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -23,7 +24,28 @@ public class JobTooltips {
             JobID jobId
     ) {
         @Nullable ImmutableList<Component> overrides = ClientAccess.getStatusText(jobId, status);
-        return overrides == null ? buildStandardTooltipKeys(status, jobId) : overrides;
+        if (overrides == null) {
+            return buildStandardTooltipKeys(status, jobId);
+        }
+        net.minecraft.client.multiplayer.ClientLevel level = net.minecraft.client.Minecraft.getInstance().level;
+        return level != null && isNight(level.getDayTime()) ? restingAtNight(overrides) : overrides;
+    }
+
+    static final String DOWNTIME_KEY = "questown.tooltips.villagers.job_common.status_1.DOWNTIME";
+
+    /** The vanilla bed window (clear weather): the hours a player can sleep. */
+    static boolean isNight(long dayTime) {
+        long t = dayTime % 24000L;
+        return t >= 12542 && t < 23460;
+    }
+
+    /** Downtime reads as relaxing by day and resting at night; the villager does the same either way. */
+    static ImmutableList<Component> restingAtNight(ImmutableList<Component> lines) {
+        return lines.stream()
+                .map(c -> c.getContents() instanceof TranslatableContents t && DOWNTIME_KEY.equals(t.getKey())
+                        ? (Component) Compat.translatable(DOWNTIME_KEY + "_NIGHT", t.getArgs())
+                        : c)
+                .collect(ImmutableList.toImmutableList());
     }
 
     public static @NotNull ImmutableList<Component> buildStandardTooltipKeys(
