@@ -117,7 +117,7 @@ public class ServerJobsRegistry {
             need = Compat.translatable("message.questown.townie_status.board_not_asking");
         } else {
             need = TownieNeedDetail.of(townie);
-            if (need == null && DowntimeWork.matches(job)) {
+            if (need == null && (DowntimeWork.matches(job) || isSeekingWork(job))) {
                 need = restingToolNeed(townie, job);
             }
         }
@@ -125,7 +125,7 @@ public class ServerJobsRegistry {
         return ImmutableList.copyOf(StatusNeedLine.lines(getStatusText(job, status), need, keep));
     }
 
-    /** Downtime clears a resting villager's shown need, so its Status names the tool its jobs wait on. */
+    /** Downtime clears a resting villager's shown need, and a work seeker at night sets none, so its Status names the tool its jobs wait on. */
     private static @Nullable Component restingToolNeed(VisitorMobEntity townie, JobID job) {
         if (townie.getTown() == null) {
             return null;
