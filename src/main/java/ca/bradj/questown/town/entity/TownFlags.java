@@ -52,6 +52,11 @@ public class TownFlags {
                 .min(Comparator.comparingDouble(f -> f.getBlockPos().distSqr(pos)));
     }
 
+    /** The loaded flag that owns the welcome mat at {@code pos}. */
+    public static Optional<TownFlagBlockEntity> ownerOfWelcomeMat(BlockPos pos) {
+        return flags.values().stream().filter(f -> f.getWelcomeMats().contains(pos)).findFirst();
+    }
+
     /** Whether a loaded flag owns the welcome mat at {@code pos}. */
     public static boolean ownsWelcomeMat(BlockPos pos) {
         return flags.values().stream().anyMatch(f -> f.getWelcomeMats().contains(pos));
