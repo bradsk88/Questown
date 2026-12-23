@@ -465,6 +465,7 @@
   "menu.common.job_name": "%s - %s",
   "menu.switch_job.title": "Change job?",
   "menu.skill_details.title": "Skill",
+  "menu.jobs.unknown": "???",
   "menu.skill_details.unlock": "Unlock",
   "menu.skill_details.unlock_from_flag": "Unlock from the flag",
   "messages.jobs.unlocked_from_flag": "%s spent a Block of Progress from the flag: %s can now do %s",
