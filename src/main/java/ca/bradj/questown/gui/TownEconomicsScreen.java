@@ -69,12 +69,6 @@ public class TownEconomicsScreen extends AbstractPagedCardScreen<TownEconomicsMe
         addRenderableWidget(nextView);
     }
 
-    private boolean isOverViewToggle(int mouseX, int mouseY) {
-        int x = previousView.x;
-        return UtilClean.isCoordInBox(mouseX, mouseY, x, previousView.y,
-                nextView.x + buttonWidth - x, buttonHeight);
-    }
-
     private Component viewToggleLabel() {
         return Compat.translatable(showRecent ? "questown.menu.economics.view.recent" : "questown.menu.economics.view.all");
     }
@@ -115,10 +109,6 @@ public class TownEconomicsScreen extends AbstractPagedCardScreen<TownEconomicsMe
                 viewToggleLabel().getString());
         ctx.renderWidget(previousView, mouseX, mouseY, partialTicks);
         ctx.renderWidget(nextView, mouseX, mouseY, partialTicks);
-        if (isOverViewToggle(mouseX, mouseY)) {
-            this.showTooltip(Compat.translatable("questown.menu.economics.view.tooltip"));
-            return;
-        }
         renderTooltips(ctx, mouseX, mouseY);
     }
 

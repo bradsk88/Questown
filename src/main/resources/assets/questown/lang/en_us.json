@@ -112,7 +112,6 @@
   "questown.menu.economics.view.all": "View: all time",
   "questown.menu.economics.view.recent": "View: past day",
   "gui.flag_bop.tooltip": "Blocks of Progress on the town flag: %s. Unlock spends one.",
-  "questown.menu.economics.view.tooltip": "Use the arrows to switch between all time and the past in-game day",
   "tooltips.blocks_of_progress": "Blocks of Progress",
   "tooltips.change_root": "Change Profession",
   "questown.tooltips.villagers.job_common.status_1.DOWNTIME": "%s is relaxing for a moment.",
