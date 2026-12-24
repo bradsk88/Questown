@@ -25,11 +25,25 @@ public final class RecreationSiteScanner {
     private static final double FLOOR_COVERING_HEIGHT = 3.0 / 16.0;
 
     public static RecreationSites scan(BlockGetter level, Collection<RoomRecipeMatch<MCRoom>> rooms) {
+        return scan(level, rooms, List.of());
+    }
+
+    /** As above, plus the town's placed markers, wherever they are (a marker in a room counts once). */
+    public static RecreationSites scan(
+            BlockGetter level, Collection<RoomRecipeMatch<MCRoom>> rooms, Collection<BlockPos> placedMarkers
+    ) {
         List<Seat> seats = new ArrayList<>();
+        java.util.Set<BlockPos> seen = new java.util.HashSet<>();
+        for (BlockPos pos : placedMarkers) {
+            Seat seat = seatAt(level, pos);
+            if (seat != null && seen.add(pos)) {
+                seats.add(seat);
+            }
+        }
         for (RoomRecipeMatch<MCRoom> match : rooms) {
             for (BlockPos pos : interior(match.getRoom())) {
                 Seat seat = seatAt(level, pos);
-                if (seat != null) {
+                if (seat != null && seen.add(pos)) {
                     seats.add(seat);
                 }
             }

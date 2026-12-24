@@ -1576,6 +1576,21 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
     }
 
 
+    /** A seating marker crafted at this flag was placed: a seat wherever it is. */
+    public void registerSeatMarker(BlockPos pos) {
+        pois.registerSeatMarker(pos);
+        this.setChanged();
+    }
+
+    public ImmutableList<BlockPos> getSeatMarkers() {
+        return pois.getSeatMarkers();
+    }
+
+    public void removeSeatMarker(BlockPos pos) {
+        pois.removeSeatMarker(pos);
+        this.setChanged();
+    }
+
     public void registerJobsBoard(BlockPos matPos) {
         this.workHandle.registerJobBoard(matPos);
         this.setChanged();

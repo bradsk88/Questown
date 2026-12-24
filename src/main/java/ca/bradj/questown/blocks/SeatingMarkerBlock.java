@@ -41,7 +41,50 @@ public class SeatingMarkerBlock extends HorizontalDirectionalBlock {
     /** The line goes on the far edge, so a villager sits facing the way the player looked. */
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext ctx) {
+        if (ctx.getLevel() instanceof net.minecraft.server.level.ServerLevel sl) {
+            ca.bradj.questown.town.entity.TownFlagBlockEntity town = townFor(sl, ctx.getItemInHand(), ctx.getClickedPos());
+            if (town != null) {
+                town.registerSeatMarker(ctx.getClickedPos());
+            }
+        }
         return defaultBlockState().setValue(FACING, ctx.getHorizontalDirection());
+    }
+
+    /**
+     * The town a placed marker seats villagers for, wherever it is: the flag it was crafted at, else the
+     * nearest flag within its door search radius. Null for none: it then seats villagers only inside a room.
+     */
+    private static @org.jetbrains.annotations.Nullable ca.bradj.questown.town.entity.TownFlagBlockEntity townFor(
+            net.minecraft.server.level.ServerLevel sl, net.minecraft.world.item.ItemStack item, BlockPos pos
+    ) {
+        ca.bradj.questown.town.entity.TownFlagBlockEntity parent = TownFlagBlock.GetParentFromNBT(sl, item);
+        if (parent != null) {
+            return parent;
+        }
+        int r = ca.bradj.questown.core.Config.DOOR_SEARCH_RADIUS.get();
+        ca.bradj.questown.town.entity.TownFlagBlockEntity best = null;
+        double bestDist = (double) r * r;
+        for (ca.bradj.questown.town.entity.TownFlagBlockEntity f : ca.bradj.questown.town.entity.TownFlags.all()) {
+            BlockPos fp = f.getBlockPos();
+            double dx = fp.getX() - pos.getX(), dz = fp.getZ() - pos.getZ();
+            double d = dx * dx + dz * dz;
+            if (d <= bestDist) {
+                best = f;
+                bestDist = d;
+            }
+        }
+        return best;
+    }
+
+    @Override
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
+        // Turning it with the wand keeps the block; only removing it forgets the seat.
+        if (!state.is(newState.getBlock()) && !level.isClientSide()) {
+            for (ca.bradj.questown.town.entity.TownFlagBlockEntity f : ca.bradj.questown.town.entity.TownFlags.all()) {
+                f.removeSeatMarker(pos);
+            }
+        }
+        super.onRemove(state, level, pos, newState, isMoving);
     }
 
     @Override
