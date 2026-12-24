@@ -61,8 +61,10 @@ public class JobChangeConfirmScreen extends CompatContainerScreen<JobChangeConfi
                 : JobRootChangeMessage.PICKABLE;
         for (int i = 0; i < offered.size(); i++) {
             String root = offered.get(i);
+            // The school's button reads "?" when no profession is promised: a random new one.
+            boolean random = JobRootChangeMessage.SCHOOL.equals(root) && menu.getPromisedRoot().isEmpty();
             Button b = this.addRenderableWidget(Compat.button(
-                    Compat.literal(""),
+                    Compat.literal(random ? "?" : ""),
                     (p_96776_) -> {
                         QuestownNetwork.sendToServer(new JobRootChangeMessage(
                                 menu.flagPos,
@@ -110,9 +112,7 @@ public class JobChangeConfirmScreen extends CompatContainerScreen<JobChangeConfi
         rootButtons.forEach((root, b) -> {
             // The school's button shows the path's promised profession, else "?" for a random one.
             String shown = JobRootChangeMessage.SCHOOL.equals(root) ? menu.getPromisedRoot().orElse(null) : root;
-            if (shown == null) {
-                ctx.darkText(Compat.literal("?").getVisualOrderText(), b.x + 7, b.y + 6);
-            } else {
+            if (shown != null) {
                 ctx.renderItemAndDecorations(VillagerAdvancements.rootIcon(shown), b.x + 2, b.y + 2);
             }
             if (b.isHoveredOrFocused()) {
