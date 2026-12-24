@@ -20,7 +20,9 @@ import ca.bradj.questown.gui.ItemEconomicsData;
 import ca.bradj.questown.integration.minecraft.MCTownItem;
 import ca.bradj.questown.jobs.requests.WorkRequest;
 import ca.bradj.questown.jobs.JobID;
+import ca.bradj.questown.jobs.Jobs;
 import ca.bradj.questown.jobs.ServerJobsRegistry;
+import ca.bradj.questown.jobs.WorksBehaviour;
 import ca.bradj.questown.logic.RoomRecipes;
 import ca.bradj.questown.mc.Compat;
 import ca.bradj.questown.mc.RecipeRef;
@@ -51,7 +53,9 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -768,6 +772,35 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         return new TopNeedChoice(null, null);
     }
 
+    /** A wanted item and the job variant that would make it; a null variant means none. */
+    record VariantChoice<K>(@Nullable K wanted, @Nullable JobID variant) {
+    }
+
+    /**
+     * The first wanted item a job variant could make that no villager has, while some villager has its parent.
+     * Variants with no parent are new jobs, which the top-need beat handles.
+     */
+    static <K> VariantChoice<K> chooseVariantUnlock(
+            List<K> wanted,
+            Function<K, Collection<JobID>> producersFor,
+            Function<JobID, @Nullable JobID> parentOf,
+            Set<JobID> unlocked
+    ) {
+        for (K w : wanted) {
+            Optional<JobID> variant = producersFor.apply(w).stream()
+                    .filter(j -> !unlocked.contains(j))
+                    .filter(j -> {
+                        JobID parent = parentOf.apply(j);
+                        return parent != null && unlocked.contains(parent);
+                    })
+                    .min(Comparator.comparing(JobID::toString));
+            if (variant.isPresent()) {
+                return new VariantChoice<>(w, variant.get());
+            }
+        }
+        return new VariantChoice<>(null, null);
+    }
+
     private static Set<String> unlockedRoots(TownInterface town) {
         Set<String> roots = new HashSet<>();
         for (ImmutableSet<JobID> jobs : town.getVillagerHandle().getUnlockedJobs().values()) {
@@ -805,6 +838,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         if (!curatedPaths.get().isEmpty()) {
             // After the miner lesson, the curated paths take over.
             r = tryPhase3_newJobRoom(view);           if (r != null) return r;
+            r = tryVariantUnlock(view);               if (r != null) return r;
             r = tryCuratedPaths(view);                if (r != null) return r;
             return Tutorial.DONE;
         }
@@ -1168,6 +1202,80 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
                 producer, room, top.ingredientKey());
         notifyNewQuests(view);
         return Tutorial.APPLIED;
+    }
+
+    /**
+     * A skill-unlock quest for a better variant of a job the town has, when it makes something the town wants:
+     * first the blocks of open room quests (a bedroom's bed, by its wool), then the economy's needs.
+     * One at a time; it never holds up the curated path.
+     */
+    private @Nullable Tutorial tryVariantUnlock(TutorialTownView view) {
+        if (!town.isInitialized()) {
+            return null;
+        }
+        if (questBatches.getAll().stream().anyMatch(q -> !q.isComplete()
+                && q.getType() == Quest.QuestType.SKILL_UNLOCK)) {
+            return null;
+        }
+        TownFlagBlockEntity t = town.getUnsafe();
+        ServerLevel level = t.getServerLevel();
+        List<Ingredient> wanted = new ArrayList<>(openRoomCraftingInputs(level));
+        NoMCEconomics econ = t.getEconomicsHandle();
+        econ.update();
+        for (ItemEconomicsData need : econ.getAggregatedItems(null)) {
+            if (need.ingredientKey() != null && !need.ingredientKey().isEmpty()) {
+                wanted.add(Ingredients.fromString(need.ingredientKey()));
+            }
+        }
+        Set<JobID> unlocked = new HashSet<>();
+        t.getVillagerHandle().getUnlockedJobs().values().forEach(unlocked::addAll);
+        // A trip job claims only what its own loot tables drop, not everything the town knows.
+        WorksBehaviour.TownData data = t.getTownDataForDisplay();
+        VariantChoice<Ingredient> choice = chooseVariantUnlock(
+                wanted,
+                i -> ServerJobsRegistry.getJobsKnownToProduce(data, i).keySet(),
+                ServerJobsRegistry::getParentOf,
+                unlocked
+        );
+        if (choice.variant() == null) {
+            return null;
+        }
+        String itemName = choice.wanted().getItems()[0].getHoverName().getString();
+        UUID batchUUID = UUID.randomUUID();
+        MCQuestBatch.Inputs q = new MCQuestBatch.Inputs(batchUUID, null);
+        MCQuest skill = MCQuest.namedSkillUnlock(batchUUID, null, choice.variant());
+        skill.setFlavorText("Your town needs " + itemName + ". "
+                + Jobs.getVariantNameComponent(choice.variant()).getString() + " brings more of it back. "
+                + skill.getFlavorText());
+        q.addNewQuest(skill);
+        questBatches.add(q.withRewardUponCompletion(view.makeReward(TutorialTownView.PHASE_PATH)));
+        QT.QUESTS_LOGGER.info("Variant-unlock batch posted: {} for {} (unlocked {})",
+                choice.variant(), itemName, unlocked);
+        notifyNewQuests(view);
+        return null;
+    }
+
+    /** What the crafting recipes of the blocks that open room quests need: a bed's wool and planks. */
+    private List<Ingredient> openRoomCraftingInputs(ServerLevel level) {
+        List<Ingredient> blocks = new ArrayList<>();
+        questBatches.getAll().stream()
+                .filter(q -> !q.isComplete() && q.getType() == Quest.QuestType.ROOM)
+                .forEach(q -> RoomRecipes.getById(level, q.getWantedId())
+                        .ifPresent(r -> blocks.addAll(RoomRecipes.filterSpecialBlocks(r.getIngredients()))));
+        List<Ingredient> inputs = new ArrayList<>();
+        for (CraftingRecipe r : level.getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING)) {
+            ItemStack out = r.getResultItem();
+            if (out.isEmpty() || blocks.stream().noneMatch(b -> b.test(out))) {
+                continue;
+            }
+            for (Ingredient in : r.getIngredients()) {
+                // A dye recipe takes the block itself; skip it so a bed isn't its own input.
+                if (!in.isEmpty() && blocks.stream().noneMatch(b -> Arrays.stream(in.getItems()).anyMatch(b))) {
+                    inputs.add(in);
+                }
+            }
+        }
+        return inputs;
     }
 
     private int jobChangesComplete() {
