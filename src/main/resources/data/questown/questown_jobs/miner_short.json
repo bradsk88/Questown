@@ -7,8 +7,8 @@
   "initial_request": "minecraft:coal",
   "result": {
     "type": "biome_loot",
-    "prefix": "jobs/miner",
-    "default": "jobs/miner/default",
+    "prefix": "jobs/miner_short",
+    "default": "jobs/miner_short/default",
     "attempts": 2
   },
   "block": "questown:mineshaft",
