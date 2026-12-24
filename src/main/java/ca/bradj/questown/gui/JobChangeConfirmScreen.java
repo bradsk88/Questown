@@ -54,7 +54,6 @@ public class JobChangeConfirmScreen extends CompatContainerScreen<JobChangeConfi
         maybeX += 8;
         int maybeY = ((this.height - backgroundHeight) / 2) + 32 + 16 + 8;
 
-        int buttonWidth = (backgroundWidth / 2) - 8;
         // One button per root the screen offers; every other root comes from the school.
         rootButtons.clear();
         for (int i = 0; i < JobRootChangeMessage.PICKABLE.size(); i++) {
@@ -76,13 +75,8 @@ public class JobChangeConfirmScreen extends CompatContainerScreen<JobChangeConfi
             rootButtons.put(root, b);
         }
         this.unlockButton = rootButtons.get(JobRootChangeMessage.PICKABLE.get(0));
-        if (menu.alreadyPending.get() == 0) {
-            this.addRenderableWidget(Compat.button(
-                    Compat.translatable("menu.common.cancel"),
-                    (p_96776_) -> Minecraft.getInstance().setScreen(null),
-                    maybeX + buttonWidth, maybeY, buttonWidth, 20
-            ));
-        } else {
+        // Esc closes the screen (and hands back an inserted Block of Progress); there is no Cancel button.
+        if (menu.alreadyPending.get() != 0) {
             rootButtons.values().forEach(b -> {
                 b.visible = false;
                 b.active = false;
