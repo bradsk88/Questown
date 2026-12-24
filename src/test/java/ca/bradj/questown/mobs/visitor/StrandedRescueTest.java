@@ -82,4 +82,14 @@ class StrandedRescueTest {
         Assertions.assertFalse(rescue.observeWater(false, 20.0));
         Assertions.assertFalse(rescue.observeWater(true, 20.0));
     }
+
+    @Test
+    void aMinerAtAFarMineshaftIsInside_onceTheMineshaftIsAnAnchor() {
+        // Playtest 2026-12-22: flag (-2177,64,-2288), mineshaft 24 blocks east at (-2153,64,-2293).
+        BlockPos flag = new BlockPos(-2177, 64, -2288);
+        BlockPos mineshaft = new BlockPos(-2153, 64, -2293);
+        BlockPos besideMine = mineshaft.east();
+        Assertions.assertTrue(StrandedRescue.isOutsideTown(besideMine, List.of(flag)));
+        Assertions.assertFalse(StrandedRescue.isOutsideTown(besideMine, List.of(flag, mineshaft)));
+    }
 }
