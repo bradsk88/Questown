@@ -104,7 +104,10 @@ class TownQuestsCuratedPathsTest {
 
         assertEquals(Set.of("start"), quests.pathBatchIds(OUTFITTER, false));
         List<MCQuest> start = tagged(quests, "start");
-        assertEquals(3, start.size());
+        // The crafter is learned at a school, so the batch asks for one ahead of the job change.
+        assertEquals(4, start.size());
+        assertTrue(start.stream().anyMatch(q -> q.getType() == Quest.QuestType.ROOM
+                && ca.bradj.questown.town.SchoolRooms.SCHOOL.equals(q.getWantedId())));
         assertTrue(start.stream().allMatch(Quest::isOnboarding), "plan ruling 22: the trunk's job-change treatment");
         assertTrue(start.stream().anyMatch(q -> q.getType() == Quest.QuestType.JOB_CHANGE
                 && q.getWantedId().equals(JobID.toRL(new JobID("crafter", "stick")))));

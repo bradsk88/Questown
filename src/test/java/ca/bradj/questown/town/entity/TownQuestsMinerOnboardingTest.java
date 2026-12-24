@@ -53,8 +53,12 @@ class TownQuestsMinerOnboardingTest {
 
         MCQuestBatch batch = quests.questBatches.getAllBatches().iterator().next();
 
+        // The miner is learned at a school, so the batch asks for one too.
+        assertTrue(batch.getAll().stream().anyMatch(q -> q.getType() == Quest.QuestType.ROOM
+                && ca.bradj.questown.town.SchoolRooms.SCHOOL.equals(q.getWantedId())));
         MCQuest roomQuest = batch.getAll().stream()
                 .filter(q -> q.getType() == Quest.QuestType.ROOM)
+                .filter(q -> !ca.bradj.questown.town.SchoolRooms.SCHOOL.equals(q.getWantedId()))
                 .findFirst()
                 .orElseThrow();
         assertEquals(MINE_ROOM, roomQuest.getWantedId());
