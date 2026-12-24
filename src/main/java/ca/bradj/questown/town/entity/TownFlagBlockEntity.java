@@ -865,6 +865,10 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
         return quests.hidesJobChangeFrom(villagerJob);
     }
 
+    public boolean pastOnboarding() {
+        return quests.pastOnboarding();
+    }
+
     /** A villager died: remove it from the saved roster. */
     public void retireVillager(UUID villager) {
         villagerHandle.retireDisplayNumber(villager);

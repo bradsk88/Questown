@@ -53,6 +53,7 @@ public class FlagMenus {
             Map<UUID, String> villagerDisplayNames = AbstractQuestsContainer.readVillagerNames(buf);
             TownBlockofProgressMenu.ReadResult bopResult = TownBlockofProgressMenu.readWithFlagInfo(buf);
             FlagTabsEmbedding.FlagInfo flagInfo = bopResult.flagInfo();
+            boolean pastOnboarding = buf.readBoolean();
 
             FlagMenus menus = new FlagMenus();
             // Never provide these initializers with the entity, itself. Instead, pass the entity's UUID.
@@ -63,7 +64,7 @@ public class FlagMenus {
             menus.initBlocksOfProgress(windowId, flagInfo, bopResult.bopRootJobs());
             menus.initCrafting(windowId, flagInfo, quests.stream().map(UIQuest::getWantedId).filter(java.util.Objects::nonNull).toList(),
                     quests.stream().filter(q -> q.getType() == ca.bradj.questown.town.quests.Quest.QuestType.ROOM).map(UIQuest::getIngredients).toList(),
-                    bopResult.bopRootJobs().size());
+                    bopResult.bopRootJobs().size(), pastOnboarding);
             menus.settingsMenu = new FlagSettingsMenu(windowId, flagInfo);
             return menus;
         } catch (Exception e) {
@@ -81,7 +82,8 @@ public class FlagMenus {
             ImmutableList<String> bopRootJobs,
             Supplier<Boolean> morningSpawnPending,
             QuestScreenSummary summary,
-            Map<UUID, String> villagerDisplayNames
+            Map<UUID, String> villagerDisplayNames,
+            boolean pastOnboarding
     ) {
         TownQuestsContainer.write(buf, quests, flagInfo.flagPos(), summary, villagerDisplayNames);
         MultiStatusScreenSyncMessage msg = new MultiStatusScreenSyncMessage(makeSyncData(es, morningSpawnPending.get()));
@@ -103,6 +105,7 @@ public class FlagMenus {
             });
         }
         TownBlockofProgressMenu.write(buf, flagInfo, bopRootJobs);
+        buf.writeBoolean(pastOnboarding);
     }
 
     /** Re-sends the villagers tab's statuses. The open menu does this about once a second, since work progress moves without a status change. */
@@ -206,8 +209,9 @@ public class FlagMenus {
             FlagTabsEmbedding.FlagInfo flagInfo,
             Collection<ResourceLocation> postedQuests,
             Collection<? extends Collection<net.minecraft.world.item.crafting.Ingredient>> postedRooms,
-            int flagBops
+            int flagBops,
+            boolean pastOnboarding
     ) {
-        craftingMenu = new FlagCraftingMenu(windowId, flagInfo, postedQuests, postedRooms, flagBops);
+        craftingMenu = new FlagCraftingMenu(windowId, flagInfo, postedQuests, postedRooms, flagBops, pastOnboarding);
     }
 }

@@ -960,12 +960,18 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
             return;
         }
         boolean postedAny = false;
+        boolean announcedUnlock = false;
         for (QuestPath path : curatedPaths.get()) {
             Set<String> posted = pathBatchIds(path, false);
             Set<String> done = pathBatchIds(path, true);
             for (QuestPath.Batch b : QuestPathProgress.toPost(path, posted, done)) {
                 if (b.isStarter()) {
                     view.fireTutorialTrigger(TutorialTrigger.Triggers.TutorialComplete);
+                    // A starter posts once per town, at the fork: the moment pastOnboarding() turns true.
+                    if (!announcedUnlock) {
+                        view.broadcastMessage("You've unlocked cosmetic crafting recipes! See the crafting tab on the town flag.");
+                        announcedUnlock = true;
+                    }
                 }
                 addPathBatch(view, path, b);
                 postedAny = true;
@@ -1664,7 +1670,12 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         if (GATHERER_ROOT.equals(villagerJob.rootId())) {
             return false;
         }
-        return getAll().stream().anyMatch(Quest::isOnboarding) && !atTheFork();
+        return !pastOnboarding();
+    }
+
+    /** True once the paths start, or for a town that never had onboarding quests. Unlocks the cosmetic crafting recipes. */
+    public boolean pastOnboarding() {
+        return getAll().stream().noneMatch(Quest::isOnboarding) || atTheFork();
     }
 
     private static final String GATHERER_ROOT = "gatherer";

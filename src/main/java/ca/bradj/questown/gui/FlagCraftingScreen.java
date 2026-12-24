@@ -95,7 +95,7 @@ public class FlagCraftingScreen extends CompatContainerScreen<FlagCraftingMenu> 
 
         List<Integer> unlocked = new ArrayList<>();
         for (int i = 0; i < FlagCraftRecipes.ALL.size(); i++) {
-            if (FlagCraftRecipes.ALL.get(i).shows(menu.getPostedQuests(), menu.getPostedRooms())) {
+            if (FlagCraftRecipes.ALL.get(i).shows(menu.getPostedQuests(), menu.getPostedRooms(), menu.isPastOnboarding())) {
                 unlocked.add(i);
             }
         }
@@ -181,6 +181,9 @@ public class FlagCraftingScreen extends CompatContainerScreen<FlagCraftingMenu> 
     private void renderCraftTooltip(FlagCraftRecipes r) {
         List<Component> lines = new ArrayList<>();
         lines.add(Compat.translatable(r.descKey()));
+        if (!r.costsItem() && !r.costsBops()) {
+            lines.add(Compat.translatableStyled("menu.flag_crafting.free", Style.EMPTY.applyFormat(ChatFormatting.GREEN)));
+        }
         if (r.costsItem()) {
             int count = countMatching(r.input().get());
             Style style = Style.EMPTY.applyFormat(count == 0 ? ChatFormatting.RED : ChatFormatting.GRAY);
