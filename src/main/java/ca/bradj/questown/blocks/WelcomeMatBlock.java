@@ -5,12 +5,19 @@ import ca.bradj.questown.mc.MapC;
 
 import ca.bradj.questown.QT;
 import ca.bradj.questown.core.init.TilesInit;
+import ca.bradj.questown.jobs.JobID;
+import ca.bradj.questown.jobs.ServerJobsRegistry;
+import ca.bradj.questown.mobs.visitor.VisitorMobEntity;
+import ca.bradj.questown.town.MatAwayList;
 import ca.bradj.questown.town.entity.TownFlagBlockEntity;
 import ca.bradj.questown.town.entity.TownFlags;
+import ca.bradj.questown.town.special.SpecialQuests;
 import com.google.common.collect.ImmutableList;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -23,6 +30,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
@@ -92,6 +100,67 @@ public class WelcomeMatBlock extends TownFlagSubBlock<WelcomeMatBlock.Entity> {
 
         parent.registerWelcomeMat(matPos);
         return blockState;
+    }
+
+    /** Right-click lists the villagers away through the town's welcome mats; every mat shows the same list. */
+    public InteractionResult useWithoutItem(
+            BlockState blockState,
+            Level level,
+            BlockPos pos,
+            Player player,
+            BlockHitResult hitResult
+    ) {
+        if (!(level instanceof ServerLevel)) {
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
+        @Nullable TownFlagBlockEntity flag = TownFlags.ownerOfWelcomeMat(pos).orElse(null);
+        if (flag == null) {
+            return InteractionResult.PASS;
+        }
+        List<String> away = MatAwayList.entries(
+                flag.getVillagerHandle().entities().stream()
+                        .filter(e -> e instanceof VisitorMobEntity)
+                        .map(e -> (VisitorMobEntity) e)
+                        .toList(),
+                VisitorMobEntity::isAwayOnTrip,
+                v -> leavesByMat(v.getJobId()),
+                v -> awayEntry(flag, v)
+        );
+        player.displayClientMessage(away.isEmpty()
+                ? Compat.translatable("message.welcome_mat.away_none")
+                : Compat.translatable("message.welcome_mat.away", String.join(", ", away)), false);
+        return InteractionResult.SUCCESS;
+    }
+
+    private static boolean leavesByMat(JobID job) {
+        try {
+            return SpecialQuests.TOWN_GATE.equals(ServerJobsRegistry.getRoomForJobId(job));
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    private static String awayEntry(TownFlagBlockEntity flag, VisitorMobEntity v) {
+        String name = flag.getVillagerHandle().displayNameFor(v.getUUID());
+        if (name.isEmpty()) {
+            name = v.getName().getString();
+        }
+        return name + " (" + Compat.translatable("jobs." + v.getJobId().rootId()).getString() + ")";
+    }
+
+    @Override
+    public net.minecraft.world.InteractionResult use(
+            net.minecraft.world.level.block.state.BlockState qtState,
+            net.minecraft.world.level.Level qtLevel,
+            net.minecraft.core.BlockPos qtPos,
+            net.minecraft.world.entity.player.Player qtPlayer,
+            net.minecraft.world.InteractionHand qtHand,
+            net.minecraft.world.phys.BlockHitResult qtHit
+    ) {
+        if (qtHand == net.minecraft.world.InteractionHand.MAIN_HAND) {
+            return useWithoutItem(qtState, qtLevel, qtPos, qtPlayer, qtHit);
+        }
+        return net.minecraft.world.InteractionResult.PASS;
     }
 
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> p_51385_) {
