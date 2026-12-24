@@ -13,6 +13,7 @@ import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.level.pathfinder.PathFinder;
 import net.minecraft.world.level.pathfinder.BlockPathTypes;
@@ -20,7 +21,7 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import org.jetbrains.annotations.Nullable;
 
-/** Villager pathfinding: vanilla's, but lit campfires and fences are blocked, fence gates are walkable, and water under a roof is allowed. */
+/** Villager pathfinding: vanilla's, but lit campfires and fences are blocked, fence gates are walkable, water under a roof is allowed, and no node stands in a door's upper half. */
 @SuppressWarnings("NullableProblems")
 public class VillagerPathNavigation extends GroundPathNavigation {
     public VillagerPathNavigation(
@@ -86,6 +87,10 @@ public class VillagerPathNavigation extends GroundPathNavigation {
         return doorPos;
     }
 
+    private static boolean isDoorUpperHalf(BlockState state) {
+        return state.getBlock() instanceof DoorBlock && state.getValue(DoorBlock.HALF) == DoubleBlockHalf.UPPER;
+    }
+
     @Override
     protected PathFinder createPathFinder(int maxVisitedNodes) {
         this.nodeEvaluator = new WalkNodeEvaluator() {
@@ -93,6 +98,20 @@ public class VillagerPathNavigation extends GroundPathNavigation {
             public BlockPathTypes getBlockPathType(BlockGetter context, int x, int y, int z) {
                 BlockPos pos = new BlockPos(x, y, z);
                 return overridePathType(context, pos, super.getBlockPathType(context, x, y, z));
+            }
+
+            // Vanilla takes the closed lower half as a floor, so a node in the upper half sits a block up,
+            // and from there a 2-tall wall looks like a 1-block step. Walk through the lower half instead:
+            // stepping off a bed (start node a block up) into a doorway drops to the floor.
+            @Override
+            protected @Nullable Node findAcceptedNode(
+                    int x, int y, int z, int verticalDeltaLimit, double nodeFloorLevel,
+                    Direction direction, BlockPathTypes nodeType
+            ) {
+                if (isDoorUpperHalf(level.getBlockState(new BlockPos(x, y, z)))) {
+                    y--;
+                }
+                return super.findAcceptedNode(x, y, z, verticalDeltaLimit, nodeFloorLevel, direction, nodeType);
             }
         };
         this.nodeEvaluator.setCanPassDoors(true);
