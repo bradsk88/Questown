@@ -31,6 +31,8 @@ public class VillagerAdvancementsContent {
     private final VillagerAdvancementsWidget root;
     private final Map<JobID, VillagerAdvancementsWidget> widgets;
     private final Collection<JobID> unlockedJobs;
+    /** Locked skills whose room the town has never had: drawn black, "???" on hover, no click. */
+    private final Collection<JobID> unknownJobs;
     private double scrollX;
     private double scrollY;
     private int minX = Integer.MAX_VALUE;
@@ -49,9 +51,11 @@ public class VillagerAdvancementsContent {
             Collection<JobID> unlockedJobs,
             Collection<JobID> unlockableJobs,
             Collection<JobID> stockedLockedJobs,
+            Collection<JobID> unknownJobs,
             JobRelationship allJobs
     ) {
         this.unlockedJobs = unlockedJobs;
+        this.unknownJobs = unknownJobs;
         this.widgets = Maps.newLinkedHashMap();
         this.minX = Integer.MAX_VALUE;
         this.minY = Integer.MAX_VALUE;
@@ -77,11 +81,12 @@ public class VillagerAdvancementsContent {
         allJobs.forEach(
                 this.root,
                 (JobRelationship adv, JobRelationship.ContextualPosition p, VillagerAdvancementsWidget parentWidget) -> {
+                    boolean unknown = unknownJobs.contains(adv.id());
                     DisplayInfo di = new DisplayInfo(
                             VillagerAdvancements.getIcon(adv.id()),
-                            Jobs.getVariantNameComponent(adv.id()),
+                            unknown ? Compat.translatable("menu.jobs.unknown") : Jobs.getVariantNameComponent(adv.id()),
                             // A locked skill the town already has supplies for says so when hovered.
-                            stockedLockedJobs.contains(adv.id())
+                            !unknown && stockedLockedJobs.contains(adv.id())
                                     ? Compat.translatable("menu.jobs.supplies_in_storage")
                                     : Compat.literal(""),
                             display.getBackground(),
@@ -99,7 +104,8 @@ public class VillagerAdvancementsContent {
                             currentJob != null && currentJob.equals(adv.id()),
                             unlockedJobs.contains(adv.id()),
                             parentWidget.id,
-                            unlockableJobs.contains(adv.id())
+                            unlockableJobs.contains(adv.id()),
+                            unknown
                     );
                     this.addWidget(newWidget, adv.id());
                     return newWidget;
@@ -345,7 +351,7 @@ public class VillagerAdvancementsContent {
             double mouseX,
             double mouseY
     ) {
-        if (this.hoveredWidget == null) {
+        if (this.hoveredWidget == null || unknownJobs.contains(this.hoveredWidget.id)) {
             return null;
         }
         return this.hoveredWidget.id;

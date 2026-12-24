@@ -45,6 +45,8 @@ public class VillagerAdvancementsWidget {
     private static final float LOCKED_SHADE = 0.45f;
     private final boolean unlocked;
     private final boolean canUnlock;
+    /** The town has never had this skill's room: the icon is drawn black. */
+    private final boolean unknown;
     private final int x;
     private final int y;
 
@@ -58,6 +60,21 @@ public class VillagerAdvancementsWidget {
             @Nullable JobID parentId,
             boolean canUnlock
     ) {
+        this(p_97255_, p_97256_, p_97258_, id, active, unlocked, parentId, canUnlock, false);
+    }
+
+    public VillagerAdvancementsWidget(
+            VillagerAdvancementsContent p_97255_,
+            Minecraft p_97256_,
+            DisplayInfo p_97258_,
+            JobID id,
+            boolean active,
+            boolean unlocked,
+            @Nullable JobID parentId,
+            boolean canUnlock,
+            boolean unknown
+    ) {
+        this.unknown = unknown;
         this.id = id;
         this.active = active;
         this.unlocked = unlocked;
@@ -199,7 +216,7 @@ public class VillagerAdvancementsWidget {
                 if (unlocked) {
                     ctx.renderItemAndDecorations(this.display.getIcon(), iconX, iconY);
                 } else {
-                    ctx.renderItemShaded(this.display.getIcon(), iconX, iconY, LOCKED_SHADE);
+                    ctx.renderItemShaded(this.display.getIcon(), iconX, iconY, unknown ? 0f : LOCKED_SHADE);
                 }
             }
         }
@@ -358,7 +375,14 @@ public class VillagerAdvancementsWidget {
             }
         }
 
-        ctx.renderItemAndDecorations(this.display.getIcon(), p_97272_ + this.x + 8, p_97273_ + this.y + 5);
+        int iconX = p_97272_ + this.x + 8;
+        int iconY = p_97273_ + this.y + 5;
+        if (unknown) {
+            // Still black under the cursor, so hovering doesn't reveal the skill.
+            ctx.renderItemShaded(this.display.getIcon(), iconX, iconY, 0f);
+        } else {
+            ctx.renderItemAndDecorations(this.display.getIcon(), iconX, iconY);
+        }
     }
 
     protected void render9Sprite(
