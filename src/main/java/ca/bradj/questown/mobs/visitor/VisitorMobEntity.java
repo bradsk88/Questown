@@ -855,6 +855,18 @@ public class VisitorMobEntity extends PathfinderMob implements VillagerStats {
         return seatPos.above();
     }
 
+    /**
+     * Where this villager is saved. A seat isn't saved, so a sitter is saved standing where it would get
+     * up, not inside its seat (the town's own record, {@code TownFlagState.captureVillager}, reads this too).
+     */
+    public Vec3 savedPosition() {
+        if (seat == null) {
+            return position();
+        }
+        BlockPos spot = standingSpot(seat);
+        return new Vec3(spot.getX() + 0.5D, spot.getY(), spot.getZ() + 0.5D);
+    }
+
     /** Synced, so the client draws the villager seated. */
     public boolean isSeated() {
         return this.entityData.get(seated);
@@ -1144,9 +1156,8 @@ public class VisitorMobEntity extends PathfinderMob implements VillagerStats {
     public void addAdditionalSaveData(CompoundTag p_21484_) {
         super.addAdditionalSaveData(p_21484_);
         if (seat != null) {
-            // A seat isn't saved, so a sitter is saved standing where it would get up, not inside its seat.
-            BlockPos spot = standingSpot(seat);
-            p_21484_.put("Pos", newDoubleList(spot.getX() + 0.5D, spot.getY(), spot.getZ() + 0.5D));
+            Vec3 at = savedPosition();
+            p_21484_.put("Pos", newDoubleList(at.x, at.y, at.z));
         }
         ListTag items = new ListTag();
         // Empty slots are saved as an empty compound, keeping the slot count.
