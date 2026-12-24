@@ -561,6 +561,7 @@
   "menu.unlock_root.already_pending": "This villager will change profession in the morning",
   "menu.block_of_progress.town_has_1": "The village now has 1 Block of Progress!",
   "menu.block_of_progress.earned_by": "Earned by: %s",
+  "menu.block_of_progress.quest_rewards": "Quest rewards",
   "menu.block_of_progress.town_has": "The village now has %d Blocks of Progress!",
   "menu.block_of_progress.v_has_earned": "%s has earned a Block of Progress!",
   "menu.block_of_progress.many_uses": "Blocks of Progress can be used for unlocking many things in your village.",
