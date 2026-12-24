@@ -5,6 +5,7 @@
   "priority": "1000",
   "parent": "hunter/sword",
   "icon": "minecraft:iron_sword",
+  "bonus": "jobs.bonus.half_day",
   "initial_request": "minecraft:mutton",
   "result": {
     "type": "biome_loot",

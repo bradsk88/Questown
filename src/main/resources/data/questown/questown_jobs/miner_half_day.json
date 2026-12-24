@@ -4,6 +4,7 @@
   "priority": "2000",
   "parent": "miner/coal",
   "icon": "minecraft:coal",
+  "bonus": "jobs.bonus.half_day",
   "initial_request": "minecraft:coal",
   "result": {
     "type": "biome_loot",

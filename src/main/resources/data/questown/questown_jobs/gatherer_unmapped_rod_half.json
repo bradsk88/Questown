@@ -4,6 +4,7 @@
   "priority": "5000",
   "parent": "gatherer/rod_quarter_day",
   "icon": "minecraft:cod",
+  "bonus": "jobs.bonus.half_day",
   "initial_request": "minecraft:cod",
   "result": {
     "type": "biome_loot",
