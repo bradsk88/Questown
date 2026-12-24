@@ -565,7 +565,7 @@
   "menu.item_jobs.face.can_learn": "%s can learn this with a Block of Progress",
   "menu.item_jobs.add_to_work_requests": "Add To Work Requests",
   "menu.unlock_job.insert_bop": "Insert a Block of Progress to unlock job",
-  "menu.unlock_root.insert_bop": "Insert a Block of Progress, then pick a profession (%s)",
+  "menu.unlock_root.insert_bop": "Insert a Block of Progress to change jobs tomorrow morning.",
   "menu.unlock_root.insert_bop_promised": "Insert a Block of Progress to make this villager a %s (%s)",
   "menu.unlock_root.click_unlock": "Pick a profession (%s)",
   "menu.unlock_root.click_unlock_promised": "Click Unlock to make this villager a %s (%s)",
