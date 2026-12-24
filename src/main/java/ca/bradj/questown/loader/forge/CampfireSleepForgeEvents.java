@@ -14,6 +14,8 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.event.entity.player.PlayerWakeUpEvent;
+import net.minecraftforge.event.entity.player.SleepingLocationCheckEvent;
+import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.server.ServerLifecycleHooks;
@@ -34,6 +36,14 @@ public final class CampfireSleepForgeEvents {
         CampfireSleepHandler.onWake(sp);
         applyGrogginess(sp);
         AdvancementsInit.TUTORIAL_TRIGGER.trigger(sp, TutorialTrigger.Triggers.FirstCampfireSleep);
+    }
+
+    // Campfire sleepers lie on the ground, so vanilla's "is there still a bed" check would wake them.
+    @SubscribeEvent
+    public static void onSleepingLocationCheck(SleepingLocationCheckEvent event) {
+        if (CampfireSleepHandler.isSleepingAt(event.getEntity().getUUID(), event.getSleepingLocation())) {
+            event.setResult(Event.Result.ALLOW);
+        }
     }
 
     // Dev diagnostics: while anyone is campfire-sleeping, log the sleepers and the time every 60 ticks.
