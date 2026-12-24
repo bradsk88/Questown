@@ -5,6 +5,7 @@ import ca.bradj.questown.mc.IconButton;
 import com.google.common.collect.ImmutableList;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.crafting.Ingredient;
 import org.jetbrains.annotations.Nullable;
 
@@ -25,6 +26,7 @@ public class JobProducesScreen extends CompatScreen {
     private static final int TEXT_COLOR = 0xFF404040;
 
     private static final int PAGE_PADDING = 10;
+    private static final int TITLE_LINE_HEIGHT = 9;
 
     private static final int GRID_COLUMNS = 8;
     private static final int GRID_ROWS = 7;
@@ -107,7 +109,14 @@ public class JobProducesScreen extends CompatScreen {
         y = y + (3 * PAGE_PADDING);
         x = x + PAGE_PADDING;
 
-        ctx.text(Compat.translatable("menu.job_produces.title", jobName), x + PAGE_PADDING, y - 10, TEXT_COLOR, false);
+        // A long job name wraps inside the panel; the grid moves down under it.
+        List<FormattedCharSequence> title = ctx.split(
+                Compat.translatable("menu.job_produces.title", jobName), backgroundWidth - 3 * PAGE_PADDING
+        );
+        for (int i = 0; i < title.size(); i++) {
+            ctx.text(title.get(i), x + PAGE_PADDING, y - 10 + i * TITLE_LINE_HEIGHT, TEXT_COLOR, false);
+        }
+        y = y + (title.size() - 1) * TITLE_LINE_HEIGHT;
 
         List<Ingredient> page = Pages.slice(produces, currentPage, SLOTS_PER_PAGE);
         for (int i = 0; i < page.size(); i++) {
