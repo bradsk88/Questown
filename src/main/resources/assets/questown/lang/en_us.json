@@ -564,6 +564,7 @@
   "menu.block_of_progress.town_has": "The village now has %d Blocks of Progress!",
   "menu.block_of_progress.v_has_earned": "%s has earned a Block of Progress!",
   "menu.block_of_progress.many_uses": "Blocks of Progress can be used for unlocking many things in your village.",
+  "menu.block_of_progress.know_it": "You'll know it when you see it.",
   "menu.block_of_progress.full": "This village is full. Further Blocks of Progress are lost until you take some.",
   "menu.block_of_progress.will_deposit": "When villagers earn Blocks of Progress, they will go and store them on the town flag's \"base\" block.",
   "menu.block_of_progress.take": "Take Block of Progress",
