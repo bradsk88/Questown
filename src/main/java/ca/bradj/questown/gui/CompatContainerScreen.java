@@ -8,6 +8,7 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -25,6 +26,8 @@ public abstract class CompatContainerScreen<T extends AbstractContainerMenu> ext
 
     // 1.19.2 has no setTooltipForNextRenderPass (see CompatScreen).
     private List<? extends FormattedCharSequence> pendingTooltip;
+    // Wrapped when drawn, once the cursor position is known.
+    private List<Component> pendingTooltipText;
 
     protected CompatContainerScreen(
             T menu,
@@ -38,11 +41,20 @@ public abstract class CompatContainerScreen<T extends AbstractContainerMenu> ext
     public final void render(PoseStack gui, int mouseX, int mouseY, float partialTicks) {
         RenderContext ctx = this.renderContext(gui);
         this.pendingTooltip = null;
+        this.pendingTooltipText = null;
         this.renderPrologue(ctx, mouseX, mouseY, partialTicks);
         // The 1.19.2 golden container screens dim the world behind the window themselves.
         this.renderBackground(gui);
         super.render(gui, mouseX, mouseY, partialTicks);
         this.renderScreenContent(ctx, mouseX, mouseY, partialTicks);
+        if (this.pendingTooltipText != null) {
+            int lineWidth = TooltipFit.maxLineWidth(this.width, mouseX);
+            List<FormattedCharSequence> lines = new ArrayList<>();
+            for (Component c : this.pendingTooltipText) {
+                lines.addAll(this.font.split(c, lineWidth));
+            }
+            this.pendingTooltip = lines;
+        }
         if (this.pendingTooltip != null) {
             this.renderTooltip(gui, this.pendingTooltip, mouseX, mouseY);
         }
@@ -69,7 +81,12 @@ public abstract class CompatContainerScreen<T extends AbstractContainerMenu> ext
 
     // -- tooltip surface (see CompatScreen.showTooltip)
     protected void showTooltip(Component tooltip) {
-        this.pendingTooltip = this.font.split(tooltip, Math.max(this.width / 2, 200));
+        this.showTooltipText(List.of(tooltip));
+    }
+
+    /** Each component is wrapped to fit beside the cursor (see {@link TooltipFit}). */
+    protected void showTooltipText(List<Component> lines) {
+        this.pendingTooltipText = lines;
     }
 
     protected void showTooltip(List<FormattedCharSequence> lines) {
