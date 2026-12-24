@@ -120,7 +120,9 @@ public class JobChangeConfirmScreen extends CompatContainerScreen<JobChangeConfi
             }
         });
         renderChangeText(ctx, jobIconX, bgY + menu.gathererInventoryYOffset);
-        this.tabs.renderTooltip(bgX, bgY, mouseX, mouseY, key -> this.showTooltip(Compat.translatable(key)));
+        if (!menu.fromSchool) {
+            this.tabs.renderTooltip(bgX, bgY, mouseX, mouseY, key -> this.showTooltip(Compat.translatable(key)));
+        }
         if (menu.usesFlagBop()) {
             Slot bopSlot = menu.slots.get(menu.slots.size() - 1);
             if (UtilClean.isCoordInBox(mouseX, mouseY, bgX + bopSlot.x, bgY + bopSlot.y, 16, 16)) {
@@ -180,7 +182,10 @@ public class JobChangeConfirmScreen extends CompatContainerScreen<JobChangeConfi
         int bgX = (this.width - backgroundWidth) / 2;
         int bgY = (this.height - backgroundHeight) / 2;
         this.background.draw(ctx, bgX, bgY, backgroundWidth, backgroundHeight);
-        this.tabs.draw(ctx, bgX, bgY);
+        // From a school's lectern the change screen stands alone: no villager tabs.
+        if (!menu.fromSchool) {
+            this.tabs.draw(ctx, bgX, bgY);
+        }
         renderInventory(ctx);
     }
 
@@ -210,7 +215,7 @@ public class JobChangeConfirmScreen extends CompatContainerScreen<JobChangeConfi
     ) {
         int x = (this.width - backgroundWidth) / 2;
         int y = (this.height - backgroundHeight) / 2;
-        if (tabs.mouseClicked(x, y, mouseX, mouseY)) {
+        if (!menu.fromSchool && tabs.mouseClicked(x, y, mouseX, mouseY)) {
             return true;
         }
         return super.mouseClicked(mouseX, mouseY, p_97750_);

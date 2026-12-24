@@ -46,9 +46,23 @@ public class MultiStatusMenu extends AbstractContainerMenu implements FlagTabsEm
             Runnable triggerAdvancement,
             @Nullable Runnable resendStatuses
     ) {
+        this(windowId, flagPos, triggerAdvancement, resendStatuses, false);
+    }
+
+    /** Opened from a school's lectern: only the villager list, no flag tabs; a villager opens its change tab. */
+    public final boolean fromSchool;
+
+    public MultiStatusMenu(
+            int windowId,
+            FlagInfo flagPos,
+            Runnable triggerAdvancement,
+            @Nullable Runnable resendStatuses,
+            boolean fromSchool
+    ) {
         super(MenuTypesInit.MULTI_VILLAGER.get(), windowId);
         this.flagInfo = flagPos;
         this.resendStatuses = resendStatuses;
+        this.fromSchool = fromSchool;
         triggerAdvancement.run();
     }
 
@@ -77,7 +91,7 @@ public class MultiStatusMenu extends AbstractContainerMenu implements FlagTabsEm
 
     @Override
     public Collection<String> getEnabledTabs() {
-        return ENABLED_TABS;
+        return fromSchool ? java.util.List.of() : ENABLED_TABS;
     }
 
     @Override
