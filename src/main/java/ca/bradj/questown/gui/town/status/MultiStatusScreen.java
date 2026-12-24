@@ -11,6 +11,7 @@ import ca.bradj.questown.jobs.Jobs;
 import ca.bradj.questown.mc.Compat;
 import ca.bradj.questown.mc.Util;
 import com.google.common.collect.ImmutableList;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -190,8 +191,13 @@ public class MultiStatusScreen extends AbstractPagedCardScreen<MultiStatusMenu, 
         int destX = getStatusX(coords);
         int destY = getStatusY(coords);
         if (menu.fromSchool) {
-            // At a school's lectern, each villager's button is the change-profession tab's icon.
+            // At a school's lectern, each villager's button is the change-profession tab's icon, darkened (as
+            // the tab draws it) so it reads on the grey card.
+            int txBefore = RenderSystem.getShaderTexture(0);
+            RenderSystem.setShaderColor(0.25f, 0.25f, 0.25f, 1f);
             Util.blitTab(ctx.gui(), destX + 4, destY + 4, 1);
+            RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+            RenderSystem.setShaderTexture(0, txBefore);
             return;
         }
         @NotNull StatusPacket status = getSmoothedStatus(uuid);
