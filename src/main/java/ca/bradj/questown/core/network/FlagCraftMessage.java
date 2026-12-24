@@ -6,7 +6,8 @@ import net.minecraft.resources.ResourceLocation;
 
 import ca.bradj.questown.town.entity.TownFlagBlockEntity;
 
-import ca.bradj.questown.gui.FlagCraftGates;
+import ca.bradj.questown.mc.RecipeRef;
+import ca.bradj.roomrecipes.recipes.RecipesInit;
 
 import ca.bradj.questown.core.init.AdvancementsInit;
 
@@ -46,13 +47,18 @@ public record FlagCraftMessage(BlockPos flagPos, int recipeIndex) {
             }
             FlagCraftRecipes recipe = FlagCraftRecipes.ALL.get(recipeIndex);
             // The screen hides a row until its quest is posted; refuse it here too.
-            if (recipe.unlockedByQuest() != null
+            if ((recipe.unlockedByQuest() != null || recipe.gatedByRoomNeed())
                     && sender.getLevel().getBlockEntity(flagPos) instanceof TownFlagBlockEntity flag) {
                 List<ResourceLocation> posted = flag.getQuestHandle().getAllQuestsWithRewards().stream()
                         .map(e -> e.getKey().getWantedId())
                         .toList();
-                if (!FlagCraftGates.visible(recipe.unlockedByQuest(), posted)) {
-                    QT.GUI_LOGGER.warn("Flag craft {} refused: its quest has not been posted", recipeIndex);
+                List<? extends List<Ingredient>> postedRooms = posted.stream()
+                        .map(id -> id == null ? null : RecipeRef.findById(sender.getLevel().getRecipeManager(), RecipesInit.ROOM, id))
+                        .filter(java.util.Objects::nonNull)
+                        .map(p -> p.value().getIngredients())
+                        .toList();
+                if (!recipe.shows(posted, postedRooms)) {
+                    QT.GUI_LOGGER.warn("Flag craft {} refused: no posted quest unlocks it", recipeIndex);
                     return;
                 }
             }
