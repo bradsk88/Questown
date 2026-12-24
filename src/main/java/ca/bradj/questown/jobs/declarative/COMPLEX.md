@@ -32,3 +32,30 @@ flowchart TD
 - A taken slot logs a warning; a missing container (normal in warp, whose work spots have no
   containers) logs at debug.
 - Autotest `cook/fuel [fuel_slot_taken]` covers the realtime case in game.
+
+## Downtime: sit on a seating marker (2026-12-23)
+
+Downtime's `recreation` rule (`RecreationWorkSpot`) picks, each time the last pick ends, between sitting
+on a free seating marker in a room (weight 3) and the town's ordinary wander (weight 2). The seat is a
+claim in the villager's data, so two villagers don't pick the same one.
+
+```mermaid
+flowchart TD
+    A[beforeTick, no pick] --> B{RecreationChooser: free marker and roll in the sit share?}
+    B -->|no| W[RandomShortLivedWorkSpot wander; choose again in 100 ticks]
+    B -->|yes| C[target = marker approach, seat claimed]
+    C --> D{close to target?}
+    D -->|no, under 1200 ticks| C
+    D -->|no, 1200 ticks| X[claim cleared, choose again]
+    D -->|yes| E[requestPose seated: VisitorMobEntity.sitOn]
+    E --> F{300 ticks up, marker gone, or job no longer downtime?}
+    F -->|yes| G[standUp: back to where it sat down from, claim cleared]
+```
+
+- 1.19.2 has no sitting `Pose`: the villager stays `STANDING`, a synced `seated` flag makes
+  `VisitorModel` draw vanilla's riding pose, and the entity is pinned with `noPhysics` at the
+  marker's top face, facing its `FACING`.
+- A seat is not saved: `addAdditionalSaveData` writes a sitter's position as its standing spot, so a
+  reload never leaves a villager inside its seat.
+- `VisitorMobEntity` gets a sitter up whenever its pose request is gone, since a downtime spell can end
+  without the rule's own stand-up (a meal, a job change, a max-ticks switch).

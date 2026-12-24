@@ -47,7 +47,7 @@ public record FlagCraftMessage(BlockPos flagPos, int recipeIndex) {
             }
             FlagCraftRecipes recipe = FlagCraftRecipes.ALL.get(recipeIndex);
             // The screen hides a row until its quest is posted; refuse it here too.
-            if ((recipe.unlockedByQuest() != null || recipe.gatedByRoomNeed())
+            if (recipe.gated()
                     && sender.getLevel().getBlockEntity(flagPos) instanceof TownFlagBlockEntity flag) {
                 List<ResourceLocation> posted = flag.getQuestHandle().getAllQuestsWithRewards().stream()
                         .map(e -> e.getKey().getWantedId())
@@ -57,7 +57,7 @@ public record FlagCraftMessage(BlockPos flagPos, int recipeIndex) {
                         .filter(java.util.Objects::nonNull)
                         .map(p -> p.value().getIngredients())
                         .toList();
-                if (!recipe.shows(posted, postedRooms)) {
+                if (!recipe.shows(posted, postedRooms, flag.pastOnboarding())) {
                     QT.GUI_LOGGER.warn("Flag craft {} refused: no posted quest unlocks it", recipeIndex);
                     return;
                 }

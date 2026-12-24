@@ -32,4 +32,15 @@ class FlagCraftGatesTest {
         Assertions.assertTrue(FlagCraftGates.neededByRoom("bread_oven", List.of(bedroom, bakery)));
         Assertions.assertTrue(FlagCraftGates.neededByRoom("food_display", List.of(bakery)));
     }
+
+    @Test
+    void cosmetic_hiddenUntilPastOnboarding() {
+        Assertions.assertFalse(FlagCraftGates.visibleAfterOnboarding(true, false));
+        Assertions.assertTrue(FlagCraftGates.visibleAfterOnboarding(true, true));
+    }
+
+    @Test
+    void notCosmetic_ignoresOnboarding() {
+        Assertions.assertTrue(FlagCraftGates.visibleAfterOnboarding(false, false));
+    }
 }

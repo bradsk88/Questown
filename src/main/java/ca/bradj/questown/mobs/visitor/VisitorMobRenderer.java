@@ -19,7 +19,7 @@ public class VisitorMobRenderer extends HumanoidMobRenderer<VisitorMobEntity, Pl
     public VisitorMobRenderer(
             EntityRendererProvider.Context ctx
     ) {
-        super(ctx, new PlayerModel<>(ctx.bakeLayer(ModelLayers.PLAYER_SLIM), true), 0.5F);
+        super(ctx, new VisitorModel(ctx.bakeLayer(ModelLayers.PLAYER_SLIM), true), 0.5F);
         this.addLayer(new VisitorArrowLayer(ctx, this));
         this.addLayer(new SpinningCubeLayer<>(this));
     }
@@ -44,11 +44,7 @@ public class VisitorMobRenderer extends HumanoidMobRenderer<VisitorMobEntity, Pl
             int light
     ) {
         this.setModelProperties(entity);
-        if (entity.isSitting()) {
-            this.renderSiting(entity, yaw, pTicks, stack, buffer, light);
-        } else {
-            super.render(entity, yaw, pTicks, stack, buffer, light);
-        }
+        super.render(entity, yaw, pTicks, stack, buffer, light);
         renderNeedBubble(entity, stack, buffer);
     }
 
@@ -90,41 +86,5 @@ public class VisitorMobRenderer extends HumanoidMobRenderer<VisitorMobEntity, Pl
 
     private void setModelProperties(VisitorMobEntity entity) {
         getModel().crouching = entity.isCrouching();
-    }
-
-    private void renderSiting(
-            VisitorMobEntity entity,
-            float entityYaw,
-            float partialTicks,
-            PoseStack matrixStack,
-            MultiBufferSource buffer,
-            int packedLight
-    ) {
-        super.render(entity, entityYaw, partialTicks, matrixStack, buffer, packedLight);
-
-        // Sit the player down
-        PlayerModel<VisitorMobEntity> model = this.getModel();
-        model.setAllVisible(false);
-        model.head.visible = true;
-        model.hat.visible = true;
-        model.body.visible = true;
-        model.rightArm.visible = true;
-        model.leftArm.visible = true;
-        model.rightLeg.visible = true;
-        model.leftLeg.visible = true;
-        model.body.xRot = 1.4f;
-        model.body.y = 10.0f;
-        model.rightArm.xRot = -0.5f;
-        model.rightArm.yRot = -0.1f;
-        model.rightArm.zRot = -1.5f;
-        model.rightArm.y = 11.0f;
-        model.leftArm.xRot = -0.5f;
-        model.leftArm.yRot = 0.1f;
-        model.leftArm.zRot = 1.5f;
-        model.leftArm.y = 11.0f;
-        model.rightLeg.xRot = -1.5f;
-        model.rightLeg.y = 18.0f;
-        model.leftLeg.xRot = -1.5f;
-        model.leftLeg.y = 18.0f;
     }
 }

@@ -204,13 +204,15 @@ public class TownFlagMenus {
                     }
                 }, data -> {
                     Map<UUID, String> displayNames = Map.of();
+                    boolean pastOnboarding = false;
                     if (sender.getLevel().getBlockEntity(flagPos.flagPos())
                             instanceof TownFlagBlockEntity flag) {
                         displayNames = flag.getVillagerHandle().displayNamesForAll();
+                        pastOnboarding = flag.pastOnboarding();
                     }
                     FlagMenus.writeAndLink(
                             data, quests, flagPos, sender, entities, bopRootJobs, morningSpawnPending,
-                            summary, displayNames
+                            summary, displayNames, pastOnboarding
                     );
                 }
         );

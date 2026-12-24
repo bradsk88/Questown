@@ -31,6 +31,7 @@ import java.util.function.Supplier;
  * @param unlockedByQuest the room quest that shows this row once posted, or null for always
  * @param bopCost         Blocks of Progress taken from the flag, beside the item if there is one; 0 for none
  * @param gatedByRoomNeed shows once a posted room quest needs the output (a room's key block)
+ * @param afterOnboarding shows once the town is past onboarding (a cosmetic reward)
  */
 public record FlagCraftRecipes(
         Supplier<Ingredient> input,
@@ -40,7 +41,8 @@ public record FlagCraftRecipes(
         @Nullable RoomTrigger.Triggers advancement,
         @Nullable ResourceLocation unlockedByQuest,
         int bopCost,
-        boolean gatedByRoomNeed
+        boolean gatedByRoomNeed,
+        boolean afterOnboarding
 ) {
 
     public static final int TABLE_BOP_COST = 3;
@@ -54,19 +56,25 @@ public record FlagCraftRecipes(
             @Nullable RoomTrigger.Triggers advancement,
             @Nullable ResourceLocation unlockedByQuest
     ) {
-        this(input, icon, output, descKey, advancement, unlockedByQuest, 0, false);
+        this(input, icon, output, descKey, advancement, unlockedByQuest, 0, false, false);
     }
 
     // A work table: a crafting table plus Blocks of Progress; it waits, as the key blocks do, for a room that needs it.
     private static FlagCraftRecipes forTable(Supplier<Item> output, String descKey) {
         return new FlagCraftRecipes(() -> Ingredient.of(Items.CRAFTING_TABLE), Items.CRAFTING_TABLE::getDefaultInstance,
-                output, descKey, null, null, TABLE_BOP_COST, true);
+                output, descKey, null, null, TABLE_BOP_COST, true, false);
     }
 
     // One item plus a Block of Progress; the row shows once a posted room quest needs the block.
     private static FlagCraftRecipes forKeyBlock(Supplier<Item> input, Supplier<Item> output, String descKey) {
         return new FlagCraftRecipes(() -> Ingredient.of(input.get()), () -> input.get().getDefaultInstance(),
-                output, descKey, null, null, KEY_BLOCK_BOP_COST, true);
+                output, descKey, null, null, KEY_BLOCK_BOP_COST, true, false);
+    }
+
+    // Free, once onboarding is done: the cosmetic blocks are its reward.
+    private static FlagCraftRecipes forCosmetic(Supplier<Item> output, String descKey) {
+        return new FlagCraftRecipes(() -> Ingredient.EMPTY, () -> ItemStack.EMPTY,
+                output, descKey, null, null, 0, false, true);
     }
 
     public boolean costsBops() {
@@ -77,12 +85,24 @@ public record FlagCraftRecipes(
         return !input.get().isEmpty();
     }
 
+    /** Whether the server must check the town before crafting: some gate depends on it. */
+    public boolean gated() {
+        return unlockedByQuest != null || gatedByRoomNeed || afterOnboarding;
+    }
+
     /**
-     * Whether this row shows, given the town's posted quests (open or completed) and the
-     * ingredients of each posted room quest.
+     * Whether this row shows, given the town's posted quests (open or completed), the
+     * ingredients of each posted room quest, and whether the town is past onboarding.
      */
-    public boolean shows(Collection<ResourceLocation> postedQuests, Collection<? extends Collection<Ingredient>> postedRooms) {
+    public boolean shows(
+            Collection<ResourceLocation> postedQuests,
+            Collection<? extends Collection<Ingredient>> postedRooms,
+            boolean pastOnboarding
+    ) {
         if (!FlagCraftGates.visible(unlockedByQuest, postedQuests)) {
+            return false;
+        }
+        if (!FlagCraftGates.visibleAfterOnboarding(afterOnboarding, pastOnboarding)) {
             return false;
         }
         return !gatedByRoomNeed || FlagCraftGates.neededByRoom(new ItemStack(output.get()), postedRooms);
@@ -110,7 +130,8 @@ public record FlagCraftRecipes(
             forKeyBlock(() -> Items.COMPOSTER, ItemsInit.SEED_BIN_BLOCK::get, "menu.flag_crafting.seed_bin_desc"),
             forKeyBlock(() -> Items.STONE_PICKAXE, ItemsInit.ORE_PROCESSING_BLOCK::get, "menu.flag_crafting.ore_processing_desc"),
             forTable(ItemsInit.ARMORERS_TABLE_BLOCK::get, "menu.flag_crafting.armorers_table_desc"),
-            forTable(ItemsInit.BLACKSMITHS_TABLE_BLOCK::get, "menu.flag_crafting.blacksmiths_table_desc")
+            forTable(ItemsInit.BLACKSMITHS_TABLE_BLOCK::get, "menu.flag_crafting.blacksmiths_table_desc"),
+            forCosmetic(ItemsInit.SEATING_MARKER_BLOCK::get, "menu.flag_crafting.seating_marker_desc")
     );
 
     /** Takes the costs (an item from the player, BOPs from the flag) and gives the output, linked to this flag. */

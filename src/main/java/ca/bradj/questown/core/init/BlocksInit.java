@@ -23,6 +23,9 @@ public class BlocksInit {
     public static final Holder<Block> FALSE_DOOR_BLOCK = BLOCKS.register(
             FalseDoorBlock.ID, FalseDoorBlock::new
     );
+    public static final Holder<Block> SEATING_MARKER_BLOCK = BLOCKS.register(
+            SeatingMarkerBlock.ID, SeatingMarkerBlock::new
+    );
 
     public static final Holder<Block> WELCOME_MAT_BLOCK = BLOCKS.register(
             WelcomeMatBlock.ITEM_ID, WelcomeMatBlock::new

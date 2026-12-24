@@ -29,6 +29,8 @@ import ca.bradj.questown.town.interfaces.TownInterface;
 import ca.bradj.questown.town.quests.MCQuest;
 import ca.bradj.questown.town.quests.MCReward;
 import ca.bradj.questown.town.quests.Quest;
+import ca.bradj.questown.town.recreation.RecreationSiteScanner;
+import ca.bradj.questown.town.recreation.SeatedGaze;
 import ca.bradj.roomrecipes.serialization.MCRoom;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
@@ -125,6 +127,9 @@ public class VisitorMobEntity extends PathfinderMob implements VillagerStats {
             VisitorMobEntity.class, EntityDataSerializers.BOOLEAN
     );
     private static final EntityDataAccessor<Boolean> hasBOP = SynchedEntityData.defineId(
+            VisitorMobEntity.class, EntityDataSerializers.BOOLEAN
+    );
+    private static final EntityDataAccessor<Boolean> seated = SynchedEntityData.defineId(
             VisitorMobEntity.class, EntityDataSerializers.BOOLEAN
     );
     private static final EntityDataAccessor<String> status = SynchedEntityData.defineId(
@@ -445,6 +450,7 @@ public class VisitorMobEntity extends PathfinderMob implements VillagerStats {
         super.defineSynchedData();
         this.entityData.define(visible, true);
         this.entityData.define(hasBOP, true);
+        this.entityData.define(seated, false);
         this.entityData.define(status, ProductionStatus.IDLE.name());
         this.entityData.define(jobName, "jobs.gatherer");
         this.entityData.define(heldItem, ItemStack.EMPTY);
@@ -660,7 +666,13 @@ public class VisitorMobEntity extends PathfinderMob implements VillagerStats {
         detectNearbyDistractions(sl);
         town.getVillagerHandle().getLookTarget(getVUID()).ifPresentOrElse(
                 lookControl::setLookAt,
-                this::setLookFromBrain
+                () -> {
+                    if (seat != null) {
+                        gazeFromSeat(sl);
+                    } else {
+                        setLookFromBrain();
+                    }
+                }
         );
 
         boolean starving = town.getVillagerHandle().isStarving(getVUID());
@@ -693,9 +705,20 @@ public class VisitorMobEntity extends PathfinderMob implements VillagerStats {
             return;
         }
 
-        town.getVillagerHandle().getRequestedPose(uuid).ifPresent(this::applyRequestedPose);
+        Optional<PoseInPlace> requested = town.getVillagerHandle().getRequestedPose(uuid);
+        requested.ifPresent(this::applyRequestedPose);
+        if (seat != null && requested.map(p -> !p.seated()).orElse(true)) {
+            standUpFromSeat();
+        }
+        if (seat != null && !DowntimeWork.matches(j.getId())) {
+            // A seat is for downtime: a villager called to eat or work gets up.
+            town.getVillagerHandle().clearPoseRequests(uuid);
+            standUpFromSeat();
+        }
 
-        trySetWalkTargetFromJob(j);
+        if (seat == null) {
+            trySetWalkTargetFromJob(j);
+        }
 
         if (town == null) {
             QT.VILLAGER_LOGGER.error("Visitor mob's parent could not be determined. Removing");
@@ -774,10 +797,114 @@ public class VisitorMobEntity extends PathfinderMob implements VillagerStats {
     // only handle cosmetic stuff like position, pose, etc.
 
     private void applyRequestedPose(PoseInPlace pose) {
+        if (pose.seated()) {
+            sitOn(pose);
+            return;
+        }
         switch (pose.pose()) {
             case SLEEPING -> getInBed(pose.place());
             default -> getOutOfBed();
         }
+    }
+
+    // Where this villager sits, or null. The pose itself is reset every tick, so this is the record.
+    private @Nullable PoseInPlace seat;
+
+    private void sitOn(PoseInPlace pose) {
+        brain.eraseMemory(MemoryModuleType.WALK_TARGET);
+        brain.eraseMemory(MemoryModuleType.PATH);
+        boolean sittingDown = seat == null;
+        seat = pose;
+        this.entityData.set(seated, true);
+        this.setPos(pose.place().getX() + 0.5D, pose.feetY(), pose.place().getZ() + 0.5D);
+        this.setYRot(pose.yRot());
+        this.setYBodyRot(pose.yRot());
+        if (sittingDown) {
+            // After this the head is free to gaze (gazeFromSeat).
+            this.setYHeadRot(pose.yRot());
+        }
+        this.setDeltaMovement(Vec3.ZERO);
+        this.noPhysics = true;
+    }
+
+    private void standUpFromSeat() {
+        PoseInPlace was = seat;
+        seat = null;
+        this.noPhysics = false;
+        this.entityData.set(seated, false);
+        BlockPos spot = standingSpot(was);
+        this.setPos(spot.getX() + 0.5D, spot.getY(), spot.getZ() + 0.5D);
+    }
+
+    /** Where a villager gets up to: where it sat down from, if there's still room there. */
+    private BlockPos standingSpot(PoseInPlace seat) {
+        return RecreationSiteScanner.isStandable(getLevel(), seat.exit())
+                ? seat.exit()
+                : standingSpotBeside(seat.place(), Direction.fromYRot(seat.yRot()));
+    }
+
+    /** The floor in front of the seat, else any side with room to stand, else on top of the seat. */
+    private BlockPos standingSpotBeside(BlockPos seatPos, Direction front) {
+        List<Direction> order = new ArrayList<>(List.of(front, front.getClockWise(), front.getCounterClockWise(), front.getOpposite()));
+        for (Direction d : order) {
+            BlockPos p = seatPos.relative(d);
+            if (RecreationSiteScanner.isStandable(getLevel(), p)) {
+                return p;
+            }
+        }
+        return seatPos.above();
+    }
+
+    /**
+     * Where this villager is saved. A seat isn't saved, so a sitter is saved standing where it would get
+     * up, not inside its seat (the town's own record, {@code TownFlagState.captureVillager}, reads this too).
+     */
+    public Vec3 savedPosition() {
+        if (seat == null) {
+            return position();
+        }
+        BlockPos spot = standingSpot(seat);
+        return new Vec3(spot.getX() + 0.5D, spot.getY(), spot.getZ() + 0.5D);
+    }
+
+    /** Synced, so the client draws the villager seated. */
+    public boolean isSeated() {
+        return this.entityData.get(seated);
+    }
+
+    private long glanceUntil;
+    private float glanceYaw;
+
+    /** A seated villager watches whoever passes in front of it, else glances about. */
+    private void gazeFromSeat(ServerLevel sl) {
+        Vec3 eye = getEyePosition();
+        List<Vec3> others = new ArrayList<>();
+        sl.getEntitiesOfClass(
+                LivingEntity.class,
+                getBoundingBox().inflate(SeatedGaze.RADIUS),
+                e -> e != this && e.isAlive() && !e.isSpectator()
+                        && (e instanceof Player || e instanceof VisitorMobEntity)
+        ).forEach(e -> others.add(e.getEyePosition()));
+        Vec3 look = SeatedGaze.pick(eye, seat.yRot(), others);
+        if (look == null) {
+            long now = Util.getTick(sl);
+            if (now >= glanceUntil) {
+                glanceYaw = SeatedGaze.idleGlance(Compat.getRandomInt(sl, 2 * SeatedGaze.IDLE_SPREAD + 1));
+                glanceUntil = now + 60 + Compat.getRandomInt(sl, 80);
+            }
+            look = SeatedGaze.pointAlong(eye, seat.yRot() + glanceYaw);
+        }
+        lookControl.setLookAt(look);
+    }
+
+    // Vanilla turns a still mob's body toward its head; a sitter's body keeps facing its seat.
+    @Override
+    protected float tickHeadTurn(float yRot, float walked) {
+        if (isSeated()) {
+            this.yBodyRot = this.getYRot();
+            return walked;
+        }
+        return super.tickHeadTurn(yRot, walked);
     }
 
     private void trackTarget() {
@@ -1028,6 +1155,10 @@ public class VisitorMobEntity extends PathfinderMob implements VillagerStats {
     @Override
     public void addAdditionalSaveData(CompoundTag p_21484_) {
         super.addAdditionalSaveData(p_21484_);
+        if (seat != null) {
+            Vec3 at = savedPosition();
+            p_21484_.put("Pos", newDoubleList(at.x, at.y, at.z));
+        }
         ListTag items = new ListTag();
         // Empty slots are saved as an empty compound, keeping the slot count.
         Jobs.getItems(job.get())
@@ -1375,10 +1506,6 @@ public class VisitorMobEntity extends PathfinderMob implements VillagerStats {
             return;
         }
         getNavigation().setSpeedModifier(runSpeed);
-    }
-
-    public boolean isSitting() {
-        return this.sitting;
     }
 
     public BlockPos getWanderTarget() {
