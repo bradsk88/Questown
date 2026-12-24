@@ -36,6 +36,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.ChestBlock;
 import org.jetbrains.annotations.Nullable;
+import ca.bradj.questown.town.recreation.TownRecreation;
 
 import java.util.Collection;
 import java.util.Map;
@@ -246,7 +247,8 @@ public class DeclarativeJobTickerDependencies implements
                 entityPosition,
                 otherVillagerPositions,
                 randomWalkTarget,
-                villagerData
+                villagerData,
+                () -> TownRecreation.of(town, entity)
         );
     }
 

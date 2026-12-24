@@ -156,6 +156,10 @@ public final class QuestownSpecialRules {
                 Questown.ResourceLocation(SpecialRules.RANDOM_SHORT_LIVED_WORKSPOT_PREFER_SOCIAL),
                 new RandomShortLivedWorkSpot(true, 100)
         );
+        SpecialRulesRegistry.registerSpecialRule(
+                Questown.ResourceLocation(SpecialRules.RECREATION),
+                new RecreationWorkSpot(new RandomShortLivedWorkSpot(true, 100))
+        );
 
         // Warp-interleaved hook: simulates crop growth during
         // time warp. Effects are proportional to tickDelta.
