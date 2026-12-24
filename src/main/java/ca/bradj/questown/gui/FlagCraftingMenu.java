@@ -11,6 +11,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Ingredient;
 
 import java.util.Collection;
 
@@ -30,17 +31,27 @@ public class FlagCraftingMenu extends AbstractContainerMenu implements FlagTabsE
     /** Ids of the town's posted quests, open or completed. */
     private final ImmutableList<ResourceLocation> postedQuests;
 
+    /** Each posted room quest's ingredients, open or completed. */
+    private final ImmutableList<ImmutableList<Ingredient>> postedRooms;
+
     /** The flag's Blocks of Progress when the menu opened. */
     private final int flagBops;
 
     public FlagCraftingMenu(int windowId, FlagInfo flagInfo) {
-        this(windowId, flagInfo, ImmutableList.of(), 0);
+        this(windowId, flagInfo, ImmutableList.of(), ImmutableList.of(), 0);
     }
 
-    public FlagCraftingMenu(int windowId, FlagInfo flagInfo, Collection<ResourceLocation> postedQuests, int flagBops) {
+    public FlagCraftingMenu(
+            int windowId,
+            FlagInfo flagInfo,
+            Collection<ResourceLocation> postedQuests,
+            Collection<? extends Collection<Ingredient>> postedRooms,
+            int flagBops
+    ) {
         super(MenuTypesInit.FLAG_CRAFTING.get(), windowId);
         this.flagInfo = flagInfo;
         this.postedQuests = ImmutableList.copyOf(postedQuests);
+        this.postedRooms = postedRooms.stream().map(ImmutableList::copyOf).collect(ImmutableList.toImmutableList());
         this.flagBops = flagBops;
     }
 
@@ -50,6 +61,10 @@ public class FlagCraftingMenu extends AbstractContainerMenu implements FlagTabsE
 
     public ImmutableList<ResourceLocation> getPostedQuests() {
         return postedQuests;
+    }
+
+    public ImmutableList<ImmutableList<Ingredient>> getPostedRooms() {
+        return postedRooms;
     }
 
     @Override

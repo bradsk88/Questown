@@ -62,6 +62,7 @@ public class FlagMenus {
             menus.initEconClientSide(windowId, flagInfo);
             menus.initBlocksOfProgress(windowId, flagInfo, bopResult.bopRootJobs());
             menus.initCrafting(windowId, flagInfo, quests.stream().map(UIQuest::getWantedId).filter(java.util.Objects::nonNull).toList(),
+                    quests.stream().filter(q -> q.getType() == ca.bradj.questown.town.quests.Quest.QuestType.ROOM).map(UIQuest::getIngredients).toList(),
                     bopResult.bopRootJobs().size());
             menus.settingsMenu = new FlagSettingsMenu(windowId, flagInfo);
             return menus;
@@ -204,8 +205,9 @@ public class FlagMenus {
             int windowId,
             FlagTabsEmbedding.FlagInfo flagInfo,
             Collection<ResourceLocation> postedQuests,
+            Collection<? extends Collection<net.minecraft.world.item.crafting.Ingredient>> postedRooms,
             int flagBops
     ) {
-        craftingMenu = new FlagCraftingMenu(windowId, flagInfo, postedQuests, flagBops);
+        craftingMenu = new FlagCraftingMenu(windowId, flagInfo, postedQuests, postedRooms, flagBops);
     }
 }

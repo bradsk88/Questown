@@ -14,7 +14,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The armory has its own armorer's table; both tables are made from a crafting table and 4 Blocks of Progress. */
+/** The armory has its own armorer's table; room key blocks are made in Town Crafting, not at a crafting table. */
 class WorkTableRecipesTest {
 
     private static final Path RECIPES = Path.of("src/main/resources/data/questown/recipes");
@@ -67,14 +67,25 @@ class WorkTableRecipesTest {
         }
     }
 
-    @Test
-    void blacksmithsTable_isACraftingTableWithBlocksOfProgressLeftRightUpDown() throws IOException {
-        assertShape("blacksmiths_table_from_blocks_of_progress.json", List.of(" B ", "BCB", " B "), "questown:blacksmiths_table");
-    }
+    // The blocks FlagCraftRecipes.ALL makes from an item and a Block of Progress, or from BOPs alone.
+    private static final List<String> TOWN_CRAFTED = List.of(
+            "questown:bread_oven_block", "questown:soup_pot_small", "questown:soup_pot", "questown:bowl_rack",
+            "questown:food_display", "questown:seed_bin", "questown:ore_processing_block",
+            "questown:armorers_table", "questown:blacksmiths_table"
+    );
 
     @Test
-    void armorersTable_isACraftingTableWithBlocksOfProgressInTheCorners() throws IOException {
-        assertShape("armorers_table.json", List.of("B B", " C ", "B B"), "questown:armorers_table");
+    void townCraftedBlocks_haveNoCraftingTableRecipe() throws IOException {
+        try (var files = Files.list(RECIPES)) {
+            for (Path f : files.toList()) {
+                JsonObject r = new Gson().fromJson(Files.readString(f, StandardCharsets.UTF_8), JsonObject.class);
+                if (!r.get("type").getAsString().startsWith("minecraft:crafting")) {
+                    continue;
+                }
+                String result = r.getAsJsonObject("result").get("item").getAsString();
+                Assertions.assertFalse(TOWN_CRAFTED.contains(result), f.getFileName() + " makes " + result);
+            }
+        }
     }
 
     @Test
@@ -87,17 +98,6 @@ class WorkTableRecipesTest {
                 Assertions.assertEquals("questown:armorers_corner", job.get("room").getAsString(), f.getFileName().toString());
             }
         }
-    }
-
-    private static void assertShape(String file, List<String> pattern, String result) throws IOException {
-        JsonObject r = read(file);
-        List<String> rows = new ArrayList<>();
-        r.getAsJsonArray("pattern").forEach(e -> rows.add(e.getAsString()));
-        Assertions.assertEquals(pattern, rows);
-        JsonObject key = r.getAsJsonObject("key");
-        Assertions.assertEquals("questown:block_of_progress", key.getAsJsonObject("B").get("item").getAsString());
-        Assertions.assertEquals("minecraft:crafting_table", key.getAsJsonObject("C").get("item").getAsString());
-        Assertions.assertEquals(result, r.getAsJsonObject("result").get("item").getAsString());
     }
 
     private static List<String> items(JsonObject roomRecipe) {
