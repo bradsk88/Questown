@@ -1229,7 +1229,8 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         }
         Set<JobID> unlocked = new HashSet<>();
         t.getVillagerHandle().getUnlockedJobs().values().forEach(unlocked::addAll);
-        WorksBehaviour.TownData data = t.getTownData();
+        // A trip job claims only what its own loot tables drop, not everything the town knows.
+        WorksBehaviour.TownData data = t.getTownDataForDisplay();
         VariantChoice<Ingredient> choice = chooseVariantUnlock(
                 wanted,
                 i -> ServerJobsRegistry.getJobsKnownToProduce(data, i).keySet(),
