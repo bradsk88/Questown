@@ -144,4 +144,17 @@ class TownQuestsMinerOnboardingTest {
             }
         };
     }
+
+    @Test
+    void aTownAsksForOneSchool_notOnePerJobChange() {
+        TownQuests quests = new TownQuests();
+        quests.addMiner(view());
+        quests.addMiner(view());
+
+        long schools = quests.questBatches.getAll().stream()
+                .filter(q -> q.getType() == Quest.QuestType.ROOM
+                        && ca.bradj.questown.town.SchoolRooms.SCHOOL.equals(q.getWantedId()))
+                .count();
+        assertEquals(1, schools);
+    }
 }

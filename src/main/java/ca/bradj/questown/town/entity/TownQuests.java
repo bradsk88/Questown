@@ -1087,9 +1087,17 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         return !ca.bradj.questown.core.network.JobRootChangeMessage.PICKABLE.contains(job.rootId());
     }
 
-    /** A job change learned at a school asks for the school first, in the same batch; else null. */
-    private static @Nullable MCQuest schoolFirst(UUID batchUUID, JobID job) {
+    /**
+     * A job change learned at a school asks for the school first, in the same batch; else null. A town
+     * needs one school: once a school quest has been posted, later job changes don't ask again (a room
+     * completes only one quest per recipe, so a second one would need a second school).
+     */
+    private @Nullable MCQuest schoolFirst(UUID batchUUID, JobID job) {
         if (!learnedAtSchool(job)) {
+            return null;
+        }
+        if (questBatches.includes(q -> q.getType() == Quest.QuestType.ROOM
+                && ca.bradj.questown.town.SchoolRooms.SCHOOL.equals(q.getWantedId()))) {
             return null;
         }
         MCQuest school = MCQuest.standalone(batchUUID, null, ca.bradj.questown.town.SchoolRooms.SCHOOL);
