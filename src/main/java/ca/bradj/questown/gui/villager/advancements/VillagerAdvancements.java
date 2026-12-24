@@ -27,7 +27,19 @@ public class VillagerAdvancements {
         return all;
     }
 
+    /** Each root's own job (the one with no parent), by root id. */
+    private static final Map<String, JobID> rootJobs = new HashMap<>();
+
+    /** The icon of a root's own job, or empty while the client hasn't heard of it. */
+    public static ItemStack rootIcon(String root) {
+        JobID j = rootJobs.get(root);
+        return j == null || icons.get(j) == null ? ItemStack.EMPTY : getIcon(j);
+    }
+
     public static void registerOnClientSide(JobID id, JobID parentID) {
+        if (parentID == null) {
+            rootJobs.put(id.rootId(), id);
+        }
         // TODO[Performance]: audit performance
         Supplier<JobID> lambda = () -> addToParentOrReturn(id, parentID, all);
         JobID notRegistered = lambda.get();
