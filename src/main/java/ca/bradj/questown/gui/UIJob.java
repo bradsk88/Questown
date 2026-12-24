@@ -8,6 +8,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.UUID;
@@ -19,7 +20,9 @@ public record UIJob(
         ImmutableList<Ingredient> tools,
         ResourceLocation roomNameTranslationKey,
         ImmutableList<Ingredient> roomRecipe,
-        ImmutableList<ItemStack> result
+        ImmutableList<ItemStack> result,
+        // Lang key for the job's bonus (job JSON "bonus"), or null for no badge.
+        @Nullable String bonusKey
 ) {
     /** A villager in the job's line: one who knows the job, or one a Block of Progress can teach it next. */
     public record Face(
@@ -37,7 +40,8 @@ public record UIJob(
         ResourceLocation rrName = buf.readResourceLocation();
         List<String> rr = buf.readList(b -> b.readUtf());
         List<ItemStack> result = buf.readList(b -> ca.bradj.questown.mc.Compat.readItem(b));
-        return fromBufferData(jobId, in, tl, vs, rrName, rr, result);
+        String bonusKey = buf.readBoolean() ? buf.readUtf() : null;
+        return fromBufferData(jobId, in, tl, vs, rrName, rr, result, bonusKey);
     }
 
     public static void toNetwork(
@@ -59,6 +63,10 @@ public record UIJob(
         buf.writeUtf(uiJob.roomNameTranslationKey().toString());
         buf.writeCollection(roomRecipe, (b, v) -> b.writeUtf(v));
         buf.writeCollection(uiJob.result(), (b, v) -> ca.bradj.questown.mc.Compat.writeItem(b, v));
+        buf.writeBoolean(uiJob.bonusKey() != null);
+        if (uiJob.bonusKey() != null) {
+            buf.writeUtf(uiJob.bonusKey());
+        }
     }
 
     private static @NotNull UIJob fromBufferData(
@@ -68,7 +76,8 @@ public record UIJob(
             List<Face> vs,
             ResourceLocation rrNameKey,
             List<String> rr,
-            List<ItemStack> result
+            List<ItemStack> result,
+            @Nullable String bonusKey
     ) {
         ImmutableList.Builder<Ingredient> bIngredients = ImmutableList.builder();
         ImmutableList.Builder<Ingredient> bTools = ImmutableList.builder();
@@ -91,7 +100,8 @@ public record UIJob(
                 bTools.build(),
                 rrNameKey,
                 bRoom.build(),
-                ImmutableList.copyOf(result)
+                ImmutableList.copyOf(result),
+                bonusKey
         );
     }
 }

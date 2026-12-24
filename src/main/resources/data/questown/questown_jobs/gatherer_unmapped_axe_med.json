@@ -4,6 +4,7 @@
   "priority": "2000",
   "parent": "gatherer/axe",
   "icon": "minecraft:iron_axe",
+  "bonus": "jobs.bonus.half_day",
   "initial_request": "minecraft:oak_wood",
   "result": {
     "type": "biome_loot",
