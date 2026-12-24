@@ -30,6 +30,7 @@ import ca.bradj.questown.town.quests.MCQuest;
 import ca.bradj.questown.town.quests.MCReward;
 import ca.bradj.questown.town.quests.Quest;
 import ca.bradj.questown.town.recreation.RecreationSiteScanner;
+import ca.bradj.questown.town.recreation.SeatedGaze;
 import ca.bradj.roomrecipes.serialization.MCRoom;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
@@ -665,7 +666,13 @@ public class VisitorMobEntity extends PathfinderMob implements VillagerStats {
         detectNearbyDistractions(sl);
         town.getVillagerHandle().getLookTarget(getVUID()).ifPresentOrElse(
                 lookControl::setLookAt,
-                this::setLookFromBrain
+                () -> {
+                    if (seat != null) {
+                        gazeFromSeat(sl);
+                    } else {
+                        setLookFromBrain();
+                    }
+                }
         );
 
         boolean starving = town.getVillagerHandle().isStarving(getVUID());
@@ -806,12 +813,16 @@ public class VisitorMobEntity extends PathfinderMob implements VillagerStats {
     private void sitOn(PoseInPlace pose) {
         brain.eraseMemory(MemoryModuleType.WALK_TARGET);
         brain.eraseMemory(MemoryModuleType.PATH);
+        boolean sittingDown = seat == null;
         seat = pose;
         this.entityData.set(seated, true);
         this.setPos(pose.place().getX() + 0.5D, pose.feetY(), pose.place().getZ() + 0.5D);
         this.setYRot(pose.yRot());
         this.setYBodyRot(pose.yRot());
-        this.setYHeadRot(pose.yRot());
+        if (sittingDown) {
+            // After this the head is free to gaze (gazeFromSeat).
+            this.setYHeadRot(pose.yRot());
+        }
         this.setDeltaMovement(Vec3.ZERO);
         this.noPhysics = true;
     }
@@ -847,6 +858,41 @@ public class VisitorMobEntity extends PathfinderMob implements VillagerStats {
     /** Synced, so the client draws the villager seated. */
     public boolean isSeated() {
         return this.entityData.get(seated);
+    }
+
+    private long glanceUntil;
+    private float glanceYaw;
+
+    /** A seated villager watches whoever passes in front of it, else glances about. */
+    private void gazeFromSeat(ServerLevel sl) {
+        Vec3 eye = getEyePosition();
+        List<Vec3> others = new ArrayList<>();
+        sl.getEntitiesOfClass(
+                LivingEntity.class,
+                getBoundingBox().inflate(SeatedGaze.RADIUS),
+                e -> e != this && e.isAlive() && !e.isSpectator()
+                        && (e instanceof Player || e instanceof VisitorMobEntity)
+        ).forEach(e -> others.add(e.getEyePosition()));
+        Vec3 look = SeatedGaze.pick(eye, seat.yRot(), others);
+        if (look == null) {
+            long now = Util.getTick(sl);
+            if (now >= glanceUntil) {
+                glanceYaw = SeatedGaze.idleGlance(Compat.getRandomInt(sl, 2 * SeatedGaze.IDLE_SPREAD + 1));
+                glanceUntil = now + 60 + Compat.getRandomInt(sl, 80);
+            }
+            look = SeatedGaze.pointAlong(eye, seat.yRot() + glanceYaw);
+        }
+        lookControl.setLookAt(look);
+    }
+
+    // Vanilla turns a still mob's body toward its head; a sitter's body keeps facing its seat.
+    @Override
+    protected float tickHeadTurn(float yRot, float walked) {
+        if (isSeated()) {
+            this.yBodyRot = this.getYRot();
+            return walked;
+        }
+        return super.tickHeadTurn(yRot, walked);
     }
 
     private void trackTarget() {
