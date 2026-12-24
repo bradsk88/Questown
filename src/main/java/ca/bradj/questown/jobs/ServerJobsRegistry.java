@@ -19,6 +19,7 @@ import ca.bradj.questown.gui.StatusArt;
 import ca.bradj.questown.integration.minecraft.MCHeldItem;
 import ca.bradj.questown.integration.minecraft.MCTownItem;
 import ca.bradj.questown.integration.minecraft.MCTownState;
+import ca.bradj.questown.jobs.declarative.DowntimeWork;
 import ca.bradj.questown.jobs.declarative.*;
 import ca.bradj.questown.jobs.declarative.meta.DinerRawFoodWork;
 import ca.bradj.questown.jobs.gatherer.GathererUnmappedNoToolWorkQtrDay;
@@ -116,9 +117,29 @@ public class ServerJobsRegistry {
             need = Compat.translatable("message.questown.townie_status.board_not_asking");
         } else {
             need = TownieNeedDetail.of(townie);
+            if (need == null && (DowntimeWork.matches(job) || isSeekingWork(job))) {
+                need = restingToolNeed(townie, job);
+            }
         }
         boolean keep = keepsOwnLines(job, status);
         return ImmutableList.copyOf(StatusNeedLine.lines(getStatusText(job, status), need, keep));
+    }
+
+    /** Downtime clears a resting villager's shown need, and a work seeker at night sets none, so its Status names the tool its jobs wait on. */
+    private static @Nullable Component restingToolNeed(VisitorMobEntity townie, JobID job) {
+        if (townie.getTown() == null) {
+            return null;
+        }
+        String key = townie.getTown().getPossibleWork().missingToolFor(job.rootId(), townie.getUUID());
+        if (key == null) {
+            return null;
+        }
+        try {
+            return Compat.translatable("message.questown.townie_need.unmet_item.item", Ingredients.getName(Ingredients.fromString(key)));
+        } catch (RuntimeException e) {
+            QT.JOB_LOGGER.error("Failed to name missing tool {} for {}", key, job, e);
+            return null;
+        }
     }
 
     private static boolean hasDoneAllRequests(VisitorMobEntity townie) {
