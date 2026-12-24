@@ -8,8 +8,8 @@
   "initial_request": "minecraft:mutton",
   "result": {
     "type": "biome_loot",
-    "prefix": "jobs/hunter_sword",
-    "default": "jobs/hunter_sword/default",
+    "prefix": "jobs/hunter_sword_meat",
+    "default": "jobs/hunter_sword_meat/default",
     "attempts": 1
   },
   "block": "questown:welcome_mat_block",
