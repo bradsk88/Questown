@@ -326,7 +326,7 @@ public class QuestsScreen<C extends AbstractQuestsContainer> extends AbstractPag
         }
 
         if (recipe.getFlavorText() != null && !recipe.getFlavorText().isEmpty()) {
-            return ImmutableList.of(Compat.literal(recipe.getFlavorText()));
+            return withRoomNote(recipe, Compat.literal(recipe.getFlavorText()));
         }
 
         return switch (recipe.getType()) {
@@ -342,7 +342,7 @@ public class QuestsScreen<C extends AbstractQuestsContainer> extends AbstractPag
                     yield ImmutableList.of(Compat.translatable(
                             "menu.quests.roomblock.town", RoomRecipes.getName(recipe.getWantedId())));
                 }
-                yield ImmutableList.of(Compat.translatable(RoomQuestTooltipKeys.forQuest(recipe.fromRecipe)));
+                yield withRoomNote(recipe, Compat.translatable(RoomQuestTooltipKeys.forQuest(recipe.fromRecipe)));
             }
             case JOB_CHANGE -> renderJobQuestTooltip(recipe);
             case JOB_UNLOCK -> renderJobUnlockTooltip(recipe);
@@ -393,6 +393,15 @@ public class QuestsScreen<C extends AbstractQuestsContainer> extends AbstractPag
 
     private static boolean opensVillagersTab(Quest.QuestType type) {
         return type == Quest.QuestType.JOB_CHANGE || type == Quest.QuestType.SKILL_UNLOCK;
+    }
+
+    /** The tooltip line, plus the room quest's grey note when it has one (the first storeroom: no stacking). */
+    private static ImmutableList<Component> withRoomNote(UIQuest recipe, Component line) {
+        String note = recipe.getType() == Quest.QuestType.ROOM ? RoomQuestTooltipKeys.noteFor(recipe.getWantedId()) : null;
+        if (note == null) {
+            return ImmutableList.of(line);
+        }
+        return ImmutableList.of(line, Compat.translatableStyled(note, Style.EMPTY.applyFormat(ChatFormatting.GRAY)));
     }
 
     private static List<Component> withVillagersHint(List<Component> base, boolean villagersTabShown) {
