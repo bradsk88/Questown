@@ -449,7 +449,8 @@ public class TownVillagerUIs {
                                 !d.unlockableJobs().isEmpty(),
                                 d.showInventoryTab(),
                                 promisedRoot(d.sender(), d.entity()),
-                                JobChangeConfirmMenu.FlagBop.NONE
+                                JobChangeConfirmMenu.FlagBop.NONE,
+                                fromSchool(d.sender())
                         ), d.quests(), d.entity(), d.stats(), d.jobChangePending(), !d.unlockableJobs().isEmpty(), d.showInventoryTab(), d.villagerDisplayName()
                 )
         );
@@ -516,6 +517,10 @@ public class TownVillagerUIs {
         return new JobChangeConfirmMenu.FlagBop(flag.getBopCount());
     }
 
+    private static boolean fromSchool(ServerPlayer sender) {
+        return SchoolSessions.active(sender.getUUID(), sender.getLevel().getGameTime());
+    }
+
     private static boolean hidesJobChange(ServerPlayer sender, VisitorMobEntity e) {
         if (e.getFlagPos() == null) {
             return false;
@@ -577,6 +582,7 @@ public class TownVillagerUIs {
                         wantsJobChange(sender, e),
                         promisedRoot(sender, e),
                         !hidesJobChange(sender, e),
+                        fromSchool(sender),
                         showInventoryTab ? JobChangeConfirmMenu.FlagBop.NONE : flagBop(sender, e)
                 )
         );
