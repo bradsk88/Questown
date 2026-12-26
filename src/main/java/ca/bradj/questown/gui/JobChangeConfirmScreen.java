@@ -1,5 +1,6 @@
 package ca.bradj.questown.gui;
 
+import ca.bradj.questown.gui.villager.advancements.VillagerAdvancements;
 import ca.bradj.questown.core.UtilClean;
 import ca.bradj.questown.core.network.JobRootChangeMessage;
 import ca.bradj.questown.core.network.QuestownNetwork;
@@ -26,6 +27,8 @@ public class JobChangeConfirmScreen extends CompatContainerScreen<JobChangeConfi
     private int textX;
     private int gathererSlotY;
     private Button unlockButton;
+    private static final int ROOT_BUTTON = 20;
+    private final java.util.Map<String, Button> rootButtons = new java.util.LinkedHashMap<>();
 
     public JobChangeConfirmScreen(
             JobChangeConfirmMenu menu,
@@ -51,29 +54,33 @@ public class JobChangeConfirmScreen extends CompatContainerScreen<JobChangeConfi
         maybeX += 8;
         int maybeY = ((this.height - backgroundHeight) / 2) + 32 + 16 + 8;
 
-        int buttonWidth = (backgroundWidth / 2) - 8;
-        this.unlockButton = this.addRenderableWidget(Compat.button(
-                Compat.translatable("menu.common.unlock"),
-                (p_96776_) -> {
-                    QuestownNetwork.sendToServer(new JobRootChangeMessage(
-                            menu.flagPos,
-                            menu.villagerUUID,
-                            Minecraft.getInstance().player.isCreative(),
-                            menu.usesFlagBop()
-                    ));
-                    Minecraft.getInstance().setScreen(null);
-                },
-                maybeX, maybeY, buttonWidth, 20
-        ));
-        if (menu.alreadyPending.get() == 0) {
-            this.addRenderableWidget(Compat.button(
-                    Compat.translatable("menu.common.cancel"),
-                    (p_96776_) -> Minecraft.getInstance().setScreen(null),
-                    maybeX + buttonWidth, maybeY, buttonWidth, 20
+        // One button per root the screen offers; every other root comes from the school.
+        rootButtons.clear();
+        for (int i = 0; i < JobRootChangeMessage.PICKABLE.size(); i++) {
+            String root = JobRootChangeMessage.PICKABLE.get(i);
+            Button b = this.addRenderableWidget(Compat.button(
+                    Compat.literal(""),
+                    (p_96776_) -> {
+                        QuestownNetwork.sendToServer(new JobRootChangeMessage(
+                                menu.flagPos,
+                                menu.villagerUUID,
+                                Minecraft.getInstance().player.isCreative(),
+                                menu.usesFlagBop(),
+                                root
+                        ));
+                        Minecraft.getInstance().setScreen(null);
+                    },
+                    maybeX + i * (ROOT_BUTTON + 2), maybeY, ROOT_BUTTON, 20
             ));
-        } else {
-            unlockButton.visible = false;
-            unlockButton.active = false;
+            rootButtons.put(root, b);
+        }
+        this.unlockButton = rootButtons.get(JobRootChangeMessage.PICKABLE.get(0));
+        // Esc closes the screen (and hands back an inserted Block of Progress); there is no Cancel button.
+        if (menu.alreadyPending.get() != 0) {
+            rootButtons.values().forEach(b -> {
+                b.visible = false;
+                b.active = false;
+            });
         }
         this.textX = maybeX + slot.getWidth() + 8;
     }
@@ -89,7 +96,7 @@ public class JobChangeConfirmScreen extends CompatContainerScreen<JobChangeConfi
         }
 
         if (unlockButton != null) {
-            unlockButton.active = menu.hasBlockOfProgress();
+            rootButtons.values().forEach(b -> b.active = menu.hasBlockOfProgress());
         }
         if (menu.usesFlagBop()) {
             // Show the flag's Block of Progress in the empty slot.
@@ -97,6 +104,12 @@ public class JobChangeConfirmScreen extends CompatContainerScreen<JobChangeConfi
             ItemStack bop = ca.bradj.questown.mc.Compat.copyWithCount(ItemsInit.BLOCK_OF_PROGRESS.get().getDefaultInstance(), Math.min(menu.flagBopCount(), 64));
             ctx.renderItemAndDecorations(bop, bgX + bopSlot.x, bgY + bopSlot.y);
         }
+        rootButtons.forEach((root, b) -> {
+            ctx.renderItemAndDecorations(VillagerAdvancements.rootIcon(root), b.x + 2, b.y + 2);
+            if (b.isHoveredOrFocused()) {
+                this.showTooltip(Compat.translatable("jobs." + root));
+            }
+        });
         renderChangeText(ctx, jobIconX, bgY + menu.gathererInventoryYOffset);
         this.tabs.renderTooltip(bgX, bgY, mouseX, mouseY, key -> this.showTooltip(Compat.translatable(key)));
         if (menu.usesFlagBop()) {

@@ -1,5 +1,8 @@
 package ca.bradj.questown.core.network;
 
+import ca.bradj.questown.jobs.ServerJobsRegistry;
+import ca.bradj.questown.jobs.JobID;
+import java.util.List;
 import ca.bradj.questown.QT;
 import ca.bradj.questown.gui.BopTransactionSyncer;
 import ca.bradj.questown.town.entity.TownFlagBlockEntity;
@@ -13,7 +16,12 @@ import java.util.UUID;
 
 public record JobRootChangeMessage(BlockPos flagPos, UUID villagerUUID, boolean instant,
                                    /** Spend the flag's oldest Block of Progress (opened from the flag). */
-                                   boolean fromFlag) {
+                                   boolean fromFlag,
+                                   /** The root picked on the change-profession screen: one of {@link #PICKABLE}. */
+                                   String root) {
+
+    /** The roots the change-profession screen offers; every other root comes from the school. */
+    public static final List<String> PICKABLE = List.of("hunter", "gatherer", "cook");
 
     public static void encode(
             JobRootChangeMessage msg,
@@ -23,13 +31,15 @@ public record JobRootChangeMessage(BlockPos flagPos, UUID villagerUUID, boolean 
         buffer.writeUUID(msg.villagerUUID);
         buffer.writeBoolean(msg.instant());
         buffer.writeBoolean(msg.fromFlag());
+        buffer.writeUtf(msg.root());
     }
 
     public static JobRootChangeMessage decode(FriendlyByteBuf buffer) {
         BlockPos flagPos = buffer.readBlockPos();
         UUID uuid = buffer.readUUID();
         boolean instant = buffer.readBoolean();
-        return new JobRootChangeMessage(flagPos, uuid, instant, buffer.readBoolean());
+        boolean fromFlag = buffer.readBoolean();
+        return new JobRootChangeMessage(flagPos, uuid, instant, fromFlag, buffer.readUtf());
     }
 
     public void handle(
@@ -41,7 +51,13 @@ public record JobRootChangeMessage(BlockPos flagPos, UUID villagerUUID, boolean 
                 QT.GUI_LOGGER.error("No flag at position {}. Job root will not be changed.", flagPos);
                 return;
             }
-            // The job comes from an open job-change quest, else at random.
+            Optional<JobID> picked = PICKABLE.contains(root)
+                    ? ServerJobsRegistry.getAllRootJobs().stream().filter(j -> j.rootId().equals(root)).findFirst()
+                    : Optional.empty();
+            if (picked.isEmpty()) {
+                QT.GUI_LOGGER.error("Root {} can't be picked on the change-profession screen; {} not changed", root, villagerUUID);
+                return;
+            }
             if (fromFlag) {
                 if (flag.takeOldestBop().isEmpty()) {
                     QT.GUI_LOGGER.info("Flag has no Block of Progress; job root of {} not changed", villagerUUID);
@@ -50,7 +66,7 @@ public record JobRootChangeMessage(BlockPos flagPos, UUID villagerUUID, boolean 
             } else {
                 BopTransactionSyncer.syncConsumedBOP(sender);
             }
-            flag.requestJobRootChange(villagerUUID, instant, Optional.empty());
+            flag.requestJobRootChange(villagerUUID, instant, picked);
         });
 
     }
