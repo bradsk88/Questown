@@ -160,6 +160,10 @@ public class ItemsInit {
         if (level.getBlockEntity(pos) instanceof TownFlagBlockEntity) {
             return false;
         }
+        // The marker turns itself in SeatingMarkerBlock.use, which a cancelled event never reaches.
+        if (level.getBlockState(pos).getBlock() instanceof SeatingMarkerBlock) {
+            return false;
+        }
         final var itemUsed = stack.getItem();
         boolean cancel = false;
         if (itemUsed instanceof TownWand item) {
