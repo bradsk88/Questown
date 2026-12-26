@@ -28,6 +28,8 @@ public class TownPois {
 
     private final TownFlagSubBlocks subBlocks;
     private List<BlockPos> welcomeMats = new ArrayList<>();
+    /** Seating markers placed from this town's crafting, wherever they are: seats even outside rooms. */
+    private final java.util.Set<BlockPos> seatMarkers = new java.util.LinkedHashSet<>();
 
     public TownPois(TownFlagSubBlocks subBlocks) {
         this.subBlocks = subBlocks;
@@ -156,6 +158,18 @@ public class TownPois {
         this.welcomeMats.add(welcomeMatBlock);
         this.subBlocks.register(welcomeMatBlock);
         QT.FLAG_LOGGER.debug("Welcome mat was registered with town flag at {}", welcomeMatBlock);
+    }
+
+    public void registerSeatMarker(BlockPos pos) {
+        seatMarkers.add(pos);
+    }
+
+    public void removeSeatMarker(BlockPos pos) {
+        seatMarkers.remove(pos);
+    }
+
+    public ImmutableList<BlockPos> getSeatMarkers() {
+        return ImmutableList.copyOf(seatMarkers);
     }
 
     public ImmutableList<BlockPos> getWelcomeMats() {
