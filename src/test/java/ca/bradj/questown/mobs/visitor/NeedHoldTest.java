@@ -111,4 +111,13 @@ class NeedHoldTest {
 
         Assertions.assertFalse(hold.clearDue(100, false));
     }
+
+    @Test
+    void aStorageBubble_clearsAtOnce_whenAChestHasRoomAgain() {
+        Assertions.assertTrue(NeedHold.clearsAtOnce(TownieNeed.NO_STORAGE, false, false, true));
+        Assertions.assertTrue(NeedHold.clearsAtOnce(TownieNeed.NO_STORAGE, true, false, true));
+        Assertions.assertFalse(NeedHold.clearsAtOnce(TownieNeed.NO_STORAGE, false, false, false));
+        // Room in storage says nothing about other needs.
+        Assertions.assertFalse(NeedHold.clearsAtOnce(TownieNeed.UNMET_ITEM, false, false, true));
+    }
 }
