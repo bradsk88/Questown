@@ -57,7 +57,10 @@ public class SeatingMarkerBlock extends HorizontalDirectionalBlock {
     private static @org.jetbrains.annotations.Nullable ca.bradj.questown.town.entity.TownFlagBlockEntity townFor(
             net.minecraft.server.level.ServerLevel sl, net.minecraft.world.item.ItemStack item, BlockPos pos
     ) {
-        ca.bradj.questown.town.entity.TownFlagBlockEntity parent = TownFlagBlock.GetParentFromNBT(sl, item);
+        // A /give or re-placed marker has no stamp; that is normal here, so skip the parent lookup's error log.
+        ca.bradj.questown.town.entity.TownFlagBlockEntity parent = Compat.itemDataTag(item).isEmpty()
+                ? null
+                : TownFlagBlock.GetParentFromNBT(sl, item);
         if (parent != null) {
             return parent;
         }
