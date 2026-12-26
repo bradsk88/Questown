@@ -222,6 +222,11 @@ public final class VillageGrowthExecutor {
                 buildOneBuilding(new BlockPos(origin.getX() + x, origin.getY(), origin.getZ() + z));
             }
         }
+        if (goal != Goal.PATHS_FINISHED) {
+            // Onboarding now asks for a school before a new profession, which takes a building the
+            // crafting room used to get.
+            buildOneBuilding(new BlockPos(origin.getX() + xs[0], origin.getY(), origin.getZ() + 22));
+        }
         msg("Built " + buildingCorners.size() + " buildings (" + BUILDING_SIZE + "x" + BUILDING_SIZE + ", one door each); no doors registered");
         phase = Phase.PLACE_FLAG;
     }
