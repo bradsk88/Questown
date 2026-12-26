@@ -56,10 +56,15 @@ public class JobChangeConfirmScreen extends CompatContainerScreen<JobChangeConfi
 
         // One button per root the screen offers; every other root comes from the school.
         rootButtons.clear();
-        for (int i = 0; i < JobRootChangeMessage.PICKABLE.size(); i++) {
-            String root = JobRootChangeMessage.PICKABLE.get(i);
+        java.util.List<String> offered = menu.fromSchool
+                ? java.util.List.of(JobRootChangeMessage.SCHOOL)
+                : JobRootChangeMessage.PICKABLE;
+        for (int i = 0; i < offered.size(); i++) {
+            String root = offered.get(i);
+            // The school's button reads "?" when no profession is promised: a random new one.
+            boolean random = JobRootChangeMessage.SCHOOL.equals(root) && menu.getPromisedRoot().isEmpty();
             Button b = this.addRenderableWidget(Compat.button(
-                    Compat.literal(""),
+                    Compat.literal(random ? "?" : ""),
                     (p_96776_) -> {
                         QuestownNetwork.sendToServer(new JobRootChangeMessage(
                                 menu.flagPos,
@@ -74,7 +79,7 @@ public class JobChangeConfirmScreen extends CompatContainerScreen<JobChangeConfi
             ));
             rootButtons.put(root, b);
         }
-        this.unlockButton = rootButtons.get(JobRootChangeMessage.PICKABLE.get(0));
+        this.unlockButton = rootButtons.get(offered.get(0));
         // Esc closes the screen (and hands back an inserted Block of Progress); there is no Cancel button.
         if (menu.alreadyPending.get() != 0) {
             rootButtons.values().forEach(b -> {
@@ -105,13 +110,19 @@ public class JobChangeConfirmScreen extends CompatContainerScreen<JobChangeConfi
             ctx.renderItemAndDecorations(bop, bgX + bopSlot.x, bgY + bopSlot.y);
         }
         rootButtons.forEach((root, b) -> {
-            ctx.renderItemAndDecorations(VillagerAdvancements.rootIcon(root), b.x + 2, b.y + 2);
+            // The school's button shows the path's promised profession, else "?" for a random one.
+            String shown = JobRootChangeMessage.SCHOOL.equals(root) ? menu.getPromisedRoot().orElse(null) : root;
+            if (shown != null) {
+                ctx.renderItemAndDecorations(VillagerAdvancements.rootIcon(shown), b.x + 2, b.y + 2);
+            }
             if (b.isHoveredOrFocused()) {
-                this.showTooltip(Compat.translatable("jobs." + root));
+                this.showTooltip(shown == null ? Compat.translatable("menu.school.random_root") : Compat.translatable("jobs." + shown));
             }
         });
         renderChangeText(ctx, jobIconX, bgY + menu.gathererInventoryYOffset);
-        this.tabs.renderTooltip(bgX, bgY, mouseX, mouseY, key -> this.showTooltip(Compat.translatable(key)));
+        if (!menu.fromSchool) {
+            this.tabs.renderTooltip(bgX, bgY, mouseX, mouseY, key -> this.showTooltip(Compat.translatable(key)));
+        }
         if (menu.usesFlagBop()) {
             Slot bopSlot = menu.slots.get(menu.slots.size() - 1);
             if (UtilClean.isCoordInBox(mouseX, mouseY, bgX + bopSlot.x, bgY + bopSlot.y, 16, 16)) {
@@ -171,7 +182,10 @@ public class JobChangeConfirmScreen extends CompatContainerScreen<JobChangeConfi
         int bgX = (this.width - backgroundWidth) / 2;
         int bgY = (this.height - backgroundHeight) / 2;
         this.background.draw(ctx, bgX, bgY, backgroundWidth, backgroundHeight);
-        this.tabs.draw(ctx, bgX, bgY);
+        // From a school's lectern the change screen stands alone: no villager tabs.
+        if (!menu.fromSchool) {
+            this.tabs.draw(ctx, bgX, bgY);
+        }
         renderInventory(ctx);
     }
 
@@ -201,7 +215,7 @@ public class JobChangeConfirmScreen extends CompatContainerScreen<JobChangeConfi
     ) {
         int x = (this.width - backgroundWidth) / 2;
         int y = (this.height - backgroundHeight) / 2;
-        if (tabs.mouseClicked(x, y, mouseX, mouseY)) {
+        if (!menu.fromSchool && tabs.mouseClicked(x, y, mouseX, mouseY)) {
             return true;
         }
         return super.mouseClicked(mouseX, mouseY, p_97750_);

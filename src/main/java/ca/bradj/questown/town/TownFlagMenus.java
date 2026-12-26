@@ -212,7 +212,8 @@ public class TownFlagMenus {
                     }
                     FlagMenus.writeAndLink(
                             data, quests, flagPos, sender, entities, bopRootJobs, morningSpawnPending,
-                            summary, displayNames, pastOnboarding
+                            summary, displayNames, pastOnboarding,
+                            SchoolSessions.active(sender.getUUID(), sender.getLevel().getGameTime())
                     );
                 }
         );

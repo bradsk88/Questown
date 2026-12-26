@@ -407,6 +407,8 @@ public class TownFlagBlock extends BaseEntityBlock {
                     info.questsTabAttention(),
                     info.showEconTab() && info.bonusFoodAvailable()
             );
+            // Opened at the flag, not a school: the change tab offers the starter professions.
+            ca.bradj.questown.town.SchoolSessions.end(player.getUUID());
             entity.menus.showUI((ServerPlayer) player, tab, info, entity.getBlocksOfProgress());
         } else {
             if (!entity.isInitializing()) {

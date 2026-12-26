@@ -1,5 +1,6 @@
 package ca.bradj.questown.core.network;
 
+import ca.bradj.questown.town.SchoolRooms;
 import ca.bradj.questown.jobs.ServerJobsRegistry;
 import ca.bradj.questown.jobs.JobID;
 import java.util.List;
@@ -22,6 +23,8 @@ public record JobRootChangeMessage(BlockPos flagPos, UUID villagerUUID, boolean 
 
     /** The roots the change-profession screen offers; every other root comes from the school. */
     public static final List<String> PICKABLE = List.of("hunter", "gatherer", "cook");
+    /** Sent from a school's lectern: the onboarding path's promised profession, else a random new one. */
+    public static final String SCHOOL = "school";
 
     public static void encode(
             JobRootChangeMessage msg,
@@ -51,10 +54,15 @@ public record JobRootChangeMessage(BlockPos flagPos, UUID villagerUUID, boolean 
                 QT.GUI_LOGGER.error("No flag at position {}. Job root will not be changed.", flagPos);
                 return;
             }
+            boolean fromSchool = SCHOOL.equals(root);
+            if (fromSchool && !SchoolRooms.hasSchool(flag)) {
+                QT.GUI_LOGGER.error("Town at {} has no school; {} not changed", flagPos, villagerUUID);
+                return;
+            }
             Optional<JobID> picked = PICKABLE.contains(root)
                     ? ServerJobsRegistry.getAllRootJobs().stream().filter(j -> j.rootId().equals(root)).findFirst()
                     : Optional.empty();
-            if (picked.isEmpty()) {
+            if (picked.isEmpty() && !fromSchool) {
                 QT.GUI_LOGGER.error("Root {} can't be picked on the change-profession screen; {} not changed", root, villagerUUID);
                 return;
             }
