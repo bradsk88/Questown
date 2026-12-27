@@ -546,7 +546,6 @@
   "menu.item_jobs.title_tooltip": "Jobs that can produce:",
   "menu.item_jobs.items_used": "Items Used:",
   "menu.item_jobs.tools_used": "Tools Used:",
-  "menu.item_jobs.bonus": "Bonus",
   "jobs.bonus.half_day": "Brings home more items and comes back half fed",
   "jobs.bonus.prefer_requested_loot": "More likely to bring home requested items",
   "menu.item_jobs.produces": "Produces:",
