@@ -505,7 +505,9 @@ public class VisitorMobEntity extends PathfinderMob implements VillagerStats {
     private boolean clearsNeedAtOnce() {
         boolean resting = DowntimeWork.matches(getJobId()) || DiningStages.isDiner(getJobId());
         IStatus<?> s = getStatusForServer();
-        return NeedHold.clearsAtOnce(getNeed(), resting, s != null && s.clearsNeedsAtOnce());
+        // Only a storage bubble scans the chests.
+        boolean storageHasRoom = getNeed() == TownieNeed.NO_STORAGE && town != null && Jobs.townHasSpace(town);
+        return NeedHold.clearsAtOnce(getNeed(), resting, s != null && s.clearsNeedsAtOnce(), storageHasRoom);
     }
 
     private void applyNeed(TownieNeed newNeed) {
