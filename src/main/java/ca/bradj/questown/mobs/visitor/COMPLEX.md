@@ -260,6 +260,9 @@ both townies pinned until the roof was raised). `standUpBesideBed` now runs for 
   that doorway first; else, with no free floor beside the bed, the doorway is the fallback
   (`RoomsHolder.findDoorOfRoomContaining` -> `RoomDoors`); above the bed is the last resort.
 
+Going to sleep is the mirror (#508): `startSleeping` marks either bed kind `OCCUPIED`
+(`asOccupied`, pinned by `BedOccupiedTest`), so a player can't sleep in a villager's bed.
+
 `RoomDoors` is pinned by `RoomDoorsTest`. The entity half is registry-bound (`Level`,
 `BedBlock`), so it is checked live (a 2-high bedroom, a night's sleep, the townie walks off).
 
