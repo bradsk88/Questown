@@ -726,13 +726,13 @@ public final class VillageGrowthExecutor {
 
     /**
      * A block-as-room quest (the mineshaft): the player crafts the block in the flag's crafting tab
-     * (FlagCraftRecipes, the same owner method the tab's message calls) from one of its input
+     * (TownCraftingRecipe, the same owner method the tab's message calls) from one of its input
      * items, then places it outdoors. Placing a flag-stamped room block registers its room.
      */
     private boolean craftAndPlaceRoomBlock(ResourceLocation roomId) {
-        ca.bradj.questown.core.network.FlagCraftRecipes recipe = null;
-        for (ca.bradj.questown.core.network.FlagCraftRecipes r : ca.bradj.questown.core.network.FlagCraftRecipes.ALL) {
-            if (r.output().get() instanceof net.minecraft.world.item.BlockItem bi
+        ca.bradj.questown.town.crafting.TownCraftingRecipe recipe = null;
+        for (ca.bradj.questown.town.crafting.TownCraftingRecipe r : ca.bradj.questown.town.crafting.TownCraftingRecipe.all(level.getRecipeManager())) {
+            if (r.result().getItem() instanceof net.minecraft.world.item.BlockItem bi
                     && bi.getBlock() instanceof ca.bradj.questown.blocks.RoomBlock rb
                     && roomId.equals(ca.bradj.questown.blocks.RoomBlock.getRoomId(rb))) {
                 recipe = r;
@@ -742,7 +742,7 @@ public final class VillageGrowthExecutor {
             msg("UNCLEAR room quest " + roomId + ": no flag crafting recipe makes that block");
             return false;
         }
-        ItemStack[] inputs = recipe.input().get().getItems();
+        ItemStack[] inputs = recipe.ingredient().getItems();
         if (inputs.length == 0) {
             msg("UNCLEAR room quest " + roomId + ": its flag recipe has no input item");
             return false;
@@ -752,12 +752,12 @@ public final class VillageGrowthExecutor {
         recipe.craft(player, flagPos);
         ItemStack crafted = ItemStack.EMPTY;
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
-            if (player.getInventory().getItem(i).is(recipe.output().get())) {
+            if (player.getInventory().getItem(i).is(recipe.result().getItem())) {
                 crafted = player.getInventory().getItem(i);
             }
         }
         if (crafted.isEmpty()) {
-            msg("FAIL crafting " + recipe.output().get() + " at the flag gave the player nothing");
+            msg("FAIL crafting " + recipe.result().getItem() + " at the flag gave the player nothing");
             check("room-block-crafted[" + roomId + "]", false);
             return false;
         }
@@ -775,7 +775,7 @@ public final class VillageGrowthExecutor {
         player.gameMode.useItemOn(player, level,
                 player.getItemInHand(InteractionHand.MAIN_HAND),
                 InteractionHand.MAIN_HAND, hit);
-        msg("Crafted " + recipe.output().get() + " at the flag from " + inputs[0].getItem()
+        msg("Crafted " + recipe.result().getItem() + " at the flag from " + inputs[0].getItem()
                 + " and placed it at " + pedestal.above().toShortString());
         check("room-block-crafted[" + roomId + "]", true);
         return true;

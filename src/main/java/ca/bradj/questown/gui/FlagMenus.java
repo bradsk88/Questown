@@ -62,7 +62,7 @@ public class FlagMenus {
             menus.initEconClientSide(windowId, flagInfo);
             menus.initBlocksOfProgress(windowId, flagInfo, bopResult.bopRootJobs());
             menus.initCrafting(windowId, flagInfo, quests.stream().map(UIQuest::getWantedId).filter(java.util.Objects::nonNull).toList(),
-                    quests.stream().filter(q -> q.getType() == ca.bradj.questown.town.quests.Quest.QuestType.ROOM).map(UIQuest::getIngredients).toList(),
+                    postedRoomIngredients(quests),
                     bopResult.bopRootJobs().size());
             menus.settingsMenu = new FlagSettingsMenu(windowId, flagInfo);
             return menus;
@@ -201,11 +201,23 @@ public class FlagMenus {
         bopMenu = new TownBlockofProgressMenu(windowId, flagPos, bopRootJobs);
     }
 
+    private static java.util.Map<ResourceLocation, Collection<net.minecraft.world.item.crafting.Ingredient>> postedRoomIngredients(
+            Collection<UIQuest> quests
+    ) {
+        java.util.Map<ResourceLocation, Collection<net.minecraft.world.item.crafting.Ingredient>> rooms = new java.util.LinkedHashMap<>();
+        for (UIQuest q : quests) {
+            if (q.getType() == ca.bradj.questown.town.quests.Quest.QuestType.ROOM && q.getWantedId() != null) {
+                rooms.putIfAbsent(q.getWantedId(), q.getIngredients());
+            }
+        }
+        return rooms;
+    }
+
     private void initCrafting(
             int windowId,
             FlagTabsEmbedding.FlagInfo flagInfo,
             Collection<ResourceLocation> postedQuests,
-            Collection<? extends Collection<net.minecraft.world.item.crafting.Ingredient>> postedRooms,
+            java.util.Map<ResourceLocation, ? extends Collection<net.minecraft.world.item.crafting.Ingredient>> postedRooms,
             int flagBops
     ) {
         craftingMenu = new FlagCraftingMenu(windowId, flagInfo, postedQuests, postedRooms, flagBops);

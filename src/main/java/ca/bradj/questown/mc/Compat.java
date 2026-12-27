@@ -628,6 +628,14 @@ public class Compat {
     }
 
     /** The SCHEDULE registry key, for the HolderRegistry the visitor schedule registers onto. */
+    public static net.minecraft.resources.ResourceKey<net.minecraft.core.Registry<net.minecraft.world.item.crafting.RecipeType<?>>> recipeTypeRegistry() {
+        return Registry.RECIPE_TYPE_REGISTRY;
+    }
+
+    public static net.minecraft.resources.ResourceKey<net.minecraft.core.Registry<net.minecraft.world.item.crafting.RecipeSerializer<?>>> recipeSerializerRegistry() {
+        return Registry.RECIPE_SERIALIZER_REGISTRY;
+    }
+
     public static net.minecraft.resources.ResourceKey<net.minecraft.core.Registry<net.minecraft.world.entity.schedule.Schedule>> scheduleRegistry() {
         return Registry.SCHEDULE_REGISTRY;
     }

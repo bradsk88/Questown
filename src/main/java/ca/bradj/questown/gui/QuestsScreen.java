@@ -1,6 +1,6 @@
 package ca.bradj.questown.gui;
 
-import ca.bradj.questown.core.network.FlagCraftRecipes;
+import ca.bradj.questown.town.crafting.TownCraftingRecipe;
 import ca.bradj.questown.blocks.RoomBlock;
 import ca.bradj.questown.town.special.SpecialQuests;
 import ca.bradj.questown.core.Coordinate;
@@ -305,7 +305,7 @@ public class QuestsScreen<C extends AbstractQuestsContainer> extends AbstractPag
                 key = "menu.quests.roomblock.welcome_mat";
             } else if (SpecialQuests.JOB_BOARD.equals(recipe.getWantedId())) {
                 key = "menu.quests.roomblock.job_board";
-            } else if (FlagCraftRecipes.MINESHAFT_QUEST.equals(recipe.getWantedId())) {
+            } else if (TownCraftingRecipe.MINESHAFT_QUEST.equals(recipe.getWantedId())) {
                 key = "menu.quests.roomblock.mineshaft";
             } else {
                 key = "menu.quests.roomblock.empty_room";
@@ -628,7 +628,7 @@ public class QuestsScreen<C extends AbstractQuestsContainer> extends AbstractPag
         return SpecialQuests.TOWN_GATE.equals(wantedId)
                 || SpecialQuests.EMPTY_ROOM.equals(wantedId)
                 || SpecialQuests.JOB_BOARD.equals(wantedId)
-                || FlagCraftRecipes.MINESHAFT_QUEST.equals(wantedId);
+                || TownCraftingRecipe.MINESHAFT_QUEST.equals(wantedId);
     }
 
     private boolean openTabForClickedCard(double mouseX, double mouseY) {

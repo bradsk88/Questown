@@ -67,23 +67,18 @@ class WorkTableRecipesTest {
         }
     }
 
-    // The blocks FlagCraftRecipes.ALL makes from an item and a Block of Progress, or from BOPs alone.
-    private static final List<String> TOWN_CRAFTED = List.of(
-            "questown:bread_oven_block", "questown:soup_pot_small", "questown:soup_pot", "questown:bowl_rack",
-            "questown:food_display", "questown:seed_bin", "questown:ore_processing_block",
-            "questown:armorers_table", "questown:blacksmiths_table"
-    );
-
     @Test
     void townCraftedBlocks_haveNoCraftingTableRecipe() throws IOException {
+        List<String> townCrafted = TownCraftingDataTest.results();
+        Assertions.assertTrue(townCrafted.contains("questown:bread_oven_block"), townCrafted.toString());
         try (var files = Files.list(RECIPES)) {
-            for (Path f : files.toList()) {
+            for (Path f : files.filter(Files::isRegularFile).toList()) {
                 JsonObject r = new Gson().fromJson(Files.readString(f, StandardCharsets.UTF_8), JsonObject.class);
                 if (!r.get("type").getAsString().startsWith("minecraft:crafting")) {
                     continue;
                 }
                 String result = r.getAsJsonObject("result").get("item").getAsString();
-                Assertions.assertFalse(TOWN_CRAFTED.contains(result), f.getFileName() + " makes " + result);
+                Assertions.assertFalse(townCrafted.contains(result), f.getFileName() + " makes " + result);
             }
         }
     }

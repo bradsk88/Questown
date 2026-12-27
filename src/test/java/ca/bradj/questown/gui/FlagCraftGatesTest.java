@@ -4,7 +4,9 @@ import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Predicate;
 
 /** A recipe with an unlocking quest shows once that quest is posted; a key block once a posted room needs it. */
@@ -24,12 +26,17 @@ class FlagCraftGatesTest {
     }
 
     @Test
-    void keyBlock_hiddenUntilAPostedRoomNeedsIt() {
+    void keyBlock_neededOnlyByThePostedRoomsThatHoldIt() {
         List<Predicate<String>> bedroom = List.of("bed"::equals);
         List<Predicate<String>> bakery = List.of("bread_oven"::equals, "food_display"::equals);
-        Assertions.assertFalse(FlagCraftGates.neededByRoom("bread_oven", List.of()));
-        Assertions.assertFalse(FlagCraftGates.neededByRoom("bread_oven", List.of(bedroom)));
-        Assertions.assertTrue(FlagCraftGates.neededByRoom("bread_oven", List.of(bedroom, bakery)));
-        Assertions.assertTrue(FlagCraftGates.neededByRoom("food_display", List.of(bakery)));
+        List<Predicate<String>> kitchen = List.of("bread_oven"::equals);
+        Map<String, List<Predicate<String>>> posted = new LinkedHashMap<>();
+        Assertions.assertEquals(List.of(), FlagCraftGates.roomsNeeding("bread_oven", posted));
+        posted.put("bedroom", bedroom);
+        Assertions.assertEquals(List.of(), FlagCraftGates.roomsNeeding("bread_oven", posted));
+        posted.put("bakery", bakery);
+        posted.put("kitchen", kitchen);
+        Assertions.assertEquals(List.of("bakery", "kitchen"), FlagCraftGates.roomsNeeding("bread_oven", posted));
+        Assertions.assertEquals(List.of("bakery"), FlagCraftGates.roomsNeeding("food_display", posted));
     }
 }
