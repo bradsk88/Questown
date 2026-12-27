@@ -1370,6 +1370,8 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
         List<BlockPos> anchors = new ArrayList<>();
         anchors.add(flagPos);
         anchors.addAll(pois.getWelcomeMats());
+        // A mineshaft or job board can stand away from the houses; its worker is still in town there.
+        anchors.addAll(roomsHandle.blockRooms());
         roomsHandle.getAllRegisteredDoors().forEach(d -> anchors.add(new BlockPos(d.x, flagPos.getY() + d.scanLevel, d.z)));
         return anchors;
     }

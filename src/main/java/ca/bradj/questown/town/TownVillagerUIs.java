@@ -304,6 +304,15 @@ public class TownVillagerUIs {
                         },
                         j -> flag.getPossibleWork().runnableJobs(j.rootId()).contains(j)
                 ),
+                SkillRoomKnown.unknown(
+                        unlockableJobs,
+                        j -> {
+                            Set<JobID> u = unlockedJobs.get(villagerId);
+                            return u != null && u.contains(j);
+                        },
+                        SkillRoomKnown::roomFor,
+                        room -> SkillRoomKnown.townHasHad(flag, room)
+                ),
                 villagerId,
                 flag.getVillagerHandle().isJobChangePending(e.getVUID()),
                 showInventoryTab,
@@ -331,6 +340,8 @@ public class TownVillagerUIs {
             Set<JobID> unlockableJobs,
             /** Locked skills whose supplies, tools and site are all in town now. */
             Set<JobID> stockedLockedJobs,
+            /** Locked skills whose room the town has never had. */
+            Set<JobID> unknownJobs,
             UUID villagerId,
             boolean jobChangePending,
             boolean showInventoryTab,
@@ -431,6 +442,7 @@ public class TownVillagerUIs {
                             vUnlocked,
                             d.unlockableJobs,
                             d.stockedLockedJobs(),
+                            d.unknownJobs(),
                             d.entity().getJobId(),
                             d.entity().hasBlockOfProgress(),
                             d.showInventoryTab()
