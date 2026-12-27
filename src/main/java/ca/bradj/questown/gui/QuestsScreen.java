@@ -325,6 +325,10 @@ public class QuestsScreen<C extends AbstractQuestsContainer> extends AbstractPag
             return withVillagersHint(skillUnlockTooltip(recipe), villagersTabShown);
         }
 
+        if (QuestTypes.opensItemJobs(recipe.getType())) {
+            return withItemJobsHint(itemOrLootTooltip(recipe));
+        }
+
         if (recipe.getFlavorText() != null && !recipe.getFlavorText().isEmpty()) {
             return ImmutableList.of(Compat.literal(recipe.getFlavorText()));
         }
@@ -365,6 +369,22 @@ public class QuestsScreen<C extends AbstractQuestsContainer> extends AbstractPag
                 ? Compat.getItemName(recipe.getWantedId())
                 : Ingredients.getName(recipe.getIngredients().iterator().next());
         return ImmutableList.of(Compat.translatable("menu.quests.loot_quest", size, name));
+    }
+
+    private static List<Component> itemOrLootTooltip(UIQuest recipe) {
+        if (recipe.getFlavorText() != null && !recipe.getFlavorText().isEmpty()) {
+            return ImmutableList.of(Compat.literal(recipe.getFlavorText()));
+        }
+        return recipe.getType() == Quest.QuestType.ITEM ? renderItemQuestTooltip(recipe) : renderLootQuestTooltip(recipe);
+    }
+
+    private static List<Component> withItemJobsHint(List<Component> base) {
+        return ImmutableList.<Component>builder()
+                .addAll(base)
+                .add(Compat.translatableStyled(
+                        "menu.quests.item.click_item_jobs",
+                        Style.EMPTY.applyFormat(ChatFormatting.GRAY)))
+                .build();
     }
 
     /** The card's text, plus a grey click hint once the villagers tab exists. */
@@ -559,7 +579,7 @@ public class QuestsScreen<C extends AbstractQuestsContainer> extends AbstractPag
         }
 
         // An item icon opens the jobs that make it (for a tag, any of its items).
-        boolean clickable = recipe.getType() == Quest.QuestType.ITEM || recipe.getType() == Quest.QuestType.LOOT;
+        boolean clickable = QuestTypes.opensItemJobs(recipe.getType());
         return RenderUtil.stripOfRequestableItems(
                 (ing, coord) -> {
                     Ingredients.render(ctx, ing, coord.x(), coord.y());
@@ -638,6 +658,10 @@ public class QuestsScreen<C extends AbstractQuestsContainer> extends AbstractPag
             }
             if (opensVillagersTab(quest.getType())
                     && this.tabs instanceof Tabs tabs && tabs.openTab(VILLAGERS_TAB)) {
+                return true;
+            }
+            if (QuestTypes.opensItemJobs(quest.getType()) && !quest.getIngredients().isEmpty()) {
+                menu.sendOpenItemJobs(quest.getIngredients().iterator().next());
                 return true;
             }
         }
