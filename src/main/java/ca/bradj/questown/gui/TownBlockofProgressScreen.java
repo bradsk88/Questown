@@ -150,6 +150,12 @@ public class TownBlockofProgressScreen extends CompatContainerScreen<TownBlockof
                 tWidth,
                 Compat.translatable("menu.block_of_progress.many_uses")
         );
+        bgY += 8;
+        bgY += ctx.darkTextWrap(
+                topLeft.withY(bgY),
+                tWidth,
+                Compat.translatable("menu.block_of_progress.know_it")
+        );
         fitPanelToText(bgY, bgX);
     }
 
