@@ -13,7 +13,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.event.entity.player.CanContinueSleepingEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerWakeUpEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -35,6 +37,17 @@ public final class CampfireSleepForgeEvents {
         CampfireSleepHandler.onWake(sp);
         applyGrogginess(sp);
         AdvancementsInit.TUTORIAL_TRIGGER.trigger(sp, TutorialTrigger.Triggers.FirstCampfireSleep);
+    }
+
+    // Campfire sleepers lie on the ground, so vanilla's "is there still a bed" check would wake them.
+    @SubscribeEvent
+    public static void onCanContinueSleeping(CanContinueSleepingEvent event) {
+        if (event.getProblem() != Player.BedSleepingProblem.NOT_POSSIBLE_HERE) {
+            return;
+        }
+        event.getEntity().getSleepingPos()
+             .filter(at -> CampfireSleepHandler.isSleepingAt(event.getEntity().getUUID(), at))
+             .ifPresent(at -> event.setContinueSleeping(true));
     }
 
     // Dev diagnostics: while anyone is campfire-sleeping, log the sleepers and the time every 60 ticks.
