@@ -198,6 +198,9 @@ public class CampfireSleepHandler {
         Direction facing = tempBedFacings.remove(uuid);
         if (headPos != null && facing != null) {
             removeTempBed(player.getLevel(), headPos, facing);
+            // Vanilla set the spawn at the temp bed, which is now gone, so a death would send
+            // the player to world spawn. A forced spawn (as /spawnpoint sets) needs no bed.
+            player.setRespawnPosition(player.getLevel().dimension(), headPos, player.getYRot(), true, false);
         }
         // The campfire stays lit: it guides the player back, and sleeping needs it lit.
         campfirePositions.remove(uuid);
