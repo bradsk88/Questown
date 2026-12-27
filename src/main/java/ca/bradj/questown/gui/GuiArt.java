@@ -39,7 +39,6 @@ public class GuiArt {
         return RECIPE_BACKGROUND;
     }
 
-    /** The purple star a job card shows first on its Produces row when the job has a bonus. */
     public static GuiSprite getBonusStar() {
         return BONUS_STAR;
     }

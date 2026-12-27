@@ -51,8 +51,7 @@ public class Work {
     private @Nullable Integer experience;
     /** The trip's default loot table, or null; the skill details list its items. */
     private @Nullable String lootTableDefault;
-    /** Lang key for what this job does better than its parent ({@code bonus}), or null; the job card shows it on hover. */
-    private @Nullable String bonus;
+    private @Nullable String bonusOverParentKey;
 
     /** The first level at which the skills tab appears. */
     public static final int DEFAULT_AVAILABLE_AT_LEVEL = 2;
@@ -148,12 +147,12 @@ public class Work {
         return this;
     }
 
-    public @Nullable String bonus() {
-        return bonus;
+    public @Nullable String bonusOverParentKey() {
+        return bonusOverParentKey;
     }
 
-    public Work withBonus(@Nullable String bonus) {
-        this.bonus = bonus;
+    public Work withBonusOverParentKey(@Nullable String bonusOverParentKey) {
+        this.bonusOverParentKey = bonusOverParentKey;
         return this;
     }
 
@@ -192,7 +191,7 @@ public class Work {
         work.unlockedWithRootJob = unlockedWithRootJob;
         work.experience = experience;
         work.lootTableDefault = lootTableDefault;
-        work.bonus = bonus;
+        work.bonusOverParentKey = bonusOverParentKey;
         return work;
     }
 
@@ -220,7 +219,7 @@ public class Work {
         work.unlockedWithRootJob = unlockedWithRootJob;
         work.experience = experience;
         work.lootTableDefault = lootTableDefault;
-        work.bonus = bonus;
+        work.bonusOverParentKey = bonusOverParentKey;
         return work;
     }
 
@@ -257,7 +256,7 @@ public class Work {
         work.unlockedWithRootJob = unlockedWithRootJob;
         work.experience = experience;
         work.lootTableDefault = lootTableDefault;
-        work.bonus = bonus;
+        work.bonusOverParentKey = bonusOverParentKey;
         return work;
     }
 
@@ -272,7 +271,7 @@ public class Work {
         work.unlockedWithRootJob = unlockedWithRootJob;
         work.experience = experience;
         work.lootTableDefault = lootTableDefault;
-        work.bonus = bonus;
+        work.bonusOverParentKey = bonusOverParentKey;
         return work;
     }
 

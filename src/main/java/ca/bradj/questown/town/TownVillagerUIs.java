@@ -205,9 +205,8 @@ public class TownVillagerUIs {
         );
     }
 
-    /** The job JSON's {@code bonus} lang key, or null. */
     private static @Nullable String bonusKey(JobID job) {
-        return Works.isInitialized() && Works.ids().contains(job) ? Works.get(job).get().bonus() : null;
+        return Works.isInitialized() && Works.ids().contains(job) ? Works.get(job).get().bonusOverParentKey() : null;
     }
 
     /** A job card's faces: villagers in the job's line who know it, or whom a Block of Progress can teach it next (the skills tab's rule). */

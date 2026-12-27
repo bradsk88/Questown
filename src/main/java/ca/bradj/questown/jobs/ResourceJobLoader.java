@@ -388,7 +388,7 @@ public class ResourceJobLoader {
             wb = wb.withUnlockedWithRootJob(unlockedWithRootJob(object)).withAvailableAtLevel(availableAtLevel(object))
                    .withExperience(experience(object))
                    .withLootTableDefault(lootTableDefault(object))
-                   .withBonus(optional(object, "bonus", JsonElement::getAsString));
+                   .withBonusOverParentKey(optional(object, "bonus", JsonElement::getAsString));
             return wb;
         }
 
@@ -513,7 +513,7 @@ public class ResourceJobLoader {
                 work = work.withUnlockedWithRootJob(unlockedWithRootJob(obj)).withAvailableAtLevel(availableAtLevel(obj))
                            .withExperience(experience(obj))
                            .withLootTableDefault(lootTableDefault(obj))
-                           .withBonus(optional(obj, "bonus", JsonElement::getAsString));
+                           .withBonusOverParentKey(optional(obj, "bonus", JsonElement::getAsString));
                 return work;
             } catch (Exception e) {
                 throw new IllegalArgumentException("Failed to parse block: " + e.getMessage(), e);
