@@ -17,6 +17,7 @@ flowchart TD
     F -- LEFT problem --> G[removeTempBed: head+foot = AIR]
     F -- RIGHT sleeping --> H[/player sleeps.../]
     H --> I[onWake] --> G
+    I --> R["setRespawnPosition(forced)\nat the old bed spot (#515)"]
 
     subgraph guard [isSafeToLieOn → isClearForSleep]
       J["below isFaceSturdy?"] --> K["isClearForSleep(pos) &&\nisClearForSleep(pos.above)"]
@@ -26,6 +27,9 @@ flowchart TD
     end
     D -.uses.-> guard
 ```
+
+Vanilla set the player's spawn at the temp bed, which `onWake` removes, so a death would
+go to world spawn; `onWake` sets a forced respawn (as `/spawnpoint` does) at that spot instead.
 
 ## Why the replaceable guard exists (bug 2026-07-08)
 
