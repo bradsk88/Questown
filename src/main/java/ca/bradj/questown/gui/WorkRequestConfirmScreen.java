@@ -167,7 +167,7 @@ public class WorkRequestConfirmScreen extends CompatScreen {
                 new Coordinate(mouseX, mouseY)
         );
         if (hovered != null) {
-            showTooltip(hovered.stream().map(Compat::componentText).toList());
+            showTooltipText(hovered);
         }
     }
 

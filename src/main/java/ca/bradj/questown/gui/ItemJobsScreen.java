@@ -182,7 +182,7 @@ public class ItemJobsScreen extends CompatScreen {
                 Compat.button(
                         Compat.translatable(skillVillager == null ? "menu.item_jobs.add_to_work_requests"
                                 : !skillLocked ? "menu.skill_details.switch"
-                                : flagBops > 0 ? "menu.skill_details.unlock_from_flag" : "menu.skill_details.unlock"),
+                                : "menu.skill_details.unlock"),
                         (p_96776_) -> this.act(),
                         pageLeftX + BIG_PADDING + bopSpace,
                         pageTopY + delegate.backgroundHeight - buttonHeight - BIG_PADDING,
@@ -248,7 +248,7 @@ public class ItemJobsScreen extends CompatScreen {
             renderTooltips(ctx, mouseX, mouseY, textArea.expandBy(4));
         }
         if (cardTooltip != null && !cardTooltip.isEmpty()) {
-            this.showTooltip(cardTooltip.stream().map(Compat::componentText).toList());
+            this.showTooltipText(cardTooltip);
         }
         if (isOverFlagBop(mouseX, mouseY)) {
             this.showTooltip(Compat.translatable("gui.flag_bop.tooltip", flagBops));
@@ -299,10 +299,10 @@ public class ItemJobsScreen extends CompatScreen {
                     textArea.getY() + textArea.getHeight(),
                     0x30000000
             );
-            this.showTooltip(
+            this.showTooltipText(
                     List.of(
-                            Compat.componentText(Compat.translatable("menu.item_jobs.title_tooltip")),
-                            Compat.componentText(Ingredients.getName(requestedItem))
+                            Compat.translatable("menu.item_jobs.title_tooltip"),
+                            Ingredients.getName(requestedItem)
                     )
             );
         }

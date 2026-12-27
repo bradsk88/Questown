@@ -1257,15 +1257,26 @@ public class VisitorMobEntity extends PathfinderMob implements VillagerStats {
             this.stopRiding();
         }
 
-        BlockState blockstate = this.getLevel().getBlockState(p_21141_);
-        if (blockstate.getBlock() instanceof ca.bradj.questown.blocks.HospitalBedBlock) {
-            getLevel().setBlock(p_21141_, blockstate.setValue(ca.bradj.questown.blocks.HospitalBedBlock.OCCUPIED, Boolean.TRUE), 3);
+        BlockState occupied = asOccupied(this.getLevel().getBlockState(p_21141_));
+        if (occupied != null) {
+            getLevel().setBlock(p_21141_, occupied, 3);
         }
 
         this.setPose(SLEEPING);
         this.setPosToBed(p_21141_);
         this.setDeltaMovement(Vec3.ZERO);
         this.hasImpulse = true;
+    }
+
+    /** The bed marked occupied, so a player can't sleep in it too; null if it isn't a bed. */
+    static @Nullable BlockState asOccupied(BlockState bed) {
+        if (bed.getBlock() instanceof ca.bradj.questown.blocks.HospitalBedBlock) {
+            return bed.setValue(ca.bradj.questown.blocks.HospitalBedBlock.OCCUPIED, Boolean.TRUE);
+        }
+        if (bed.getBlock() instanceof BedBlock) {
+            return bed.setValue(BedBlock.OCCUPIED, Boolean.TRUE);
+        }
+        return null;
     }
 
     private void setPosToBed(BlockPos p_21081_) {
