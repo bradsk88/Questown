@@ -338,7 +338,7 @@ public class ItemJobsScreen extends CompatScreen {
         Function<PagedCardScreen.CardCoordinates, PagedCardScreen.CardCoordinates> down2 = (cc) -> cc.shiftedDown(24);
         Function<PagedCardScreen.CardCoordinates, PagedCardScreen.CardCoordinates> down3 = (cc) -> cc.shiftedDown(30);
 
-        List<Component> ttBonus = renderJobTitle(rc, d, c, mouse);
+        renderJobTitle(rc, d, c);
 
         TriFunction<CardCoordinates, List<Ingredient>, Boolean, List<Component>> renderStrip = (cc, ings, shiftRight) ->
                 RenderUtil.stripOfRequestableItems(
@@ -349,6 +349,18 @@ public class ItemJobsScreen extends CompatScreen {
                         ings,
                         shiftRight ? cc.topLeft().shifted(64, 0) : cc.topLeft(),
                         cc.bottomRight(),
+                        mouse
+                );
+
+        TriFunction<Coordinate, Coordinate, List<Ingredient>, List<Component>> renderStripFrom = (topLeft, bottomRight, ings) ->
+                RenderUtil.stripOfRequestableItems(
+                        (ing, coord) -> Ingredients.render(rc, ing, coord.x(), coord.y()),
+                        (ing) -> ImmutableList.of(Ingredients.getName(ing)),
+                        (text, coord) -> rc.darkText(text, coord.x(), coord.y()),
+                        (tl, br) -> RenderUtil.highlight(rc.gui(), tl, br),
+                        ings,
+                        topLeft,
+                        bottomRight,
                         mouse
                 );
 
@@ -374,10 +386,26 @@ public class ItemJobsScreen extends CompatScreen {
         Component producesText = Compat.translatable("menu.item_jobs.produces");
         rc.darkText(producesText, x, (c = down.apply(c)).topY() + labelOffset);
         List<Ingredient> v = putRequestedItemFirst(Ingredients.fromItems(ImmutableList.copyOf(ProducedMatches.of(d.result(), requestedItem))));
-        List<Component> tt3 = renderStrip.apply(c, v.subList(0, Math.min(PRODUCES_SHOWN, v.size())), true);
-        if (v.size() > PRODUCES_SHOWN) {
+        // A job with a bonus shows a purple star first; hovering it explains the bonus. It takes one item's slot.
+        List<Component> ttBonus = null;
+        int producesX = 64;
+        int producesShown = PRODUCES_SHOWN;
+        if (d.bonusKey() != null) {
+            Coordinate star = c.topLeft().shifted(producesX, 0);
+            GuiArt.getBonusStar().draw(rc, star.x(), star.y());
+            if (UtilClean.isCoordInBox(mouse, star.shifted(-4, 0), star.shifted(20, 16))) {
+                RenderUtil.highlight(rc.gui(), star, star.shifted(16, 16));
+                ttBonus = List.of(Compat.translatable(d.bonusKey()));
+            }
+            producesX += 24;
+            producesShown -= 1;
+        }
+        List<Component> tt3 = renderStripFrom.apply(
+                c.topLeft().shifted(producesX, 0), c.bottomRight(), v.subList(0, Math.min(producesShown, v.size()))
+        );
+        if (v.size() > producesShown) {
             List<Component> more = RenderUtil.renderEllipsesAndReturnTooltip(
-                    new RenderUtil.EllipsesData(mouse, c.topLeft().shifted(64, 0), PRODUCES_SHOWN, v.size()),
+                    new RenderUtil.EllipsesData(mouse, c.topLeft().shifted(producesX, 0), producesShown, v.size()),
                     Compat.translatable("menu.item_jobs.and_others"),
                     (text, coord) -> rc.darkText(text, coord.x(), coord.y()),
                     (topLeft, botRight) -> RenderUtil.highlight(rc.gui(), topLeft, botRight)
@@ -426,12 +454,11 @@ public class ItemJobsScreen extends CompatScreen {
         return b.build();
     }
 
-    /** The job's name at the card's top and, for a job with a bonus, a badge under it; returns the badge's tooltip when hovered. */
-    private @Nullable List<Component> renderJobTitle(
+    /** The job's name at the card's top. */
+    private void renderJobTitle(
             RenderContext rc,
             UIJob d,
-            PagedCardScreen.CardCoordinates card,
-            Coordinate mouse
+            PagedCardScreen.CardCoordinates card
     ) {
         // The panel's width inside its border, one text line at the card's top.
         int bgX = card.leftX() - BIG_PADDING;
@@ -448,22 +475,7 @@ public class ItemJobsScreen extends CompatScreen {
         );
         GuiRect textArea = GuiRect.centerTextArea(pageArea, font, jobName);
         rc.darkText(jobName, textArea.getX(), textArea.getY());
-        if (d.bonusKey() == null) {
-            return null;
-        }
-        Component badge = Compat.translatable("menu.item_jobs.bonus");
-        int badgeW = font.width(badge) + 6;
-        int badgeH = font.lineHeight + 2;
-        int badgeX = pageArea.getX() + (pageArea.getWidth() - badgeW) / 2;
-        int badgeY = card.topY() + 2 + font.lineHeight + 2;
-        boolean hovered = UtilClean.isCoordInBox(mouse.x(), mouse.y(), badgeX, badgeY, badgeW, badgeH);
-        rc.fill(badgeX, badgeY, badgeX + badgeW, badgeY + badgeH, hovered ? BADGE_HOVER : BADGE);
-        rc.lightText(badge.getString(), badgeX + 3, badgeY + 2);
-        return hovered ? List.of(Compat.translatable(d.bonusKey())) : null;
     }
-
-    private static final int BADGE = 0xFF5B7A2E;
-    private static final int BADGE_HOVER = 0xFF76A03A;
 
     @Override
     public boolean isPauseScreen() {
