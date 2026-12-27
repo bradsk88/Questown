@@ -69,7 +69,8 @@ public class TownEconomicsScreen extends AbstractPagedCardScreen<TownEconomicsMe
         addRenderableWidget(nextView);
     }
 
-    private boolean isOverViewToggle(int mouseX, int mouseY) {
+    // The view strip is drawn over the bottom card, so the strip wins there.
+    private boolean isOverViewToggle(double mouseX, double mouseY) {
         int x = previousView.x;
         return UtilClean.isCoordInBox(mouseX, mouseY, x, previousView.y,
                 nextView.x + buttonWidth - x, buttonHeight);
@@ -115,10 +116,6 @@ public class TownEconomicsScreen extends AbstractPagedCardScreen<TownEconomicsMe
                 viewToggleLabel().getString());
         ctx.renderWidget(previousView, mouseX, mouseY, partialTicks);
         ctx.renderWidget(nextView, mouseX, mouseY, partialTicks);
-        if (isOverViewToggle(mouseX, mouseY)) {
-            this.showTooltip(Compat.translatable("questown.menu.economics.view.tooltip"));
-            return;
-        }
         renderTooltips(ctx, mouseX, mouseY);
     }
 
@@ -136,6 +133,9 @@ public class TownEconomicsScreen extends AbstractPagedCardScreen<TownEconomicsMe
                 mouseY,
                 key -> this.showTooltip(Compat.translatable(key))
         )) {
+            return;
+        }
+        if (isOverViewToggle(mouseX, mouseY)) {
             return;
         }
 
@@ -244,7 +244,7 @@ public class TownEconomicsScreen extends AbstractPagedCardScreen<TownEconomicsMe
             double mouseY,
             int p_97750_
     ) {
-        for (Card<ItemEconomicsData> card : cards()) {
+        for (Card<ItemEconomicsData> card : isOverViewToggle(mouseX, mouseY) ? List.<Card<ItemEconomicsData>>of() : cards()) {
             CardCoordinates c = card.coords();
             // While the free food is unclaimed, a click on the food card claims it.
             if (bonusFoodAvailable() && isFoodCard(card)
