@@ -1,6 +1,5 @@
 package ca.bradj.questown.town;
 
-import ca.bradj.questown.gui.ItemEconomicsData;
 import ca.bradj.questown.jobs.Signals;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Assertions;
@@ -49,15 +48,6 @@ class SleepMorningClockTest {
         @Override
         protected Signals.DayTime getDayTime(Object data) {
             return new Signals.DayTime(DAY_TIME_AFTER_SLEEP);
-        }
-
-        @Override
-        protected void triggerUnmetNeedsAdvancement(Object data) {
-        }
-
-        @Override
-        protected ImmutableList<ItemEconomicsData> getTownLevelItemEconomics(Object data) {
-            return ImmutableList.of();
         }
 
         @Override
