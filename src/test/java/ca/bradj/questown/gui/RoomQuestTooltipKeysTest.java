@@ -32,7 +32,7 @@ class RoomQuestTooltipKeysTest {
         assertEquals(RoomQuestTooltipKeys.NO_STACKING, key);
         String lang = Files.readString(Path.of("src/main/resources/assets/questown/lang/en_us.json"));
         assertEquals(
-                "Villagers can't stack items: each item they store takes its own slot.",
+                "Villagers can't stack items.",
                 JsonParser.parseString(lang).getAsJsonObject().get(key).getAsString()
         );
     }
