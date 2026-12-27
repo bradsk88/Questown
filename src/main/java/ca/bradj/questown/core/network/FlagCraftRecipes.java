@@ -95,7 +95,8 @@ public record FlagCraftRecipes(
         ItemStack crafted = new ItemStack(output().get());
         TownFlagBlock.StoreParentOnNBT(crafted, flagPos);
         giveAndNotify(player, crafted);
-        if (advancement() != null) {
+        boolean optedOut = player.getLevel().getBlockEntity(flagPos) instanceof TownFlagBlockEntity f && !f.notifies(player);
+        if (advancement() != null && !optedOut) {
             AdvancementsInit.ROOM_TRIGGER.trigger(player, advancement());
         }
     }

@@ -41,10 +41,9 @@ public class TownFlagTicker extends AbstractTownFlagTicker<TownFlagTicker.TickDa
 
     @Override
     protected void triggerUnmetNeedsAdvancement(TickData tickData) {
-        AdvancementsInit.VISITOR_TRIGGER.triggerForNearestPlayer(
-                tickData.level(),
-                VisitorTrigger.Triggers.FirstUnmetNeeds,
-                tickData.blockEntityPos()
+        AdvancementsInit.VISITOR_TRIGGER.triggerFor(
+                tickData.entity().notificationRecipients(),
+                VisitorTrigger.Triggers.FirstUnmetNeeds
         );
     }
 
@@ -69,10 +68,9 @@ public class TownFlagTicker extends AbstractTownFlagTicker<TownFlagTicker.TickDa
 
     @Override
     protected void triggerFirstNightAdvancement(TickData tickData) {
-        AdvancementsInit.VISITOR_TRIGGER.triggerForNearestPlayer(
-                tickData.level(),
-                VisitorTrigger.Triggers.FirstNightFall,
-                tickData.blockEntityPos()
+        AdvancementsInit.VISITOR_TRIGGER.triggerFor(
+                tickData.entity().notificationRecipients(),
+                VisitorTrigger.Triggers.FirstNightFall
         );
     }
 

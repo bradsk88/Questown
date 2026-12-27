@@ -101,7 +101,9 @@ public record UnlockJobMessage(BlockPos flagPos, UUID villagerUUID, JobID id, bo
             }
 
             BopTransactionSyncer.syncConsumedBOP(sender);
-            AdvancementsInit.TUTORIAL_TRIGGER.trigger(sender, TutorialTrigger.Triggers.FirstBopSpend);
+            if (flag.get().notifies(sender)) {
+                AdvancementsInit.TUTORIAL_TRIGGER.trigger(sender, TutorialTrigger.Triggers.FirstBopSpend);
+            }
             unlockJob(flag, sender);
         });
 
@@ -114,8 +116,8 @@ public record UnlockJobMessage(BlockPos flagPos, UUID villagerUUID, JobID id, bo
         flag.get().unlockSkillFromPlayer(villagerUUID, id);
         String villager = flag.get().getVillagerHandle().labelFor(villagerUUID);
         MutableComponent msg = unlockedMessage(sender.getName(), id, villager);
-        for (Player player : sender.getLevel().players()) {
-            Compat.sendMessage((ServerPlayer) player, msg);
+        for (ServerPlayer player : flag.get().notificationRecipients()) {
+            Compat.sendMessage(player, msg);
         }
     }
 

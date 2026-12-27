@@ -788,7 +788,7 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
             });
         }
         initializers.add(t -> {
-            t.messages.initialize(t.getServerLevel());
+            t.messages.initialize(t.getServerLevel(), t::notificationRecipients);
             return true;
         });
         initializers.add(t -> {
@@ -905,7 +905,7 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
             return;
         }
         ResourceLocation slept = Questown.ResourceLocation(TutorialTrigger.Triggers.FirstCampfireSleep.getID());
-        for (ServerPlayer p : sl.players()) {
+        for (ServerPlayer p : notificationRecipients()) {
             if (p.isSleeping() || !campReadyToastShown.add(p.getUUID())) {
                 continue;
             }
@@ -1049,6 +1049,11 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
         return listeners.isOptedOut(player);
     }
 
+    /** False once {@code player} opted out of this flag's notifications, advancements included. */
+    public boolean notifies(net.minecraft.server.level.ServerPlayer player) {
+        return !listeners.isOptedOut(player.getUUID());
+    }
+
     /** The online players on this flag's notification list. */
     public ImmutableList<net.minecraft.server.level.ServerPlayer> notificationRecipients() {
         ServerLevel sl = getServerLevel();
@@ -1109,12 +1114,11 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
         if (broadcast) {
             messages.roomRecipeCreated(room, getTopMatch(this::recipesFromLevel, match));
         }
-        BlockPos pos = Positions.ToBlock(room.doorPos, room.yCoord);
         if (match.anyMatch(SpecialQuests.JOB_BOARD)) {
-            AdvancementsInit.ROOM_TRIGGER.triggerForNearestPlayer(l, RoomTrigger.Triggers.FirstJobBoard, pos);
+            AdvancementsInit.ROOM_TRIGGER.triggerFor(notificationRecipients(), RoomTrigger.Triggers.FirstJobBoard);
         }
         if (match.anyMatch(Questown.ResourceLocation("store_room"))) {
-            AdvancementsInit.ROOM_TRIGGER.triggerForNearestPlayer(l, RoomTrigger.Triggers.FirstStoreRoom, pos);
+            AdvancementsInit.ROOM_TRIGGER.triggerFor(notificationRecipients(), RoomTrigger.Triggers.FirstStoreRoom);
         }
         // TODO: get room for rendering effect
 //        handleRoomChange(room, ParticleTypes.HAPPY_VILLAGER);
@@ -1173,12 +1177,9 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
     public void addRandomJobQuestForVisitor(UUID visitorUUID) {
         TownQuests.addJobQuest(this, quests, VillagerUUID.from(visitorUUID));
         setChanged();
-        // TODO: Town should have owners who all get the cheevo
-        BlockPos bp = getBlockPos();
-        AdvancementsInit.VISITOR_TRIGGER.triggerForNearestPlayer(
-                getServerLevel(),
-                VisitorTrigger.Triggers.FirstJobQuest,
-                bp
+        AdvancementsInit.VISITOR_TRIGGER.triggerFor(
+                notificationRecipients(),
+                VisitorTrigger.Triggers.FirstJobQuest
         );
     }
 
@@ -1584,10 +1585,9 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
         MCRoom gateRoom = new MCRoom(gatePos, ImmutableList.of(InclusiveSpace.from(gatePos).to(gatePos)), welcomeMatBlock.getY());
         quests.markQuestAsComplete(gateRoom, SpecialQuests.TOWN_GATE);
         setChanged();
-        AdvancementsInit.ROOM_TRIGGER.triggerForNearestPlayer(
-                getServerLevel(),
-                RoomTrigger.Triggers.FirstWelcomeMat,
-                welcomeMatBlock
+        AdvancementsInit.ROOM_TRIGGER.triggerFor(
+                notificationRecipients(),
+                RoomTrigger.Triggers.FirstWelcomeMat
         );
     }
 

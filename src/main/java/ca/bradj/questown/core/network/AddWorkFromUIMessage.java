@@ -83,7 +83,9 @@ public final class AddWorkFromUIMessage {
                 );
                 case CONFIRMED -> {
                     VisitorTrigger.Triggers adv = VisitorTrigger.Triggers.FirstJobRequest;
-                    AdvancementsInit.VISITOR_TRIGGER.trigger((net.minecraft.server.level.ServerPlayer) ctx.sender(), adv);
+                    if (tfbe.notifies(sender)) {
+                        AdvancementsInit.VISITOR_TRIGGER.trigger(sender, adv);
+                    }
                     tfbe.requestWorkFromPlayer(Ingredients.asWorkRequest(requested));
                     tfbe.openJobsMenu(sender, false);
                 }

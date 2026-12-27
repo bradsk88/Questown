@@ -12,7 +12,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.player.Player;
 
 import java.util.UUID;
 
@@ -46,13 +45,15 @@ public record SpendFlagBopOnSkillMessage(BlockPos flagPos, UUID villagerUUID, Jo
                 QT.GUI_LOGGER.info("Flag BOP skill unlock of {} for {} refused: {}", id, villagerUUID, r);
                 return;
             }
-            AdvancementsInit.TUTORIAL_TRIGGER.trigger(sender, TutorialTrigger.Triggers.FirstBopSpend);
+            if (flag.notifies(sender)) {
+                AdvancementsInit.TUTORIAL_TRIGGER.trigger(sender, TutorialTrigger.Triggers.FirstBopSpend);
+            }
             MutableComponent msg = Compat.translatable(
                     "messages.jobs.unlocked_from_flag", sender.getName(),
                     flag.getVillagerHandle().labelFor(villagerUUID), id.toNiceString()
             );
-            for (Player player : sender.getLevel().players()) {
-                Compat.sendMessage((ServerPlayer) player, msg);
+            for (ServerPlayer player : flag.notificationRecipients()) {
+                Compat.sendMessage(player, msg);
             }
         });
     }

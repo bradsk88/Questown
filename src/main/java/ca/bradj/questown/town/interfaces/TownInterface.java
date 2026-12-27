@@ -34,6 +34,9 @@ public interface TownInterface extends QuestBatches.VillagerProvider<MCRoom> {
     @Nullable
     ServerLevel getServerLevel();
 
+    /** The online players on this flag's notification list. */
+    com.google.common.collect.ImmutableList<net.minecraft.server.level.ServerPlayer> notificationRecipients();
+
     BlockPos getTownFlagBasePos();
 
     void addImmediateReward(MCReward child);
