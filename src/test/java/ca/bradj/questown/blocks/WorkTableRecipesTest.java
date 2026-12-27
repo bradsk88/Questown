@@ -14,7 +14,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The armory has its own armorer's table; room key blocks are made in Town Crafting, not at a crafting table. */
 class WorkTableRecipesTest {
 
     private static final Path RECIPES = Path.of("src/main/resources/data/questown/recipes");

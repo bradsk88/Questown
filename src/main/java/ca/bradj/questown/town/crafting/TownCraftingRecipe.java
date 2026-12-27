@@ -34,10 +34,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/**
- * A row of the flag's Town Crafting tab, read from {@code data/<ns>/recipes} JSON of type
- * {@code questown:town_crafting}. The crafted item is linked to the flag it was made at.
- */
 public final class TownCraftingRecipe implements Recipe<Container> {
 
     public static final ResourceLocation MINESHAFT_QUEST = Questown.ResourceLocation("block_room/block.questown.mineshaft");
@@ -116,6 +112,10 @@ public final class TownCraftingRecipe implements Recipe<Container> {
 
     public boolean costsItem() {
         return !ingredient.isEmpty();
+    }
+
+    public boolean waitsForARoomThatNeedsIt() {
+        return waitsForARoomThatNeedsIt;
     }
 
     public boolean hasGate() {

@@ -9,7 +9,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
 
-/** A recipe with an unlocking quest shows once that quest is posted; a key block once a posted room needs it. */
 class FlagCraftGatesTest {
 
     private static final ResourceLocation MINESHAFT = new ResourceLocation("questown", "block_room/block.questown.mineshaft");

@@ -36,8 +36,7 @@ public class FlagCraftingScreen extends CompatContainerScreen<FlagCraftingMenu> 
     private static final int TEXT_WIDTH = backgroundWidth - 2 * MARGIN;
     private static final int BLOCK_PAD = 6;
     private static final int ICON_ROW_HEIGHT = 24;
-    // The row's columns: the item cost, a Block of Progress beside it, the arrow and the output.
-    private static final int SECOND_COST_X = MARGIN + 18;
+    private static final int BOPS_BESIDE_ITEM_X = MARGIN + 18;
     private static final int ARROW_X = 50;
     private static final int OUTPUT_X = 64;
     private static final int CRAFT_BTN_X = 100;
@@ -180,14 +179,13 @@ public class FlagCraftingScreen extends CompatContainerScreen<FlagCraftingMenu> 
         );
     }
 
-    // One line per cost: the item in the player's inventory, the Blocks of Progress on the flag.
     private void renderCraftTooltip(TownCraftingRecipe r) {
         List<Component> lines = new ArrayList<>();
         lines.add(Compat.translatable("menu.flag_crafting.makes", Compat.getHoverName(r.result()), costsName(r)));
         if (r.hintKey() != null) {
             lines.add(Compat.translatable(r.hintKey()));
         }
-        List<ResourceLocation> roomsNeedingIt = r.roomsNeedingIt(menu.getPostedRooms());
+        List<ResourceLocation> roomsNeedingIt = r.waitsForARoomThatNeedsIt() ? r.roomsNeedingIt(menu.getPostedRooms()) : List.of();
         if (!roomsNeedingIt.isEmpty()) {
             Component roomNames = ComponentUtils.formatList(
                     roomsNeedingIt.stream().map(RoomRecipes::getName).toList(), Compat.literal(", "));
@@ -217,8 +215,7 @@ public class FlagCraftingScreen extends CompatContainerScreen<FlagCraftingMenu> 
         return Compat.translatable("menu.flag_crafting.cost_and", Compat.getHoverName(r.icon()), bops);
     }
 
-    // Greyed out when a cost can't be paid.
-    private void updateCraftButtonStates() {
+    private void greyOutUnaffordableCraftButtons() {
         for (int i = 0; i < craftButtons.size(); i++) {
             TownCraftingRecipe r = visibleRecipes.get(i);
             craftButtons.get(i).active = (!r.costsItem() || countMatching(r.ingredient()) > 0)
@@ -244,7 +241,7 @@ public class FlagCraftingScreen extends CompatContainerScreen<FlagCraftingMenu> 
 
     @Override
     protected void renderPrologue(RenderContext ctx, int mouseX, int mouseY, float partialTicks) {
-        updateCraftButtonStates();
+        greyOutUnaffordableCraftButtons();
     }
 
     @Override
@@ -288,14 +285,14 @@ public class FlagCraftingScreen extends CompatContainerScreen<FlagCraftingMenu> 
     ) {
         ctx.renderItemAndDecorations(input, x + MARGIN, iconY + 2);
         if (!secondCost.isEmpty()) {
-            ctx.renderItemAndDecorations(secondCost, x + SECOND_COST_X, iconY + 2);
+            ctx.renderItemAndDecorations(secondCost, x + BOPS_BESIDE_ITEM_X, iconY + 2);
         }
         ctx.darkText("→", x + ARROW_X, iconY + 6);
         ctx.renderItemAndDecorations(output, x + OUTPUT_X, iconY + 2);
         // The icons are not slots, so they need their own tooltips.
         if (mouseInside(mouseX, mouseY, x + MARGIN, iconY + 2)) {
             showTooltip(Compat.getHoverName(input));
-        } else if (!secondCost.isEmpty() && mouseInside(mouseX, mouseY, x + SECOND_COST_X, iconY + 2)) {
+        } else if (!secondCost.isEmpty() && mouseInside(mouseX, mouseY, x + BOPS_BESIDE_ITEM_X, iconY + 2)) {
             showTooltip(Compat.getHoverName(secondCost));
         } else if (mouseInside(mouseX, mouseY, x + OUTPUT_X, iconY + 2)) {
             showTooltip(Compat.getHoverName(output));

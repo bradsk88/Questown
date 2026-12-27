@@ -9,7 +9,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
 
-/** Whether a flag crafting row shows: always, once the quest that unlocks it has been posted, or once a posted room needs its block. */
 public final class FlagCraftGates {
 
     private FlagCraftGates() {
