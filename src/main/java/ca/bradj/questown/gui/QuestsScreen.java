@@ -13,6 +13,7 @@ import ca.bradj.questown.mc.Compat;
 import ca.bradj.questown.mc.Util;
 import ca.bradj.questown.town.quests.MCQuest;
 import ca.bradj.questown.town.quests.Quest;
+import ca.bradj.questown.town.quests.VillagerLevelQuests;
 import ca.bradj.roomrecipes.core.space.Position;
 import com.google.common.collect.ImmutableList;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -347,7 +348,8 @@ public class QuestsScreen<C extends AbstractQuestsContainer> extends AbstractPag
             case JOB_CHANGE -> renderJobQuestTooltip(recipe);
             case JOB_UNLOCK -> renderJobUnlockTooltip(recipe);
             case CONCURRENT_JOBS -> ImmutableList.of(Compat.literal("Have all listed jobs active at the same time"));
-            case FIRST_WORK_REQUEST, SKILL_UNLOCK, VILLAGER_LEVEL -> ImmutableList.of();
+            case VILLAGER_LEVEL -> villagerLevelTooltip(recipe);
+            case FIRST_WORK_REQUEST, SKILL_UNLOCK -> ImmutableList.of();
             case UNKNOWN -> null;
         };
     }
@@ -373,6 +375,15 @@ public class QuestsScreen<C extends AbstractQuestsContainer> extends AbstractPag
                 ? ImmutableList.of(Compat.literal(recipe.getFlavorText()))
                 : renderJobQuestTooltip(recipe);
         return withVillagersHint(base, villagersTabShown);
+    }
+
+    private static ImmutableList<Component> villagerLevelTooltip(UIQuest recipe) {
+        return VillagerLevelQuests.target(recipe.getWantedId())
+                .map(t -> {
+                    Component job = Compat.translatable("jobs." + t.root());
+                    return ImmutableList.<Component>of(Compat.translatable("menu.quests.villager_level.tooltip", job, t.level(), job));
+                })
+                .orElse(ImmutableList.of());
     }
 
     /** A skill card opens the villager's skills tab, like a job-change card. */

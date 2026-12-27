@@ -255,9 +255,29 @@ public class UIQuest implements Comparable<UIQuest> {
             // The card shows the board the request is posted on.
             case FIRST_WORK_REQUEST -> ImmutableList.of(Ingredient.of(ItemsInit.JOB_BOARD_BLOCK.get()));
             case SKILL_UNLOCK -> ImmutableList.of(Ingredient.of(ItemsInit.BLOCK_OF_PROGRESS.get()));
-            case VILLAGER_LEVEL -> ImmutableList.of();
+            case VILLAGER_LEVEL -> levelCardBlock(v.getWantedId(), rMap);
             case UNKNOWN -> ImmutableList.of();
         };
+    }
+
+    /** A level card shows the block of the room its job root starts in (crafter: crafting table). */
+    private static Collection<Ingredient> levelCardBlock(
+            ResourceLocation wantedId,
+            ImmutableMap<ResourceLocation, RoomRecipe> rMap
+    ) {
+        if (!ca.bradj.questown.jobs.Works.isInitialized()) {
+            return ImmutableList.of();
+        }
+        return ca.bradj.questown.town.quests.VillagerLevelQuests.target(wantedId)
+                .flatMap(t -> ca.bradj.questown.town.quests.VillagerLevelQuests.startingJob(
+                        t.root(),
+                        ca.bradj.questown.jobs.Works.ids(),
+                        j -> ca.bradj.questown.jobs.Works.get(j).get().parentID
+                ))
+                .map(j -> rMap.get(ca.bradj.questown.jobs.Works.get(j).get().baseRoom))
+                .filter(r -> !r.getIngredients().isEmpty())
+                .<Collection<Ingredient>>map(r -> ImmutableList.of(r.getIngredients().get(0)))
+                .orElse(ImmutableList.of());
     }
 
     private static Collection<Ingredient> getRoomIngredients(
