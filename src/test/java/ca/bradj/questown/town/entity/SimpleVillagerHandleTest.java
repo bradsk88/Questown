@@ -263,6 +263,25 @@ class SimpleVillagerHandleTest {
         return handle;
     }
 
+    // Three lethal hits add 18 damage units; the villager stays at 100% hurt.
+    @Test
+    public void addDamage_stopsAtFullyHurt() {
+        TestDelegator t = new TestDelegator();
+        UUID villager = UUID.randomUUID();
+        SimpleVillagerHandle<String, UUID> handle = handleFor(t, villager);
+
+        for (int i = 0; i < 16; i++) {
+            handle.addDamage(villager);
+        }
+        int fullTicks = handle.getDamageTicksLeft(villager);
+        for (int i = 0; i < 2; i++) {
+            handle.addDamage(villager);
+        }
+
+        Assertions.assertEquals(1.0f, handle.getDamagePercent(villager));
+        Assertions.assertEquals(fullTicks, handle.getDamageTicksLeft(villager));
+    }
+
     @Test
     public void levelUp_chatNamesTheVillager() {
         TestDelegator t = new TestDelegator();
