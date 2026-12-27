@@ -323,6 +323,12 @@ public class ItemJobsScreen extends CompatScreen {
             Coordinate mouse
     ) {
         PagedCardScreen.CardCoordinates c = card.coords();
+        // Where the card's top sits under the page buttons (the job board's picker), start its content below them.
+        GuiRect pager = delegate.previousPage.getArea();
+        int underPager = pager.getY() + pager.getHeight() - c.topY();
+        if (underPager > 0) {
+            c = c.shiftedDown(underPager);
+        }
         UIJob d = card.data();
 
         int x = c.leftX();
@@ -378,7 +384,8 @@ public class ItemJobsScreen extends CompatScreen {
             );
             tt3 = tt3 != null ? tt3 : more;
         }
-        c = c.shiftedDown(font.lineHeight);
+        // The face strip below is pinned to the panel's bottom: give back the shift here.
+        c = c.shiftedDown(Math.max(0, font.lineHeight - Math.max(0, underPager)));
 
         Component roomName = Compat.translatable("room." + d.roomNameTranslationKey().getPath());
         Component translatable = Compat.translatable("menu.item_jobs.room", roomName);
