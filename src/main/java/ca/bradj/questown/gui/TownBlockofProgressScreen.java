@@ -84,11 +84,20 @@ public class TownBlockofProgressScreen extends CompatContainerScreen<TownBlockof
         int bgX = (this.width - backgroundWidth) / 2;
         int bgY = (this.height - backgroundHeight) / 2;
         bgY += 8;
-        int ct = Math.min(menu.blocksOfProgressCount, 7);
+        int count = menu.blocksOfProgressCount;
+        ItemStack bop = ItemsInit.BLOCK_OF_PROGRESS.get().getDefaultInstance();
+        int ct = BopIconRow.icons(count);
         int iconsX = (width / 2) - (8 * ct);
+        if (BopIconRow.showsCount(count)) {
+            // Past a handful, "11 x" and one icon, centred together.
+            Component label = Compat.translatable("menu.block_of_progress.count", count);
+            int labelWidth = font.width(label);
+            iconsX = (width / 2) - (labelWidth + 4 + 16) / 2;
+            ctx.darkText(label, iconsX, bgY + 2 + (19 - font.lineHeight) / 2);
+            iconsX += labelWidth + 4;
+        }
         for (int i = 0; i < ct; i++) {
-            ItemStack defaultInstance = ItemsInit.BLOCK_OF_PROGRESS.get().getDefaultInstance();
-            RenderUtil.renderItemScaled(Compat.itemRenderer(), 1.2f, defaultInstance, iconsX + (16 * i), bgY + 2);
+            RenderUtil.renderItemScaled(Compat.itemRenderer(), 1.2f, bop, iconsX + (16 * i), bgY + 2);
         }
         bgY += 24;
         renderText(ctx, bgX, bgY);
