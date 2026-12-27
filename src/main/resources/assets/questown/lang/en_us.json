@@ -13,7 +13,7 @@
   "message.questown.townie_status.board_not_asking": "The job board doesn't ask for anything I make.",
   "message.questown.door_need.not_enclosed": "This door has no room — finish the walls and roof.",
   "message.questown.door_need.no_recipe": "This room matches no recipe — try different furniture.",
-  "message.questown.attention.incomplete_quests": "This flag still has incomplete quests — open the flag menu to see them.",
+  "message.questown.attention.incomplete_quests": "This flag still has incomplete quests",
   "message.questown.attention.no_work_requests": "The job board has no open work requests — offer some work.",
   "message.questown.attention.storage_full": "Storage is full — villagers have stopped work. Add a chest to a storeroom.",
   "message.questown.relocation_deed.cross_dimension": "This town can only be moved within its own world.",
