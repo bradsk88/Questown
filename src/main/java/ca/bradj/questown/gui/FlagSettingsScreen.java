@@ -1,5 +1,6 @@
 package ca.bradj.questown.gui;
 
+import ca.bradj.questown.core.ClientConfig;
 import ca.bradj.questown.blocks.FlagPhase;
 import ca.bradj.questown.blocks.TownFlagBlock;
 import ca.bradj.questown.core.Coordinate;
@@ -19,7 +20,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.List;
 
-/** The flag's Settings tab: "Begin moving this town" and "Cancel moving". */
+/** The flag's Settings tab: "Seating markers: Shown / Hidden", and "Begin moving this town" or "Cancel moving". */
 public class FlagSettingsScreen extends CompatContainerScreen<FlagSettingsMenu> {
     private static final int backgroundWidth = 176;
     private static final int MARGIN = 12;
@@ -36,6 +37,7 @@ public class FlagSettingsScreen extends CompatContainerScreen<FlagSettingsMenu> 
 
     private int panelHeight;
     private int titleY;
+    private int seatButtonY;
     private int moveButtonY;
     private int noSettingsY;
     private boolean moveArmed;
@@ -84,6 +86,8 @@ public class FlagSettingsScreen extends CompatContainerScreen<FlagSettingsMenu> 
         int y = 8;
         titleY = y;
         y += wrappedHeight(title()) + BLOCK_PAD;
+        seatButtonY = y;
+        y += BTN_HEIGHT + 8;
         if (showMove) {
             moveButtonY = y;
             y += BTN_HEIGHT + 8;
@@ -98,17 +102,34 @@ public class FlagSettingsScreen extends CompatContainerScreen<FlagSettingsMenu> 
     protected void init() {
         super.init();
         computeLayout();
+        int bgX = (this.width - backgroundWidth) / 2;
+        int bgY = (this.height - panelHeight) / 2;
+        this.addRenderableWidget(Compat.button(
+                seatsLabel(), this::onToggleSeats,
+                bgX + MARGIN, bgY + seatButtonY, TEXT_WIDTH, BTN_HEIGHT
+        ));
         if (!showMove) {
             return;
         }
-        int bgX = (this.width - backgroundWidth) / 2;
-        int bgY = (this.height - panelHeight) / 2;
         moveArmed = false;
         this.addRenderableWidget(Compat.button(
                 Compat.translatable(shuttingDown ? "menu.flag_crafting.cancel_moving" : "menu.flag_crafting.begin_moving"),
                 shuttingDown ? this::onCancelMoving : this::onBeginMoving,
                 bgX + MARGIN, bgY + moveButtonY, TEXT_WIDTH, BTN_HEIGHT
         ));
+    }
+
+    private Component seatsLabel() {
+        return Compat.translatable(ClientConfig.seatingMarkersHidden()
+                ? "menu.flag_settings.seating_markers.hidden"
+                : "menu.flag_settings.seating_markers.shown");
+    }
+
+    // This player's view only, so one click: save it and redraw the loaded chunks with or without the markers.
+    private void onToggleSeats(Button btn) {
+        ClientConfig.HIDE_SEATING_MARKERS.set(!ClientConfig.seatingMarkersHidden());
+        btn.setMessage(seatsLabel());
+        Minecraft.getInstance().levelRenderer.allChanged();
     }
 
     // Moving the town can't be undone, so the first click only asks.
@@ -134,12 +155,16 @@ public class FlagSettingsScreen extends CompatContainerScreen<FlagSettingsMenu> 
         int bgX = (this.width - backgroundWidth) / 2;
         int bgY = (this.height - panelHeight) / 2;
         ctx.darkTextWrap(new Coordinate(bgX + MARGIN, bgY + titleY), TEXT_WIDTH, title());
+        int x = bgX + MARGIN;
+        int sy = bgY + seatButtonY;
+        if (mouseX >= x && mouseX < x + TEXT_WIDTH && mouseY >= sy && mouseY < sy + BTN_HEIGHT) {
+            showTooltip(Compat.splitText(font, Compat.translatable("menu.flag_settings.seating_markers.desc"), TOOLTIP_WIDTH));
+        }
         if (!showMove) {
             ctx.darkTextWrap(new Coordinate(bgX + MARGIN, bgY + noSettingsY), TEXT_WIDTH,
                     Compat.translatable("menu.flag_settings.none_yet"));
             return;
         }
-        int x = bgX + MARGIN;
         int y = bgY + moveButtonY;
         if (mouseX >= x && mouseX < x + TEXT_WIDTH && mouseY >= y && mouseY < y + BTN_HEIGHT) {
             showTooltip(Compat.splitText(font, moveDesc(), TOOLTIP_WIDTH));

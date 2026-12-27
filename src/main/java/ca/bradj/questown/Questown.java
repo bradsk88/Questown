@@ -31,6 +31,7 @@ public class Questown {
     public static void registerConfigs() {
         Loader.registerConfig(Loader.ConfigType.SERVER, Config.SPEC, Config.FILENAME);
         Loader.registerConfig(Loader.ConfigType.SERVER, RecipeItemConfig.SPEC, RecipeItemConfig.FILENAME);
+        Loader.registerConfig(Loader.ConfigType.CLIENT, ca.bradj.questown.core.ClientConfig.SPEC, ca.bradj.questown.core.ClientConfig.FILENAME);
     }
 
     public static void onCommonSetup() {

@@ -38,6 +38,9 @@ flowchart TD
 Downtime's `recreation` rule (`RecreationWorkSpot`) picks, each time the last pick ends, between sitting
 on a free seating marker in a room (weight 3) and the town's ordinary wander (weight 2). The seat is a
 claim in the villager's data, so two villagers don't pick the same one.
+A marker a player hid with the Settings tab's "Seating markers: Hidden" (client side: `ClientConfig`, read in
+`SeatingMarkerBlock.getRenderShape`) is still a seat:
+`RecreationSiteScanner.seatAt` reads only the block and its facing.
 
 ```mermaid
 flowchart TD

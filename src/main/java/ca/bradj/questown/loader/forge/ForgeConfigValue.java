@@ -23,4 +23,10 @@ public final class ForgeConfigValue<T> implements ConfigValue<T> {
     public T getDefault() {
         return value.getDefault();
     }
+
+    @Override
+    public void set(T v) {
+        value.set(v);
+        value.save();
+    }
 }

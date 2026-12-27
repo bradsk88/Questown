@@ -119,7 +119,8 @@ public class SeatingMarkerBlock extends HorizontalDirectionalBlock {
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        return RenderShape.MODEL;
+        // A player who hid seating markers (the flag's Settings tab) sees nothing here; the outline and the seat stay.
+        return ca.bradj.questown.core.ClientConfig.seatingMarkersHidden() ? RenderShape.INVISIBLE : RenderShape.MODEL;
     }
 
     @Override
