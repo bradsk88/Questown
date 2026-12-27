@@ -182,7 +182,7 @@ public class ItemJobsScreen extends CompatScreen {
                 Compat.button(
                         Compat.translatable(skillVillager == null ? "menu.item_jobs.add_to_work_requests"
                                 : !skillLocked ? "menu.skill_details.switch"
-                                : flagBops > 0 ? "menu.skill_details.unlock_from_flag" : "menu.skill_details.unlock"),
+                                : "menu.skill_details.unlock"),
                         (p_96776_) -> this.act(),
                         pageLeftX + BIG_PADDING + bopSpace,
                         pageTopY + delegate.backgroundHeight - buttonHeight - BIG_PADDING,
