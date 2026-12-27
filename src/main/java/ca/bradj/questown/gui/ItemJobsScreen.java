@@ -248,7 +248,7 @@ public class ItemJobsScreen extends CompatScreen {
             renderTooltips(ctx, mouseX, mouseY, textArea.expandBy(4));
         }
         if (cardTooltip != null && !cardTooltip.isEmpty()) {
-            this.showTooltip(cardTooltip.stream().map(Compat::componentText).toList());
+            this.showTooltipText(cardTooltip);
         }
         if (isOverFlagBop(mouseX, mouseY)) {
             this.showTooltip(Compat.translatable("gui.flag_bop.tooltip", flagBops));
@@ -299,10 +299,10 @@ public class ItemJobsScreen extends CompatScreen {
                     textArea.getY() + textArea.getHeight(),
                     0x30000000
             );
-            this.showTooltip(
+            this.showTooltipText(
                     List.of(
-                            Compat.componentText(Compat.translatable("menu.item_jobs.title_tooltip")),
-                            Compat.componentText(Ingredients.getName(requestedItem))
+                            Compat.translatable("menu.item_jobs.title_tooltip"),
+                            Ingredients.getName(requestedItem)
                     )
             );
         }

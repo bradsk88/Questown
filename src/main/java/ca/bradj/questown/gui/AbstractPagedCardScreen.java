@@ -1,10 +1,8 @@
 package ca.bradj.questown.gui;
 
-import ca.bradj.questown.mc.Compat;
 import com.google.common.collect.ImmutableList;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import org.jetbrains.annotations.Nullable;
@@ -104,14 +102,8 @@ public abstract class AbstractPagedCardScreen<T extends AbstractContainerMenu, D
             int mouseY,
             List<Component> tooltip
     ) {
-        int screenWidthMargin = width - delegate.backgroundWidth();
-        int rightMargin = screenWidthMargin / 2;
-        int rightEdge = width - rightMargin;
-        int widthRightOfCursor = Math.max(rightEdge - mouseX, 80); // Ensure at least 150px for tooltips
-        List<FormattedCharSequence> tt = tooltip.stream()
-                                                .map(t -> Compat.splitText(ctx.font(), t, widthRightOfCursor))
-                                                .flatMap(Collection::stream).toList();
-        this.showTooltip(tt);
+        // Wrapped to fit beside the cursor, like every tooltip (see TooltipFit).
+        this.showTooltipText(tooltip);
     }
 
     @Override
