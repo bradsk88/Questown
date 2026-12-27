@@ -47,6 +47,11 @@ public class ItemJobsScreen extends CompatScreen {
     private @NotNull Ingredient requestedItem;
     private final BlockPos flagPos;
     private Button addButton;
+    // Job lists: teaches the card's job to a villager who can learn it (a dimmed face).
+    private @Nullable Button unlockButton;
+    // The dimmed face the player clicked; null means the card's first one.
+    private @Nullable UUID pickedLearner;
+    private final List<FaceBox> faceBoxes = new ArrayList<>();
     // Skill-tree mode: one skill's card, with Unlock or Switch instead of Add.
     private final @Nullable UUID skillVillager;
     private final boolean skillLocked;
@@ -57,12 +62,16 @@ public class ItemJobsScreen extends CompatScreen {
     private record ProducesMore(GuiRect box, Component jobName, List<Ingredient> produces) {
     }
 
+    private record FaceBox(GuiRect box, UIJob.Face face) {
+    }
+
     public ItemJobsScreen(
             Ingredient requestedItem,
             Collection<UIJob> jobs,
-            BlockPos flagPos
+            BlockPos flagPos,
+            int flagBops
     ) {
-        this(requestedItem, jobs, flagPos, null, false, 0);
+        this(requestedItem, jobs, flagPos, null, false, flagBops);
     }
 
     public static ItemJobsScreen forSkill(UIJob job, BlockPos flagPos, UUID villager, boolean locked, int flagBops) {
@@ -136,6 +145,33 @@ public class ItemJobsScreen extends CompatScreen {
         SwitchJobConfirmScreen.open(flagPos, skillVillager, job.jobId());
     }
 
+    private @Nullable UIJob currentJob() {
+        if (jobs.isEmpty()) {
+            return null;
+        }
+        return jobs.get(delegate.getCurrentPageIndex());
+    }
+
+    private @Nullable UIJob.Face learner() {
+        UIJob job = currentJob();
+        return job == null ? null : job.learner(pickedLearner);
+    }
+
+    /** Like the skill tree's Unlock: a Block of Progress from the flag if it has one, else one from the player. */
+    private void unlock() {
+        UIJob job = currentJob();
+        UIJob.Face face = learner();
+        if (job == null || face == null) {
+            return;
+        }
+        if (flagBops > 0) {
+            QuestownNetwork.sendToServer(new SpendFlagBopOnSkillMessage(flagPos, face.villager(), job.jobId()));
+        } else {
+            QuestownNetwork.sendToServer(new UnlockJobMessage(flagPos, face.villager(), job.jobId(), true));
+        }
+        this.onClose();
+    }
+
     private void send() {
         ItemStack first = getFirst();
         if (first.isEmpty()) {
@@ -196,6 +232,21 @@ public class ItemJobsScreen extends CompatScreen {
                         buttonHeight
                 )
         );
+        if (skillVillager == null) {
+            // At the right end of the face strip, beside the faces it teaches.
+            int stripHeight = Util.faceWidth * 3;
+            int stripY = pageTopY + delegate.backgroundHeight - stripHeight - PagedCardScreen.buttonHeight - 4 - (BIG_PADDING * 2);
+            Component label = Compat.translatable("menu.skill_details.unlock");
+            int w = font.width(label) + 12;
+            this.unlockButton = this.addRenderableWidget(Compat.button(
+                    label,
+                    b -> this.unlock(),
+                    pageLeftX + backgroundWidth - BIG_PADDING - w,
+                    stripY + 2,
+                    w,
+                    stripHeight - 6
+            ));
+        }
     }
 
     @Override
@@ -206,7 +257,11 @@ public class ItemJobsScreen extends CompatScreen {
             float partialTicks
     ) {
         this.addButton.visible = skillVillager != null || !getFirst().isEmpty();
+        if (this.unlockButton != null) {
+            this.unlockButton.visible = learner() != null;
+        }
         this.producesMore.clear();
+        this.faceBoxes.clear();
     }
 
     @Override
@@ -261,6 +316,10 @@ public class ItemJobsScreen extends CompatScreen {
         if (isOverFlagBop(mouseX, mouseY)) {
             this.showTooltip(Compat.translatable("gui.flag_bop.tooltip", flagBops));
         }
+        UIJob.Face learner = learner();
+        if (unlockButton != null && unlockButton.visible && unlockButton.isHoveredOrFocused() && learner != null) {
+            this.showTooltip(Compat.translatable("menu.item_jobs.unlock_for", learner.name()));
+        }
     }
 
     @Override
@@ -269,6 +328,14 @@ public class ItemJobsScreen extends CompatScreen {
             double y,
             int p_94697_
     ) {
+        // A dimmed face picks who Unlock teaches.
+        for (FaceBox f : faceBoxes) {
+            GuiRect b = f.box();
+            if (!f.face().knows() && UtilClean.isCoordInBox(x, y, b.getX(), b.getY(), b.getWidth(), b.getHeight())) {
+                pickedLearner = f.face().villager();
+                return true;
+            }
+        }
         for (ProducesMore m : producesMore) {
             GuiRect b = m.box();
             if (UtilClean.isCoordInBox(x, y, b.getX(), b.getY(), b.getWidth(), b.getHeight())) {
@@ -452,12 +519,32 @@ public class ItemJobsScreen extends CompatScreen {
             int faceX = bgX + Util.faceWidth - 3 + (Util.faceWidth * 4 * i++);
             int faceY = stripY + stripOffset;
             Util.blitFace(rc.gui(), face.villager(), faceX, faceY, 2);
+            int faceSize = Util.faceWidth * 2;
+            faceBoxes.add(new FaceBox(new GuiRect(faceX, faceY, faceSize, faceSize), face));
+            if (!face.knows()) {
+                // Dimmed: this villager can learn the job, but hasn't.
+                rc.fill(faceX, faceY, faceX + faceSize, faceY + faceSize, DIMMED_FACE);
+                UIJob.Face learner = d.learner(pickedLearner);
+                if (skillVillager == null && learner != null && learner.villager().equals(face.villager())) {
+                    outline(rc, faceX, faceY, faceSize);
+                }
+            }
             if (UtilClean.isCoordInBox(mouse.x(), mouse.y(), faceX, faceY, Util.faceWidth * 2, Util.faceWidth * 2)) {
                 String key = face.knows() ? "menu.item_jobs.face.knows" : "menu.item_jobs.face.can_learn";
                 tt5 = List.of(Compat.translatable(key, face.name()));
             }
         }
         return UtilClean.lastNonNull(ttBonus, tt1, tt2, tt3, tt4, tt5);
+    }
+
+    private static final int DIMMED_FACE = 0x99000000;
+    private static final int PICKED_OUTLINE = 0xFFFFFFFF;
+
+    private static void outline(RenderContext rc, int x, int y, int size) {
+        rc.fill(x - 1, y - 1, x + size + 1, y, PICKED_OUTLINE);
+        rc.fill(x - 1, y + size, x + size + 1, y + size + 1, PICKED_OUTLINE);
+        rc.fill(x - 1, y, x, y + size, PICKED_OUTLINE);
+        rc.fill(x + size, y, x + size + 1, y + size, PICKED_OUTLINE);
     }
 
     private List<Ingredient> putRequestedItemFirst(List<Ingredient> v) {

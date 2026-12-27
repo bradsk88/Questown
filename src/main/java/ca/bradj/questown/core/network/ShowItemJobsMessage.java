@@ -13,7 +13,9 @@ import net.minecraft.world.item.crafting.Ingredient;
 public record ShowItemJobsMessage(
         Ingredient requestedItem,
         ImmutableList<UIJob> jobs,
-        BlockPos flagPos
+        BlockPos flagPos,
+        // Blocks of Progress at the flag: an Unlock spends one of these first.
+        int flagBops
 ) implements ClientRunnable {
 
     public static void encode(
@@ -27,6 +29,7 @@ public record ShowItemJobsMessage(
         buffer.writeUtf(s);
         buffer.writeCollection(msg.jobs, (buf, v) -> UIJob.toNetwork((net.minecraft.network.FriendlyByteBuf) buf, v));
         buffer.writeBlockPos(msg.flagPos);
+        buffer.writeInt(msg.flagBops);
     }
 
     public static ShowItemJobsMessage decode(FriendlyByteBuf buffer) {
@@ -38,7 +41,8 @@ public record ShowItemJobsMessage(
         return new ShowItemJobsMessage(
                 requestedItem,
                 ImmutableList.copyOf(buffer.readList(b -> UIJob.fromNetwork((net.minecraft.network.FriendlyByteBuf) b))),
-                buffer.readBlockPos()
+                buffer.readBlockPos(),
+                buffer.readInt()
         );
     }
 
@@ -50,6 +54,6 @@ public record ShowItemJobsMessage(
 
     @Override
     public void runOnClient() {
-        ClientAccess.openItemJobs(requestedItem, jobs, flagPos);
+        ClientAccess.openItemJobs(requestedItem, jobs, flagPos, flagBops);
     }
 }

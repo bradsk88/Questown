@@ -75,9 +75,10 @@ public class ClientAccess {
     public static void openItemJobs(
             Ingredient requestedItem,
             Collection<UIJob> jobs,
-            BlockPos flagPos
+            BlockPos flagPos,
+            int flagBops
     ) {
-        openScreen(() -> new ItemJobsScreen(requestedItem, jobs, flagPos));
+        openScreen(() -> new ItemJobsScreen(requestedItem, jobs, flagPos, flagBops));
     }
 
     public static void openSkillDetails(UIJob job, BlockPos flagPos, java.util.UUID villager, boolean locked, int flagBops) {

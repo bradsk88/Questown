@@ -88,7 +88,7 @@ public class TownVillagerUIs {
                     bonusKey(job)
             ));
         }
-        Object msg = new ShowItemJobsMessage(itemToShowJobsFor, b.build(), unsafeTown.getTownFlagBasePos());
+        Object msg = new ShowItemJobsMessage(itemToShowJobsFor, b.build(), unsafeTown.getTownFlagBasePos(), unsafeTown.getBlocksOfProgress());
         QuestownNetwork.sendToPlayer(sender, msg);
     }
 
@@ -154,7 +154,7 @@ public class TownVillagerUIs {
             }
         }
 
-        Object msg = new ShowItemJobsMessage(Ingredient.of(ItemStack.EMPTY), b.build(), unsafe.getTownFlagBasePos());
+        Object msg = new ShowItemJobsMessage(Ingredient.of(ItemStack.EMPTY), b.build(), unsafe.getTownFlagBasePos(), unsafe.getBlocksOfProgress());
         QuestownNetwork.sendToPlayer(sender, msg);
     }
 
