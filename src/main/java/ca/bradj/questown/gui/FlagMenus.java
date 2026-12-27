@@ -53,6 +53,7 @@ public class FlagMenus {
             Map<UUID, String> villagerDisplayNames = AbstractQuestsContainer.readVillagerNames(buf);
             TownBlockofProgressMenu.ReadResult bopResult = TownBlockofProgressMenu.readWithFlagInfo(buf);
             FlagTabsEmbedding.FlagInfo flagInfo = bopResult.flagInfo();
+            FlagSettingsMenu.Notifications notifications = new FlagSettingsMenu.Notifications(buf.readBoolean(), buf.readVarInt());
 
             FlagMenus menus = new FlagMenus();
             // Never provide these initializers with the entity, itself. Instead, pass the entity's UUID.
@@ -63,7 +64,7 @@ public class FlagMenus {
             menus.initBlocksOfProgress(windowId, flagInfo, bopResult.bopRootJobs());
             menus.initCrafting(windowId, flagInfo, quests.stream().map(UIQuest::getWantedId).filter(java.util.Objects::nonNull).toList(),
                     bopResult.bopRootJobs().size());
-            menus.settingsMenu = new FlagSettingsMenu(windowId, flagInfo);
+            menus.settingsMenu = new FlagSettingsMenu(windowId, flagInfo, notifications);
             return menus;
         } catch (Exception e) {
             QT.GUI_LOGGER.error("Failed to open town quests container: {}", e.getMessage());
@@ -102,6 +103,11 @@ public class FlagMenus {
             });
         }
         TownBlockofProgressMenu.write(buf, flagInfo, bopRootJobs);
+        // Whether this player gets the flag's notifications, for the Settings tab.
+        boolean on = !(player.getLevel().getBlockEntity(flagInfo.flagPos()) instanceof ca.bradj.questown.town.entity.TownFlagBlockEntity f)
+                || f.notifies(player);
+        buf.writeBoolean(on);
+        buf.writeVarInt(ca.bradj.questown.mc.Compat.configGet(ca.bradj.questown.core.Config.FLAG_NOTIFY_PLAYERS).get());
     }
 
     /** Re-sends the villagers tab's statuses. The open menu does this about once a second, since work progress moves without a status change. */

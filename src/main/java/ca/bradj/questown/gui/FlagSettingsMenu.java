@@ -10,10 +10,17 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.Collection;
 
-/** The flag's Settings tab: moving the town. */
+/** The flag's Settings tab: this player's notifications, and moving the town. */
 public class FlagSettingsMenu extends AbstractContainerMenu implements FlagTabsEmbedding {
     private static final Collection<String> ENABLED_TABS = FlagTabs.allExcept(OpenFlagMenuMessage.SETTINGS);
     private final FlagInfo flagInfo;
+    private final Notifications notifications;
+
+    /** Whether the viewing player gets this flag's notifications, and how many players the flag notifies. */
+    public record Notifications(boolean on, int listSize) {
+        // The server's menu draws nothing, so it needs no real values.
+        static final Notifications SERVER_SIDE = new Notifications(true, 0);
+    }
 
     public static FlagSettingsMenu ForClientSide(
             int windowId,
@@ -25,8 +32,17 @@ public class FlagSettingsMenu extends AbstractContainerMenu implements FlagTabsE
     }
 
     public FlagSettingsMenu(int windowId, FlagInfo flagInfo) {
+        this(windowId, flagInfo, Notifications.SERVER_SIDE);
+    }
+
+    FlagSettingsMenu(int windowId, FlagInfo flagInfo, Notifications notifications) {
         super(MenuTypesInit.FLAG_SETTINGS.get(), windowId);
         this.flagInfo = flagInfo;
+        this.notifications = notifications;
+    }
+
+    public Notifications getNotifications() {
+        return notifications;
     }
 
     @Override

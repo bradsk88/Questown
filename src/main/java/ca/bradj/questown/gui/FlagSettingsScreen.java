@@ -6,6 +6,7 @@ import ca.bradj.questown.core.Coordinate;
 import ca.bradj.questown.core.network.BeginTownRelocationMessage;
 import ca.bradj.questown.core.network.CancelTownShutdownMessage;
 import ca.bradj.questown.core.network.QuestownNetwork;
+import ca.bradj.questown.core.network.SetFlagNotificationsMessage;
 import ca.bradj.questown.mc.Compat;
 import com.google.common.collect.ImmutableList;
 import net.minecraft.client.Minecraft;
@@ -19,7 +20,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.List;
 
-/** The flag's Settings tab: "Begin moving this town" and "Cancel moving". */
+/** The flag's Settings tab: this player's notifications on or off, then "Begin moving this town" and "Cancel moving". */
 public class FlagSettingsScreen extends CompatContainerScreen<FlagSettingsMenu> {
     private static final int backgroundWidth = 176;
     private static final int MARGIN = 12;
@@ -33,11 +34,14 @@ public class FlagSettingsScreen extends CompatContainerScreen<FlagSettingsMenu> 
     private final BlockPos flagPos;
     private final boolean showMove;
     private final boolean shuttingDown;
+    private final int notifyListSize;
+    private boolean notificationsOn;
 
     private int panelHeight;
     private int titleY;
+    private int notifyButtonY;
     private int moveButtonY;
-    private int noSettingsY;
+    private int moveHintY;
     private boolean moveArmed;
 
     public FlagSettingsScreen(
@@ -54,6 +58,16 @@ public class FlagSettingsScreen extends CompatContainerScreen<FlagSettingsMenu> 
         // Moving needs at least one villager. While the town is packing, offer to cancel.
         this.shuttingDown = isShuttingDown(flagPos);
         this.showMove = menu.getFlagInfo().showVillagersTab() || shuttingDown;
+        this.notificationsOn = menu.getNotifications().on();
+        this.notifyListSize = menu.getNotifications().listSize();
+    }
+
+    private Component notifyLabel() {
+        return Compat.translatable(notificationsOn ? "menu.flag_settings.notifications.on" : "menu.flag_settings.notifications.off");
+    }
+
+    private Component notifyDesc() {
+        return Compat.translatable("menu.flag_settings.notifications_desc", notifyListSize);
     }
 
     private Component title() {
@@ -84,12 +98,14 @@ public class FlagSettingsScreen extends CompatContainerScreen<FlagSettingsMenu> 
         int y = 8;
         titleY = y;
         y += wrappedHeight(title()) + BLOCK_PAD;
+        notifyButtonY = y;
+        y += BTN_HEIGHT + BLOCK_PAD;
         if (showMove) {
             moveButtonY = y;
             y += BTN_HEIGHT + 8;
         } else {
-            noSettingsY = y;
-            y += wrappedHeight(Compat.translatable("menu.flag_settings.none_yet")) + 8;
+            moveHintY = y;
+            y += wrappedHeight(Compat.translatable("menu.flag_settings.move_needs_villager")) + 8;
         }
         panelHeight = y;
     }
@@ -98,17 +114,27 @@ public class FlagSettingsScreen extends CompatContainerScreen<FlagSettingsMenu> 
     protected void init() {
         super.init();
         computeLayout();
+        int bgX = (this.width - backgroundWidth) / 2;
+        int bgY = (this.height - panelHeight) / 2;
+        this.addRenderableWidget(Compat.button(
+                notifyLabel(), this::onToggleNotifications,
+                bgX + MARGIN, bgY + notifyButtonY, TEXT_WIDTH, BTN_HEIGHT
+        ));
         if (!showMove) {
             return;
         }
-        int bgX = (this.width - backgroundWidth) / 2;
-        int bgY = (this.height - panelHeight) / 2;
         moveArmed = false;
         this.addRenderableWidget(Compat.button(
                 Compat.translatable(shuttingDown ? "menu.flag_crafting.cancel_moving" : "menu.flag_crafting.begin_moving"),
                 shuttingDown ? this::onCancelMoving : this::onBeginMoving,
                 bgX + MARGIN, bgY + moveButtonY, TEXT_WIDTH, BTN_HEIGHT
         ));
+    }
+
+    private void onToggleNotifications(Button btn) {
+        notificationsOn = !notificationsOn;
+        btn.setMessage(notifyLabel());
+        QuestownNetwork.sendToServer(new SetFlagNotificationsMessage(flagPos, notificationsOn));
     }
 
     // Moving the town can't be undone, so the first click only asks.
@@ -134,16 +160,22 @@ public class FlagSettingsScreen extends CompatContainerScreen<FlagSettingsMenu> 
         int bgX = (this.width - backgroundWidth) / 2;
         int bgY = (this.height - panelHeight) / 2;
         ctx.darkTextWrap(new Coordinate(bgX + MARGIN, bgY + titleY), TEXT_WIDTH, title());
+        int x = bgX + MARGIN;
+        if (isOverButton(mouseX, mouseY, x, bgY + notifyButtonY)) {
+            showTooltip(Compat.splitText(font, notifyDesc(), TOOLTIP_WIDTH));
+        }
         if (!showMove) {
-            ctx.darkTextWrap(new Coordinate(bgX + MARGIN, bgY + noSettingsY), TEXT_WIDTH,
-                    Compat.translatable("menu.flag_settings.none_yet"));
+            ctx.darkTextWrap(new Coordinate(x, bgY + moveHintY), TEXT_WIDTH,
+                    Compat.translatable("menu.flag_settings.move_needs_villager"));
             return;
         }
-        int x = bgX + MARGIN;
-        int y = bgY + moveButtonY;
-        if (mouseX >= x && mouseX < x + TEXT_WIDTH && mouseY >= y && mouseY < y + BTN_HEIGHT) {
+        if (isOverButton(mouseX, mouseY, x, bgY + moveButtonY)) {
             showTooltip(Compat.splitText(font, moveDesc(), TOOLTIP_WIDTH));
         }
+    }
+
+    private static boolean isOverButton(int mouseX, int mouseY, int x, int y) {
+        return mouseX >= x && mouseX < x + TEXT_WIDTH && mouseY >= y && mouseY < y + BTN_HEIGHT;
     }
 
     @Override
