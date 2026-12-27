@@ -104,6 +104,7 @@ public class Config {
     public static final ConfigValue<Double> NORMAL_BED_HEAL_MULTIPLIER;
     public static final ConfigValue<Double> HOSPITAL_BED_HEAL_MULTIPLIER;
     public static final ConfigValue<Integer> JOB_TREE_GROWTH;
+    public static final ConfigValue<Integer> FLAG_NOTIFY_PLAYERS;
 
     static {
         // Scanning Config
@@ -345,6 +346,14 @@ public class Config {
         ).defineInRange("HospitalBedHealMultiplier", 2.0, 0.5, 100D);
 
         // End Blocks Config
+        BUILDER.pop();
+
+        // Notifications Config
+        BUILDER.push("Notifications");
+        FLAG_NOTIFY_PLAYERS = BUILDER.comment(
+                "How many players get a town flag's notifications (chat lines, toasts, advancements): " +
+                        "the most recent players to place the flag or open one of its screens"
+        ).defineInRange("FlagNotifyPlayers", 5, 1, 100);
         BUILDER.pop();
 
         // Advanced Config

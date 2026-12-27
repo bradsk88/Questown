@@ -14,6 +14,7 @@ import ca.bradj.questown.blocks.TownFlagBlock;
 import ca.bradj.questown.blocks.TownFlagSubBlocks;
 import ca.bradj.questown.items.RelocationDeedItem;
 import ca.bradj.questown.commands.DebugLogArgument;
+import ca.bradj.questown.core.Config;
 import ca.bradj.questown.core.VillagerUUID;
 import ca.bradj.questown.core.advancements.ApproachTownTrigger;
 import ca.bradj.questown.core.advancements.RoomTrigger;
@@ -339,6 +340,7 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
     boolean tutorialBopGranted = false;
     int completedProceduralBatches = 0;
     final PathsComingSoonNotice pathsComingSoon = new PathsComingSoonNotice();
+    final FlagListeners listeners = new FlagListeners();
 
     public ItemHandler bopItemHandler() {
         return new TownFlagBOPItemHandler(this);
@@ -1030,6 +1032,41 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
         if (placed > 0) {
             QT.FLAG_LOGGER.info("Seeded starting timber at new flag {} ({} placements)", flag, placed);
         }
+    }
+
+    /** {@code player} placed the flag or opened one of its screens, so they get its notifications. */
+    public void playerInteracted(net.minecraft.server.level.ServerPlayer player) {
+        listeners.interacted(player.getUUID(), notifyLimit());
+        setChanged();
+    }
+
+    public void setNotificationsOptedOut(UUID player, boolean out) {
+        listeners.setOptedOut(player, out, notifyLimit());
+        setChanged();
+    }
+
+    public boolean isNotificationsOptedOut(UUID player) {
+        return listeners.isOptedOut(player);
+    }
+
+    /** The online players on this flag's notification list. */
+    public ImmutableList<net.minecraft.server.level.ServerPlayer> notificationRecipients() {
+        ServerLevel sl = getServerLevel();
+        if (sl == null) {
+            return ImmutableList.of();
+        }
+        ImmutableList.Builder<net.minecraft.server.level.ServerPlayer> b = ImmutableList.builder();
+        for (UUID id : listeners.recipients(notifyLimit())) {
+            net.minecraft.server.level.ServerPlayer p = sl.getServer().getPlayerList().getPlayer(id);
+            if (p != null) {
+                b.add(p);
+            }
+        }
+        return b.build();
+    }
+
+    private static int notifyLimit() {
+        return Compat.configGet(Config.FLAG_NOTIFY_PLAYERS).get();
     }
 
     /** Gives the player who placed the flag a filled map centred on it. */
