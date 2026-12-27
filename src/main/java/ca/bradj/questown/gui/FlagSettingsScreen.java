@@ -26,7 +26,6 @@ public class FlagSettingsScreen extends CompatContainerScreen<FlagSettingsMenu> 
     private static final int TEXT_WIDTH = backgroundWidth - 2 * MARGIN;
     private static final int BLOCK_PAD = 6;
     private static final int BTN_HEIGHT = 20;
-    private static final int TOOLTIP_WIDTH = 200;
 
     private final FlagTabs tabs;
     private final NineSlice background;
@@ -142,7 +141,7 @@ public class FlagSettingsScreen extends CompatContainerScreen<FlagSettingsMenu> 
         int x = bgX + MARGIN;
         int y = bgY + moveButtonY;
         if (mouseX >= x && mouseX < x + TEXT_WIDTH && mouseY >= y && mouseY < y + BTN_HEIGHT) {
-            showTooltip(Compat.splitText(font, moveDesc(), TOOLTIP_WIDTH));
+            showTooltip(moveDesc());
         }
     }
 

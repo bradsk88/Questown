@@ -115,7 +115,7 @@ public class InventoryAndStatusScreen extends CompatContainerScreen<InventoryAnd
 
         if (status.renderTooltip(
                 mouseX, mouseY,
-                key -> this.showTooltip(key.stream().map(Compat::componentText).toList())
+                key -> this.showTooltipText(key)
         )) {
             return;
         }
