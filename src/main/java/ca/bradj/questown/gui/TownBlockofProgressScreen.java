@@ -117,17 +117,15 @@ public class TownBlockofProgressScreen extends CompatContainerScreen<TownBlockof
                 text
         );
         bgY += 8;
-        // List the deposited Blocks of Progress by the job that earned them.
-        Map<String, Integer> byRoot = new java.util.LinkedHashMap<>();
-        for (String root : menu.bopRootJobs) {
-            if (!root.isEmpty()) {
-                byRoot.merge(root, 1, Integer::sum);
-            }
-        }
+        // List the deposited Blocks of Progress by the job that earned them, quest rewards last.
+        Map<String, Integer> byRoot = BopEarnedBy.count(menu.bopRootJobs);
         if (!byRoot.isEmpty()) {
             String detail = byRoot.entrySet().stream()
-                    .map(e -> net.minecraft.client.resources.language.I18n.get("jobs." + e.getKey())
-                            + " \u00d7" + e.getValue())
+                    .map(e -> net.minecraft.client.resources.language.I18n.get(
+                            BopEarnedBy.QUEST_REWARDS.equals(e.getKey())
+                                    ? "menu.block_of_progress.quest_rewards"
+                                    : "jobs." + e.getKey()
+                    ) + " \u00d7" + e.getValue())
                     .collect(java.util.stream.Collectors.joining(", "));
             bgY += ctx.darkTextWrap(
                     topLeft.withY(bgY),
