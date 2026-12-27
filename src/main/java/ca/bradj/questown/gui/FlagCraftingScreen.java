@@ -14,7 +14,6 @@ import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
-import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -32,7 +31,6 @@ public class FlagCraftingScreen extends CompatContainerScreen<FlagCraftingMenu> 
     private static final int TEXT_WIDTH = backgroundWidth - 2 * MARGIN;
     private static final int BLOCK_PAD = 6;
     private static final int ICON_ROW_HEIGHT = 24;
-    private static final int TOOLTIP_WIDTH = 200;
     private static final int CRAFT_BTN_X = 100;
     private static final int CRAFT_BTN_W = 60;
     private static final int BTN_HEIGHT = 20;
@@ -142,6 +140,17 @@ public class FlagCraftingScreen extends CompatContainerScreen<FlagCraftingMenu> 
         rebuildWidgets();
     }
 
+    // Scroll down for the next page, as on the paged card screens.
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+        if (pageCount > 1 && delta != 0) {
+            int before = page;
+            turnPage(delta < 0 ? 1 : -1);
+            return page != before;
+        }
+        return super.mouseScrolled(mouseX, mouseY, delta);
+    }
+
     private Button craftButton(int x, int y, int recipeIndex) {
         FlagCraftRecipes recipe = FlagCraftRecipes.ALL.get(recipeIndex);
         return Compat.button(
@@ -163,10 +172,8 @@ public class FlagCraftingScreen extends CompatContainerScreen<FlagCraftingMenu> 
 
     private void renderCraftTooltip(Component desc, Ingredient required, int mouseX, int mouseY) {
         int count = countMatching(required);
-        List<FormattedCharSequence> lines = new ArrayList<>(Compat.splitText(font, desc, TOOLTIP_WIDTH));
         Style style = Style.EMPTY.applyFormat(count == 0 ? ChatFormatting.RED : ChatFormatting.GRAY);
-        lines.add(Compat.componentText(Compat.translatableStyled("menu.flag_crafting.in_inventory", style, count)));
-        this.showTooltip(lines);
+        this.showTooltipText(List.of(desc, Compat.translatableStyled("menu.flag_crafting.in_inventory", style, count)));
     }
 
     // Greyed out when the player has none of the input.
@@ -182,10 +189,8 @@ public class FlagCraftingScreen extends CompatContainerScreen<FlagCraftingMenu> 
     // Counts the flag's Blocks of Progress, not the player's.
     private void renderBopCraftTooltip(Component desc, int cost, int mouseX, int mouseY) {
         int have = menu.getFlagBops();
-        List<FormattedCharSequence> lines = new ArrayList<>(Compat.splitText(font, desc, TOOLTIP_WIDTH));
         Style style = Style.EMPTY.applyFormat(have < cost ? ChatFormatting.RED : ChatFormatting.GRAY);
-        lines.add(Compat.componentText(Compat.translatableStyled("menu.flag_crafting.on_flag", style, have, cost)));
-        this.showTooltip(lines);
+        this.showTooltipText(List.of(desc, Compat.translatableStyled("menu.flag_crafting.on_flag", style, have, cost)));
     }
 
     private int countMatching(Ingredient ingredient) {

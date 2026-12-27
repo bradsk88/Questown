@@ -8,6 +8,7 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -24,6 +25,11 @@ import java.util.List;
  */
 public abstract class CompatContainerScreen<T extends AbstractContainerMenu> extends AbstractContainerScreen<T> {
 
+    // Drawn after the content (see CompatScreen).
+    private List<? extends FormattedCharSequence> pendingTooltip;
+    // Wrapped when drawn, once the cursor position is known.
+    private List<Component> pendingTooltipText;
+
     protected CompatContainerScreen(
             T menu,
             Inventory playerInventory,
@@ -34,11 +40,25 @@ public abstract class CompatContainerScreen<T extends AbstractContainerMenu> ext
 
     @Override
     public final void render(GuiGraphics gui, int mouseX, int mouseY, float partialTicks) {
-        this.renderPrologue(this.renderContext(gui), mouseX, mouseY, partialTicks);
+        RenderContext ctx = this.renderContext(gui);
+        this.pendingTooltip = null;
+        this.pendingTooltipText = null;
+        this.renderPrologue(ctx, mouseX, mouseY, partialTicks);
         // 1.20.1's container screens dim the world behind the window themselves.
         this.renderBackground(gui);
         super.render(gui, mouseX, mouseY, partialTicks);
-        this.renderScreenContent(this.renderContext(gui), mouseX, mouseY, partialTicks);
+        this.renderScreenContent(ctx, mouseX, mouseY, partialTicks);
+        if (this.pendingTooltipText != null) {
+            int lineWidth = TooltipFit.maxLineWidth(this.width, mouseX);
+            List<FormattedCharSequence> lines = new ArrayList<>();
+            for (Component c : this.pendingTooltipText) {
+                lines.addAll(this.font.split(c, lineWidth));
+            }
+            this.pendingTooltip = lines;
+        }
+        if (this.pendingTooltip != null) {
+            gui.renderTooltip(this.font, this.pendingTooltip, mouseX, mouseY);
+        }
     }
 
     @Override
@@ -62,12 +82,14 @@ public abstract class CompatContainerScreen<T extends AbstractContainerMenu> ext
 
     // -- tooltip surface (see CompatScreen.showTooltip)
     protected void showTooltip(Component tooltip) {
-        this.setTooltipForNextRenderPass(tooltip);
+        this.showTooltipText(List.of(tooltip));
     }
 
-    protected void showTooltip(List<FormattedCharSequence> lines) {
-        this.setTooltipForNextRenderPass(lines);
+    /** Each component is wrapped to fit beside the cursor (see {@link TooltipFit}). */
+    protected void showTooltipText(List<Component> lines) {
+        this.pendingTooltipText = lines;
     }
+
 
     protected RenderContext renderContext(GuiGraphics gui) {
         return new RenderContext(this.font, Compat.itemRenderer(), gui);

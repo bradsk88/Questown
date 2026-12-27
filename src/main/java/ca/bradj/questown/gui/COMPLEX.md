@@ -243,10 +243,11 @@ the per-screen background/labels folded into the vanilla hooks the base already 
 direct `this.renderBackground(...)` / `super.render(...)` calls are dropped. The original drew the
 NineNine panel a second time there; folding to once is pixel-identical.
 
-`showTooltip(Component | List<Component>)` on both bases exposes the 1.20.6
-`setTooltipForNextRenderPass` (its single-`Component` overload is `protected`, so a screen in another
-package cannot call it — only a `Screen` subclass can; that is why a base class, not a static
-`Compat` method, carries this). `Compat.button(...)` and `Compat.componentText(...)` are the
+Since #526 the tooltip surface on both bases is `showTooltip(Component)` and
+`showTooltipText(List<Component>)`: the base keeps the frame's lines, and after
+`renderScreenContent` wraps each to `TooltipFit.maxLineWidth(width, mouseX)` (so the box stays on
+screen beside the cursor) and draws them with `gui.renderTooltip`. A leaf never draws a tooltip
+itself (`setTooltipForNextRenderPass` does not wrap, so the bases no longer use it). `Compat.button(...)` and `Compat.componentText(...)` are the
 remaining render-side seams (the `Button.builder` construction and the `getVisualOrderText()` call,
 each named only in the seam family, not the leaves).
 
