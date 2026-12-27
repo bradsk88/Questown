@@ -2,7 +2,6 @@ package ca.bradj.questown.town;
 
 import ca.bradj.questown.QT;
 import ca.bradj.questown.core.Config;
-import ca.bradj.questown.gui.ItemEconomicsData;
 import ca.bradj.questown.jobs.Signals;
 import com.google.common.collect.ImmutableList;
 import org.jetbrains.annotations.Nullable;
@@ -102,18 +101,11 @@ public abstract class AbstractTownFlagTicker<TICK_DATA, VILLAGERS> {
 
         tickVillagers(data, signals);
 
-        if (applyNewEconomicsData(data)) {
-            if (getTownLevelItemEconomics(data).stream().anyMatch(v -> v.timesNeeded() > 4)) {
-                triggerUnmetNeedsAdvancement(data);
-            }
-        }
+        // The Awareness advancement waits until the player opens the economics tab (UnmetNeedsAwareness).
+        applyNewEconomicsData(data);
 
         everScanned = true;
     }
-
-    protected abstract void triggerUnmetNeedsAdvancement(TICK_DATA data);
-
-    protected abstract ImmutableList<ItemEconomicsData> getTownLevelItemEconomics(TICK_DATA data);
 
     protected abstract boolean applyNewEconomicsData(TICK_DATA data);
 
