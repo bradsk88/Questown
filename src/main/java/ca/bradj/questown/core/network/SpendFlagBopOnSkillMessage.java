@@ -46,7 +46,9 @@ public record SpendFlagBopOnSkillMessage(BlockPos flagPos, UUID villagerUUID, Jo
                 return;
             }
             if (flag.notifies(sender)) {
-                AdvancementsInit.TUTORIAL_TRIGGER.trigger(sender, TutorialTrigger.Triggers.FirstBopSpend);
+                AdvancementsInit.TUTORIAL_TRIGGER.trigger(
+                        sender, TutorialTrigger.Triggers.FirstBopSpend
+                );
             }
             MutableComponent msg = Compat.translatable(
                     "messages.jobs.unlocked_from_flag", sender.getName(),

@@ -1,5 +1,7 @@
 package ca.bradj.questown.town.interfaces;
 
+import net.minecraft.server.level.ServerPlayer;
+import com.google.common.collect.ImmutableList;
 import ca.bradj.questown.QT;
 import ca.bradj.questown.core.VillagerUUID;
 import ca.bradj.questown.integration.minecraft.MCContainer;
@@ -35,7 +37,7 @@ public interface TownInterface extends QuestBatches.VillagerProvider<MCRoom> {
     ServerLevel getServerLevel();
 
     /** The online players on this flag's notification list. */
-    com.google.common.collect.ImmutableList<net.minecraft.server.level.ServerPlayer> notificationRecipients();
+    ImmutableList<ServerPlayer> notificationRecipients();
 
     BlockPos getTownFlagBasePos();
 

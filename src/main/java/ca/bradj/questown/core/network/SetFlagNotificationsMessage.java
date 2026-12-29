@@ -7,7 +7,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 
-/** The Settings tab's toggle: the sender turns this flag's notifications on or off for themselves. */
+/**
+ * The Settings tab's toggle: the sender turns this flag's notifications on or
+ * off for themselves.
+ */
 public record SetFlagNotificationsMessage(BlockPos flagPos, boolean on) {
 
     public static void encode(
@@ -19,7 +22,9 @@ public record SetFlagNotificationsMessage(BlockPos flagPos, boolean on) {
     }
 
     public static SetFlagNotificationsMessage decode(FriendlyByteBuf buffer) {
-        return new SetFlagNotificationsMessage(buffer.readBlockPos(), buffer.readBoolean());
+        return new SetFlagNotificationsMessage(
+                buffer.readBlockPos(), buffer.readBoolean()
+        );
     }
 
     public void handle(Channel.Context ctx) {
@@ -28,13 +33,19 @@ public record SetFlagNotificationsMessage(BlockPos flagPos, boolean on) {
             if (sender == null) {
                 return;
             }
-            if (!(sender.getLevel().getBlockEntity(flagPos) instanceof TownFlagBlockEntity flag)) {
+            if (!(sender.getLevel().getBlockEntity(flagPos)
+                    instanceof TownFlagBlockEntity flag)) {
                 return;
             }
             flag.setNotificationsOptedOut(sender.getUUID(), !on);
-            sender.sendSystemMessage(Compat.translatable(on
-                    ? "message.questown.notifications.on"
-                    : "message.questown.notifications.off"));
+            sender.sendSystemMessage(Compat.translatable(confirmationKey()));
         });
+    }
+
+    private String confirmationKey() {
+        if (on) {
+            return "message.questown.notifications.on";
+        }
+        return "message.questown.notifications.off";
     }
 }

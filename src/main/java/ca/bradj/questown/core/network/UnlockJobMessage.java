@@ -102,7 +102,9 @@ public record UnlockJobMessage(BlockPos flagPos, UUID villagerUUID, JobID id, bo
 
             BopTransactionSyncer.syncConsumedBOP(sender);
             if (flag.get().notifies(sender)) {
-                AdvancementsInit.TUTORIAL_TRIGGER.trigger(sender, TutorialTrigger.Triggers.FirstBopSpend);
+                AdvancementsInit.TUTORIAL_TRIGGER.trigger(
+                        sender, TutorialTrigger.Triggers.FirstBopSpend
+                );
             }
             unlockJob(flag, sender);
         });

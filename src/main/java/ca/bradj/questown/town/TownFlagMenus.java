@@ -84,7 +84,9 @@ public class TownFlagMenus {
                 OpenFlagMenuMessage.QUESTS,
                 () -> {
                     if (flagEntity.notifies(sender)) {
-                        triggerAdvancementForAnyFarms(sender, UtilClean.keys(quests));
+                        triggerAdvancementForAnyFarms(
+                                sender, UtilClean.keys(quests)
+                        );
                     }
                     openMenu(
                             sender, (windowId, inv, p) -> new TownQuestsContainer(
@@ -130,7 +132,9 @@ public class TownFlagMenus {
                             () -> flagEntity.hasVillagerArrivingInMorning(), summary
                     );
                     if (flagEntity.notifies(sender)) {
-                        AdvancementsInit.TUTORIAL_TRIGGER.trigger(sender, TutorialTrigger.Triggers.FirstBopView);
+                        AdvancementsInit.TUTORIAL_TRIGGER.trigger(
+                                sender, TutorialTrigger.Triggers.FirstBopView
+                        );
                     }
                 },
                 OpenFlagMenuMessage.CRAFTING,
@@ -182,7 +186,9 @@ public class TownFlagMenus {
             ServerPlayer opener
     ) {
         if (flag.notifies(opener)) {
-            AdvancementsInit.ROOM_TRIGGER.trigger(opener, RoomTrigger.Triggers.FirstOpenFlagMenu);
+            AdvancementsInit.ROOM_TRIGGER.trigger(
+                    opener, RoomTrigger.Triggers.FirstOpenFlagMenu
+            );
         }
     }
 

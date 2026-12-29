@@ -127,10 +127,13 @@ public class TownQuestsHandle implements QuestsHolder {
                             ServerPlayer player,
                             @NotNull TownFlagBlockEntity t
                     ) {
-                        if (t.getVillagerHandle().entities().isEmpty() || !t.notifies(player)) {
+                        if (t.getVillagerHandle().entities().isEmpty()
+                                || !t.notifies(player)) {
                             return;
                         }
-                        AdvancementsInit.ROOM_TRIGGER.trigger(player, RoomTrigger.Triggers.FirstOpenFlagMenu);
+                        AdvancementsInit.ROOM_TRIGGER.trigger(
+                                player, RoomTrigger.Triggers.FirstOpenFlagMenu
+                        );
                     }
                 }, data ->
                         FlagMenus.writeAndLink(data, quests, t.getInfo(), player, entities, t.depositedBopRootJobs(),

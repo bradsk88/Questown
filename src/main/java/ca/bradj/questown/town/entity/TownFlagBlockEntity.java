@@ -788,7 +788,9 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
             });
         }
         initializers.add(t -> {
-            t.messages.initialize(t.getServerLevel(), t::notificationRecipients);
+            t.messages.initialize(
+                    t.getServerLevel(), t::notificationRecipients
+            );
             return true;
         });
         initializers.add(t -> {
@@ -1035,8 +1037,11 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
         }
     }
 
-    /** {@code player} placed the flag or opened one of its screens, so they get its notifications. */
-    public void playerInteracted(net.minecraft.server.level.ServerPlayer player) {
+    /**
+     * {@code player} placed the flag or opened one of its screens, so they get
+     * its notifications.
+     */
+    public void playerInteracted(ServerPlayer player) {
         listeners.interacted(player.getUUID(), notifyLimit());
         setChanged();
     }
@@ -1046,24 +1051,23 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
         setChanged();
     }
 
-    public boolean isNotificationsOptedOut(UUID player) {
-        return listeners.isOptedOut(player);
-    }
-
-    /** False once {@code player} opted out of this flag's notifications, advancements included. */
-    public boolean notifies(net.minecraft.server.level.ServerPlayer player) {
+    /**
+     * False once {@code player} opted out of this flag's notifications,
+     * advancements included.
+     */
+    public boolean notifies(ServerPlayer player) {
         return !listeners.isOptedOut(player.getUUID());
     }
 
     /** The online players on this flag's notification list. */
-    public ImmutableList<net.minecraft.server.level.ServerPlayer> notificationRecipients() {
+    public ImmutableList<ServerPlayer> notificationRecipients() {
         ServerLevel sl = getServerLevel();
         if (sl == null) {
             return ImmutableList.of();
         }
-        ImmutableList.Builder<net.minecraft.server.level.ServerPlayer> b = ImmutableList.builder();
+        ImmutableList.Builder<ServerPlayer> b = ImmutableList.builder();
         for (UUID id : listeners.recipients(notifyLimit())) {
-            net.minecraft.server.level.ServerPlayer p = sl.getServer().getPlayerList().getPlayer(id);
+            ServerPlayer p = sl.getServer().getPlayerList().getPlayer(id);
             if (p != null) {
                 b.add(p);
             }
@@ -1116,10 +1120,15 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
             messages.roomRecipeCreated(room, getTopMatch(this::recipesFromLevel, match));
         }
         if (match.anyMatch(SpecialQuests.JOB_BOARD)) {
-            AdvancementsInit.ROOM_TRIGGER.triggerFor(notificationRecipients(), RoomTrigger.Triggers.FirstJobBoard);
+            AdvancementsInit.ROOM_TRIGGER.triggerFor(
+                    notificationRecipients(), RoomTrigger.Triggers.FirstJobBoard
+            );
         }
         if (match.anyMatch(Questown.ResourceLocation("store_room"))) {
-            AdvancementsInit.ROOM_TRIGGER.triggerFor(notificationRecipients(), RoomTrigger.Triggers.FirstStoreRoom);
+            AdvancementsInit.ROOM_TRIGGER.triggerFor(
+                    notificationRecipients(),
+                    RoomTrigger.Triggers.FirstStoreRoom
+            );
         }
         // TODO: get room for rendering effect
 //        handleRoomChange(room, ParticleTypes.HAPPY_VILLAGER);

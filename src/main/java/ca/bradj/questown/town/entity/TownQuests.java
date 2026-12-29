@@ -1632,7 +1632,9 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         if (!(t.getLevel() instanceof ServerLevel)) {
             return;
         }
-        AdvancementsInit.TUTORIAL_TRIGGER.triggerFor(t.notificationRecipients(), trigger);
+        AdvancementsInit.TUTORIAL_TRIGGER.triggerFor(
+                t.notificationRecipients(), trigger
+        );
     }
 
     /** Whether a villager may arrive. In an onboarding town the second waits for the raw-food quest; the first never waits. */

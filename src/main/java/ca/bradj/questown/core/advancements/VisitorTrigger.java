@@ -20,7 +20,10 @@ public class VisitorTrigger extends SimpleCriterionTrigger<VisitorTrigger.Instan
             Questown.MODID, "visitor_trigger"
     );
 
-    /** Grants {@code triggers} to each of {@code players}: a flag's notification list. */
+    /**
+     * Grants {@code triggers} to each of {@code players}: a flag's
+     * notification list.
+     */
     public void triggerFor(
             Iterable<ServerPlayer> players,
             VisitorTrigger.Triggers triggers

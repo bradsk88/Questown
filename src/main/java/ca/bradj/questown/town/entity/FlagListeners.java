@@ -13,8 +13,9 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * The players who get a flag's notifications: the last few who placed it or opened one of its screens,
- * most recent first. A player who opted out holds no place on the list.
+ * The players who get a flag's notifications: the last few who placed it or
+ * opened one of its screens, most recent first. A player who opted out holds
+ * no place on the list.
  */
 final class FlagListeners {
 
@@ -49,9 +50,13 @@ final class FlagListeners {
         return optedOut.contains(player);
     }
 
-    /** Most recent first, at most {@code max}: the config can shrink between saves. */
+    /**
+     * Most recent first, at most {@code max}: the config can shrink between
+     * saves.
+     */
     ImmutableList<UUID> recipients(int max) {
-        return ImmutableList.copyOf(listeners.subList(0, Math.min(max, listeners.size())));
+        int shown = Math.min(max, listeners.size());
+        return ImmutableList.copyOf(listeners.subList(0, shown));
     }
 
     private void trim(int max) {

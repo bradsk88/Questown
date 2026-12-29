@@ -91,7 +91,9 @@ class TownFlagTutorialAdapter implements TutorialTownView {
         if (!(flag.getLevel() instanceof ServerLevel)) {
             return;
         }
-        AdvancementsInit.TUTORIAL_TRIGGER.triggerFor(flag.notificationRecipients(), trigger);
+        AdvancementsInit.TUTORIAL_TRIGGER.triggerFor(
+                flag.notificationRecipients(), trigger
+        );
     }
 
 

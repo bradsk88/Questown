@@ -22,6 +22,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.List;
 import java.util.function.Supplier;
 
 public class TownMessages {
@@ -36,12 +37,15 @@ public class TownMessages {
     }
 
     private ServerLevel level;
-    // The players on the flag's notification list who are online.
-    private Supplier<? extends Iterable<ServerPlayer>> recipients = java.util.List::of;
+    private Supplier<? extends Iterable<ServerPlayer>> onlineListeners =
+            List::of;
 
-    public void initialize(ServerLevel t, Supplier<? extends Iterable<ServerPlayer>> recipients) {
+    public void initialize(
+            ServerLevel t,
+            Supplier<? extends Iterable<ServerPlayer>> onlineListeners
+    ) {
         this.level = t;
-        this.recipients = recipients;
+        this.onlineListeners = onlineListeners;
     }
 
     void broadcastMessage(
@@ -99,7 +103,7 @@ public class TownMessages {
     }
 
     private void sendNow(Component line) {
-        for (ServerPlayer p : recipients.get()) {
+        for (ServerPlayer p : onlineListeners.get()) {
             p.displayClientMessage(line, false);
         }
     }
@@ -110,7 +114,7 @@ public class TownMessages {
             return;
         }
         QT.FLAG_LOGGER.info("Broadcasting tutorial toast: {} {}", titleKey, descriptionKey);
-        for (ServerPlayer p : recipients.get()) {
+        for (ServerPlayer p : onlineListeners.get()) {
             QuestownNetwork.sendToPlayer(p,
                     new ShowTutorialToastMessage(titleKey, descriptionKey));
         }
@@ -122,7 +126,7 @@ public class TownMessages {
             return;
         }
         QT.FLAG_LOGGER.info("Broadcasting path started toast: {}", nameKey);
-        for (ServerPlayer p : recipients.get()) {
+        for (ServerPlayer p : onlineListeners.get()) {
             QuestownNetwork.sendToPlayer(p, new ShowPathStartedToastMessage(nameKey, iconItem));
         }
     }

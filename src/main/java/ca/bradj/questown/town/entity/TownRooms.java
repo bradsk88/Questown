@@ -143,7 +143,9 @@ public class TownRooms implements
             Position doorPos
     ) {
         TownFlagBlockEntity entity = entitySupplier.get();
-        AdvancementsInit.ROOM_TRIGGER.triggerFor(entity.notificationRecipients(), RoomTrigger.Triggers.FirstRoom);
+        AdvancementsInit.ROOM_TRIGGER.triggerFor(
+                entity.notificationRecipients(), RoomTrigger.Triggers.FirstRoom
+        );
     }
 
     @Override

@@ -20,7 +20,10 @@ public class RoomTrigger extends SimpleCriterionTrigger<RoomTrigger.Instance> {
             Questown.MODID, "room_trigger"
     );
 
-    /** Grants {@code triggers} to each of {@code players}: a flag's notification list. */
+    /**
+     * Grants {@code triggers} to each of {@code players}: a flag's
+     * notification list.
+     */
     public void triggerFor(
             Iterable<ServerPlayer> players,
             Triggers triggers
