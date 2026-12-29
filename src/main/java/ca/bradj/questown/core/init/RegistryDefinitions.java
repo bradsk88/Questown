@@ -19,6 +19,7 @@ public final class RegistryDefinitions {
         ca.bradj.questown._vanilla.entities.EntitiesInit.boot();
         RewardsInit.boot();
         ScheduleInit.boot();
+        TownCraftingInit.boot();
         CommandsInit.boot();
     }
 }

@@ -1,0 +1,12 @@
+{
+  "type": "questown:town_crafting",
+  "order": 40,
+  "ingredient": {
+    "item": "minecraft:stone_stairs"
+  },
+  "result": {
+    "item": "questown:mineshaft"
+  },
+  "unlocked_by_quest": "questown:block_room/block.questown.mineshaft",
+  "hint": "menu.flag_crafting.mineshaft_hint"
+}

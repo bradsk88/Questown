@@ -1,0 +1,12 @@
+{
+  "type": "questown:town_crafting",
+  "order": 90,
+  "ingredient": {
+    "item": "minecraft:bowl"
+  },
+  "blocks_of_progress": 1,
+  "result": {
+    "item": "questown:bowl_rack"
+  },
+  "waits_for_a_room_that_needs_it": true
+}
