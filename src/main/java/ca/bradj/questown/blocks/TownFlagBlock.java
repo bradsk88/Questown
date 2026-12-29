@@ -369,11 +369,41 @@ public class TownFlagBlock extends BaseEntityBlock {
             }
             return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide());
         }
+        if (stack.is(ItemsInit.TOWN_WAND.get()) && !isPairedWith(stack, pos)) {
+            pairWand(level, player, stack, pos);
+            return net.minecraft.world.ItemInteractionResult.sidedSuccess(
+                    level.isClientSide()
+            );
+        }
         InteractionResult r = useFlag(level, pos, player, hand);
         if (r == InteractionResult.PASS) {
             return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         return net.minecraft.world.ItemInteractionResult.sidedSuccess(true);
+    }
+
+    private static boolean isPairedWith(ItemStack wand, BlockPos flagPos) {
+        net.minecraft.nbt.CompoundTag data = Compat.itemDataTag(wand);
+        return getParentData(flagPos).entrySet().stream().allMatch(
+                e -> data.contains(e.getKey())
+                        && data.getInt(e.getKey()) == e.getValue()
+        );
+    }
+
+    private static void pairWand(
+            Level level,
+            Player player,
+            ItemStack wand,
+            BlockPos flagPos
+    ) {
+        if (!(player instanceof ServerPlayer sp)) {
+            return;
+        }
+        if (!(level.getBlockEntity(flagPos) instanceof TownFlagBlockEntity)) {
+            return;
+        }
+        StoreParentOnNBT(wand, flagPos);
+        ca.bradj.questown.mc.Util.onScreenText(() -> sp, "message.wand.paired");
     }
 
     private InteractionResult useFlag(
