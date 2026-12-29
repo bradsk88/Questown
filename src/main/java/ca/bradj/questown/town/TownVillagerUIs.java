@@ -84,7 +84,8 @@ public class TownVillagerUIs {
                     roomRecipe,
                     results.stream()
                            .map(v -> v.get().getDefaultInstance())
-                           .collect(ImmutableList.toImmutableList())
+                           .collect(ImmutableList.toImmutableList()),
+                    bonusKey(job)
             ));
         }
         Object msg = new ShowItemJobsMessage(itemToShowJobsFor, b.build(), unsafeTown.getTownFlagBasePos());
@@ -199,8 +200,16 @@ public class TownVillagerUIs {
                 ImmutableList.copyOf(dj.initialTools.values()),
                 dj.location().baseRoom(),
                 getRoomIngredients(dj, rMap),
-                skillResults(unsafe, job)
+                skillResults(unsafe, job),
+                bonusKey(job)
         );
+    }
+
+    private static @Nullable String bonusKey(JobID job) {
+        if (!Works.isInitialized() || !Works.ids().contains(job)) {
+            return null;
+        }
+        return Works.get(job).get().bonusOverParentKey();
     }
 
     /** A job card's faces: villagers in the job's line who know it, or whom a Block of Progress can teach it next (the skills tab's rule). */
