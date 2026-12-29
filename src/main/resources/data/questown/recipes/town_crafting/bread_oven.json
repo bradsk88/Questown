@@ -1,0 +1,12 @@
+{
+  "type": "questown:town_crafting",
+  "order": 60,
+  "ingredient": {
+    "item": "minecraft:furnace"
+  },
+  "blocks_of_progress": 1,
+  "result": {
+    "id": "questown:bread_oven_block"
+  },
+  "waits_for_a_room_that_needs_it": true
+}

@@ -1,0 +1,12 @@
+{
+  "type": "questown:town_crafting",
+  "order": 110,
+  "ingredient": {
+    "item": "minecraft:composter"
+  },
+  "blocks_of_progress": 1,
+  "result": {
+    "id": "questown:seed_bin"
+  },
+  "waits_for_a_room_that_needs_it": true
+}

@@ -1,0 +1,11 @@
+{
+  "type": "questown:town_crafting",
+  "order": 30,
+  "ingredient": {
+    "tag": "minecraft:signs"
+  },
+  "result": {
+    "id": "questown:job_board_block"
+  },
+  "hint": "menu.flag_crafting.job_board_hint"
+}

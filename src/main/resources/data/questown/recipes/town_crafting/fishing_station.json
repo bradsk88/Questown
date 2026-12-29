@@ -1,0 +1,12 @@
+{
+  "type": "questown:town_crafting",
+  "order": 50,
+  "ingredient": {
+    "item": "minecraft:fishing_rod"
+  },
+  "result": {
+    "id": "questown:fishing_station"
+  },
+  "unlocked_by_quest": "questown:block_room/block.questown.fishing_station",
+  "hint": "menu.flag_crafting.fishing_station_hint"
+}

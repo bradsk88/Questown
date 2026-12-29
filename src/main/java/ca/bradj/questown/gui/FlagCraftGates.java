@@ -3,9 +3,12 @@ package ca.bradj.questown.gui;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Predicate;
 
-/** Whether a flag crafting row shows: always, or once the quest that unlocks it has been posted. */
 public final class FlagCraftGates {
 
     private FlagCraftGates() {
@@ -16,5 +19,18 @@ public final class FlagCraftGates {
             return true;
         }
         return postedQuests.contains(unlockedByQuest);
+    }
+
+    public static <K, T> List<K> roomsNeeding(
+            T block,
+            Map<K, ? extends Collection<? extends Predicate<T>>> roomIngredients
+    ) {
+        List<K> needing = new ArrayList<>();
+        roomIngredients.forEach((room, ingredients) -> {
+            if (ingredients.stream().anyMatch(i -> i.test(block))) {
+                needing.add(room);
+            }
+        });
+        return needing;
     }
 }

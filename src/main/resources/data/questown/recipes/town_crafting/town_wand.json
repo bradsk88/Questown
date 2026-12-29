@@ -1,0 +1,11 @@
+{
+  "type": "questown:town_crafting",
+  "order": 10,
+  "ingredient": {
+    "item": "minecraft:stick"
+  },
+  "result": {
+    "id": "questown:town_wand"
+  },
+  "advancement": "WandGet"
+}

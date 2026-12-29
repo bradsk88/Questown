@@ -1,0 +1,12 @@
+{
+  "type": "questown:town_crafting",
+  "order": 80,
+  "ingredient": {
+    "item": "questown:soup_pot_small"
+  },
+  "blocks_of_progress": 1,
+  "result": {
+    "id": "questown:soup_pot"
+  },
+  "waits_for_a_room_that_needs_it": true
+}
