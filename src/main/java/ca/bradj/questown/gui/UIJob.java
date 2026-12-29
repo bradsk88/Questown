@@ -21,7 +21,6 @@ public record UIJob(
         ResourceLocation roomNameTranslationKey,
         ImmutableList<Ingredient> roomRecipe,
         ImmutableList<ItemStack> result,
-        // Lang key for the job's bonus (job JSON "bonus"), or null for no badge.
         @Nullable String bonusKey
 ) {
     /** A villager in the job's line: one who knows the job, or one a Block of Progress can teach it next. */

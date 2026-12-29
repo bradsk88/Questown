@@ -27,6 +27,7 @@ import ca.bradj.questown.mobs.visitor.TownieNeed;
 import ca.bradj.questown.mobs.visitor.VisitorMobEntity;
 import ca.bradj.questown.town.econ.NoMCEconomics;
 import ca.bradj.questown.town.needs.GateReason;
+import ca.bradj.questown.town.needs.RestingToolNeed;
 import ca.bradj.questown.town.needs.RequestsDone;
 import ca.bradj.questown.town.needs.UnmetNeedTracker;
 import ca.bradj.questown.town.entity.TownFlagBlockEntity;
@@ -87,6 +88,8 @@ public class TownPossibleWork {
     private final Set<UUID> requestsDone = new HashSet<>();
     // Idle villagers the board asks for nothing.
     private final Set<UUID> boardNotAsking = new HashSet<>();
+    /** Per root, each tool its unlocked jobs wait on and those jobs. Read by a resting villager's Status. */
+    private final Map<String, Map<String, Set<JobID>>> toolKeyJobs = new HashMap<>();
 
     /** Half a millisecond of each tick for rescoring jobs. */
     private static final long RECOMPUTE_NANOS_PER_TICK = 500_000;
@@ -267,6 +270,7 @@ public class TownPossibleWork {
             Map<String, Set<JobID>> keyJobs = new HashMap<>();
             // Keys behind open requests come first in the bubble.
             Map<String, Set<JobID>> openKeyJobs = new HashMap<>();
+            Map<String, Set<JobID>> rootToolKeyJobs = new HashMap<>();
             for (JobPossibility p : unfilteredJobs) {
                 if (p.facts() == null || p.board() == null) {
                     continue;
@@ -281,6 +285,10 @@ public class TownPossibleWork {
                     continue;
                 }
                 keyJobs.computeIfAbsent(key, k -> new HashSet<>()).add(p.jobID());
+                String toolKey = RestingToolNeed.toolKey(reason);
+                if (toolKey != null) {
+                    rootToolKeyJobs.computeIfAbsent(toolKey, k -> new HashSet<>()).add(p.jobID());
+                }
                 if (p.board().answersOpen()) {
                     openKeyJobs.computeIfAbsent(key, k -> new HashSet<>()).add(p.jobID());
                 }
@@ -290,6 +298,7 @@ public class TownPossibleWork {
                     liveKeys.put(key, reason);
                 }
             }
+            toolKeyJobs.put(root, rootToolKeyJobs);
             List<VisitorMobEntity> townies = t.getVillagerHandle().entities().stream()
                 .map(v -> (VisitorMobEntity) v)
                 .filter(v -> root.equals(v.getJobId().rootId()))
@@ -389,6 +398,16 @@ public class TownPossibleWork {
     /** Whether this idle villager's requests are all stocked. Server only. */
     public boolean hasDoneAllRequests(UUID townie) {
         return requestsDone.contains(townie);
+    }
+
+    /** The tool this villager's jobs in the root wait on, while none of them can run. Server only. */
+    public @Nullable String missingToolFor(String root, UUID villager) {
+        TownFlagBlockEntity t = town.getUnsafe();
+        return RestingToolNeed.pick(
+                toolKeyJobs.getOrDefault(root, Map.of()),
+                runnableJobs.getOrDefault(root, ImmutableSet.of()),
+                j -> t.getVillagerHandle().isUnlocked(villager, j)
+        );
     }
 
     /** Whether this idle villager makes nothing the job board asks for. Server only. */

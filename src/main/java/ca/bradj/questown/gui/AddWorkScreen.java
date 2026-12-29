@@ -210,12 +210,12 @@ public class AddWorkScreen extends CompatContainerScreen<AddWorkContainer> imple
                     0x80FFFFFF
             ); // transparent white square behind hovered item slot
             if (categoryName != null) {
-                this.showTooltip(List.of(
-                        Compat.visualOrder(categoryName),
-                        Compat.visualOrder(Compat.translatableStyled(
+                this.showTooltipText(List.of(
+                        categoryName,
+                        Compat.translatableStyled(
                                 "job_board.add_work.category_hint",
                                 net.minecraft.network.chat.Style.EMPTY.withColor(net.minecraft.ChatFormatting.GRAY)
-                        ))
+                        )
                 ));
             } else {
                 this.showTooltip(itemStack.getItem().getName(itemStack));

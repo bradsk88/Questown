@@ -205,9 +205,11 @@ public class TownVillagerUIs {
         );
     }
 
-    /** The job JSON's {@code bonus} lang key, or null. */
     private static @Nullable String bonusKey(JobID job) {
-        return Works.isInitialized() && Works.ids().contains(job) ? Works.get(job).get().bonus() : null;
+        if (!Works.isInitialized() || !Works.ids().contains(job)) {
+            return null;
+        }
+        return Works.get(job).get().bonusOverParentKey();
     }
 
     /** A job card's faces: villagers in the job's line who know it, or whom a Block of Progress can teach it next (the skills tab's rule). */
@@ -304,6 +306,15 @@ public class TownVillagerUIs {
                         },
                         j -> flag.getPossibleWork().runnableJobs(j.rootId()).contains(j)
                 ),
+                SkillRoomKnown.unknown(
+                        unlockableJobs,
+                        j -> {
+                            Set<JobID> u = unlockedJobs.get(villagerId);
+                            return u != null && u.contains(j);
+                        },
+                        SkillRoomKnown::roomFor,
+                        room -> SkillRoomKnown.townHasHad(flag, room)
+                ),
                 villagerId,
                 flag.getVillagerHandle().isJobChangePending(e.getVUID()),
                 showInventoryTab,
@@ -331,6 +342,8 @@ public class TownVillagerUIs {
             Set<JobID> unlockableJobs,
             /** Locked skills whose supplies, tools and site are all in town now. */
             Set<JobID> stockedLockedJobs,
+            /** Locked skills whose room the town has never had. */
+            Set<JobID> unknownJobs,
             UUID villagerId,
             boolean jobChangePending,
             boolean showInventoryTab,
@@ -431,6 +444,7 @@ public class TownVillagerUIs {
                             vUnlocked,
                             d.unlockableJobs,
                             d.stockedLockedJobs(),
+                            d.unknownJobs(),
                             d.entity().getJobId(),
                             d.entity().hasBlockOfProgress(),
                             d.showInventoryTab()

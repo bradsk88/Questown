@@ -33,6 +33,7 @@ public class ClientAccess {
             Collection<JobID> unlockedJobs,
             Collection<JobID> unlockableJobs,
             Collection<JobID> stockedLockedJobs,
+            Collection<JobID> unknownJobs,
             JobID currentJob,
             boolean showBlockOfProgressTab,
             boolean showInventoryTab
@@ -43,6 +44,7 @@ public class ClientAccess {
                 unlockedJobs,
                 unlockableJobs,
                 stockedLockedJobs,
+                unknownJobs,
                 currentJob,
                 showBlockOfProgressTab,
                 showInventoryTab
