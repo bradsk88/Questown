@@ -51,7 +51,7 @@
   "menu.flag_crafting.on_flag": "Blocks of Progress on the flag: %s (costs %s)",
   "message.flag_crafting.not_enough_bops": "The flag needs %s for that.",
   "menu.flag_settings.title": "Town Settings",
-  "menu.flag_settings.move_needs_villager": "Moving the town opens up once a villager has joined.",
+  "menu.flag_settings.move_needs_villager": "Requires at least one villager",
   "menu.flag_settings.notifications.on": "Town notifications: On",
   "menu.flag_settings.notifications.off": "Town notifications: Off",
   "menu.flag_settings.notifications_desc": "Chat lines, pop-ups and advancements from this town. They go to the last %s players to use this flag, wherever they are.",
