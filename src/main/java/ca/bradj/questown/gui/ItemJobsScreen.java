@@ -23,6 +23,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
@@ -53,6 +54,15 @@ public class ItemJobsScreen extends CompatScreen {
     private final @Nullable UUID skillVillager;
     private final boolean skillLocked;
     private final int flagBops;
+    private final List<ProducesEllipsis> producesEllipsesThisFrame =
+            new ArrayList<>();
+
+    private record ProducesEllipsis(
+            GuiRect box,
+            Component jobName,
+            List<Ingredient> produces
+    ) {
+    }
 
     public ItemJobsScreen(
             Ingredient requestedItem,
@@ -203,6 +213,7 @@ public class ItemJobsScreen extends CompatScreen {
             float partialTicks
     ) {
         this.addButton.visible = skillVillager != null || !getFirst().isEmpty();
+        this.producesEllipsesThisFrame.clear();
     }
 
     @Override
@@ -264,6 +275,9 @@ public class ItemJobsScreen extends CompatScreen {
             double y,
             int p_94697_
     ) {
+        if (openProducesListAt(x, y)) {
+            return true;
+        }
         @NotNull GuiRect ta = getTitleArea();
         Supplier<Boolean> in = () -> UtilClean.isCoordInBox(x, y, ta.getX(), ta.getY(), ta.getWidth(), ta.getHeight());
         if (in.get() && !requestedItem.isEmpty()) {
@@ -370,7 +384,9 @@ public class ItemJobsScreen extends CompatScreen {
         Component producesText = Compat.translatable("menu.item_jobs.produces");
         rc.darkText(producesText, x, (c = down.apply(c)).topY() + labelOffset);
         List<Ingredient> v = putRequestedItemFirst(Ingredients.fromItems(ImmutableList.copyOf(ProducedMatches.of(d.result(), requestedItem))));
-        List<Component> tt3 = renderProducesRow(rc, c, v, d.bonusKey(), mouse);
+        List<Component> tt3 = renderProducesRow(
+                rc, c, v, d.bonusKey(), jobName(d), mouse
+        );
         int gapAbovePinnedFaceStrip = Math.max(
                 0, font.lineHeight - pageButtonOverlap
         );
@@ -407,13 +423,14 @@ public class ItemJobsScreen extends CompatScreen {
             CardCoordinates row,
             List<Ingredient> produced,
             @Nullable String bonusKey,
+            Component jobName,
             Coordinate mouse
     ) {
         Coordinate start = row.topLeft().shifted(STRIP_X, 0);
         if (bonusKey == null) {
             return renderProducedItems(
                     rc, start, row.bottomRight(), produced, PRODUCES_SHOWN,
-                    mouse
+                    jobName, mouse
             );
         }
         List<Component> starTip = renderBonusStar(rc, start, mouse, bonusKey);
@@ -422,17 +439,18 @@ public class ItemJobsScreen extends CompatScreen {
         );
         List<Component> itemsTip = renderProducedItems(
                 rc, afterStar, row.bottomRight(), produced, PRODUCES_SHOWN - 1,
-                mouse
+                jobName, mouse
         );
         return UtilClean.lastNonNull(starTip, itemsTip);
     }
 
-    private static @Nullable List<Component> renderProducedItems(
+    private @Nullable List<Component> renderProducedItems(
             RenderContext rc,
             Coordinate topLeft,
             Coordinate bottomRight,
             List<Ingredient> produced,
             int shown,
+            Component jobName,
             Coordinate mouse
     ) {
         List<Ingredient> visible = produced.subList(
@@ -444,6 +462,7 @@ public class ItemJobsScreen extends CompatScreen {
         if (produced.size() <= shown) {
             return itemTip;
         }
+        rememberProducesMore(topLeft, shown, jobName, produced);
         List<Component> moreTip = RenderUtil.renderEllipsesAndReturnTooltip(
                 new RenderUtil.EllipsesData(
                         mouse, topLeft, shown, produced.size()
@@ -453,6 +472,36 @@ public class ItemJobsScreen extends CompatScreen {
                 (tl, br) -> RenderUtil.highlight(rc.gui(), tl, br)
         );
         return itemTip != null ? itemTip : moreTip;
+    }
+
+    private boolean openProducesListAt(double x, double y) {
+        for (ProducesEllipsis e : producesEllipsesThisFrame) {
+            if (!e.box().contains(x, y)) {
+                continue;
+            }
+            if (this.minecraft != null) {
+                this.minecraft.setScreen(
+                        new JobProducesScreen(this, e.jobName(), e.produces())
+                );
+            }
+            return true;
+        }
+        return false;
+    }
+
+    private void rememberProducesMore(
+            Coordinate stripStart,
+            int shown,
+            Component jobName,
+            List<Ingredient> produced
+    ) {
+        Coordinate ellipsis = stripStart.shifted(24 * shown, 0);
+        GuiRect sameBoxAsHover = new GuiRect(
+                ellipsis.x() - 4, ellipsis.y(), 24, 16
+        );
+        producesEllipsesThisFrame.add(
+                new ProducesEllipsis(sameBoxAsHover, jobName, produced)
+        );
     }
 
     private static @Nullable List<Component> renderItemStrip(
@@ -527,13 +576,17 @@ public class ItemJobsScreen extends CompatScreen {
                 backgroundWidth - (2 * borderPadding),
                 font.lineHeight
         );
-        Component jobName = Compat.translatable(
+        Component jobName = jobName(d);
+        GuiRect textArea = GuiRect.centerTextArea(titleRow, font, jobName);
+        rc.darkText(jobName, textArea.getX(), textArea.getY());
+    }
+
+    private static Component jobName(UIJob d) {
+        return Compat.translatable(
                 "menu.common.job_name",
                 Jobs.getRootNameComponent(d.jobId()),
                 Jobs.getVariantNameComponent(d.jobId())
         );
-        GuiRect textArea = GuiRect.centerTextArea(titleRow, font, jobName);
-        rc.darkText(jobName, textArea.getX(), textArea.getY());
     }
 
     @Override
