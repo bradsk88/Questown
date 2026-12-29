@@ -80,7 +80,9 @@ public class ClientAccess {
             BlockPos flagPos,
             int flagBops
     ) {
-        openScreen(() -> new ItemJobsScreen(requestedItem, jobs, flagPos, flagBops));
+        openScreen(() -> new ItemJobsScreen(
+                requestedItem, jobs, flagPos, flagBops
+        ));
     }
 
     public static void openSkillDetails(UIJob job, BlockPos flagPos, java.util.UUID villager, boolean locked, int flagBops) {

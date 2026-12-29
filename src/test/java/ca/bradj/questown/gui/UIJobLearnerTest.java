@@ -3,21 +3,66 @@ package ca.bradj.questown.gui;
 import ca.bradj.questown.jobs.JobID;
 import com.google.common.collect.ImmutableList;
 import net.minecraft.resources.ResourceLocation;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 
-// Who the job card's Unlock button teaches.
 class UIJobLearnerTest {
 
     private static final UUID HUNTER = UUID.randomUUID();
     private static final UUID SECOND_HUNTER = UUID.randomUUID();
     private static final UUID VETERAN = UUID.randomUUID();
 
-    private static UIJob card(UIJob.Face... faces) {
+    static Stream<Arguments> learners() {
+        return Stream.of(
+                Arguments.of(
+                        "nobody picked, so the first who can learn is taught",
+                        List.of(knows(VETERAN), canLearn(HUNTER),
+                                canLearn(SECOND_HUNTER)),
+                        null, HUNTER
+                ),
+                Arguments.of(
+                        "a picked villager who can learn is taught",
+                        List.of(canLearn(HUNTER), canLearn(SECOND_HUNTER)),
+                        SECOND_HUNTER, SECOND_HUNTER
+                ),
+                Arguments.of(
+                        "a pick who already knows it falls back to the first"
+                                + " who can learn",
+                        List.of(knows(VETERAN), canLearn(HUNTER)),
+                        VETERAN, HUNTER
+                ),
+                Arguments.of(
+                        "everyone knows the job, so Unlock teaches nobody",
+                        List.of(knows(VETERAN), knows(HUNTER)),
+                        null, null
+                )
+        );
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("learners")
+    void learner_isWhoTheUnlockButtonTeaches(
+            String why,
+            List<UIJob.Face> faces,
+            UUID picked,
+            UUID expected
+    ) {
+        UIJob.Face learner = card(faces).learner(picked);
+        UUID actual = Optional.ofNullable(learner)
+                .map(UIJob.Face::villager)
+                .orElse(null);
+        assertEquals(expected, actual);
+    }
+
+    private static UIJob card(List<UIJob.Face> faces) {
         return new UIJob(
                 new JobID("hunter", "sword_half_day"),
                 ImmutableList.copyOf(faces),
@@ -36,30 +81,5 @@ class UIJobLearnerTest {
 
     private static UIJob.Face knows(UUID v) {
         return new UIJob.Face(v, "Villager", true);
-    }
-
-    @Test
-    void nobodyPicked_teachesTheFirstWhoCanLearn() {
-        UIJob job = card(knows(VETERAN), canLearn(HUNTER), canLearn(SECOND_HUNTER));
-        assertEquals(HUNTER, job.learner(null).villager());
-    }
-
-    @Test
-    void aPickedLearner_isTaught() {
-        UIJob job = card(canLearn(HUNTER), canLearn(SECOND_HUNTER));
-        assertEquals(SECOND_HUNTER, job.learner(SECOND_HUNTER).villager());
-    }
-
-    // A pick from another card (or a villager who already knows it) falls back to the first learner.
-    @Test
-    void aPickThatCannotLearn_fallsBackToTheFirst() {
-        UIJob job = card(knows(VETERAN), canLearn(HUNTER));
-        assertEquals(HUNTER, job.learner(VETERAN).villager());
-    }
-
-    @Test
-    void everyoneKnowsTheJob_noLearner() {
-        UIJob job = card(knows(VETERAN), knows(HUNTER));
-        assertNull(job.learner(null));
     }
 }

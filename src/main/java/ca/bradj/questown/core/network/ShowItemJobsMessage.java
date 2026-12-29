@@ -14,7 +14,6 @@ public record ShowItemJobsMessage(
         Ingredient requestedItem,
         ImmutableList<UIJob> jobs,
         BlockPos flagPos,
-        // Blocks of Progress at the flag: an Unlock spends one of these first.
         int flagBops
 ) implements ClientRunnable {
 

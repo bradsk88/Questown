@@ -32,8 +32,9 @@ public record UIJob(
     }
 
     /**
-     * The villager an Unlock on this card teaches: the picked one if a Block of Progress can teach them,
-     * else the first such face; null when every face already knows the job.
+     * The villager an Unlock on this card teaches: the picked one if a Block
+     * of Progress can teach them, else the first such face; null when every
+     * face already knows the job.
      */
     public @Nullable Face learner(@Nullable UUID picked) {
         Face first = null;
