@@ -19,7 +19,7 @@ import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 public class CreateStockRequestScreen extends CompatContainerScreen<CreateStockRequestContainer> implements ScrollableScreen {
-    private static final int TITLE_GAP = 8;
+    private static final int GAP_ABOVE_REQUEST_TITLE = 8;
     private static final int backgroundWidth = 176;
     private static final int backgroundHeight = 166;
     private static final int borderPadding = 6;
@@ -109,8 +109,7 @@ public class CreateStockRequestScreen extends CompatContainerScreen<CreateStockR
         int endIndex = Math.min(startIndex + MAX_CARDS_PER_PAGE, work.size());
 
         x = x + PAGE_PADDING;
-        // Room between the page bar and the "Request an item" title.
-        y = y + PAGE_PADDING + TITLE_GAP;
+        y = y + PAGE_PADDING + GAP_ABOVE_REQUEST_TITLE;
 
         ImmutableList.Builder<Slot> b = ImmutableList.builder();
         ImmutableList<Slot> slotz = renderRequestItemIcons(ctx, work, x, y, mouseX, mouseY);

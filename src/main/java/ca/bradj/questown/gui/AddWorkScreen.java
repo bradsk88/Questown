@@ -24,7 +24,7 @@ import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 public class AddWorkScreen extends CompatContainerScreen<AddWorkContainer> implements ScrollableScreen {
-    private static final int TITLE_GAP = 8;
+    private static final int GAP_ABOVE_REQUEST_TITLE = 8;
     private static final int backgroundWidth = 176;
     private static final int backgroundHeight = 166;
     private static final int borderPadding = 6;
@@ -116,8 +116,7 @@ public class AddWorkScreen extends CompatContainerScreen<AddWorkContainer> imple
         y = pageStringY + PAGE_PADDING;
 
         x = x + PAGE_PADDING;
-        // Room between the page bar and the "Request an item" title.
-        y = y + PAGE_PADDING + TITLE_GAP;
+        y = y + PAGE_PADDING + GAP_ABOVE_REQUEST_TITLE;
 
         ImmutableList.Builder<Slot> b = ImmutableList.builder();
         List<RequestSlot> page = Pages.slice(requestSlots, currentPage, SLOTS_PER_PAGE);
