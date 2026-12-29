@@ -1,0 +1,12 @@
+{
+  "type": "questown:town_crafting",
+  "order": 120,
+  "ingredient": {
+    "item": "minecraft:stone_pickaxe"
+  },
+  "blocks_of_progress": 1,
+  "result": {
+    "item": "questown:ore_processing_block"
+  },
+  "waits_for_a_room_that_needs_it": true
+}

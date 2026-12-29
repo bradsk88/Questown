@@ -4,20 +4,27 @@ import ca.bradj.questown.integration.jobs.UnsafeVillagerData;
 import ca.bradj.questown.town.recreation.RecreationContext;
 import ca.bradj.questown.town.recreation.RecreationSites;
 import ca.bradj.questown.town.recreation.Seat;
+import ca.bradj.questown.town.recreation.SeatClaim;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 class RecreationWorkSpotTest {
 
-    private static final Seat SEAT = new Seat(new BlockPos(10, 64, 10), Seat.Height.MARKER, Direction.NORTH);
+    private static final Seat SEAT =
+            new Seat(new BlockPos(10, 64, 10), Direction.NORTH);
     private static final BlockPos FAR = new BlockPos(40, 64, 40);
 
     private static class MapData implements UnsafeVillagerData {
@@ -92,21 +99,35 @@ class RecreationWorkSpotTest {
         return new FakeTown(new RecreationSites(List.of(SEAT)));
     }
 
+    /** @return false when the villager wanders instead */
+    private static boolean tick(MapData data, BlockPos at, FakeTown town) {
+        return RecreationWorkSpot.stepUnlessWandering(data, at, town);
+    }
+
+    private static void putOnTheTownWander(MapData data, BlockPos spot) {
+        data.write(
+                RandomShortLivedWorkSpot.DATA_KEY_WORKSPOT_OVERRIDE,
+                Long.toString(spot.asLong())
+        );
+    }
+
     @Test
     void aTownWithNoSeats_leavesItToTheWander() {
         MapData data = new MapData();
         FakeTown town = new FakeTown(RecreationSites.NONE);
-        Assertions.assertFalse(RecreationWorkSpot.step(data, FAR, town));
-        Assertions.assertEquals("1100", data.get(RecreationWorkSpot.WANDER_UNTIL));
+        Assertions.assertFalse(tick(data, FAR, town));
+        Assertions.assertEquals(
+                "1100", data.get(RecreationWorkSpot.WANDER_UNTIL)
+        );
     }
 
     @Test
     void whileWandering_theTownIsNotScannedAgain() {
         MapData data = new MapData();
         FakeTown town = new FakeTown(RecreationSites.NONE);
-        RecreationWorkSpot.step(data, FAR, town);
+        tick(data, FAR, town);
         town.now += RecreationWorkSpot.WANDER_FOR - 1;
-        Assertions.assertFalse(RecreationWorkSpot.step(data, FAR, town));
+        Assertions.assertFalse(tick(data, FAR, town));
         Assertions.assertEquals(1, town.scans);
     }
 
@@ -114,28 +135,30 @@ class RecreationWorkSpotTest {
     void aFreeSeat_isTheTarget_andTheVillagerWalksFirst() {
         MapData data = new MapData();
         FakeTown town = oneSeat();
-        Assertions.assertTrue(RecreationWorkSpot.step(data, FAR, town));
-        Assertions.assertEquals(SEAT.pos(), RecreationWorkSpot.claimedSeat(data));
-        Assertions.assertTrue(RecreationWorkSpot.hasTargetChanged(data, FAR));
+        Assertions.assertTrue(tick(data, FAR, town));
+        Assertions.assertEquals(Optional.of(SEAT), SeatClaim.read(data));
+        Assertions.assertTrue(
+                RecreationWorkSpot.hasTargetChanged(data, FAR)
+        );
         Assertions.assertEquals(List.of(), town.calls);
     }
 
     @Test
-    void arriving_sitsForSitFor_thenStandsAndClears() {
+    void arriving_sitsAWhile_thenStandsAndClears() {
         MapData data = new MapData();
         FakeTown town = oneSeat();
-        RecreationWorkSpot.step(data, FAR, town);
-        RecreationWorkSpot.step(data, SEAT.pos(), town);
+        tick(data, FAR, town);
+        tick(data, SEAT.pos(), town);
         Assertions.assertEquals(List.of("sit 10, 64, 10"), town.calls);
 
         town.now += RecreationWorkSpot.SIT_FOR - 1;
-        RecreationWorkSpot.step(data, SEAT.pos(), town);
+        tick(data, SEAT.pos(), town);
         Assertions.assertEquals(List.of("sit 10, 64, 10"), town.calls);
 
         town.now += 1;
-        RecreationWorkSpot.step(data, SEAT.pos(), town);
+        tick(data, SEAT.pos(), town);
         Assertions.assertEquals(List.of("sit 10, 64, 10", "stand"), town.calls);
-        Assertions.assertNull(RecreationWorkSpot.claimedSeat(data));
+        Assertions.assertEquals(Optional.empty(), SeatClaim.read(data));
         Assertions.assertEquals(Map.of(), data.m);
     }
 
@@ -143,36 +166,55 @@ class RecreationWorkSpotTest {
     void aSeatBrokenMidSit_standsTheVillagerUp() {
         MapData data = new MapData();
         FakeTown town = oneSeat();
-        RecreationWorkSpot.step(data, FAR, town);
-        RecreationWorkSpot.step(data, SEAT.pos(), town);
+        tick(data, FAR, town);
+        tick(data, SEAT.pos(), town);
         town.seatsStand = false;
         town.now += 1;
-        RecreationWorkSpot.step(data, SEAT.pos(), town);
+        tick(data, SEAT.pos(), town);
         Assertions.assertEquals(List.of("sit 10, 64, 10", "stand"), town.calls);
-        Assertions.assertNull(RecreationWorkSpot.claimedSeat(data));
+        Assertions.assertEquals(Optional.empty(), SeatClaim.read(data));
     }
 
     @Test
-    void aSeatOutOfReach_isGivenUpAfterGiveUpWalking() {
+    void aSeatOutOfReach_isGivenUpAfterAWhile() {
         MapData data = new MapData();
         FakeTown town = oneSeat();
-        RecreationWorkSpot.step(data, FAR, town);
+        tick(data, FAR, town);
         town.now += RecreationWorkSpot.GIVE_UP_WALKING - 1;
-        RecreationWorkSpot.step(data, FAR, town);
-        Assertions.assertEquals(SEAT.pos(), RecreationWorkSpot.claimedSeat(data));
+        tick(data, FAR, town);
+        Assertions.assertEquals(Optional.of(SEAT), SeatClaim.read(data));
 
         town.now += 1;
-        RecreationWorkSpot.step(data, FAR, town);
-        Assertions.assertNull(RecreationWorkSpot.claimedSeat(data));
+        tick(data, FAR, town);
+        Assertions.assertEquals(Optional.empty(), SeatClaim.read(data));
         Assertions.assertEquals(List.of(), town.calls);
     }
 
     @Test
     void aVillagerAlreadyOnTheTownWander_isLeftToIt() {
         MapData data = new MapData();
-        data.write("questown:work_spot_override", Long.toString(FAR.asLong()));
+        putOnTheTownWander(data, FAR);
         FakeTown town = oneSeat();
-        Assertions.assertFalse(RecreationWorkSpot.step(data, FAR, town));
+        Assertions.assertFalse(tick(data, FAR, town));
         Assertions.assertEquals(0, town.scans);
+    }
+
+    static Stream<Arguments> targetUnchanged() {
+        return Stream.of(
+                Arguments.of("no seat held", null, FAR),
+                Arguments.of("the job site is the seat", SEAT, SEAT.pos())
+        );
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("targetUnchanged")
+    void targetUnchanged(String reason, Seat held, BlockPos jobSite) {
+        MapData data = new MapData();
+        if (held != null) {
+            SeatClaim.write(data, held);
+        }
+        Assertions.assertFalse(
+                RecreationWorkSpot.hasTargetChanged(data, jobSite), reason
+        );
     }
 }

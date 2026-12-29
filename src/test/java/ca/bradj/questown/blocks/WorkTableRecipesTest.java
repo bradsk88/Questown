@@ -14,7 +14,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The armory has its own armorer's table; room key blocks are made in Town Crafting, not at a crafting table. */
 class WorkTableRecipesTest {
 
     private static final Path RECIPES = Path.of("src/main/resources/data/questown/recipes");
@@ -67,23 +66,28 @@ class WorkTableRecipesTest {
         }
     }
 
-    // The blocks FlagCraftRecipes.ALL makes from an item and a Block of Progress, or from BOPs alone.
-    private static final List<String> TOWN_CRAFTED = List.of(
-            "questown:bread_oven_block", "questown:soup_pot_small", "questown:soup_pot", "questown:bowl_rack",
-            "questown:food_display", "questown:seed_bin", "questown:ore_processing_block",
-            "questown:armorers_table", "questown:blacksmiths_table"
-    );
-
     @Test
-    void townCraftedBlocks_haveNoCraftingTableRecipe() throws IOException {
+    void townCraftedBlocks_haveNoCraftingTableRecipe_soTownCraftingMakesThem()
+            throws IOException {
+        List<String> townCrafted = TownCraftingDataTest.results();
+        Assertions.assertTrue(
+                townCrafted.contains("questown:bread_oven_block"),
+                townCrafted.toString()
+        );
         try (var files = Files.list(RECIPES)) {
-            for (Path f : files.toList()) {
-                JsonObject r = new Gson().fromJson(Files.readString(f, StandardCharsets.UTF_8), JsonObject.class);
-                if (!r.get("type").getAsString().startsWith("minecraft:crafting")) {
+            for (Path f : files.filter(Files::isRegularFile).toList()) {
+                String json = Files.readString(f, StandardCharsets.UTF_8);
+                JsonObject r = new Gson().fromJson(json, JsonObject.class);
+                String type = r.get("type").getAsString();
+                if (!type.startsWith("minecraft:crafting")) {
                     continue;
                 }
-                String result = r.getAsJsonObject("result").get("item").getAsString();
-                Assertions.assertFalse(TOWN_CRAFTED.contains(result), f.getFileName() + " makes " + result);
+                JsonObject result = r.getAsJsonObject("result");
+                String made = result.get("item").getAsString();
+                Assertions.assertFalse(
+                        townCrafted.contains(made),
+                        f.getFileName() + " makes " + made
+                );
             }
         }
     }

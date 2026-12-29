@@ -4,7 +4,11 @@ import net.minecraft.core.BlockPos;
 
 import java.util.Set;
 
-/** What {@link ca.bradj.questown.integration.RecreationWorkSpot} reads and does in a villager's town. */
+/**
+ * A villager's town as its downtime sees it: the seats on offer, who holds
+ * which, the clock and dice, and the pose requests that sit it down and
+ * stand it up.
+ */
 public interface RecreationContext {
 
     RecreationSites sites();

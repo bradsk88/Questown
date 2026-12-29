@@ -1,0 +1,10 @@
+{
+  "type": "questown:town_crafting",
+  "order": 20,
+  "ingredient": {
+    "tag": "minecraft:wooden_pressure_plates"
+  },
+  "result": {
+    "item": "questown:welcome_mat_block"
+  }
+}

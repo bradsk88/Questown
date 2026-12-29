@@ -1,9 +1,13 @@
 package ca.bradj.questown.town.quests;
 
+import ca.bradj.questown.jobs.JobID;
 import net.minecraft.resources.ResourceLocation;
 
+import java.util.Collection;
+import java.util.Comparator;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 
 /** "Train a villager" quests: done once any villager in a job root reaches a level. Id {@code questown:villager_level/<root>/<level>}. */
 public final class VillagerLevelQuests {
@@ -35,6 +39,30 @@ public final class VillagerLevelQuests {
         } catch (NumberFormatException e) {
             return Optional.empty();
         }
+    }
+
+    /**
+     * The job a root starts from: one whose parent is outside the root (or
+     * missing), first by id.
+     */
+    public static Optional<JobID> startingJob(
+            String root,
+            Collection<JobID> jobs,
+            Function<JobID, JobID> parentOf
+    ) {
+        return jobs.stream()
+                   .filter(j -> j.rootId().equals(root))
+                   .filter(j -> startsOutsideRoot(j, root, parentOf))
+                   .min(Comparator.comparing(JobID::toNiceString));
+    }
+
+    private static boolean startsOutsideRoot(
+            JobID job,
+            String root,
+            Function<JobID, JobID> parentOf
+    ) {
+        JobID parent = parentOf.apply(job);
+        return parent == null || !parent.rootId().equals(root);
     }
 
     /** @param highestLevelByRoot each job root's highest villager level */

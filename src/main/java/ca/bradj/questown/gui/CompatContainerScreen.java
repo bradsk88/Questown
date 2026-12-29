@@ -89,9 +89,6 @@ public abstract class CompatContainerScreen<T extends AbstractContainerMenu> ext
         this.pendingTooltipText = lines;
     }
 
-    protected void showTooltip(List<FormattedCharSequence> lines) {
-        this.pendingTooltip = lines;
-    }
 
     protected RenderContext renderContext(PoseStack gui) {
         return new RenderContext(this.font, Compat.itemRenderer(), gui);

@@ -387,7 +387,8 @@ public class ResourceJobLoader {
             }
             wb = wb.withUnlockedWithRootJob(unlockedWithRootJob(object)).withAvailableAtLevel(availableAtLevel(object))
                    .withExperience(experience(object))
-                   .withLootTableDefault(lootTableDefault(object));
+                   .withLootTableDefault(lootTableDefault(object))
+                   .withBonusOverParentKey(bonusOverParentKey(object));
             return wb;
         }
 
@@ -511,7 +512,8 @@ public class ResourceJobLoader {
                 }
                 work = work.withUnlockedWithRootJob(unlockedWithRootJob(obj)).withAvailableAtLevel(availableAtLevel(obj))
                            .withExperience(experience(obj))
-                           .withLootTableDefault(lootTableDefault(obj));
+                           .withLootTableDefault(lootTableDefault(obj))
+                           .withBonusOverParentKey(bonusOverParentKey(obj));
                 return work;
             } catch (Exception e) {
                 throw new IllegalArgumentException("Failed to parse block: " + e.getMessage(), e);
@@ -1129,6 +1131,10 @@ public class ResourceJobLoader {
     /** {@code experience}: XP per completion, replacing the formula. */
     private static @Nullable Integer experience(JsonObject object) {
         return optional(object, "experience", JsonElement::getAsInt);
+    }
+
+    private static @Nullable String bonusOverParentKey(JsonObject object) {
+        return optional(object, "bonus", JsonElement::getAsString);
     }
 
     private static @Nullable String lootTableDefault(JsonObject object) {

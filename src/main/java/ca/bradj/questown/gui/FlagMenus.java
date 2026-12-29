@@ -24,7 +24,10 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Map;
+import net.minecraft.world.item.crafting.Ingredient;
+import ca.bradj.questown.town.quests.Quest;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -54,6 +57,8 @@ public class FlagMenus {
             TownBlockofProgressMenu.ReadResult bopResult = TownBlockofProgressMenu.readWithFlagInfo(buf);
             FlagTabsEmbedding.FlagInfo flagInfo = bopResult.flagInfo();
             boolean pastOnboarding = buf.readBoolean();
+            FlagNotificationSettings notifications =
+                    FlagNotificationSettings.read(buf);
 
             FlagMenus menus = new FlagMenus();
             // Never provide these initializers with the entity, itself. Instead, pass the entity's UUID.
@@ -63,9 +68,10 @@ public class FlagMenus {
             menus.initEconClientSide(windowId, flagInfo);
             menus.initBlocksOfProgress(windowId, flagInfo, bopResult.bopRootJobs());
             menus.initCrafting(windowId, flagInfo, quests.stream().map(UIQuest::getWantedId).filter(java.util.Objects::nonNull).toList(),
-                    quests.stream().filter(q -> q.getType() == ca.bradj.questown.town.quests.Quest.QuestType.ROOM).map(UIQuest::getIngredients).toList(),
+                    postedRoomIngredients(quests),
                     bopResult.bopRootJobs().size(), pastOnboarding);
-            menus.settingsMenu = new FlagSettingsMenu(windowId, flagInfo);
+            menus.settingsMenu =
+                    new FlagSettingsMenu(windowId, flagInfo, notifications);
             return menus;
         } catch (Exception e) {
             QT.GUI_LOGGER.error("Failed to open town quests container: {}", e.getMessage());
@@ -83,7 +89,8 @@ public class FlagMenus {
             Supplier<Boolean> morningSpawnPending,
             QuestScreenSummary summary,
             Map<UUID, String> villagerDisplayNames,
-            boolean pastOnboarding
+            boolean pastOnboarding,
+            boolean notificationsOn
     ) {
         TownQuestsContainer.write(buf, quests, flagInfo.flagPos(), summary, villagerDisplayNames);
         MultiStatusScreenSyncMessage msg = new MultiStatusScreenSyncMessage(makeSyncData(es, morningSpawnPending.get()));
@@ -106,6 +113,7 @@ public class FlagMenus {
         }
         TownBlockofProgressMenu.write(buf, flagInfo, bopRootJobs);
         buf.writeBoolean(pastOnboarding);
+        FlagNotificationSettings.forViewer(notificationsOn).write(buf);
     }
 
     /** Re-sends the villagers tab's statuses. The open menu does this about once a second, since work progress moves without a status change. */
@@ -204,14 +212,33 @@ public class FlagMenus {
         bopMenu = new TownBlockofProgressMenu(windowId, flagPos, bopRootJobs);
     }
 
+    private static Map<ResourceLocation, Collection<Ingredient>>
+    postedRoomIngredients(Collection<UIQuest> quests) {
+        Map<ResourceLocation, Collection<Ingredient>> rooms =
+                new LinkedHashMap<>();
+        for (UIQuest q : quests) {
+            if (isPostedRoom(q)) {
+                rooms.putIfAbsent(q.getWantedId(), q.getIngredients());
+            }
+        }
+        return rooms;
+    }
+
+    private static boolean isPostedRoom(UIQuest q) {
+        return q.getType() == Quest.QuestType.ROOM && q.getWantedId() != null;
+    }
+
     private void initCrafting(
             int windowId,
             FlagTabsEmbedding.FlagInfo flagInfo,
             Collection<ResourceLocation> postedQuests,
-            Collection<? extends Collection<net.minecraft.world.item.crafting.Ingredient>> postedRooms,
+            Map<ResourceLocation, ? extends Collection<Ingredient>> postedRooms,
             int flagBops,
             boolean pastOnboarding
     ) {
-        craftingMenu = new FlagCraftingMenu(windowId, flagInfo, postedQuests, postedRooms, flagBops, pastOnboarding);
+        craftingMenu = new FlagCraftingMenu(
+                windowId, flagInfo, postedQuests, postedRooms, flagBops,
+                pastOnboarding
+        );
     }
 }

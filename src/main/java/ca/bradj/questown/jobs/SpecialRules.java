@@ -113,7 +113,9 @@ public class SpecialRules {
     // their next unit of work. About half the time, that random location will be
     // near other villagers.
     public static final String RANDOM_SHORT_LIVED_WORKSPOT_PREFER_SOCIAL = "random_short_lived_workspot_prefer_social";
-    /** Downtime: sit on a seating marker in a room for a while; else wander as above. */
+
+    // Global rule. When enabled, a villager on downtime sits on a seating
+    // marker in a room for a while; else it wanders as above.
     public static final String RECREATION = "recreation";
 
     // Global rule. When enabled, the villager's job site will always be populated

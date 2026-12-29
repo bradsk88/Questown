@@ -7,6 +7,7 @@ import ca.bradj.questown.core.VillagerUUID;
 import ca.bradj.questown.core.init.items.ItemsInit;
 import ca.bradj.questown.jobs.JobID;
 import ca.bradj.questown.jobs.Jobs;
+import ca.bradj.questown.jobs.Works;
 import ca.bradj.questown.logic.RoomRecipes;
 import ca.bradj.questown.loader.Loader;
 import ca.bradj.questown.mc.Compat;
@@ -255,9 +256,39 @@ public class UIQuest implements Comparable<UIQuest> {
             // The card shows the board the request is posted on.
             case FIRST_WORK_REQUEST -> ImmutableList.of(Ingredient.of(ItemsInit.JOB_BOARD_BLOCK.get()));
             case SKILL_UNLOCK -> ImmutableList.of(Ingredient.of(ItemsInit.BLOCK_OF_PROGRESS.get()));
-            case VILLAGER_LEVEL -> ImmutableList.of();
+            case VILLAGER_LEVEL -> levelCardBlock(v.getWantedId(), rMap);
             case UNKNOWN -> ImmutableList.of();
         };
+    }
+
+    /**
+     * A level card shows the block of the room its job root starts in
+     * (crafter: crafting table).
+     */
+    private static Collection<Ingredient> levelCardBlock(
+            ResourceLocation wantedId,
+            ImmutableMap<ResourceLocation, RoomRecipe> rMap
+    ) {
+        if (!Works.isInitialized()) {
+            return ImmutableList.of();
+        }
+        return VillagerLevelQuests.target(wantedId)
+                .flatMap(t -> VillagerLevelQuests.startingJob(
+                        t.root(), Works.ids(), j -> Works.get(j).get().parentID
+                ))
+                .map(j -> startingRoomBlock(j, rMap))
+                .orElse(ImmutableList.of());
+    }
+
+    private static Collection<Ingredient> startingRoomBlock(
+            JobID job,
+            ImmutableMap<ResourceLocation, RoomRecipe> rMap
+    ) {
+        RoomRecipe room = rMap.get(Works.get(job).get().baseRoom);
+        if (room == null || room.getIngredients().isEmpty()) {
+            return ImmutableList.of();
+        }
+        return ImmutableList.of(room.getIngredients().get(0));
     }
 
     private static Collection<Ingredient> getRoomIngredients(

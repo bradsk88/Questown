@@ -16,10 +16,12 @@ import ca.bradj.questown.town.econ.NoMCEconomics;
 import ca.bradj.questown.town.quests.MCReward;
 import ca.bradj.questown.town.quests.QuestBatches;
 import ca.bradj.roomrecipes.serialization.MCRoom;
+import com.google.common.collect.ImmutableList;
 import net.minecraft.network.chat.Component;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -33,6 +35,9 @@ public interface TownInterface extends QuestBatches.VillagerProvider<MCRoom> {
 
     @Nullable
     ServerLevel getServerLevel();
+
+    /** The online players on this flag's notification list. */
+    ImmutableList<ServerPlayer> notificationRecipients();
 
     BlockPos getTownFlagBasePos();
 
@@ -87,6 +92,9 @@ public interface TownInterface extends QuestBatches.VillagerProvider<MCRoom> {
     QuestsHolder getQuestHandle();
 
     RoomsHolder getRoomHandle();
+
+    /** The seating markers this town placed, wherever they are. */
+    ImmutableList<BlockPos> getSeatMarkers();
 
     Optional<ResourceLocation> roomRecipeHolding(BlockPos pos);
 

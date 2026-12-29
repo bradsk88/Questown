@@ -24,6 +24,7 @@ import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 public class AddWorkScreen extends CompatContainerScreen<AddWorkContainer> implements ScrollableScreen {
+    private static final int GAP_ABOVE_REQUEST_TITLE = 8;
     private static final int backgroundWidth = 176;
     private static final int backgroundHeight = 166;
     private static final int borderPadding = 6;
@@ -115,7 +116,7 @@ public class AddWorkScreen extends CompatContainerScreen<AddWorkContainer> imple
         y = pageStringY + PAGE_PADDING;
 
         x = x + PAGE_PADDING;
-        y = y + PAGE_PADDING;
+        y = y + PAGE_PADDING + GAP_ABOVE_REQUEST_TITLE;
 
         ImmutableList.Builder<Slot> b = ImmutableList.builder();
         List<RequestSlot> page = Pages.slice(requestSlots, currentPage, SLOTS_PER_PAGE);
@@ -210,12 +211,12 @@ public class AddWorkScreen extends CompatContainerScreen<AddWorkContainer> imple
                     0x80FFFFFF
             ); // transparent white square behind hovered item slot
             if (categoryName != null) {
-                this.showTooltip(List.of(
-                        Compat.visualOrder(categoryName),
-                        Compat.visualOrder(Compat.translatableStyled(
+                this.showTooltipText(List.of(
+                        categoryName,
+                        Compat.translatableStyled(
                                 "job_board.add_work.category_hint",
                                 net.minecraft.network.chat.Style.EMPTY.withColor(net.minecraft.ChatFormatting.GRAY)
-                        ))
+                        )
                 ));
             } else {
                 this.showTooltip(itemStack.getItem().getName(itemStack));

@@ -1,0 +1,9 @@
+{
+  "type": "questown:town_crafting",
+  "order": 200,
+  "result": {
+    "item": "questown:seating_marker_block"
+  },
+  "past_onboarding_only": true,
+  "hint": "menu.flag_crafting.seating_marker_hint"
+}

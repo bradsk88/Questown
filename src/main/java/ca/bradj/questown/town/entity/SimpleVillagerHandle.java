@@ -12,7 +12,7 @@ import ca.bradj.questown.jobs.declarative.DowntimeWork;
 import ca.bradj.questown.jobs.declarative.meta.DinerRawFoodWork;
 import ca.bradj.questown.mc.Util;
 import ca.bradj.questown.town.MoodEffects;
-import ca.bradj.questown.town.PoseInPlace;
+import ca.bradj.questown.town.RequestedPose;
 import ca.bradj.questown.town.TownVillagerUIs;
 import ca.bradj.questown.town.VillagerStatsData;
 import ca.bradj.questown.town.rooms.TownPosition;
@@ -67,7 +67,7 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
     final Map<UUID, Integer> experience = new HashMap<>();
     final Map<UUID, Integer> levels = new HashMap<>();
     final Map<UUID, Integer> damage = new HashMap<>();
-    final Map<UUID, PoseInPlace> requestedPose = new HashMap<>();
+    final Map<UUID, RequestedPose> requestedPose = new HashMap<>();
     final Map<UUID, Boolean> hasBlockOfProgress = new HashMap<>();
 
     public ImmutableMap<UUID, Boolean> getJobChangesPending() {
@@ -90,6 +90,8 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
     private final List<Consumer<ENTITY>> hungryListeners = new ArrayList<>();
 
     private static final int TICK_FACTOR = 10;
+    // Damage units that make a villager 100% hurt; more hits add nothing.
+    private static final int MAX_DAMAGE_UNITS = 16;
 
     public void toggleHunger() {
         configs = new Configs(
@@ -318,7 +320,7 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
     }
 
     public float getDamagePercent(UUID uuid) {
-        return (float) Util.getOrDefault(damage, uuid, 0) / (16 * configs.damageTicks * TICK_FACTOR);
+        return (float) Util.getOrDefault(damage, uuid, 0) / (MAX_DAMAGE_UNITS * configs.damageTicks * TICK_FACTOR);
     }
 
     public Collection<JobID> getJobs() {
@@ -561,7 +563,7 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
     public void addDamage(UUID uuid) {
         Integer oldVal = Util.getOrDefault(damage, uuid, 0);
         int addition = (int) (configs.damageTicks * TICK_FACTOR);
-        damage.put(uuid, oldVal + addition);
+        damage.put(uuid, Math.min(oldVal + addition, MAX_DAMAGE_UNITS * addition));
     }
 
     public int getDamageTicksLeft(UUID uuid) {
@@ -570,12 +572,12 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
 
     public void requestPose(
             UUID ownerUUID,
-            PoseInPlace pose
+            RequestedPose pose
     ) {
         requestedPose.put(ownerUUID, pose);
     }
 
-    public Optional<PoseInPlace> getRequestedPose(UUID ownerUUID) {
+    public Optional<RequestedPose> getRequestedPose(UUID ownerUUID) {
         return Optional.ofNullable(requestedPose.get(ownerUUID));
     }
 
