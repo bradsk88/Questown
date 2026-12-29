@@ -79,7 +79,7 @@ public class VillagerStatsScreen extends CompatContainerScreen<VillagerStatsMenu
         }
 
         if (!truncatedEffects.isEmpty() && effectsLine.contains(mouseX, mouseY)) {
-            this.showTooltip(truncatedEffects.stream().map(n -> Compat.visualOrder(Compat.literal(n))).toList());
+            this.showTooltipText(truncatedEffects.stream().map(n -> (Component) Compat.literal(n)).toList());
             return;
         }
 
