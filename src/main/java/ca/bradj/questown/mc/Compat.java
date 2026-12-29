@@ -14,6 +14,10 @@ import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.core.Registry;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -205,6 +209,11 @@ public class Compat {
 
     public static ItemStack readItem(FriendlyByteBuf buf) {
         return buf.readItem();
+    }
+
+    /** A copy with the given count ({@code ItemStack#copyWithCount}; 1.19.2 copies and sets the count). */
+    public static ItemStack copyWithCount(ItemStack stack, int count) {
+        return stack.copyWithCount(count);
     }
 
     /** An ingredient as JSON (1.20.5: the non-empty codec; 1.19.2: Ingredient#toJson). */
@@ -625,6 +634,15 @@ public class Compat {
     }
 
     /** The SCHEDULE registry key, for the HolderRegistry the visitor schedule registers onto. */
+    public static ResourceKey<Registry<RecipeType<?>>> recipeTypeRegistry() {
+        return Registries.RECIPE_TYPE;
+    }
+
+    public static ResourceKey<Registry<RecipeSerializer<?>>>
+    recipeSerializerRegistry() {
+        return Registries.RECIPE_SERIALIZER;
+    }
+
     public static net.minecraft.resources.ResourceKey<net.minecraft.core.Registry<net.minecraft.world.entity.schedule.Schedule>> scheduleRegistry() {
         return Registries.SCHEDULE;
     }

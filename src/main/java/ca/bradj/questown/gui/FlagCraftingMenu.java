@@ -3,6 +3,7 @@ package ca.bradj.questown.gui;
 import net.minecraft.resources.ResourceLocation;
 
 import com.google.common.collect.ImmutableList;
+import com.google.common.collect.ImmutableMap;
 
 import ca.bradj.questown.core.init.MenuTypesInit;
 import ca.bradj.questown.core.network.OpenFlagMenuMessage;
@@ -11,8 +12,10 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Ingredient;
 
 import java.util.Collection;
+import java.util.Map;
 
 public class FlagCraftingMenu extends AbstractContainerMenu implements FlagTabsEmbedding {
     private static final Collection<String> ENABLED_TABS = FlagTabs.allExcept(OpenFlagMenuMessage.CRAFTING);
@@ -30,17 +33,31 @@ public class FlagCraftingMenu extends AbstractContainerMenu implements FlagTabsE
     /** Ids of the town's posted quests, open or completed. */
     private final ImmutableList<ResourceLocation> postedQuests;
 
+    private final ImmutableMap<ResourceLocation, ImmutableList<Ingredient>>
+            postedRoomIngredients;
+
     /** The flag's Blocks of Progress when the menu opened. */
     private final int flagBops;
 
     public FlagCraftingMenu(int windowId, FlagInfo flagInfo) {
-        this(windowId, flagInfo, ImmutableList.of(), 0);
+        this(windowId, flagInfo, ImmutableList.of(), ImmutableMap.of(), 0);
     }
 
-    public FlagCraftingMenu(int windowId, FlagInfo flagInfo, Collection<ResourceLocation> postedQuests, int flagBops) {
+    public FlagCraftingMenu(
+            int windowId,
+            FlagInfo flagInfo,
+            Collection<ResourceLocation> postedQuests,
+            Map<ResourceLocation, ? extends Collection<Ingredient>> postedRooms,
+            int flagBops
+    ) {
         super(MenuTypesInit.FLAG_CRAFTING.get(), windowId);
         this.flagInfo = flagInfo;
         this.postedQuests = ImmutableList.copyOf(postedQuests);
+        this.postedRoomIngredients = postedRooms.entrySet().stream()
+                .collect(ImmutableMap.toImmutableMap(
+                        Map.Entry::getKey,
+                        e -> ImmutableList.copyOf(e.getValue())
+                ));
         this.flagBops = flagBops;
     }
 
@@ -50,6 +67,11 @@ public class FlagCraftingMenu extends AbstractContainerMenu implements FlagTabsE
 
     public ImmutableList<ResourceLocation> getPostedQuests() {
         return postedQuests;
+    }
+
+    public ImmutableMap<ResourceLocation, ImmutableList<Ingredient>>
+    getPostedRooms() {
+        return postedRoomIngredients;
     }
 
     @Override

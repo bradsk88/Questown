@@ -25,6 +25,28 @@ Index 3 crafts a flag-stamped mineshaft from stone stairs (dev's recipe), replac
 item-on-flag stamping (`blocks/COMPLEX.md`). Crafting a wand now fires the `WandGet` advancement
 (journal entry 003), which only the removed conversion fired before.
 
+## Flag crafting recipes are `questown:town_crafting` data (#531)
+
+The flag's crafting rows are recipes of type `questown:town_crafting`
+(`data/questown/recipes/town_crafting/*.json`; `TownCraftingRecipe` + its serializer, registered
+by `TownCraftingInit`). Each names an `ingredient` or a `blocks_of_progress` cost, a `result`, an
+`order`, and optional gates: `unlocked_by_quest` and `waits_for_a_room_that_needs_it`.
+
+```mermaid
+flowchart TD
+    Screen["FlagCraftingScreen\n(TownCraftingRecipe.all(rm), sorted by order)"] -->|"row hidden unless shows(posted, rooms)"| Click[craft button]
+    Click --> Msg["FlagCraftMessage(flagPos, recipeId)"]
+    Msg --> Check{"byId found and\nnot hidden for this town?"}
+    Check -- no --> Log[log and refuse]
+    Check -- yes --> Craft["TownCraftingRecipe.craft(player, flagPos)\n(take the item or the BOPs, give the result linked to the flag)"]
+```
+
+- `shows` runs on both sides: the screen hides a row, and the server refuses a craft for a hidden
+  one (a stale or forged packet). "Posted rooms" are the room recipes of the town's posted quests.
+- The recipes are not vanilla-craftable (`matches` is false, `isSpecial` is true); only
+  `craft` makes them. The village/growth driver calls the same `craft`.
+- The sections below describe the `FlagCraftRecipes` table #531 replaced.
+
 ## Flag crafting recipes are one table (2026-10-19)
 
 `FlagCraftRecipes.ALL` (input, icon, output, description key, optional advancement) is the single

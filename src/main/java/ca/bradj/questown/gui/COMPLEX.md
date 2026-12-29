@@ -1456,6 +1456,8 @@ the fisher's room). The flag menus payload already carries the town's quests, so
 out only rows `FlagCraftGates.visible` accepts, each button keeping its index in `ALL`.
 `FlagCraftMessage` re-checks against the flag's own quests. Posted = open or completed, so a row
 stays once seen. `FlagCraftRecipes.craft` itself is ungated (the growth driver calls it directly).
+Since #531 the rows and their gates are `questown:town_crafting` recipe data; see
+`core/network/COMPLEX.md`.
 `FlagCraftGatesTest`.
 
 ## Skills tree: frame columns are vanilla's (r17 #22, dev 2026-10-25)
