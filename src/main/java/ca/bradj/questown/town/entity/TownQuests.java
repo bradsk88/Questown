@@ -1694,6 +1694,13 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         );
     }
 
+    /** The town gate (welcome mat) quest is done: the first villager is on the way. */
+    public boolean isTownGateQuestComplete() {
+        return getAll().stream().anyMatch(
+                q -> SpecialQuests.TOWN_GATE.equals(q.getWantedId()) && q.isComplete()
+        );
+    }
+
     /** Splits a morning's rewards: arrivals pass {@link #isArrivalGateOpen} one at a time; others always pass. */
     public <R> ArrivalRelease<R> releaseArrivals(
             List<R> queued,

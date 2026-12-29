@@ -1,0 +1,12 @@
+{
+  "type": "questown:town_crafting",
+  "order": 130,
+  "ingredient": {
+    "item": "minecraft:crafting_table"
+  },
+  "blocks_of_progress": 3,
+  "result": {
+    "item": "questown:armorers_table"
+  },
+  "waits_for_a_room_that_needs_it": true
+}

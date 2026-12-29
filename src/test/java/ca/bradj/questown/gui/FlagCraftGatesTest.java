@@ -3,11 +3,17 @@ package ca.bradj.questown.gui;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
+import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 
-/** A recipe with an unlocking quest shows once that quest is posted; a key block once a posted room needs it. */
 class FlagCraftGatesTest {
 
     private static final ResourceLocation MINESHAFT = new ResourceLocation("questown", "block_room/block.questown.mineshaft");
@@ -23,24 +29,80 @@ class FlagCraftGatesTest {
         Assertions.assertTrue(FlagCraftGates.visible(MINESHAFT, List.of(MINESHAFT)));
     }
 
-    @Test
-    void keyBlock_hiddenUntilAPostedRoomNeedsIt() {
-        List<Predicate<String>> bedroom = List.of("bed"::equals);
-        List<Predicate<String>> bakery = List.of("bread_oven"::equals, "food_display"::equals);
-        Assertions.assertFalse(FlagCraftGates.neededByRoom("bread_oven", List.of()));
-        Assertions.assertFalse(FlagCraftGates.neededByRoom("bread_oven", List.of(bedroom)));
-        Assertions.assertTrue(FlagCraftGates.neededByRoom("bread_oven", List.of(bedroom, bakery)));
-        Assertions.assertTrue(FlagCraftGates.neededByRoom("food_display", List.of(bakery)));
+    private static final Map<String, List<Predicate<String>>> ROOMS = Map.of(
+            "bedroom", holding("bed"),
+            "bakery", holding("bread_oven", "food_display"),
+            "kitchen", holding("bread_oven")
+    );
+
+    static Stream<Arguments> roomsNeedingCases() {
+        return Stream.of(
+                Arguments.of(
+                        "no posted room, so the row stays hidden",
+                        "bread_oven", posted(), List.of()
+                ),
+                Arguments.of(
+                        "a bedroom holds no oven",
+                        "bread_oven", posted("bedroom"), List.of()
+                ),
+                Arguments.of(
+                        "both rooms holding an oven are named",
+                        "bread_oven",
+                        posted("bedroom", "bakery", "kitchen"),
+                        List.of("bakery", "kitchen")
+                ),
+                Arguments.of(
+                        "only the bakery holds a food display",
+                        "food_display",
+                        posted("bakery", "kitchen"),
+                        List.of("bakery")
+                )
+        );
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("roomsNeedingCases")
+    void roomsNeeding_namesThePostedRoomsHoldingTheBlock(
+            String why,
+            String block,
+            Map<String, List<Predicate<String>>> posted,
+            List<String> expected
+    ) {
+        Assertions.assertEquals(
+                expected, FlagCraftGates.roomsNeeding(block, posted)
+        );
+    }
+
+    private static List<Predicate<String>> holding(String... items) {
+        return Arrays.stream(items)
+                     .map(item -> (Predicate<String>) item::equals)
+                     .toList();
+    }
+
+    private static Map<String, List<Predicate<String>>> posted(
+            String... rooms
+    ) {
+        Map<String, List<Predicate<String>>> out = new LinkedHashMap<>();
+        for (String room : rooms) {
+            out.put(room, ROOMS.get(room));
+        }
+        return out;
     }
 
     @Test
-    void cosmetic_hiddenUntilPastOnboarding() {
-        Assertions.assertFalse(FlagCraftGates.visibleAfterOnboarding(true, false));
-        Assertions.assertTrue(FlagCraftGates.visibleAfterOnboarding(true, true));
+    void afterOnboardingRow_hiddenUntilThePathsStart() {
+        Assertions.assertFalse(
+                FlagCraftGates.visibleAfterOnboarding(true, false)
+        );
+        Assertions.assertTrue(
+                FlagCraftGates.visibleAfterOnboarding(true, true)
+        );
     }
 
     @Test
-    void notCosmetic_ignoresOnboarding() {
-        Assertions.assertTrue(FlagCraftGates.visibleAfterOnboarding(false, false));
+    void otherRows_ignoreOnboarding() {
+        Assertions.assertTrue(
+                FlagCraftGates.visibleAfterOnboarding(false, false)
+        );
     }
 }

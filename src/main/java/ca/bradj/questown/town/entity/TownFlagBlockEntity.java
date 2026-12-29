@@ -894,12 +894,13 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
         this.messages.broadcastTutorialToast(titleKey, descriptionKey);
     }
 
-    /** Shows "Your camp is ready" once per session to each player who hasn't campfire-slept yet. */
+    /** Shows "Your camp is ready" each night, until the town gate quest is done, to each player who hasn't campfire-slept yet. */
     public void showCampReadyToastIfDue() {
         if (!(level instanceof ServerLevel sl)) {
             return;
         }
-        if (!quests.isCampfireQuestComplete()) {
+        // A campfire night is for the first days only: once the gate brings a villager, the town is past it.
+        if (!quests.isCampfireQuestComplete() || quests.isTownGateQuestComplete()) {
             return;
         }
         // Not until vanilla allows sleeping.
@@ -1374,6 +1375,8 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
         List<BlockPos> anchors = new ArrayList<>();
         anchors.add(flagPos);
         anchors.addAll(pois.getWelcomeMats());
+        // A mineshaft or job board can stand away from the houses; its worker is still in town there.
+        anchors.addAll(roomsHandle.blockRooms());
         roomsHandle.getAllRegisteredDoors().forEach(d -> anchors.add(new BlockPos(d.x, flagPos.getY() + d.scanLevel, d.z)));
         return anchors;
     }

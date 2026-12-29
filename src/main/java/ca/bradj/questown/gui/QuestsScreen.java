@@ -1,6 +1,6 @@
 package ca.bradj.questown.gui;
 
-import ca.bradj.questown.core.network.FlagCraftRecipes;
+import ca.bradj.questown.town.crafting.TownCraftingRecipe;
 import ca.bradj.questown.blocks.RoomBlock;
 import ca.bradj.questown.town.special.SpecialQuests;
 import ca.bradj.questown.core.Coordinate;
@@ -305,7 +305,9 @@ public class QuestsScreen<C extends AbstractQuestsContainer> extends AbstractPag
                 key = "menu.quests.roomblock.welcome_mat";
             } else if (SpecialQuests.JOB_BOARD.equals(recipe.getWantedId())) {
                 key = "menu.quests.roomblock.job_board";
-            } else if (FlagCraftRecipes.MINESHAFT_QUEST.equals(recipe.getWantedId())) {
+            } else if (TownCraftingRecipe.MINESHAFT_QUEST.equals(
+                    recipe.getWantedId()
+            )) {
                 key = "menu.quests.roomblock.mineshaft";
             } else {
                 key = "menu.quests.roomblock.empty_room";
@@ -326,7 +328,7 @@ public class QuestsScreen<C extends AbstractQuestsContainer> extends AbstractPag
         }
 
         if (recipe.getFlavorText() != null && !recipe.getFlavorText().isEmpty()) {
-            return ImmutableList.of(Compat.literal(recipe.getFlavorText()));
+            return withRoomNote(recipe, Compat.literal(recipe.getFlavorText()));
         }
 
         return switch (recipe.getType()) {
@@ -342,7 +344,7 @@ public class QuestsScreen<C extends AbstractQuestsContainer> extends AbstractPag
                     yield ImmutableList.of(Compat.translatable(
                             "menu.quests.roomblock.town", RoomRecipes.getName(recipe.getWantedId())));
                 }
-                yield ImmutableList.of(Compat.translatable(RoomQuestTooltipKeys.forQuest(recipe.fromRecipe)));
+                yield withRoomNote(recipe, Compat.translatable(RoomQuestTooltipKeys.forQuest(recipe.fromRecipe)));
             }
             case JOB_CHANGE -> renderJobQuestTooltip(recipe);
             case JOB_UNLOCK -> renderJobUnlockTooltip(recipe);
@@ -393,6 +395,15 @@ public class QuestsScreen<C extends AbstractQuestsContainer> extends AbstractPag
 
     private static boolean opensVillagersTab(Quest.QuestType type) {
         return type == Quest.QuestType.JOB_CHANGE || type == Quest.QuestType.SKILL_UNLOCK;
+    }
+
+    /** The tooltip line, plus the room quest's grey note when it has one (the first storeroom: no stacking). */
+    private static ImmutableList<Component> withRoomNote(UIQuest recipe, Component line) {
+        String note = recipe.getType() == Quest.QuestType.ROOM ? RoomQuestTooltipKeys.noteFor(recipe.getWantedId()) : null;
+        if (note == null) {
+            return ImmutableList.of(line);
+        }
+        return ImmutableList.of(line, Compat.translatableStyled(note, Style.EMPTY.applyFormat(ChatFormatting.GRAY)));
     }
 
     private static List<Component> withVillagersHint(List<Component> base, boolean villagersTabShown) {
@@ -619,7 +630,7 @@ public class QuestsScreen<C extends AbstractQuestsContainer> extends AbstractPag
         return SpecialQuests.TOWN_GATE.equals(wantedId)
                 || SpecialQuests.EMPTY_ROOM.equals(wantedId)
                 || SpecialQuests.JOB_BOARD.equals(wantedId)
-                || FlagCraftRecipes.MINESHAFT_QUEST.equals(wantedId);
+                || TownCraftingRecipe.MINESHAFT_QUEST.equals(wantedId);
     }
 
     private boolean openTabForClickedCard(double mouseX, double mouseY) {

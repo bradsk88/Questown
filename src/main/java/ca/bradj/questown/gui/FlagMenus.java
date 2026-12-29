@@ -24,7 +24,10 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Map;
+import net.minecraft.world.item.crafting.Ingredient;
+import ca.bradj.questown.town.quests.Quest;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -63,7 +66,7 @@ public class FlagMenus {
             menus.initEconClientSide(windowId, flagInfo);
             menus.initBlocksOfProgress(windowId, flagInfo, bopResult.bopRootJobs());
             menus.initCrafting(windowId, flagInfo, quests.stream().map(UIQuest::getWantedId).filter(java.util.Objects::nonNull).toList(),
-                    quests.stream().filter(q -> q.getType() == ca.bradj.questown.town.quests.Quest.QuestType.ROOM).map(UIQuest::getIngredients).toList(),
+                    postedRoomIngredients(quests),
                     bopResult.bopRootJobs().size(), pastOnboarding);
             menus.settingsMenu = new FlagSettingsMenu(windowId, flagInfo);
             return menus;
@@ -204,14 +207,33 @@ public class FlagMenus {
         bopMenu = new TownBlockofProgressMenu(windowId, flagPos, bopRootJobs);
     }
 
+    private static Map<ResourceLocation, Collection<Ingredient>>
+    postedRoomIngredients(Collection<UIQuest> quests) {
+        Map<ResourceLocation, Collection<Ingredient>> rooms =
+                new LinkedHashMap<>();
+        for (UIQuest q : quests) {
+            if (isPostedRoom(q)) {
+                rooms.putIfAbsent(q.getWantedId(), q.getIngredients());
+            }
+        }
+        return rooms;
+    }
+
+    private static boolean isPostedRoom(UIQuest q) {
+        return q.getType() == Quest.QuestType.ROOM && q.getWantedId() != null;
+    }
+
     private void initCrafting(
             int windowId,
             FlagTabsEmbedding.FlagInfo flagInfo,
             Collection<ResourceLocation> postedQuests,
-            Collection<? extends Collection<net.minecraft.world.item.crafting.Ingredient>> postedRooms,
+            Map<ResourceLocation, ? extends Collection<Ingredient>> postedRooms,
             int flagBops,
             boolean pastOnboarding
     ) {
-        craftingMenu = new FlagCraftingMenu(windowId, flagInfo, postedQuests, postedRooms, flagBops, pastOnboarding);
+        craftingMenu = new FlagCraftingMenu(
+                windowId, flagInfo, postedQuests, postedRooms, flagBops,
+                pastOnboarding
+        );
     }
 }

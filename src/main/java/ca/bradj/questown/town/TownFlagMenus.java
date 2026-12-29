@@ -107,6 +107,9 @@ public class TownFlagMenus {
                 ),
                 OpenFlagMenuMessage.ECONOMICS,
                 () -> {
+                    if (UnmetNeedsAwareness.shouldGrant(flagEntity.getEconomicsHandle().getAggregatedItems(null))) {
+                        AdvancementsInit.VISITOR_TRIGGER.trigger(sender, VisitorTrigger.Triggers.FirstUnmetNeeds);
+                    }
                     QuestownNetwork.sendToPlayer(sender, new EconomicsUpdate(flag.getEconomicsHandle().getAllTimeItems(),
                             flag.getEconomicsHandle().getPastDayItems(Util.getTick(sender.getLevel()))));
                     openMenu(

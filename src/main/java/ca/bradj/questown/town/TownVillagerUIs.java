@@ -84,10 +84,14 @@ public class TownVillagerUIs {
                     roomRecipe,
                     results.stream()
                            .map(v -> v.get().getDefaultInstance())
-                           .collect(ImmutableList.toImmutableList())
+                           .collect(ImmutableList.toImmutableList()),
+                    bonusKey(job)
             ));
         }
-        Object msg = new ShowItemJobsMessage(itemToShowJobsFor, b.build(), unsafeTown.getTownFlagBasePos());
+        Object msg = new ShowItemJobsMessage(
+                itemToShowJobsFor, b.build(), unsafeTown.getTownFlagBasePos(),
+                unsafeTown.getBlocksOfProgress()
+        );
         QuestownNetwork.sendToPlayer(sender, msg);
     }
 
@@ -153,7 +157,10 @@ public class TownVillagerUIs {
             }
         }
 
-        Object msg = new ShowItemJobsMessage(Ingredient.of(ItemStack.EMPTY), b.build(), unsafe.getTownFlagBasePos());
+        Object msg = new ShowItemJobsMessage(
+                Ingredient.of(ItemStack.EMPTY), b.build(),
+                unsafe.getTownFlagBasePos(), unsafe.getBlocksOfProgress()
+        );
         QuestownNetwork.sendToPlayer(sender, msg);
     }
 
@@ -199,8 +206,16 @@ public class TownVillagerUIs {
                 ImmutableList.copyOf(dj.initialTools.values()),
                 dj.location().baseRoom(),
                 getRoomIngredients(dj, rMap),
-                skillResults(unsafe, job)
+                skillResults(unsafe, job),
+                bonusKey(job)
         );
+    }
+
+    private static @Nullable String bonusKey(JobID job) {
+        if (!Works.isInitialized() || !Works.ids().contains(job)) {
+            return null;
+        }
+        return Works.get(job).get().bonusOverParentKey();
     }
 
     /** A job card's faces: villagers in the job's line who know it, or whom a Block of Progress can teach it next (the skills tab's rule). */
@@ -297,6 +312,15 @@ public class TownVillagerUIs {
                         },
                         j -> flag.getPossibleWork().runnableJobs(j.rootId()).contains(j)
                 ),
+                SkillRoomKnown.unknown(
+                        unlockableJobs,
+                        j -> {
+                            Set<JobID> u = unlockedJobs.get(villagerId);
+                            return u != null && u.contains(j);
+                        },
+                        SkillRoomKnown::roomFor,
+                        room -> SkillRoomKnown.townHasHad(flag, room)
+                ),
                 villagerId,
                 flag.getVillagerHandle().isJobChangePending(e.getVUID()),
                 showInventoryTab,
@@ -324,6 +348,8 @@ public class TownVillagerUIs {
             Set<JobID> unlockableJobs,
             /** Locked skills whose supplies, tools and site are all in town now. */
             Set<JobID> stockedLockedJobs,
+            /** Locked skills whose room the town has never had. */
+            Set<JobID> unknownJobs,
             UUID villagerId,
             boolean jobChangePending,
             boolean showInventoryTab,
@@ -424,6 +450,7 @@ public class TownVillagerUIs {
                             vUnlocked,
                             d.unlockableJobs,
                             d.stockedLockedJobs(),
+                            d.unknownJobs(),
                             d.entity().getJobId(),
                             d.entity().hasBlockOfProgress(),
                             d.showInventoryTab()
