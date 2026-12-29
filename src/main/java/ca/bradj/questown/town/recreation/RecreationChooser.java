@@ -1,10 +1,7 @@
 package ca.bradj.questown.town.recreation;
 
-import com.google.common.collect.ImmutableMap;
 import net.minecraft.core.BlockPos;
-import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -20,49 +17,33 @@ public final class RecreationChooser {
     private RecreationChooser() {
     }
 
-    public enum Activity {
-        SIT, WANDER
-    }
-
-    /** Where to go and how to sit. */
-    public record Plan(Activity activity, BlockPos target, @Nullable Seat seat) {
-    }
-
-    /** Sitting is a little likelier than wandering, when there is a free seat. */
-    static final ImmutableMap<Activity, Integer> WEIGHTS = ImmutableMap.of(
-            Activity.SIT, 3, Activity.WANDER, 2
-    );
+    /**
+     * With a free seat, a villager sits 3 times in 5: the seats get used,
+     * and the town still has villagers walking about between them.
+     */
+    static final int SIT_WEIGHT = 3;
+    static final int WANDER_WEIGHT = 2;
 
     /**
      * @param claimedSeats seats other villagers sit on or are walking to
      * @param random       a random int in [0, bound)
-     * @return empty for the town's ordinary wander
+     * @return the seat to sit on, or empty to wander
      */
-    public static Optional<Plan> choose(
+    public static Optional<Seat> choose(
             RecreationSites sites,
             Set<BlockPos> claimedSeats,
             IntUnaryOperator random
     ) {
-        List<Seat> free = free(sites.restSeats(), claimedSeats);
+        List<Seat> free = sites.restSeats().stream()
+                .filter(s -> !claimedSeats.contains(s.pos()))
+                .toList();
         if (free.isEmpty()) {
             return Optional.empty();
         }
-        int sit = WEIGHTS.get(Activity.SIT);
-        int roll = random.applyAsInt(sit + WEIGHTS.get(Activity.WANDER));
-        if (roll >= sit) {
+        int roll = random.applyAsInt(SIT_WEIGHT + WANDER_WEIGHT);
+        if (roll >= SIT_WEIGHT) {
             return Optional.empty();
         }
-        Seat seat = free.get(random.applyAsInt(free.size()));
-        return Optional.of(new Plan(Activity.SIT, seat.approach(), seat));
-    }
-
-    private static List<Seat> free(List<Seat> seats, Set<BlockPos> claimed) {
-        List<Seat> out = new ArrayList<>();
-        for (Seat s : seats) {
-            if (!claimed.contains(s.pos())) {
-                out.add(s);
-            }
-        }
-        return out;
+        return Optional.of(free.get(random.applyAsInt(free.size())));
     }
 }

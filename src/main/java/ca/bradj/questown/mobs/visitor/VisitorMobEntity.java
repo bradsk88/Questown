@@ -898,16 +898,18 @@ public class VisitorMobEntity extends PathfinderMob implements VillagerStats {
                 e -> e != this && e.isAlive() && !e.isSpectator()
                         && (e instanceof Player || e instanceof VisitorMobEntity)
         ).forEach(e -> others.add(e.getEyePosition()));
-        Vec3 look = SeatedGaze.pick(eye, seat.yRot(), others);
-        if (look == null) {
-            long now = Util.getTick(sl);
-            if (now >= glanceUntil) {
-                glanceYaw = SeatedGaze.idleGlance(Compat.getRandomInt(sl, 2 * SeatedGaze.IDLE_SPREAD + 1));
-                glanceUntil = now + 60 + Compat.getRandomInt(sl, 80);
-            }
-            look = SeatedGaze.pointAlong(eye, seat.yRot() + glanceYaw);
-        }
+        Vec3 look = SeatedGaze.pick(eye, seat.yRot(), others)
+                .orElseGet(() -> idleGlance(sl, eye));
         lookControl.setLookAt(look);
+    }
+
+    private Vec3 idleGlance(ServerLevel sl, Vec3 eye) {
+        long now = Util.getTick(sl);
+        if (now >= glanceUntil) {
+            glanceYaw = SeatedGaze.idleGlance(Compat.getRandomInt(sl, 2 * SeatedGaze.IDLE_SPREAD + 1));
+            glanceUntil = now + 60 + Compat.getRandomInt(sl, 80);
+        }
+        return SeatedGaze.pointAlong(eye, seat.yRot() + glanceYaw);
     }
 
     // Vanilla turns a still mob's body toward its head; a sitter's body keeps facing its seat.

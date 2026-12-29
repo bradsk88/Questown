@@ -1,6 +1,5 @@
 package ca.bradj.questown.town.recreation;
 
-import ca.bradj.questown.integration.RecreationWorkSpot;
 import ca.bradj.questown.integration.jobs.UnsafeVillagerData;
 import ca.bradj.questown.mc.Compat;
 import ca.bradj.questown.mc.Util;
@@ -61,10 +60,7 @@ public final class TownRecreation implements RecreationContext {
             }
             UnsafeVillagerData d = town.getVillagerHandle()
                     .getUnprotectedDataHandle(v.getVUID());
-            BlockPos seat = RecreationWorkSpot.claimedSeat(d);
-            if (seat != null) {
-                out.add(seat);
-            }
+            SeatClaim.read(d).ifPresent(seat -> out.add(seat.pos()));
         });
         return out;
     }
@@ -82,7 +78,7 @@ public final class TownRecreation implements RecreationContext {
                         seat.pos(),
                         seat.sitterFeetY(),
                         seat.facing().toYRot(),
-                        seat.approach()
+                        seat.pos()
                 )
         );
     }

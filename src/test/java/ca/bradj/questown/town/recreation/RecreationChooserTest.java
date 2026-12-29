@@ -18,12 +18,10 @@ import java.util.stream.Stream;
 
 class RecreationChooserTest {
 
-    private static final Seat A = new Seat(
-            new BlockPos(10, 64, 10), Seat.Height.MARKER, Direction.NORTH
-    );
-    private static final Seat B = new Seat(
-            new BlockPos(12, 64, 10), Seat.Height.MARKER, Direction.EAST
-    );
+    private static final Seat A =
+            new Seat(new BlockPos(10, 64, 10), Direction.NORTH);
+    private static final Seat B =
+            new Seat(new BlockPos(12, 64, 10), Direction.EAST);
 
     /** Returns the given rolls in order, each checked against its bound. */
     private static IntUnaryOperator rolls(int... values) {
@@ -79,20 +77,18 @@ class RecreationChooserTest {
     @Test
     void rollInTheSitShare_sitsOnAFreeSeat() {
         RecreationSites sites = new RecreationSites(List.of(A));
-        RecreationChooser.Plan plan = RecreationChooser.choose(
-                sites, Set.of(), rolls(2, 0)
-        ).orElseThrow();
-        Assertions.assertEquals(RecreationChooser.Activity.SIT, plan.activity());
-        Assertions.assertEquals(A, plan.seat());
-        Assertions.assertEquals(A.approach(), plan.target());
+        Assertions.assertEquals(
+                Optional.of(A),
+                RecreationChooser.choose(sites, Set.of(), rolls(2, 0))
+        );
     }
 
     @Test
     void aClaimedSeat_isSkipped() {
         RecreationSites sites = new RecreationSites(List.of(A, B));
-        RecreationChooser.Plan plan = RecreationChooser.choose(
-                sites, Set.of(A.pos()), rolls(0, 0)
-        ).orElseThrow();
-        Assertions.assertEquals(B, plan.seat());
+        Assertions.assertEquals(
+                Optional.of(B),
+                RecreationChooser.choose(sites, Set.of(A.pos()), rolls(0, 0))
+        );
     }
 }

@@ -9,11 +9,11 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Finds the seating markers in a town's registered rooms. A marker outside
@@ -37,27 +37,24 @@ public final class RecreationSiteScanner {
         List<Seat> seats = new ArrayList<>();
         for (RoomRecipeMatch<MCRoom> match : rooms) {
             for (BlockPos pos : interior(match.getRoom())) {
-                Seat seat = seatAt(level, pos);
-                if (seat != null) {
-                    seats.add(seat);
-                }
+                seatAt(level, pos).ifPresent(seats::add);
             }
         }
         return new RecreationSites(seats);
     }
 
-    /** A seating marker at {@code pos}, facing its white line, or null. */
-    static @Nullable Seat seatAt(BlockGetter level, BlockPos pos) {
+    /** A seating marker at {@code pos}, facing its white line. */
+    static Optional<Seat> seatAt(BlockGetter level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
         if (!(state.getBlock() instanceof SeatingMarkerBlock)) {
-            return null;
+            return Optional.empty();
         }
         Direction facing = state.getValue(SeatingMarkerBlock.FACING);
-        return new Seat(pos, Seat.Height.MARKER, facing);
+        return Optional.of(new Seat(pos, facing));
     }
 
     static boolean isSeat(BlockGetter level, BlockPos pos) {
-        return seatAt(level, pos) != null;
+        return seatAt(level, pos).isPresent();
     }
 
     /**

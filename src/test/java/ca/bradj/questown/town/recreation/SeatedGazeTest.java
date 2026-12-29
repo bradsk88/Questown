@@ -10,6 +10,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Stream;
 
 class SeatedGazeTest {
@@ -39,14 +40,17 @@ class SeatedGazeTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("looksAtNoOne")
     void looksAtNoOne(String reason, List<Vec3> others) {
-        Assertions.assertNull(SeatedGaze.pick(EYE, EAST, others), reason);
+        Assertions.assertEquals(
+                Optional.empty(), SeatedGaze.pick(EYE, EAST, others), reason
+        );
     }
 
     @Test
     void someoneInFront_isLookedAt() {
         Vec3 passer = new Vec3(4.5, 65, 2.5);
         Assertions.assertEquals(
-                passer, SeatedGaze.pick(EYE, EAST, List.of(passer))
+                Optional.of(passer),
+                SeatedGaze.pick(EYE, EAST, List.of(passer))
         );
     }
 
@@ -55,7 +59,8 @@ class SeatedGazeTest {
         Vec3 near = new Vec3(2.5, 65, 1.5);
         Vec3 farther = new Vec3(5.5, 65, -1.5);
         Assertions.assertEquals(
-                near, SeatedGaze.pick(EYE, EAST, List.of(farther, near))
+                Optional.of(near),
+                SeatedGaze.pick(EYE, EAST, List.of(farther, near))
         );
     }
 

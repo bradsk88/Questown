@@ -2,9 +2,9 @@ package ca.bradj.questown.town.recreation;
 
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Where a seated villager looks: the nearest villager or player in front of
@@ -32,9 +32,9 @@ public final class SeatedGaze {
      * @param others the eyes of the villagers and players nearby, not this
      *               one's
      * @return the nearest of {@code others} within {@link #RADIUS} that the
-     * head can turn to, or null
+     * head can turn to
      */
-    public static @Nullable Vec3 pick(
+    public static Optional<Vec3> pick(
             Vec3 eye,
             float bodyYaw,
             List<Vec3> others
@@ -53,7 +53,7 @@ public final class SeatedGaze {
             best = o;
             bestDist = d;
         }
-        return best;
+        return Optional.ofNullable(best);
     }
 
     /**
