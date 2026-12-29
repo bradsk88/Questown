@@ -9,11 +9,8 @@ import net.minecraft.advancements.critereon.AbstractCriterionTriggerInstance;
 import net.minecraft.advancements.critereon.DeserializationContext;
 import net.minecraft.advancements.critereon.EntityPredicate;
 import net.minecraft.advancements.critereon.SimpleCriterionTrigger;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.player.Player;
 
 import java.util.function.Predicate;
 
@@ -23,21 +20,14 @@ public class TutorialTrigger extends SimpleCriterionTrigger<TutorialTrigger.Inst
             Questown.MODID, "tutorial_trigger"
     );
 
-    /** How close to the flag a player must be to count as playing the town. */
-    public static final double NEAR_FLAG_REACH = 16.0D;
-
-    public void triggerForNearestPlayer(
-            ServerLevel level,
-            Triggers trigger,
-            BlockPos nearPos
+    /** Grants {@code trigger} to each of {@code players}. */
+    public void triggerFor(
+            Iterable<ServerPlayer> players,
+            Triggers trigger
     ) {
-        Player np = level.getNearestPlayer(
-                nearPos.getX(), nearPos.getY(), nearPos.getZ(), NEAR_FLAG_REACH, false
-        );
-        if (!(np instanceof ServerPlayer sp)) {
-            return;
+        for (ServerPlayer sp : players) {
+            trigger(sp, trigger);
         }
-        trigger(sp, trigger);
     }
 
     public enum Triggers {

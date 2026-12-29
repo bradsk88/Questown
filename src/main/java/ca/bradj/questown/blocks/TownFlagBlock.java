@@ -312,6 +312,7 @@ public class TownFlagBlock extends BaseEntityBlock {
             return;
         }
         if (level.getBlockEntity(pos) instanceof TownFlagBlockEntity flag) {
+            flag.playerInteracted(player);
             flag.grantStarterMap(player);
         }
         warnIfNearAnotherFlag(level, pos, player);
@@ -412,6 +413,7 @@ public class TownFlagBlock extends BaseEntityBlock {
         if (!(level.getBlockEntity(pos) instanceof TownFlagBlockEntity entity)) {
             return InteractionResult.sidedSuccess(true);
         }
+        entity.playerInteracted((ServerPlayer) player);
 
         BlockState flagState = level.getBlockState(pos);
         FlagPhase phase = flagState.hasProperty(PHASE) ? flagState.getValue(PHASE) : FlagPhase.ACTIVE;

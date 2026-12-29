@@ -191,7 +191,25 @@ public final class TownCraftingRecipe implements Recipe<Container> {
         player.sendSystemMessage(Compat.translatable(
                 "message.flag_crafting.created", nameBeforeAddEmptiesTheStack
         ));
-        if (advancement != null) {
+        triggerAdvancementUnlessOptedOut(player, flagPos);
+    }
+
+    private void triggerAdvancementUnlessOptedOut(
+            ServerPlayer player,
+            BlockPos flagPos
+    ) {
+        if (advancement == null) {
+            return;
+        }
+        if (!(player.getLevel().getBlockEntity(flagPos)
+                instanceof TownFlagBlockEntity flag)) {
+            QT.GUI_LOGGER.error(
+                    "No flag at position {}. Advancement for {} not granted.",
+                    flagPos, id
+            );
+            return;
+        }
+        if (flag.hasNotificationsOn(player)) {
             AdvancementsInit.ROOM_TRIGGER.trigger(player, advancement);
         }
     }
