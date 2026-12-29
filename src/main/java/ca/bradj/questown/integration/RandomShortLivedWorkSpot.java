@@ -14,7 +14,8 @@ import org.jetbrains.annotations.Nullable;
 public class RandomShortLivedWorkSpot extends JobPhaseModifier {
 
     // TODO: Consider namespacing these to the rule's class name to isolate rules from each other.
-    private static final String DATA_KEY_WORKSPOT_OVERRIDE = "questown:work_spot_override";
+    static final String DATA_KEY_WORKSPOT_OVERRIDE =
+            "questown:work_spot_override";
     private static final String DATA_KEY_WORKSPOT_OVERRIDE_UNTIL = "questown:work_spot_override_until";
 
     private final boolean preferSocial;

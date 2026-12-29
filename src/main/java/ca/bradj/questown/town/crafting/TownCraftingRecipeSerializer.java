@@ -27,7 +27,7 @@ public final class TownCraftingRecipeSerializer
                 GsonHelper.getAsBoolean(
                         json, "waits_for_a_room_that_needs_it", false
                 ),
-                GsonHelper.getAsBoolean(json, "after_onboarding", false),
+                GsonHelper.getAsBoolean(json, "past_onboarding_only", false),
                 GsonHelper.getAsString(json, "hint", null),
                 advancementOrNull(json)
         );
@@ -62,7 +62,7 @@ public final class TownCraftingRecipeSerializer
                 r.unlockedByQuest(), FriendlyByteBuf::writeResourceLocation
         );
         buf.writeBoolean(r.waitsForARoomThatNeedsIt());
-        buf.writeBoolean(r.afterOnboarding());
+        buf.writeBoolean(r.pastOnboardingOnly());
         buf.writeNullable(r.hintKey(), FriendlyByteBuf::writeUtf);
         buf.writeNullable(r.advancement(), FriendlyByteBuf::writeEnum);
     }

@@ -10,7 +10,11 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.IntUnaryOperator;
 
-/** Picks what a villager on downtime does next: sit on a free seat, or the town's ordinary wander. */
+/**
+ * Picks what a villager on downtime does next: sit on a free seat, or
+ * wander as {@link ca.bradj.questown.integration.RandomShortLivedWorkSpot}
+ * does.
+ */
 public final class RecreationChooser {
 
     private RecreationChooser() {

@@ -668,13 +668,7 @@ public class VisitorMobEntity extends PathfinderMob implements VillagerStats {
         detectNearbyDistractions(sl);
         town.getVillagerHandle().getLookTarget(getVUID()).ifPresentOrElse(
                 lookControl::setLookAt,
-                () -> {
-                    if (seat != null) {
-                        gazeFromSeat(sl);
-                    } else {
-                        setLookFromBrain();
-                    }
-                }
+                () -> lookWithoutTarget(sl)
         );
 
         boolean starving = town.getVillagerHandle().isStarving(getVUID());
@@ -707,16 +701,7 @@ public class VisitorMobEntity extends PathfinderMob implements VillagerStats {
             return;
         }
 
-        Optional<PoseInPlace> requested = town.getVillagerHandle().getRequestedPose(uuid);
-        requested.ifPresent(this::applyRequestedPose);
-        if (seat != null && requested.map(p -> !p.seated()).orElse(true)) {
-            standUpFromSeat();
-        }
-        if (seat != null && !DowntimeWork.matches(j.getId())) {
-            // A seat is for downtime: a villager called to eat or work gets up.
-            town.getVillagerHandle().clearPoseRequests(uuid);
-            standUpFromSeat();
-        }
+        applyPoseAndSeat(j.getId());
 
         if (seat == null) {
             trySetWalkTargetFromJob(j);
@@ -798,6 +783,32 @@ public class VisitorMobEntity extends PathfinderMob implements VillagerStats {
     // State management should be done via the town block. This entity should
     // only handle cosmetic stuff like position, pose, etc.
 
+    private void lookWithoutTarget(ServerLevel sl) {
+        if (seat != null) {
+            gazeFromSeat(sl);
+            return;
+        }
+        setLookFromBrain();
+    }
+
+    private void applyPoseAndSeat(JobID jobId) {
+        Optional<PoseInPlace> requested =
+                town.getVillagerHandle().getRequestedPose(uuid);
+        requested.ifPresent(this::applyRequestedPose);
+        if (seat == null) {
+            return;
+        }
+        if (requested.map(p -> !p.seated()).orElse(true)) {
+            standUpFromSeat();
+            return;
+        }
+        // A seat is for downtime: a villager called to eat or work gets up.
+        if (!DowntimeWork.matches(jobId)) {
+            town.getVillagerHandle().clearPoseRequests(uuid);
+            standUpFromSeat();
+        }
+    }
+
     private void applyRequestedPose(PoseInPlace pose) {
         if (pose.seated()) {
             sitOn(pose);
@@ -858,8 +869,8 @@ public class VisitorMobEntity extends PathfinderMob implements VillagerStats {
     }
 
     /**
-     * Where this villager is saved. A seat isn't saved, so a sitter is saved standing where it would get
-     * up, not inside its seat (the town's own record, {@code TownFlagState.captureVillager}, reads this too).
+     * Where this villager is saved. A seat isn't saved, so a sitter is saved
+     * standing where it would get up, not inside its seat.
      */
     public Vec3 savedPosition() {
         if (seat == null) {

@@ -22,11 +22,11 @@ public final class FlagCraftGates {
     }
 
     /** A row kept for towns past onboarding; any other row ignores it. */
-    public static boolean visibleAfterOnboarding(
-            boolean afterOnboarding,
+    public static boolean visiblePastOnboarding(
+            boolean pastOnboardingOnly,
             boolean pastOnboarding
     ) {
-        return !afterOnboarding || pastOnboarding;
+        return !pastOnboardingOnly || pastOnboarding;
     }
 
     public static <K, T> List<K> roomsNeeding(

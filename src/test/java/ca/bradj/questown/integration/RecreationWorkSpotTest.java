@@ -17,7 +17,9 @@ import java.util.Set;
 
 class RecreationWorkSpotTest {
 
-    private static final Seat SEAT = new Seat(new BlockPos(10, 64, 10), Seat.Height.MARKER, Direction.NORTH);
+    private static final Seat SEAT = new Seat(
+            new BlockPos(10, 64, 10), Seat.Height.MARKER, Direction.NORTH
+    );
     private static final BlockPos FAR = new BlockPos(40, 64, 40);
 
     private static class MapData implements UnsafeVillagerData {
@@ -92,12 +94,21 @@ class RecreationWorkSpotTest {
         return new FakeTown(new RecreationSites(List.of(SEAT)));
     }
 
+    private static void putOnTheTownWander(MapData data, BlockPos spot) {
+        data.write(
+                RandomShortLivedWorkSpot.DATA_KEY_WORKSPOT_OVERRIDE,
+                Long.toString(spot.asLong())
+        );
+    }
+
     @Test
     void aTownWithNoSeats_leavesItToTheWander() {
         MapData data = new MapData();
         FakeTown town = new FakeTown(RecreationSites.NONE);
         Assertions.assertFalse(RecreationWorkSpot.step(data, FAR, town));
-        Assertions.assertEquals("1100", data.get(RecreationWorkSpot.WANDER_UNTIL));
+        Assertions.assertEquals(
+                "1100", data.get(RecreationWorkSpot.WANDER_UNTIL)
+        );
     }
 
     @Test
@@ -116,12 +127,14 @@ class RecreationWorkSpotTest {
         FakeTown town = oneSeat();
         Assertions.assertTrue(RecreationWorkSpot.step(data, FAR, town));
         Assertions.assertEquals(SEAT.pos(), RecreationWorkSpot.claimedSeat(data));
-        Assertions.assertTrue(RecreationWorkSpot.hasTargetChanged(data, FAR));
+        Assertions.assertTrue(
+                RecreationWorkSpot.hasTargetChanged(data, FAR)
+        );
         Assertions.assertEquals(List.of(), town.calls);
     }
 
     @Test
-    void arriving_sitsForSitFor_thenStandsAndClears() {
+    void arriving_sitsAWhile_thenStandsAndClears() {
         MapData data = new MapData();
         FakeTown town = oneSeat();
         RecreationWorkSpot.step(data, FAR, town);
@@ -153,7 +166,7 @@ class RecreationWorkSpotTest {
     }
 
     @Test
-    void aSeatOutOfReach_isGivenUpAfterGiveUpWalking() {
+    void aSeatOutOfReach_isGivenUpAfterAWhile() {
         MapData data = new MapData();
         FakeTown town = oneSeat();
         RecreationWorkSpot.step(data, FAR, town);
@@ -170,7 +183,7 @@ class RecreationWorkSpotTest {
     @Test
     void aVillagerAlreadyOnTheTownWander_isLeftToIt() {
         MapData data = new MapData();
-        data.write("questown:work_spot_override", Long.toString(FAR.asLong()));
+        putOnTheTownWander(data, FAR);
         FakeTown town = oneSeat();
         Assertions.assertFalse(RecreationWorkSpot.step(data, FAR, town));
         Assertions.assertEquals(0, town.scans);

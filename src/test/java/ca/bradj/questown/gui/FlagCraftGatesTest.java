@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.Arrays;
@@ -89,20 +90,25 @@ class FlagCraftGatesTest {
         return out;
     }
 
-    @Test
-    void afterOnboardingRow_hiddenUntilThePathsStart() {
-        Assertions.assertFalse(
-                FlagCraftGates.visibleAfterOnboarding(true, false)
-        );
-        Assertions.assertTrue(
-                FlagCraftGates.visibleAfterOnboarding(true, true)
-        );
-    }
-
-    @Test
-    void otherRows_ignoreOnboarding() {
-        Assertions.assertTrue(
-                FlagCraftGates.visibleAfterOnboarding(false, false)
+    @ParameterizedTest(name = "{3}")
+    @CsvSource({
+            "true, false, false, a past-onboarding row waits for the paths",
+            "true, true, true, a past-onboarding row shows once they start",
+            "false, false, true, any other row shows during onboarding",
+            "false, true, true, any other row shows after onboarding",
+    })
+    void visiblePastOnboarding(
+            boolean pastOnboardingOnly,
+            boolean pastOnboarding,
+            boolean want,
+            String reason
+    ) {
+        Assertions.assertEquals(
+                want,
+                FlagCraftGates.visiblePastOnboarding(
+                        pastOnboardingOnly, pastOnboarding
+                ),
+                reason
         );
     }
 }

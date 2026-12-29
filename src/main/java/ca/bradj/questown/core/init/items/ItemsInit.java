@@ -36,7 +36,10 @@ public class ItemsInit {
     public static final Holder<Item> FALSE_WALL_BLOCK = ITEMS.register(FalseWallBlock.ID, FalseWallItem::new);
     public static final Holder<Item> SEATING_MARKER_BLOCK = ITEMS.register(
             SeatingMarkerBlock.ID,
-            () -> new BlockItem(BlocksInit.SEATING_MARKER_BLOCK.get(), Questown.DEFAULT_ITEM_PROPS)
+            () -> new BlockItem(
+                    BlocksInit.SEATING_MARKER_BLOCK.get(),
+                    Questown.DEFAULT_ITEM_PROPS
+            )
     );
 
     public static final Holder<Item> JOB_BOARD_BLOCK = ITEMS.register(
@@ -160,7 +163,8 @@ public class ItemsInit {
         if (level.getBlockEntity(pos) instanceof TownFlagBlockEntity) {
             return false;
         }
-        // The marker turns itself in SeatingMarkerBlock.use, which a cancelled event never reaches.
+        // The marker turns itself in SeatingMarkerBlock.use, which a
+        // cancelled event never reaches.
         if (level.getBlockState(pos).getBlock() instanceof SeatingMarkerBlock) {
             return false;
         }

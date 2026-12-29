@@ -960,27 +960,34 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
             return;
         }
         boolean postedAny = false;
-        boolean announcedUnlock = false;
+        boolean postedStarter = false;
         for (QuestPath path : curatedPaths.get()) {
             Set<String> posted = pathBatchIds(path, false);
             Set<String> done = pathBatchIds(path, true);
             for (QuestPath.Batch b : QuestPathProgress.toPost(path, posted, done)) {
                 if (b.isStarter()) {
                     view.fireTutorialTrigger(TutorialTrigger.Triggers.TutorialComplete);
-                    // A starter posts once per town, at the fork: the moment pastOnboarding() turns true.
-                    if (!announcedUnlock) {
-                        view.broadcastMessage("You've unlocked cosmetic crafting recipes! See the crafting tab on the town flag.");
-                        announcedUnlock = true;
-                    }
+                    postedStarter = true;
                 }
                 addPathBatch(view, path, b);
                 postedAny = true;
             }
             announceIfFinished(view, path, posted, done);
         }
+        if (postedStarter) {
+            announceCosmeticUnlock(view);
+        }
         if (postedAny) {
             notifyNewQuests(view);
         }
+    }
+
+    /**
+     * Starters post once per town, at the fork: the moment
+     * {@link #pastOnboarding()} turns true.
+     */
+    private static void announceCosmeticUnlock(TutorialTownView view) {
+        view.broadcastMessage("message.questown.cosmetic_crafting_unlocked");
     }
 
     /** Fires a finished path's advancement, once per session, and says more paths are coming, once per player. */
@@ -1673,9 +1680,18 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         return !pastOnboarding();
     }
 
-    /** True once the paths start, or for a town that never had onboarding quests. Unlocks the cosmetic crafting recipes. */
+    /** True once the paths start, or for a town that never had onboarding. */
     public boolean pastOnboarding() {
-        return getAll().stream().noneMatch(Quest::isOnboarding) || atTheFork();
+        return pastOnboarding(
+                getAll().stream().anyMatch(Quest::isOnboarding), atTheFork()
+        );
+    }
+
+    static boolean pastOnboarding(
+            boolean anyOnboardingQuest,
+            boolean atTheFork
+    ) {
+        return !anyOnboardingQuest || atTheFork;
     }
 
     private static final String GATHERER_ROOT = "gatherer";

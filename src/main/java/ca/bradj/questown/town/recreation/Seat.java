@@ -17,7 +17,7 @@ public record Seat(BlockPos pos, Height height, Direction facing, BlockPos appro
         /** A seating marker: one pixel thick, so the sitter is on the floor. */
         MARKER(1.0 / 16.0);
 
-        public final double surface;
+        private final double surface;
 
         Height(double surface) {
             this.surface = surface;
@@ -25,9 +25,9 @@ public record Seat(BlockPos pos, Height height, Direction facing, BlockPos appro
     }
 
     /** How far below the seat surface a seated villager's feet are: the sitting model's hips sit on the surface. */
-    public static final double SITTER_FEET_BELOW_SURFACE = 0.55;
+    private static final double SITTER_FEET_BELOW_SURFACE = 0.55;
 
-    public double sitterFeetY() {
+    double sitterFeetY() {
         return pos.getY() + height.surface - SITTER_FEET_BELOW_SURFACE;
     }
 }

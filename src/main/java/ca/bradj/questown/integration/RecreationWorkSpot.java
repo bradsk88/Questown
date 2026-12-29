@@ -30,15 +30,16 @@ public class RecreationWorkSpot extends JobPhaseModifier {
     static final String STARTED = "questown:recreation_started";
     static final String UNTIL = "questown:recreation_until";
     static final String WANDER_UNTIL = "questown:recreation_wander_until";
-    private static final String WANDER_SPOT = "questown:work_spot_override";
 
     // A downtime spell lasts MaxDowntimeTicks (1000 by default), so several of these fit in one.
     static final long SIT_FOR = 300;
     /** A villager that can't reach its seat in this long gives up and picks again. */
     static final long GIVE_UP_WALKING = 1200;
     /**
-     * After choosing to wander, how long before choosing again: the wander's own retry when it finds no
-     * spot. Choosing scans every room, so it isn't done every tick.
+     * After choosing to wander, how long before choosing again: as long as
+     * {@code RandomShortLivedWorkSpot.RETRY_AFTER_FAILURE_TICKS}, its retry
+     * when it finds no spot. Choosing scans every room, so it isn't done
+     * every tick.
      */
     static final long WANDER_FOR = 100;
 
@@ -82,7 +83,7 @@ public class RecreationWorkSpot extends JobPhaseModifier {
 
     /** Advances the villager's sit by a tick. False when it is wandering instead. */
     static boolean step(UnsafeVillagerData data, BlockPos position, RecreationContext ctx) {
-        if (data.get(WANDER_SPOT) != null && data.get(ACTIVITY) == null) {
+        if (data.get(RandomShortLivedWorkSpot.DATA_KEY_WORKSPOT_OVERRIDE) != null && data.get(ACTIVITY) == null) {
             return false;
         }
         String activityName = data.get(ACTIVITY);
@@ -173,7 +174,7 @@ public class RecreationWorkSpot extends JobPhaseModifier {
         return target != null && !target.equals(jobSite);
     }
 
-    /** The seat a villager holds, from its data, or null. */
+    /** The seat a villager sits on or is walking to, or null. */
     public static @Nullable BlockPos claimedSeat(UnsafeVillagerData data) {
         Seat s = seat(data.get(SEAT));
         return s == null ? null : s.pos();

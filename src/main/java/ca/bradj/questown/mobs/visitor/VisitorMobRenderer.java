@@ -19,7 +19,11 @@ public class VisitorMobRenderer extends HumanoidMobRenderer<VisitorMobEntity, Pl
     public VisitorMobRenderer(
             EntityRendererProvider.Context ctx
     ) {
-        super(ctx, new VisitorModel(ctx.bakeLayer(ModelLayers.PLAYER_SLIM), true), 0.5F);
+        super(
+                ctx,
+                new VisitorModel(ctx.bakeLayer(ModelLayers.PLAYER_SLIM), true),
+                0.5F
+        );
         this.addLayer(new VisitorArrowLayer(ctx, this));
         this.addLayer(new SpinningCubeLayer<>(this));
     }

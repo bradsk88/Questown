@@ -45,7 +45,7 @@ public final class TownCraftingRecipe implements Recipe<Container> {
     private final ItemStack result;
     private final @Nullable ResourceLocation unlockedByQuest;
     private final boolean waitsForARoomThatNeedsIt;
-    private final boolean afterOnboarding;
+    private final boolean pastOnboardingOnly;
     private final @Nullable String hintKey;
     private final @Nullable RoomTrigger.Triggers advancement;
 
@@ -57,7 +57,7 @@ public final class TownCraftingRecipe implements Recipe<Container> {
             ItemStack result,
             @Nullable ResourceLocation unlockedByQuest,
             boolean waitsForARoomThatNeedsIt,
-            boolean afterOnboarding,
+            boolean pastOnboardingOnly,
             @Nullable String hintKey,
             @Nullable RoomTrigger.Triggers advancement
     ) {
@@ -68,7 +68,7 @@ public final class TownCraftingRecipe implements Recipe<Container> {
         this.result = result;
         this.unlockedByQuest = unlockedByQuest;
         this.waitsForARoomThatNeedsIt = waitsForARoomThatNeedsIt;
-        this.afterOnboarding = afterOnboarding;
+        this.pastOnboardingOnly = pastOnboardingOnly;
         this.hintKey = hintKey;
         this.advancement = advancement;
     }
@@ -117,8 +117,8 @@ public final class TownCraftingRecipe implements Recipe<Container> {
         return waitsForARoomThatNeedsIt;
     }
 
-    boolean afterOnboarding() {
-        return afterOnboarding;
+    boolean pastOnboardingOnly() {
+        return pastOnboardingOnly;
     }
 
     public ItemStack icon() {
@@ -141,7 +141,7 @@ public final class TownCraftingRecipe implements Recipe<Container> {
     public boolean hasGate() {
         return unlockedByQuest != null
                 || waitsForARoomThatNeedsIt
-                || afterOnboarding;
+                || pastOnboardingOnly;
     }
 
     public boolean shows(
@@ -152,8 +152,8 @@ public final class TownCraftingRecipe implements Recipe<Container> {
         if (!FlagCraftGates.visible(unlockedByQuest, postedQuests)) {
             return false;
         }
-        if (!FlagCraftGates.visibleAfterOnboarding(
-                afterOnboarding, pastOnboarding
+        if (!FlagCraftGates.visiblePastOnboarding(
+                pastOnboardingOnly, pastOnboarding
         )) {
             return false;
         }

@@ -4,6 +4,6 @@
   "result": {
     "item": "questown:seating_marker_block"
   },
-  "after_onboarding": true,
+  "past_onboarding_only": true,
   "hint": "menu.flag_crafting.seating_marker_hint"
 }

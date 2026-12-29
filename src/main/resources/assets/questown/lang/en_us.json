@@ -36,6 +36,7 @@
   "message.questown.relocation.dormant_not_eligible": "This town isn't packed away.",
   "message.questown.relocation.cancelled": "Moving cancelled. Your townsfolk are coming back.",
   "message.questown.relocation.cancel_not_eligible": "This town isn't packing up.",
+  "message.questown.cosmetic_crafting_unlocked": "You've unlocked cosmetic crafting recipes! See the crafting tab on the town flag.",
   "menu.flag_crafting.title": "Town Crafting",
   "menu.flag_crafting.makes": "Makes %s from %s.",
   "menu.flag_crafting.makes_free": "Makes %s.",
