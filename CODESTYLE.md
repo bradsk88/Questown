@@ -93,9 +93,15 @@ if (jobId.rootId().equals("hunter")) {
 }
 ```
 ```json
-// ✅ Good: the job's work state names the rule (FirstHunterRawFoodRule
-// holds the logic; hunter_unmapped_sword_short.json)
-"rules": ["first_hunter_raw_food"]
+// ✅ Good: the job's JSON names the rule (FirstHunterRawFoodRule holds
+// the logic; hunter_unmapped_sword_short.json)
+"special": [
+  {
+    "type": "core_state",
+    "state": "EXTRACTING_PRODUCT",
+    "rules": ["first_hunter_raw_food"]
+  }
+]
 ```
 
 **Review check**: Flag any new branch on a job id, job root, special-rule
