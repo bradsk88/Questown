@@ -11,31 +11,45 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 class BiomeLootDefaultTableTest {
 
     private static final Path DATA =
             Path.of("src/main/resources/data/questown");
-    private static final Path JOBS = DATA.resolve("questown_jobs");
-    private static final Path LOOT_TABLES = DATA.resolve("loot_tables");
 
     @Test
     void everyBiomeLootJob_hasItsDefaultTable_elseTripsBringForage()
             throws IOException {
+        Assertions.assertEquals(List.of(), jobsMissingTheirDefaultTable());
+    }
+
+    private static List<String> jobsMissingTheirDefaultTable()
+            throws IOException {
         List<String> missing = new ArrayList<>();
-        try (var files = Files.list(JOBS)) {
-            for (Path f : files.toList()) {
-                JsonObject result = read(f).getAsJsonObject("result");
-                if (!"biome_loot".equals(result.get("type").getAsString())) {
-                    continue;
-                }
-                String table = result.get("default").getAsString();
-                if (!Files.exists(LOOT_TABLES.resolve(table + ".json"))) {
-                    missing.add(f.getFileName() + " -> " + table);
-                }
+        try (var files = Files.list(DATA.resolve("questown_jobs"))) {
+            for (Path job : files.toList()) {
+                defaultTableIfBiomeLoot(job)
+                        .filter(table -> !tableExists(table))
+                        .ifPresent(table -> missing.add(
+                                job.getFileName() + " -> " + table));
             }
         }
-        Assertions.assertEquals(List.of(), missing);
+        return missing;
+    }
+
+    private static Optional<String> defaultTableIfBiomeLoot(Path job)
+            throws IOException {
+        JsonObject result = read(job).getAsJsonObject("result");
+        if (!"biome_loot".equals(result.get("type").getAsString())) {
+            return Optional.empty();
+        }
+        return Optional.of(result.get("default").getAsString());
+    }
+
+    private static boolean tableExists(String table) {
+        Path tables = DATA.resolve("loot_tables");
+        return Files.exists(tables.resolve(table + ".json"));
     }
 
     private static JsonObject read(Path f) throws IOException {
