@@ -54,10 +54,14 @@ public class ItemJobsScreen extends CompatScreen {
     private final @Nullable UUID skillVillager;
     private final boolean skillLocked;
     private final int flagBops;
-    // This frame's "…" after each card's Produces strip: a click opens that job's full list.
-    private final List<ProducesMore> producesMore = new ArrayList<>();
+    private final List<ProducesEllipsis> producesEllipsesThisFrame =
+            new ArrayList<>();
 
-    private record ProducesMore(GuiRect box, Component jobName, List<Ingredient> produces) {
+    private record ProducesEllipsis(
+            GuiRect box,
+            Component jobName,
+            List<Ingredient> produces
+    ) {
     }
 
     public ItemJobsScreen(
@@ -209,7 +213,7 @@ public class ItemJobsScreen extends CompatScreen {
             float partialTicks
     ) {
         this.addButton.visible = skillVillager != null || !getFirst().isEmpty();
-        this.producesMore.clear();
+        this.producesEllipsesThisFrame.clear();
     }
 
     @Override
@@ -271,14 +275,8 @@ public class ItemJobsScreen extends CompatScreen {
             double y,
             int p_94697_
     ) {
-        for (ProducesMore m : producesMore) {
-            GuiRect b = m.box();
-            if (UtilClean.isCoordInBox(x, y, b.getX(), b.getY(), b.getWidth(), b.getHeight())) {
-                if (this.minecraft != null) {
-                    this.minecraft.setScreen(new JobProducesScreen(this, m.jobName(), m.produces()));
-                }
-                return true;
-            }
+        if (openProducesListAt(x, y)) {
+            return true;
         }
         @NotNull GuiRect ta = getTitleArea();
         Supplier<Boolean> in = () -> UtilClean.isCoordInBox(x, y, ta.getX(), ta.getY(), ta.getWidth(), ta.getHeight());
@@ -476,6 +474,21 @@ public class ItemJobsScreen extends CompatScreen {
         return itemTip != null ? itemTip : moreTip;
     }
 
+    private boolean openProducesListAt(double x, double y) {
+        for (ProducesEllipsis e : producesEllipsesThisFrame) {
+            if (!e.box().contains(x, y)) {
+                continue;
+            }
+            if (this.minecraft != null) {
+                this.minecraft.setScreen(
+                        new JobProducesScreen(this, e.jobName(), e.produces())
+                );
+            }
+            return true;
+        }
+        return false;
+    }
+
     private void rememberProducesMore(
             Coordinate stripStart,
             int shown,
@@ -486,7 +499,9 @@ public class ItemJobsScreen extends CompatScreen {
         GuiRect sameBoxAsHover = new GuiRect(
                 ellipsis.x() - 4, ellipsis.y(), 24, 16
         );
-        producesMore.add(new ProducesMore(sameBoxAsHover, jobName, produced));
+        producesEllipsesThisFrame.add(
+                new ProducesEllipsis(sameBoxAsHover, jobName, produced)
+        );
     }
 
     private static @Nullable List<Component> renderItemStrip(

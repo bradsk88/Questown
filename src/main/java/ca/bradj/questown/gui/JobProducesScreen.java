@@ -12,8 +12,9 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /**
- * Everything a job is known to produce, laid out like {@link AddWorkScreen}'s grid but with
- * nothing to click: the job card's "…" opens it, and closing it goes back to the card.
+ * Everything a job is known to produce, laid out like {@link AddWorkScreen}'s
+ * grid but with nothing to click: the job card's "…" opens it, and closing
+ * it goes back to the card.
  */
 public class JobProducesScreen extends CompatScreen {
     private static final int backgroundWidth = 176;
@@ -23,8 +24,6 @@ public class JobProducesScreen extends CompatScreen {
     private static final int buttonWidth = 13;
     private static final int buttonHeight = 13;
 
-    private static final int TEXT_COLOR = 0xFF404040;
-
     private static final int PAGE_PADDING = 10;
     private static final int TITLE_LINE_HEIGHT = 9;
 
@@ -33,7 +32,6 @@ public class JobProducesScreen extends CompatScreen {
     private static final int SLOTS_PER_PAGE = GRID_COLUMNS * GRID_ROWS;
 
     private final @Nullable Screen parent;
-    private final Component jobName;
     private final List<Ingredient> produces;
     private final NineSlice background;
     private final IconButton nextPage;
@@ -48,14 +46,15 @@ public class JobProducesScreen extends CompatScreen {
     ) {
         super(Compat.translatable("menu.job_produces.title", jobName));
         this.parent = parent;
-        this.jobName = jobName;
         this.produces = ImmutableList.copyOf(produces);
         this.background = GuiArt.getRecipeGuiBackground();
         this.nextPage = GuiArt.iconButton(
-                0, 0, buttonWidth, buttonHeight, GuiArt.getArrowNext(), b -> nextPage()
+                0, 0, buttonWidth, buttonHeight, GuiArt.getArrowNext(),
+                b -> nextPage()
         );
         this.previousPage = GuiArt.iconButton(
-                0, 0, buttonWidth, buttonHeight, GuiArt.getArrowPrevious(), b -> previousPage()
+                0, 0, buttonWidth, buttonHeight, GuiArt.getArrowPrevious(),
+                b -> previousPage()
         );
     }
 
@@ -63,18 +62,28 @@ public class JobProducesScreen extends CompatScreen {
         return Pages.count(produces.size(), SLOTS_PER_PAGE);
     }
 
+    private boolean hasMoreThanOnePage() {
+        return totalPages() > 1;
+    }
+
+    private int panelLeft() {
+        return (this.width - backgroundWidth) / 2;
+    }
+
+    private int panelTop() {
+        return (this.height - backgroundHeight) / 2;
+    }
+
     @Override
     protected void init() {
         super.init();
-        int y = (this.height - backgroundHeight) / 2;
-        int pageStringY = y + borderPadding;
-        int x = ((this.width - backgroundWidth) / 2);
-        this.previousPage.x = x + borderPadding;
+        int pageStringY = panelTop() + borderPadding;
+        this.previousPage.x = panelLeft() + borderPadding;
         this.previousPage.y = pageStringY;
-        this.nextPage.x = x + backgroundWidth - buttonWidth - borderPadding;
+        this.nextPage.x =
+                panelLeft() + backgroundWidth - buttonWidth - borderPadding;
         this.nextPage.y = pageStringY;
-        // One page needs no page arrows.
-        if (totalPages() > 1) {
+        if (hasMoreThanOnePage()) {
             this.addRenderableWidget(this.previousPage);
             this.addRenderableWidget(this.nextPage);
         }
@@ -87,9 +96,9 @@ public class JobProducesScreen extends CompatScreen {
             int mouseY,
             float partialTicks
     ) {
-        int x = (this.width - backgroundWidth) / 2;
-        int y = (this.height - backgroundHeight) / 2;
-        this.background.draw(ctx, x, y, backgroundWidth, backgroundHeight);
+        this.background.draw(
+                ctx, panelLeft(), panelTop(), backgroundWidth, backgroundHeight
+        );
     }
 
     @Override
@@ -99,36 +108,66 @@ public class JobProducesScreen extends CompatScreen {
             int mouseY,
             float partialTicks
     ) {
-        int x = ((this.width - backgroundWidth) / 2);
-        int y = (this.height - backgroundHeight) / 2;
-
-        if (totalPages() > 1) {
-            renderPageNum(ctx, x);
+        if (hasMoreThanOnePage()) {
+            renderPageNum(ctx, panelLeft());
         }
+        int x = panelLeft() + PAGE_PADDING;
+        int y = panelTop() + (3 * PAGE_PADDING);
+        int extraTitleHeight = renderWrappedTitle(ctx, x, y);
+        renderProducesGrid(ctx, x, y + extraTitleHeight, mouseX, mouseY);
+    }
 
-        y = y + (3 * PAGE_PADDING);
-        x = x + PAGE_PADDING;
-
-        // A long job name wraps inside the panel; the grid moves down under it.
-        List<FormattedCharSequence> title = ctx.split(
-                Compat.translatable("menu.job_produces.title", jobName), backgroundWidth - 3 * PAGE_PADDING
+    private int renderWrappedTitle(RenderContext ctx, int x, int y) {
+        List<FormattedCharSequence> lines = ctx.split(
+                this.title, backgroundWidth - 3 * PAGE_PADDING
         );
-        for (int i = 0; i < title.size(); i++) {
-            ctx.text(title.get(i), x + PAGE_PADDING, y - 10 + i * TITLE_LINE_HEIGHT, TEXT_COLOR, false);
+        for (int i = 0; i < lines.size(); i++) {
+            int lineY = y - 10 + i * TITLE_LINE_HEIGHT;
+            ctx.darkText(lines.get(i), x + PAGE_PADDING, lineY);
         }
-        y = y + (title.size() - 1) * TITLE_LINE_HEIGHT;
+        return (lines.size() - 1) * TITLE_LINE_HEIGHT;
+    }
 
-        List<Ingredient> page = Pages.slice(produces, currentPage, SLOTS_PER_PAGE);
+    private void renderProducesGrid(
+            RenderContext ctx,
+            int x,
+            int y,
+            int mouseX,
+            int mouseY
+    ) {
+        List<Ingredient> page =
+                Pages.slice(produces, currentPage, SLOTS_PER_PAGE);
         for (int i = 0; i < page.size(); i++) {
-            Ingredient ing = page.get(i);
             int iconX = x + 8 + (i % GRID_COLUMNS) * 18;
-            int iconY = y + (i / GRID_COLUMNS) * 16;
-            Ingredients.render(ctx, ing, iconX, iconY + 1);
-            if (mouseX >= iconX && mouseY >= iconY && mouseX < iconX + 16 && mouseY < iconY + 17) {
-                ctx.fill(iconX, iconY + 1, iconX + 16, iconY + 17, 0x80FFFFFF);
-                this.showTooltip(Ingredients.getName(ing));
-            }
+            int iconY = y + (i / GRID_COLUMNS) * 16 + 1;
+            renderIcon(ctx, page.get(i), iconX, iconY, mouseX, mouseY);
         }
+    }
+
+    private void renderIcon(
+            RenderContext ctx,
+            Ingredient ing,
+            int iconX,
+            int iconY,
+            int mouseX,
+            int mouseY
+    ) {
+        Ingredients.render(ctx, ing, iconX, iconY);
+        if (!isOverIcon(mouseX, mouseY, iconX, iconY)) {
+            return;
+        }
+        ctx.fill(iconX, iconY, iconX + 16, iconY + 16, 0x80FFFFFF);
+        this.showTooltip(Ingredients.getName(ing));
+    }
+
+    private static boolean isOverIcon(
+            int mouseX,
+            int mouseY,
+            int iconX,
+            int iconY
+    ) {
+        return mouseX >= iconX && mouseX < iconX + 16
+                && mouseY >= iconY - 1 && mouseY < iconY + 16;
     }
 
     private void renderPageNum(
@@ -143,8 +182,10 @@ public class JobProducesScreen extends CompatScreen {
                 0x30000000
         );
         String pageString = "Page " + (currentPage + 1) + " / " + totalPages();
-        GuiRect pageArea = GuiRect.union(previousPage.getArea(), nextPage.getArea());
-        GuiRect textArea = GuiRect.centerTextArea(pageArea, this.font, pageString);
+        GuiRect pageArea =
+                GuiRect.union(previousPage.getArea(), nextPage.getArea());
+        GuiRect textArea =
+                GuiRect.centerTextArea(pageArea, this.font, pageString);
         ctx.lightText(pageString, textArea.getX(), textArea.getY());
     }
 
@@ -169,7 +210,8 @@ public class JobProducesScreen extends CompatScreen {
         if (scrollDelta < 0) {
             this.nextPage();
             return true;
-        } else if (scrollDelta > 0) {
+        }
+        if (scrollDelta > 0) {
             this.previousPage();
             return true;
         }
