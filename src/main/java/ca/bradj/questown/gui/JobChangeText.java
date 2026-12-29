@@ -3,7 +3,7 @@ package ca.bradj.questown.gui;
 import java.util.Optional;
 
 /**
- * The change-job panel's line: what to do next (insert a Block of Progress, or click Unlock) and
+ * The change-job panel's line: what to do next (insert a Block of Progress, or pick a root) and
  * when the change happens (the next morning, or at once in creative or for a promised job).
  */
 public record JobChangeText(String key, Optional<String> root, String whenKey) {
