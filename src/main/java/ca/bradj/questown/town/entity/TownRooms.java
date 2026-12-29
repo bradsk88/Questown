@@ -6,7 +6,6 @@ import ca.bradj.questown.logic.RoomRecipes;
 import ca.bradj.questown.logic.TownCycle;
 import ca.bradj.questown.roomrecipes.Matches;
 import ca.bradj.questown.town.WallDetection;
-import ca.bradj.roomrecipes.adapter.Positions;
 import ca.bradj.roomrecipes.adapter.RoomRecipeMatch;
 import ca.bradj.roomrecipes.adapter.RoomRecipeMatches;
 import ca.bradj.roomrecipes.core.space.InclusiveSpace;
@@ -107,7 +106,7 @@ public class TownRooms implements
             MCRoom room
     ) {
         TownFlagBlockEntity entity = entitySupplier.get();
-        grantAdvancement(doorPos);
+        grantAdvancement();
         ServerLevel l = entity.getServerLevel();
         addParticles(l, room, ParticleTypes.HAPPY_VILLAGER);
         Optional<RoomRecipeMatches<MCRoom>> recipe = getActiveRecipes(l, room);
@@ -140,19 +139,10 @@ public class TownRooms implements
         return RecipeDetection.getActiveRecipes(level, room, false);
     }
 
-    private void grantAdvancement(
-            Position doorPos
-    ) {
+    private void grantAdvancement() {
         TownFlagBlockEntity entity = entitySupplier.get();
-        // TODO: Do we need to be smarter than this?
-        //  Is it possible we will grant the advancement to the wrong player?
-        ServerLevel level = entity.getServerLevel();
-        if (level == null) {
-            return;
-        }
-        AdvancementsInit.ROOM_TRIGGER.triggerForNearestPlayer(
-                level, RoomTrigger.Triggers.FirstRoom,
-                Positions.ToBlock(doorPos, entity.getY())
+        AdvancementsInit.ROOM_TRIGGER.triggerFor(
+                entity.notificationRecipients(), RoomTrigger.Triggers.FirstRoom
         );
     }
 
