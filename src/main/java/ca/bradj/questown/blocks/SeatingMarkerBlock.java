@@ -21,27 +21,38 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * A flat seat for villagers on downtime. The white line is on the {@link #FACING} edge, and a seated villager's
- * feet point at it. Right-clicking it with the town wand turns it a quarter clockwise.
+ * A flat seat for villagers on downtime. The white line is on the
+ * {@link #FACING} edge, and a seated villager's feet point at it.
+ * Right-clicking it with a {@link TownWand} turns it a quarter clockwise.
  */
 public class SeatingMarkerBlock extends HorizontalDirectionalBlock {
     public static final String ID = "seating_marker_block";
-    protected static final VoxelShape SHAPE = Block.box(0.0D, 0.0D, 0.0D, 16.0D, 1.0D, 16.0D);
+    private static final VoxelShape SHAPE = Block.box(
+            0.0D, 0.0D, 0.0D, 16.0D, 1.0D, 16.0D
+    );
 
     public SeatingMarkerBlock() {
         super(Compat.blockProps(CompatBlockColor.COLOR_BROWN).noCollission());
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
+        registerDefaultState(
+                stateDefinition.any().setValue(FACING, Direction.NORTH)
+        );
     }
 
     @Override
-    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
+    protected void createBlockStateDefinition(
+            StateDefinition.Builder<Block, BlockState> b
+    ) {
         b.add(FACING);
     }
 
-    /** The line goes on the far edge, so a villager sits facing the way the player looked. */
+    /**
+     * The line goes on the far edge, so a villager sits facing the way the
+     * player looked.
+     */
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext ctx) {
-        return defaultBlockState().setValue(FACING, ctx.getHorizontalDirection());
+        Direction looking = ctx.getHorizontalDirection();
+        return defaultBlockState().setValue(FACING, looking);
     }
 
     @Override
@@ -62,12 +73,16 @@ public class SeatingMarkerBlock extends HorizontalDirectionalBlock {
         return InteractionResult.sidedSuccess(level.isClientSide());
     }
 
-    public static BlockState rotated(BlockState state) {
+    private static BlockState rotated(BlockState state) {
         return state.setValue(FACING, state.getValue(FACING).getClockWise());
     }
 
     @Override
-    public boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
+    public boolean propagatesSkylightDown(
+            BlockState state,
+            BlockGetter level,
+            BlockPos pos
+    ) {
         return true;
     }
 
@@ -77,7 +92,12 @@ public class SeatingMarkerBlock extends HorizontalDirectionalBlock {
     }
 
     @Override
-    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+    public VoxelShape getShape(
+            BlockState state,
+            BlockGetter level,
+            BlockPos pos,
+            CollisionContext ctx
+    ) {
         return SHAPE;
     }
 }

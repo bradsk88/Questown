@@ -8,7 +8,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
-/** A readable name for a job variant ("rod_half_day" -> "Rod (half day)"). A {@code jobs.<root>.<job>} lang key wins. */
+/** A readable name for a job variant ("fill_seed_bin" -> "Fill Seed Bin", "rod_half_day" -> "Rod (half day)"). A {@code jobs.<root>.<job>} lang key wins. */
 public final class JobNames {
 
     private JobNames() {
@@ -25,11 +25,12 @@ public final class JobNames {
     public static String variant(String jobId) {
         List<String> words = new ArrayList<>(Arrays.asList(jobId.toLowerCase(Locale.ROOT).split("_")));
         String length = tripLength(words);
+        // Title Case, like the item names product jobs take ("Wooden Sword").
+        words.replaceAll(w -> w.isEmpty() ? w : Character.toUpperCase(w.charAt(0)) + w.substring(1));
         String name = String.join(" ", words);
         if (name.isEmpty()) {
-            name = jobId;
+            name = Character.toUpperCase(jobId.charAt(0)) + jobId.substring(1);
         }
-        name = Character.toUpperCase(name.charAt(0)) + name.substring(1);
         return length == null ? name : name + " (" + length + ")";
     }
 

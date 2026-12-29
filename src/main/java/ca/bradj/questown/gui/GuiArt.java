@@ -16,6 +16,8 @@ public class GuiArt {
     private static final GuiSprite ARROW_NEXT = new GuiSprite(texture("icons/arrow_next"), 9, 9, 0, 0, 1, 1);
     private static final GuiSprite ARROW_PREVIOUS = new GuiSprite(texture("icons/arrow_previous"), 9, 9, 0, 0, 1, 1);
     private static final GuiSprite PLUS = sprite("icons/recipe_transfer", 7, 7);
+    private static final GuiSprite BONUS_STAR =
+            sprite("icons/bonus_star", 16, 16);
     private static final NineSlice GUI_BACKGROUND = nineSlice("gui_background", 64, 16);
     private static final NineSlice RECIPE_BACKGROUND = nineSlice("single_recipe_background", 64, 16);
     private static final NineSlice BUTTON_ENABLED = nineSlice("button_enabled", 20, 6);
@@ -36,6 +38,10 @@ public class GuiArt {
 
     public static NineSlice getRecipeBackground() {
         return RECIPE_BACKGROUND;
+    }
+
+    public static GuiSprite getBonusStar() {
+        return BONUS_STAR;
     }
 
     public static GuiSprite getArrowNext() {

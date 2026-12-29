@@ -1,0 +1,12 @@
+{
+  "type": "questown:town_crafting",
+  "order": 70,
+  "ingredient": {
+    "item": "minecraft:campfire"
+  },
+  "blocks_of_progress": 1,
+  "result": {
+    "item": "questown:soup_pot_small"
+  },
+  "waits_for_a_room_that_needs_it": true
+}

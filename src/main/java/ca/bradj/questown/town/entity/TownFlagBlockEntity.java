@@ -14,6 +14,7 @@ import ca.bradj.questown.blocks.TownFlagBlock;
 import ca.bradj.questown.blocks.TownFlagSubBlocks;
 import ca.bradj.questown.items.RelocationDeedItem;
 import ca.bradj.questown.commands.DebugLogArgument;
+import ca.bradj.questown.core.Config;
 import ca.bradj.questown.core.VillagerUUID;
 import ca.bradj.questown.core.advancements.ApproachTownTrigger;
 import ca.bradj.questown.core.advancements.RoomTrigger;
@@ -88,6 +89,7 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.players.PlayerList;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -339,6 +341,8 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
     boolean tutorialBopGranted = false;
     int completedProceduralBatches = 0;
     final PathsComingSoonNotice pathsComingSoon = new PathsComingSoonNotice();
+    final FlagNotificationList notificationList =
+            new FlagNotificationList();
 
     public ItemHandler bopItemHandler() {
         return new TownFlagBOPItemHandler(this);
@@ -786,7 +790,9 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
             });
         }
         initializers.add(t -> {
-            t.messages.initialize(t.getServerLevel());
+            t.messages.initialize(
+                    t.getServerLevel(), t::notificationRecipients
+            );
             return true;
         });
         initializers.add(t -> {
@@ -894,12 +900,13 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
         this.messages.broadcastTutorialToast(titleKey, descriptionKey);
     }
 
-    /** Shows "Your camp is ready" once per session to each player who hasn't campfire-slept yet. */
+    /** Shows "Your camp is ready" each night, until the town gate quest is done, to each player who hasn't campfire-slept yet. */
     public void showCampReadyToastIfDue() {
         if (!(level instanceof ServerLevel sl)) {
             return;
         }
-        if (!quests.isCampfireQuestComplete()) {
+        // A campfire night is for the first days only: once the gate brings a villager, the town is past it.
+        if (!quests.isCampfireQuestComplete() || quests.isTownGateQuestComplete()) {
             return;
         }
         // Not until vanilla allows sleeping.
@@ -907,7 +914,7 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
             return;
         }
         ResourceLocation slept = Questown.ResourceLocation(TutorialTrigger.Triggers.FirstCampfireSleep.getID());
-        for (ServerPlayer p : sl.players()) {
+        for (ServerPlayer p : notificationRecipients()) {
             if (p.isSleeping() || !campReadyToastShown.add(p.getUUID())) {
                 continue;
             }
@@ -1036,6 +1043,47 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
         }
     }
 
+    /**
+     * Puts {@code player} at the front of the notification list, unless they
+     * opted out.
+     */
+    public void playerInteracted(ServerPlayer player) {
+        notificationList.interacted(player.getUUID(), notifyPlayers());
+        setChanged();
+    }
+
+    public void optOutOfNotifications(UUID player) {
+        notificationList.optOut(player);
+        setChanged();
+    }
+
+    public void optIntoNotifications(UUID player) {
+        notificationList.optIn(player, notifyPlayers());
+        setChanged();
+    }
+
+    /** False once {@code player} opted out of this flag's notifications. */
+    public boolean hasNotificationsOn(ServerPlayer player) {
+        return !notificationList.isOptedOut(player.getUUID());
+    }
+
+    /** The online players on this flag's notification list. */
+    public ImmutableList<ServerPlayer> notificationRecipients() {
+        ServerLevel sl = getServerLevel();
+        if (sl == null) {
+            return ImmutableList.of();
+        }
+        PlayerList players = sl.getServer().getPlayerList();
+        return notificationList.online(
+                notifyPlayers(),
+                id -> Optional.ofNullable(players.getPlayer(id))
+        );
+    }
+
+    private static int notifyPlayers() {
+        return Compat.configGet(Config.FLAG_NOTIFY_PLAYERS).get();
+    }
+
     /** Gives the player who placed the flag a filled map centred on it. */
     public void grantStarterMap(net.minecraft.server.level.ServerPlayer placer) {
         ServerLevel sl = getServerLevel();
@@ -1076,12 +1124,16 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
         if (broadcast) {
             messages.roomRecipeCreated(room, getTopMatch(this::recipesFromLevel, match));
         }
-        BlockPos pos = Positions.ToBlock(room.doorPos, room.yCoord);
         if (match.anyMatch(SpecialQuests.JOB_BOARD)) {
-            AdvancementsInit.ROOM_TRIGGER.triggerForNearestPlayer(l, RoomTrigger.Triggers.FirstJobBoard, pos);
+            AdvancementsInit.ROOM_TRIGGER.triggerFor(
+                    notificationRecipients(), RoomTrigger.Triggers.FirstJobBoard
+            );
         }
         if (match.anyMatch(Questown.ResourceLocation("store_room"))) {
-            AdvancementsInit.ROOM_TRIGGER.triggerForNearestPlayer(l, RoomTrigger.Triggers.FirstStoreRoom, pos);
+            AdvancementsInit.ROOM_TRIGGER.triggerFor(
+                    notificationRecipients(),
+                    RoomTrigger.Triggers.FirstStoreRoom
+            );
         }
         // TODO: get room for rendering effect
 //        handleRoomChange(room, ParticleTypes.HAPPY_VILLAGER);
@@ -1140,12 +1192,9 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
     public void addRandomJobQuestForVisitor(UUID visitorUUID) {
         TownQuests.addJobQuest(this, quests, VillagerUUID.from(visitorUUID));
         setChanged();
-        // TODO: Town should have owners who all get the cheevo
-        BlockPos bp = getBlockPos();
-        AdvancementsInit.VISITOR_TRIGGER.triggerForNearestPlayer(
-                getServerLevel(),
-                VisitorTrigger.Triggers.FirstJobQuest,
-                bp
+        AdvancementsInit.VISITOR_TRIGGER.triggerFor(
+                notificationRecipients(),
+                VisitorTrigger.Triggers.FirstJobQuest
         );
     }
 
@@ -1374,6 +1423,8 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
         List<BlockPos> anchors = new ArrayList<>();
         anchors.add(flagPos);
         anchors.addAll(pois.getWelcomeMats());
+        // A mineshaft or job board can stand away from the houses; its worker is still in town there.
+        anchors.addAll(roomsHandle.blockRooms());
         roomsHandle.getAllRegisteredDoors().forEach(d -> anchors.add(new BlockPos(d.x, flagPos.getY() + d.scanLevel, d.z)));
         return anchors;
     }
@@ -1551,10 +1602,9 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
         MCRoom gateRoom = new MCRoom(gatePos, ImmutableList.of(InclusiveSpace.from(gatePos).to(gatePos)), welcomeMatBlock.getY());
         quests.markQuestAsComplete(gateRoom, SpecialQuests.TOWN_GATE);
         setChanged();
-        AdvancementsInit.ROOM_TRIGGER.triggerForNearestPlayer(
-                getServerLevel(),
-                RoomTrigger.Triggers.FirstWelcomeMat,
-                welcomeMatBlock
+        AdvancementsInit.ROOM_TRIGGER.triggerFor(
+                notificationRecipients(),
+                RoomTrigger.Triggers.FirstWelcomeMat
         );
     }
 

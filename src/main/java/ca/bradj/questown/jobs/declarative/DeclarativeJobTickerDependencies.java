@@ -21,6 +21,7 @@ import ca.bradj.questown.mobs.visitor.VisitorMobEntity;
 import ca.bradj.questown.town.AbstractWorkStatusStore;
 import ca.bradj.questown.town.TownContainers;
 import ca.bradj.questown.town.entity.TownFlagBlockEntity;
+import ca.bradj.questown.town.recreation.TownRecreation;
 import ca.bradj.questown.town.special.SpecialQuests;
 import ca.bradj.questown.town.workstatus.State;
 import ca.bradj.questown.world.MinecraftWorldAccess;
@@ -36,7 +37,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.ChestBlock;
 import org.jetbrains.annotations.Nullable;
-import ca.bradj.questown.town.recreation.TownRecreation;
 
 import java.util.Collection;
 import java.util.Map;
@@ -248,7 +248,7 @@ public class DeclarativeJobTickerDependencies implements
                 otherVillagerPositions,
                 randomWalkTarget,
                 villagerData,
-                () -> TownRecreation.of(town, entity)
+                () -> TownRecreation.of(town, entity.getUUID())
         );
     }
 
