@@ -22,4 +22,9 @@ final class QuestCardTooltip {
         }
         return lines.build();
     }
+
+    static boolean hasFlavorText(UIQuest quest) {
+        String text = quest.getFlavorText();
+        return text != null && !text.isEmpty();
+    }
 }
