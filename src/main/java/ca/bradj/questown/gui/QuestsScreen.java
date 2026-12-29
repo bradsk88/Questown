@@ -372,10 +372,29 @@ public class QuestsScreen<C extends AbstractQuestsContainer> extends AbstractPag
     }
 
     private static List<Component> itemOrLootTooltip(UIQuest recipe) {
-        if (recipe.getFlavorText() != null && !recipe.getFlavorText().isEmpty()) {
+        if (hasFlavorText(recipe)) {
             return ImmutableList.of(Compat.literal(recipe.getFlavorText()));
         }
-        return recipe.getType() == Quest.QuestType.ITEM ? renderItemQuestTooltip(recipe) : renderLootQuestTooltip(recipe);
+        if (recipe.getType() == Quest.QuestType.ITEM) {
+            return renderItemQuestTooltip(recipe);
+        }
+        return renderLootQuestTooltip(recipe);
+    }
+
+    private static boolean hasFlavorText(UIQuest recipe) {
+        String text = recipe.getFlavorText();
+        return text != null && !text.isEmpty();
+    }
+
+    private boolean openItemJobsFor(UIQuest quest) {
+        if (!QuestTypes.opensItemJobs(quest.getType())) {
+            return false;
+        }
+        if (quest.getIngredients().isEmpty()) {
+            return false;
+        }
+        menu.sendOpenItemJobs(quest.getIngredients().iterator().next());
+        return true;
     }
 
     private static List<Component> withItemJobsHint(List<Component> base) {
@@ -660,8 +679,7 @@ public class QuestsScreen<C extends AbstractQuestsContainer> extends AbstractPag
                     && this.tabs instanceof Tabs tabs && tabs.openTab(VILLAGERS_TAB)) {
                 return true;
             }
-            if (QuestTypes.opensItemJobs(quest.getType()) && !quest.getIngredients().isEmpty()) {
-                menu.sendOpenItemJobs(quest.getIngredients().iterator().next());
+            if (openItemJobsFor(quest)) {
                 return true;
             }
         }
