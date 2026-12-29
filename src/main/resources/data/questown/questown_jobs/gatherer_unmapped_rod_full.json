@@ -4,6 +4,7 @@
   "priority": "5000",
   "parent": "gatherer/rod_half_day",
   "icon": "minecraft:salmon",
+  "bonus": "jobs.bonus.prefer_requested_loot",
   "initial_request": "minecraft:cod",
   "result": {
     "type": "biome_loot",
