@@ -1,13 +1,8 @@
 package ca.bradj.questown.gui;
 
-import ca.bradj.questown.core.Config;
 import ca.bradj.questown.core.init.MenuTypesInit;
 import ca.bradj.questown.core.network.OpenFlagMenuMessage;
-import ca.bradj.questown.mc.Compat;
-import ca.bradj.questown.town.entity.TownFlagBlockEntity;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -21,35 +16,7 @@ import java.util.Collection;
 public class FlagSettingsMenu extends AbstractContainerMenu implements FlagTabsEmbedding {
     private static final Collection<String> ENABLED_TABS = FlagTabs.allExcept(OpenFlagMenuMessage.SETTINGS);
     private final FlagInfo flagInfo;
-    private final Notifications notifications;
-
-    /**
-     * Whether the viewing player gets this flag's notifications, and how many
-     * players the flag notifies.
-     */
-    public record Notifications(boolean on, int listSize) {
-        static final Notifications UNUSED_ON_SERVER =
-                new Notifications(true, 0);
-
-        static Notifications read(FriendlyByteBuf buf) {
-            return new Notifications(buf.readBoolean(), buf.readVarInt());
-        }
-
-        static void write(
-                FriendlyByteBuf buf,
-                ServerPlayer player,
-                BlockPos flagPos
-        ) {
-            buf.writeBoolean(notifies(player, flagPos));
-            buf.writeVarInt(Compat.configGet(Config.FLAG_NOTIFY_PLAYERS).get());
-        }
-
-        private static boolean notifies(ServerPlayer player, BlockPos flagPos) {
-            return !(player.getLevel().getBlockEntity(flagPos)
-                    instanceof TownFlagBlockEntity flag)
-                    || flag.notifies(player);
-        }
-    }
+    private final FlagNotificationSettings notifications;
 
     public static FlagSettingsMenu ForClientSide(
             int windowId,
@@ -61,20 +28,21 @@ public class FlagSettingsMenu extends AbstractContainerMenu implements FlagTabsE
     }
 
     public FlagSettingsMenu(int windowId, FlagInfo flagInfo) {
-        this(windowId, flagInfo, Notifications.UNUSED_ON_SERVER);
+        // The server never reads the settings: only the client's screen does.
+        this(windowId, flagInfo, new FlagNotificationSettings(true, 0));
     }
 
     FlagSettingsMenu(
             int windowId,
             FlagInfo flagInfo,
-            Notifications notifications
+            FlagNotificationSettings notifications
     ) {
         super(MenuTypesInit.FLAG_SETTINGS.get(), windowId);
         this.flagInfo = flagInfo;
         this.notifications = notifications;
     }
 
-    public Notifications getNotifications() {
+    FlagNotificationSettings getNotificationSettings() {
         return notifications;
     }
 

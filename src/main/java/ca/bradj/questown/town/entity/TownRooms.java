@@ -106,7 +106,7 @@ public class TownRooms implements
             MCRoom room
     ) {
         TownFlagBlockEntity entity = entitySupplier.get();
-        grantAdvancement(doorPos);
+        grantAdvancement();
         ServerLevel l = entity.getServerLevel();
         addParticles(l, room, ParticleTypes.HAPPY_VILLAGER);
         Optional<RoomRecipeMatches<MCRoom>> recipe = getActiveRecipes(l, room);
@@ -139,9 +139,7 @@ public class TownRooms implements
         return RecipeDetection.getActiveRecipes(level, room, false);
     }
 
-    private void grantAdvancement(
-            Position doorPos
-    ) {
+    private void grantAdvancement() {
         TownFlagBlockEntity entity = entitySupplier.get();
         AdvancementsInit.ROOM_TRIGGER.triggerFor(
                 entity.notificationRecipients(), RoomTrigger.Triggers.FirstRoom

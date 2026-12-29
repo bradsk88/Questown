@@ -128,7 +128,7 @@ public class TownQuestsHandle implements QuestsHolder {
                             @NotNull TownFlagBlockEntity t
                     ) {
                         if (t.getVillagerHandle().entities().isEmpty()
-                                || !t.notifies(player)) {
+                                || !t.hasNotificationsOn(player)) {
                             return;
                         }
                         AdvancementsInit.ROOM_TRIGGER.trigger(
@@ -138,7 +138,8 @@ public class TownQuestsHandle implements QuestsHolder {
                 }, data ->
                         FlagMenus.writeAndLink(data, quests, t.getInfo(), player, entities, t.depositedBopRootJobs(),
                                 () -> t.hasVillagerArrivingInMorning(), summary,
-                                t.getVillagerHandle().displayNamesForAll())
+                                t.getVillagerHandle().displayNamesForAll(),
+                                t.hasNotificationsOn(player))
         );
     }
 

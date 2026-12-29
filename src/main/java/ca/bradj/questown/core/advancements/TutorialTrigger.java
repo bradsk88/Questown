@@ -20,10 +20,7 @@ public class TutorialTrigger extends SimpleCriterionTrigger<TutorialTrigger.Inst
             Questown.MODID, "tutorial_trigger"
     );
 
-    /**
-     * Grants {@code trigger} to each of {@code players}: a flag's
-     * notification list.
-     */
+    /** Grants {@code trigger} to each of {@code players}. */
     public void triggerFor(
             Iterable<ServerPlayer> players,
             Triggers trigger

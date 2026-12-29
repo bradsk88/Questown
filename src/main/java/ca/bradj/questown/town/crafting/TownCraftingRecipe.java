@@ -201,12 +201,17 @@ public final class TownCraftingRecipe implements Recipe<Container> {
         if (advancement == null) {
             return;
         }
-        if (player.getLevel().getBlockEntity(flagPos)
-                instanceof TownFlagBlockEntity flag
-                && !flag.notifies(player)) {
+        if (!(player.getLevel().getBlockEntity(flagPos)
+                instanceof TownFlagBlockEntity flag)) {
+            QT.GUI_LOGGER.error(
+                    "No flag at position {}. Advancement for {} not granted.",
+                    flagPos, id
+            );
             return;
         }
-        AdvancementsInit.ROOM_TRIGGER.trigger(player, advancement);
+        if (flag.hasNotificationsOn(player)) {
+            AdvancementsInit.ROOM_TRIGGER.trigger(player, advancement);
+        }
     }
 
     private int findMatching(Inventory inventory) {

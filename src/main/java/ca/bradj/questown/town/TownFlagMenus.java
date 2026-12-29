@@ -83,11 +83,9 @@ public class TownFlagMenus {
         @SuppressWarnings("unchecked") ImmutableMap<String, Runnable> showers = ImmutableMap.of(
                 OpenFlagMenuMessage.QUESTS,
                 () -> {
-                    if (flagEntity.notifies(sender)) {
-                        triggerAdvancementForAnyFarms(
-                                sender, UtilClean.keys(quests)
-                        );
-                    }
+                    triggerAdvancementForAnyFarms(
+                            flagEntity, sender, UtilClean.keys(quests)
+                    );
                     openMenu(
                             sender, (windowId, inv, p) -> new TownQuestsContainer(
                                     windowId, uiQuests, realFlagInfo, summary,
@@ -131,11 +129,7 @@ public class TownFlagMenus {
                             ), uiQuests, realFlagInfo, entities, flagEntity.depositedBopRootJobs(),
                             () -> flagEntity.hasVillagerArrivingInMorning(), summary
                     );
-                    if (flagEntity.notifies(sender)) {
-                        AdvancementsInit.TUTORIAL_TRIGGER.trigger(
-                                sender, TutorialTrigger.Triggers.FirstBopView
-                        );
-                    }
+                    triggerBopViewAdvancement(flagEntity, sender);
                 },
                 OpenFlagMenuMessage.CRAFTING,
                 () -> openMenu(
@@ -165,9 +159,13 @@ public class TownFlagMenus {
 
 
     private void triggerAdvancementForAnyFarms(
+            TownFlagBlockEntity flag,
             ServerPlayer p,
             Collection<? extends Quest<ResourceLocation, ?>> q
     ) {
+        if (!flag.hasNotificationsOn(p)) {
+            return;
+        }
         for (Quest<ResourceLocation, ?> mcQuest : q) {
             ResourceLocation wanted = mcQuest.getWantedId();
             RecipeRef.RecipePair<RoomRecipe> pair = wanted == null
@@ -185,9 +183,20 @@ public class TownFlagMenus {
             TownFlagBlockEntity flag,
             ServerPlayer opener
     ) {
-        if (flag.notifies(opener)) {
+        if (flag.hasNotificationsOn(opener)) {
             AdvancementsInit.ROOM_TRIGGER.trigger(
                     opener, RoomTrigger.Triggers.FirstOpenFlagMenu
+            );
+        }
+    }
+
+    private static void triggerBopViewAdvancement(
+            TownFlagBlockEntity flag,
+            ServerPlayer viewer
+    ) {
+        if (flag.hasNotificationsOn(viewer)) {
+            AdvancementsInit.TUTORIAL_TRIGGER.trigger(
+                    viewer, TutorialTrigger.Triggers.FirstBopView
             );
         }
     }
@@ -219,13 +228,15 @@ public class TownFlagMenus {
                     }
                 }, data -> {
                     Map<UUID, String> displayNames = Map.of();
+                    boolean notificationsOn = true;
                     if (sender.getLevel().getBlockEntity(flagPos.flagPos())
                             instanceof TownFlagBlockEntity flag) {
                         displayNames = flag.getVillagerHandle().displayNamesForAll();
+                        notificationsOn = flag.hasNotificationsOn(sender);
                     }
                     FlagMenus.writeAndLink(
                             data, quests, flagPos, sender, entities, bopRootJobs, morningSpawnPending,
-                            summary, displayNames
+                            summary, displayNames, notificationsOn
                     );
                 }
         );

@@ -89,6 +89,7 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.players.PlayerList;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -340,7 +341,8 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
     boolean tutorialBopGranted = false;
     int completedProceduralBatches = 0;
     final PathsComingSoonNotice pathsComingSoon = new PathsComingSoonNotice();
-    final FlagListeners listeners = new FlagListeners();
+    final FlagNotificationList notificationList =
+            new FlagNotificationList();
 
     public ItemHandler bopItemHandler() {
         return new TownFlagBOPItemHandler(this);
@@ -1038,25 +1040,27 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
     }
 
     /**
-     * {@code player} placed the flag or opened one of its screens, so they get
-     * its notifications.
+     * Puts {@code player} at the front of the notification list, unless they
+     * opted out.
      */
     public void playerInteracted(ServerPlayer player) {
-        listeners.interacted(player.getUUID(), notifyLimit());
+        notificationList.interacted(player.getUUID(), notifyPlayers());
         setChanged();
     }
 
-    public void setNotificationsOptedOut(UUID player, boolean out) {
-        listeners.setOptedOut(player, out, notifyLimit());
+    public void optOutOfNotifications(UUID player) {
+        notificationList.optOut(player);
         setChanged();
     }
 
-    /**
-     * False once {@code player} opted out of this flag's notifications,
-     * advancements included.
-     */
-    public boolean notifies(ServerPlayer player) {
-        return !listeners.isOptedOut(player.getUUID());
+    public void optIntoNotifications(UUID player) {
+        notificationList.optIn(player, notifyPlayers());
+        setChanged();
+    }
+
+    /** False once {@code player} opted out of this flag's notifications. */
+    public boolean hasNotificationsOn(ServerPlayer player) {
+        return !notificationList.isOptedOut(player.getUUID());
     }
 
     /** The online players on this flag's notification list. */
@@ -1065,17 +1069,14 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
         if (sl == null) {
             return ImmutableList.of();
         }
-        ImmutableList.Builder<ServerPlayer> b = ImmutableList.builder();
-        for (UUID id : listeners.recipients(notifyLimit())) {
-            ServerPlayer p = sl.getServer().getPlayerList().getPlayer(id);
-            if (p != null) {
-                b.add(p);
-            }
-        }
-        return b.build();
+        PlayerList players = sl.getServer().getPlayerList();
+        return notificationList.online(
+                notifyPlayers(),
+                id -> Optional.ofNullable(players.getPlayer(id))
+        );
     }
 
-    private static int notifyLimit() {
+    private static int notifyPlayers() {
         return Compat.configGet(Config.FLAG_NOTIFY_PLAYERS).get();
     }
 

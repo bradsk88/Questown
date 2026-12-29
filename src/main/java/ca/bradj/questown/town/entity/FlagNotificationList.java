@@ -9,23 +9,28 @@ import net.minecraft.nbt.Tag;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 
 /**
  * The players who get a flag's notifications: the last few who placed it or
  * opened one of its screens, most recent first. A player who opted out holds
  * no place on the list.
  */
-final class FlagListeners {
+final class FlagNotificationList {
 
-    private static final String NBT_LISTENERS = "notify_listeners";
+    private static final String NBT_LIST = "notify_listeners";
     private static final String NBT_OPTED_OUT = "notify_opted_out";
 
     private final List<UUID> listeners = new ArrayList<>();
     private final Set<UUID> optedOut = new HashSet<>();
 
-    /** {@code player} placed the flag or opened one of its screens. */
+    /**
+     * Moves {@code player} to the front, dropping the oldest past
+     * {@code max}. An opted-out player is not added.
+     */
     void interacted(UUID player, int max) {
         if (optedOut.contains(player)) {
             return;
@@ -35,12 +40,13 @@ final class FlagListeners {
         trim(max);
     }
 
-    void setOptedOut(UUID player, boolean out, int max) {
-        if (out) {
-            optedOut.add(player);
-            listeners.remove(player);
-            return;
-        }
+    void optOut(UUID player) {
+        optedOut.add(player);
+        listeners.remove(player);
+    }
+
+    /** Puts an opted-out {@code player} back, at the front. */
+    void optIn(UUID player, int max) {
         if (optedOut.remove(player)) {
             interacted(player, max);
         }
@@ -59,6 +65,13 @@ final class FlagListeners {
         return ImmutableList.copyOf(listeners.subList(0, shown));
     }
 
+    /** {@link #recipients} that {@code online} finds, in the same order. */
+    <P> ImmutableList<P> online(int max, Function<UUID, Optional<P>> online) {
+        ImmutableList.Builder<P> b = ImmutableList.builder();
+        recipients(max).forEach(id -> online.apply(id).ifPresent(b::add));
+        return b.build();
+    }
+
     private void trim(int max) {
         while (listeners.size() > Math.max(0, max)) {
             listeners.remove(listeners.size() - 1);
@@ -66,14 +79,14 @@ final class FlagListeners {
     }
 
     void save(CompoundTag tag) {
-        tag.put(NBT_LISTENERS, uuids(listeners));
+        tag.put(NBT_LIST, uuids(listeners));
         tag.put(NBT_OPTED_OUT, uuids(optedOut));
     }
 
     void load(CompoundTag tag) {
         listeners.clear();
         optedOut.clear();
-        for (Tag p : tag.getList(NBT_LISTENERS, Tag.TAG_STRING)) {
+        for (Tag p : tag.getList(NBT_LIST, Tag.TAG_STRING)) {
             listeners.add(UUID.fromString(p.getAsString()));
         }
         for (Tag p : tag.getList(NBT_OPTED_OUT, Tag.TAG_STRING)) {

@@ -1,5 +1,6 @@
 package ca.bradj.questown.core.network;
 
+import ca.bradj.questown.QT;
 import ca.bradj.questown.loader.Channel;
 import ca.bradj.questown.mc.Compat;
 import ca.bradj.questown.town.entity.TownFlagBlockEntity;
@@ -7,10 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 
-/**
- * The Settings tab's toggle: the sender turns this flag's notifications on or
- * off for themselves.
- */
+/** Turns this flag's notifications on or off for the sender. */
 public record SetFlagNotificationsMessage(BlockPos flagPos, boolean on) {
 
     public static void encode(
@@ -35,9 +33,17 @@ public record SetFlagNotificationsMessage(BlockPos flagPos, boolean on) {
             }
             if (!(sender.getLevel().getBlockEntity(flagPos)
                     instanceof TownFlagBlockEntity flag)) {
+                QT.GUI_LOGGER.error(
+                        "No flag at position {}. Notifications not changed.",
+                        flagPos
+                );
                 return;
             }
-            flag.setNotificationsOptedOut(sender.getUUID(), !on);
+            if (on) {
+                flag.optIntoNotifications(sender.getUUID());
+            } else {
+                flag.optOutOfNotifications(sender.getUUID());
+            }
             sender.sendSystemMessage(Compat.translatable(confirmationKey()));
         });
     }

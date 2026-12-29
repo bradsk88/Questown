@@ -98,7 +98,7 @@ public class TownFlagInitializationImpl implements TownFlagInitialization {
         t.putBoolean("tutorial_bop_granted", flag.tutorialBopGranted);
         t.putInt("completed_procedural_batches", flag.completedProceduralBatches);
         flag.pathsComingSoon.save(t);
-        flag.listeners.save(t);
+        flag.notificationList.save(t);
         return t;
     }
 
@@ -124,7 +124,7 @@ public class TownFlagInitializationImpl implements TownFlagInitialization {
             flag.completedProceduralBatches = tag.getInt("completed_procedural_batches");
         }
         flag.pathsComingSoon.load(tag);
-        flag.listeners.load(tag);
+        flag.notificationList.load(tag);
         // The full-flag block state can be stale against the loaded count.
         flag.syncBopFull();
     }

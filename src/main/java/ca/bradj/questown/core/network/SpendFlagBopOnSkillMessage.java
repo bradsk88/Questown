@@ -45,7 +45,7 @@ public record SpendFlagBopOnSkillMessage(BlockPos flagPos, UUID villagerUUID, Jo
                 QT.GUI_LOGGER.info("Flag BOP skill unlock of {} for {} refused: {}", id, villagerUUID, r);
                 return;
             }
-            if (flag.notifies(sender)) {
+            if (flag.hasNotificationsOn(sender)) {
                 AdvancementsInit.TUTORIAL_TRIGGER.trigger(
                         sender, TutorialTrigger.Triggers.FirstBopSpend
                 );

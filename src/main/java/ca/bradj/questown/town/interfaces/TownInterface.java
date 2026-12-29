@@ -1,7 +1,5 @@
 package ca.bradj.questown.town.interfaces;
 
-import net.minecraft.server.level.ServerPlayer;
-import com.google.common.collect.ImmutableList;
 import ca.bradj.questown.QT;
 import ca.bradj.questown.core.VillagerUUID;
 import ca.bradj.questown.integration.minecraft.MCContainer;
@@ -18,10 +16,12 @@ import ca.bradj.questown.town.econ.NoMCEconomics;
 import ca.bradj.questown.town.quests.MCReward;
 import ca.bradj.questown.town.quests.QuestBatches;
 import ca.bradj.roomrecipes.serialization.MCRoom;
+import com.google.common.collect.ImmutableList;
 import net.minecraft.network.chat.Component;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;

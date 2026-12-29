@@ -19,10 +19,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.List;
 import java.util.function.Supplier;
 
 public class TownMessages {
@@ -37,15 +37,15 @@ public class TownMessages {
     }
 
     private ServerLevel level;
-    private Supplier<? extends Iterable<ServerPlayer>> onlineListeners =
+    private Supplier<? extends Iterable<ServerPlayer>> notificationRecipients =
             List::of;
 
     public void initialize(
             ServerLevel t,
-            Supplier<? extends Iterable<ServerPlayer>> onlineListeners
+            Supplier<? extends Iterable<ServerPlayer>> notificationRecipients
     ) {
         this.level = t;
-        this.onlineListeners = onlineListeners;
+        this.notificationRecipients = notificationRecipients;
     }
 
     void broadcastMessage(
@@ -103,7 +103,7 @@ public class TownMessages {
     }
 
     private void sendNow(Component line) {
-        for (ServerPlayer p : onlineListeners.get()) {
+        for (ServerPlayer p : notificationRecipients.get()) {
             p.displayClientMessage(line, false);
         }
     }
@@ -114,7 +114,7 @@ public class TownMessages {
             return;
         }
         QT.FLAG_LOGGER.info("Broadcasting tutorial toast: {} {}", titleKey, descriptionKey);
-        for (ServerPlayer p : onlineListeners.get()) {
+        for (ServerPlayer p : notificationRecipients.get()) {
             QuestownNetwork.sendToPlayer(p,
                     new ShowTutorialToastMessage(titleKey, descriptionKey));
         }
@@ -126,7 +126,7 @@ public class TownMessages {
             return;
         }
         QT.FLAG_LOGGER.info("Broadcasting path started toast: {}", nameKey);
-        for (ServerPlayer p : onlineListeners.get()) {
+        for (ServerPlayer p : notificationRecipients.get()) {
             QuestownNetwork.sendToPlayer(p, new ShowPathStartedToastMessage(nameKey, iconItem));
         }
     }

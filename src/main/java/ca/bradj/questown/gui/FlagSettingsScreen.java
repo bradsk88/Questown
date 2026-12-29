@@ -36,7 +36,7 @@ public class FlagSettingsScreen extends CompatContainerScreen<FlagSettingsMenu> 
     private final BlockPos flagPos;
     private final boolean showMove;
     private final boolean shuttingDown;
-    private final int notifyListSize;
+    private final int notifyPlayers;
     private boolean notificationsOn;
 
     private int panelHeight;
@@ -60,8 +60,8 @@ public class FlagSettingsScreen extends CompatContainerScreen<FlagSettingsMenu> 
         // Moving needs at least one villager. While the town is packing, offer to cancel.
         this.shuttingDown = isShuttingDown(flagPos);
         this.showMove = menu.getFlagInfo().showVillagersTab() || shuttingDown;
-        this.notificationsOn = menu.getNotifications().on();
-        this.notifyListSize = menu.getNotifications().listSize();
+        this.notificationsOn = menu.getNotificationSettings().on();
+        this.notifyPlayers = menu.getNotificationSettings().notifyPlayers();
     }
 
     private Component notifyLabel() {
@@ -77,7 +77,7 @@ public class FlagSettingsScreen extends CompatContainerScreen<FlagSettingsMenu> 
 
     private Component notifyDesc() {
         return Compat.translatable(
-                "menu.flag_settings.notifications_desc", notifyListSize
+                "menu.flag_settings.notifications_desc", notifyPlayers
         );
     }
 

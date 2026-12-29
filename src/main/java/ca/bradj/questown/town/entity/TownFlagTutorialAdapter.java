@@ -16,7 +16,6 @@ import ca.bradj.questown.town.rewards.GrantBlockOfProgressReward;
 import ca.bradj.questown.town.rewards.SpawnVisitorReward;
 import com.google.common.collect.ImmutableList;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Items;
 
@@ -88,9 +87,6 @@ class TownFlagTutorialAdapter implements TutorialTownView {
 
     @Override
     public void fireTutorialTrigger(TutorialTrigger.Triggers trigger) {
-        if (!(flag.getLevel() instanceof ServerLevel)) {
-            return;
-        }
         AdvancementsInit.TUTORIAL_TRIGGER.triggerFor(
                 flag.notificationRecipients(), trigger
         );
@@ -143,9 +139,6 @@ class TownFlagTutorialAdapter implements TutorialTownView {
 
     @Override
     public void showPathsComingSoonToNewPlayers() {
-        if (!(flag.getLevel() instanceof ServerLevel)) {
-            return;
-        }
         for (ServerPlayer p : flag.notificationRecipients()) {
             if (flag.pathsComingSoon.firstView(p.getUUID())) {
                 flag.setChanged();

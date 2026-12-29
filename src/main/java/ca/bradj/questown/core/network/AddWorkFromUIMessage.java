@@ -83,7 +83,7 @@ public final class AddWorkFromUIMessage {
                 );
                 case CONFIRMED -> {
                     VisitorTrigger.Triggers adv = VisitorTrigger.Triggers.FirstJobRequest;
-                    if (tfbe.notifies(sender)) {
+                    if (tfbe.hasNotificationsOn(sender)) {
                         AdvancementsInit.VISITOR_TRIGGER.trigger(sender, adv);
                     }
                     tfbe.requestWorkFromPlayer(Ingredients.asWorkRequest(requested));

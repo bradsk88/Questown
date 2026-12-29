@@ -101,7 +101,7 @@ public record UnlockJobMessage(BlockPos flagPos, UUID villagerUUID, JobID id, bo
             }
 
             BopTransactionSyncer.syncConsumedBOP(sender);
-            if (flag.get().notifies(sender)) {
+            if (flag.get().hasNotificationsOn(sender)) {
                 AdvancementsInit.TUTORIAL_TRIGGER.trigger(
                         sender, TutorialTrigger.Triggers.FirstBopSpend
                 );

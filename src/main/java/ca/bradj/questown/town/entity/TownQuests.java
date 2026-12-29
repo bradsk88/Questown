@@ -1629,9 +1629,6 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
     }
 
     private static void fireChapterTrigger(TownFlagBlockEntity t, TutorialTrigger.Triggers trigger) {
-        if (!(t.getLevel() instanceof ServerLevel)) {
-            return;
-        }
         AdvancementsInit.TUTORIAL_TRIGGER.triggerFor(
                 t.notificationRecipients(), trigger
         );
