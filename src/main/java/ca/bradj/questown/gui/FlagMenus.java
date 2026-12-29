@@ -57,6 +57,8 @@ public class FlagMenus {
             TownBlockofProgressMenu.ReadResult bopResult = TownBlockofProgressMenu.readWithFlagInfo(buf);
             FlagTabsEmbedding.FlagInfo flagInfo = bopResult.flagInfo();
             boolean pastOnboarding = buf.readBoolean();
+            FlagNotificationSettings notifications =
+                    FlagNotificationSettings.read(buf);
 
             FlagMenus menus = new FlagMenus();
             // Never provide these initializers with the entity, itself. Instead, pass the entity's UUID.
@@ -68,7 +70,8 @@ public class FlagMenus {
             menus.initCrafting(windowId, flagInfo, quests.stream().map(UIQuest::getWantedId).filter(java.util.Objects::nonNull).toList(),
                     postedRoomIngredients(quests),
                     bopResult.bopRootJobs().size(), pastOnboarding);
-            menus.settingsMenu = new FlagSettingsMenu(windowId, flagInfo);
+            menus.settingsMenu =
+                    new FlagSettingsMenu(windowId, flagInfo, notifications);
             return menus;
         } catch (Exception e) {
             QT.GUI_LOGGER.error("Failed to open town quests container: {}", e.getMessage());
@@ -86,7 +89,8 @@ public class FlagMenus {
             Supplier<Boolean> morningSpawnPending,
             QuestScreenSummary summary,
             Map<UUID, String> villagerDisplayNames,
-            boolean pastOnboarding
+            boolean pastOnboarding,
+            boolean notificationsOn
     ) {
         TownQuestsContainer.write(buf, quests, flagInfo.flagPos(), summary, villagerDisplayNames);
         MultiStatusScreenSyncMessage msg = new MultiStatusScreenSyncMessage(makeSyncData(es, morningSpawnPending.get()));
@@ -109,6 +113,7 @@ public class FlagMenus {
         }
         TownBlockofProgressMenu.write(buf, flagInfo, bopRootJobs);
         buf.writeBoolean(pastOnboarding);
+        FlagNotificationSettings.forViewer(notificationsOn).write(buf);
     }
 
     /** Re-sends the villagers tab's statuses. The open menu does this about once a second, since work progress moves without a status change. */

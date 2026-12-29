@@ -1642,10 +1642,9 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
     }
 
     private static void fireChapterTrigger(TownFlagBlockEntity t, TutorialTrigger.Triggers trigger) {
-        if (!(t.getLevel() instanceof ServerLevel sl)) {
-            return;
-        }
-        AdvancementsInit.TUTORIAL_TRIGGER.triggerForNearestPlayer(sl, trigger, t.getBlockPos());
+        AdvancementsInit.TUTORIAL_TRIGGER.triggerFor(
+                t.notificationRecipients(), trigger
+        );
     }
 
     /** Whether a villager may arrive. In an onboarding town the second waits for the raw-food quest; the first never waits. */
@@ -1796,14 +1795,12 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
             MCRoom room,
             RoomRecipeMatch<MCRoom> match
     ) {
-        ServerLevel l = town.getServerLevelUnsafe();
         runForTopMatch(this::recipesFromLevel, match, r -> {
             markQuestAsComplete(room, r);
             if (isWorkBlockRoom(r)) {
-                AdvancementsInit.ROOM_TRIGGER.triggerForNearestPlayer(
-                        l,
-                        RoomTrigger.Triggers.FirstJobBlock,
-                        Positions.ToBlock(room.getDoorPos(), room.yCoord)
+                AdvancementsInit.ROOM_TRIGGER.triggerFor(
+                        town.getUnsafe().notificationRecipients(),
+                        RoomTrigger.Triggers.FirstJobBlock
                 );
             }
         });

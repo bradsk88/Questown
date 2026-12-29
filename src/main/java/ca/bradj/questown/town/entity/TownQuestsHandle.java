@@ -86,6 +86,7 @@ public class TownQuestsHandle implements QuestsHolder {
     @Override
     public void showQuestsUI(ServerPlayer player) {
         @NotNull TownFlagBlockEntity t = unsafeGetTown();
+        t.playerInteracted(player);
         ImmutableList<HashMap.SimpleEntry<MCQuest, MCReward>> aQ = unsafeGetTown().getAllQuestsWithRewards();
         @SuppressWarnings("DataFlowIssue") List<UIQuest> quests = UIQuest.fromLevel(
                 t.getServerLevel(),
@@ -126,20 +127,20 @@ public class TownQuestsHandle implements QuestsHolder {
                             ServerPlayer player,
                             @NotNull TownFlagBlockEntity t
                     ) {
-                        if (t.getVillagerHandle().entities().isEmpty()) {
+                        if (t.getVillagerHandle().entities().isEmpty()
+                                || !t.hasNotificationsOn(player)) {
                             return;
                         }
-                        AdvancementsInit.ROOM_TRIGGER.triggerForNearestPlayer(
-                                player.getLevel(),
-                                RoomTrigger.Triggers.FirstOpenFlagMenu,
-                                t.getBlockPos()
+                        AdvancementsInit.ROOM_TRIGGER.trigger(
+                                player, RoomTrigger.Triggers.FirstOpenFlagMenu
                         );
                     }
                 }, data ->
                         FlagMenus.writeAndLink(data, quests, t.getInfo(), player, entities, t.depositedBopRootJobs(),
                                 () -> t.hasVillagerArrivingInMorning(), summary,
                                 t.getVillagerHandle().displayNamesForAll(),
-                                t.pastOnboarding())
+                                t.pastOnboarding(),
+                                t.hasNotificationsOn(player))
         );
     }
 
