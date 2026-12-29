@@ -1097,3 +1097,32 @@ flowchart LR
   when the rooms are already scanned.
 - The bedless capture waits on the same scan through the sleep module's
   `bedsKnown`.
+
+
+## Who hears the flag
+
+```mermaid
+flowchart LR
+    Use["setPlacedBy, useFlag,<br/>TownFlagMenus.showUI,<br/>TownQuestsHandle.showQuestsUI"] --> List["FlagNotificationList<br/>(last FlagNotifyPlayers players,<br/>most recent first; NBT)"]
+    Opt["SetFlagNotificationsMessage<br/>(Settings tab toggle)"] --> List
+    List --> Rec["TownFlagBlockEntity.notificationRecipients<br/>(listed players who are online)"]
+    Rec --> Chat["TownMessages: chat lines,<br/>tutorial + path toasts"]
+    Rec --> Adv["town-event advancements<br/>(*Trigger.triggerFor)"]
+    Rec --> Other["paths-coming-soon screen,<br/>camp-ready toast, BOP/unlock lines"]
+```
+
+- **Distance and dimension don't matter, but the town must be ticking.** A
+  listed player in the nether gets every line, yet a flag with no player
+  within `TownTickRadius` (compared against the squared distance, so 100
+  blocks at the default 10000) stops ticking and has nothing to send.
+- **A player who opted out holds no place on the list**, and their later clicks
+  don't add them back; turning notifications on puts them at the front.
+- **Advancements a player earns by their own action in the flag's screens**
+  (first flag menu, first BOP view/spend, farm quest, crafting, a work request)
+  stay with that player, skipped when they opted out. Campfire sleep,
+  ApproachTownTrigger and talking to a visitor ignore the list.
+- A flag saved before the list existed loads with nobody on it: its town is
+  silent until someone opens it.
+- TownMessages' BroadcastPacer logs `Broadcasting message` only for a line
+  it sends at once; a queued line (`Queued broadcast`) is sent later without
+  a log line.

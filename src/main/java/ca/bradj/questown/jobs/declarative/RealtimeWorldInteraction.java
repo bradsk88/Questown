@@ -522,10 +522,9 @@ public class RealtimeWorldInteraction extends
         if (ServerJobsRegistry.isSpecialJob(getJobId())) {
             return;
         }
-        AdvancementsInit.VISITOR_TRIGGER.triggerForNearestPlayer(
-                inputs.town().getServerLevel(),
-                VisitorTrigger.Triggers.FirstJobDone,
-                position
+        AdvancementsInit.VISITOR_TRIGGER.triggerFor(
+                inputs.town().notificationRecipients(),
+                VisitorTrigger.Triggers.FirstJobDone
         );
     }
 }
