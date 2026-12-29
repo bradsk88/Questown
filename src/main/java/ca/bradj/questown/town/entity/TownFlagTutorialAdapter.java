@@ -16,10 +16,8 @@ import ca.bradj.questown.town.rewards.GrantBlockOfProgressReward;
 import ca.bradj.questown.town.rewards.SpawnVisitorReward;
 import com.google.common.collect.ImmutableList;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.phys.Vec3;
 
 import java.util.Collection;
 import java.util.Map;
@@ -89,10 +87,9 @@ class TownFlagTutorialAdapter implements TutorialTownView {
 
     @Override
     public void fireTutorialTrigger(TutorialTrigger.Triggers trigger) {
-        if (!(flag.getLevel() instanceof ServerLevel sl)) {
-            return;
-        }
-        AdvancementsInit.TUTORIAL_TRIGGER.triggerForNearestPlayer(sl, trigger, flag.getBlockPos());
+        AdvancementsInit.TUTORIAL_TRIGGER.triggerFor(
+                flag.notificationRecipients(), trigger
+        );
     }
 
 
@@ -142,14 +139,7 @@ class TownFlagTutorialAdapter implements TutorialTownView {
 
     @Override
     public void showPathsComingSoonToNewPlayers() {
-        if (!(flag.getLevel() instanceof ServerLevel sl)) {
-            return;
-        }
-        Vec3 flagCenter = Vec3.atCenterOf(flag.getBlockPos());
-        for (ServerPlayer p : sl.players()) {
-            if (p.isSpectator() || !p.position().closerThan(flagCenter, TutorialTrigger.NEAR_FLAG_REACH)) {
-                continue;
-            }
+        for (ServerPlayer p : flag.notificationRecipients()) {
             if (flag.pathsComingSoon.firstView(p.getUUID())) {
                 flag.setChanged();
                 QuestownNetwork.sendToPlayer(p, new OpenPathsComingSoonMessage());

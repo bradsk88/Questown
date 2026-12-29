@@ -9,11 +9,8 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.advancements.critereon.ContextAwarePredicate;
 import net.minecraft.advancements.critereon.EntityPredicate;
 import net.minecraft.advancements.critereon.SimpleCriterionTrigger;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.player.Player;
 
 import java.util.Optional;
 
@@ -23,18 +20,14 @@ public class RoomTrigger extends SimpleCriterionTrigger<RoomTrigger.Instance> {
             Questown.MODID, "room_trigger"
     );
 
-    public void triggerForNearestPlayer(
-            ServerLevel level,
-            Triggers triggers,
-            BlockPos nearPos
+    /** Grants {@code triggers} to each of {@code players}. */
+    public void triggerFor(
+            Iterable<ServerPlayer> players,
+            Triggers triggers
     ) {
-        Player np = level.getNearestPlayer(
-                nearPos.getX(), nearPos.getY(), nearPos.getZ(), 8.0D, false
-        );
-        if (!(np instanceof ServerPlayer sp)) {
-            return;
+        for (ServerPlayer sp : players) {
+            trigger(sp, triggers);
         }
-        trigger(sp, triggers);
     }
 
     public enum Triggers {

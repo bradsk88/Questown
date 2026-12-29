@@ -27,7 +27,6 @@ import com.google.common.collect.ImmutableMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
@@ -54,6 +53,7 @@ public class TownFlagMenus {
         BlockPos flagPos = inputFlagInfo.flagPos();
         TownFlagBlockEntity flagEntity = (TownFlagBlockEntity) sender.serverLevel().getBlockEntity(flagPos);
         TownInterface flag = flagEntity;
+        flagEntity.playerInteracted(sender);
         if (OpenFlagMenuMessage.VILLAGERS.equals(type)) {
             // Clear the villagers tab's red dot before building the screen's data.
             flagEntity.markVillagersTabSeen();
@@ -83,11 +83,13 @@ public class TownFlagMenus {
         @SuppressWarnings("unchecked") ImmutableMap<String, Runnable> showers = ImmutableMap.of(
                 OpenFlagMenuMessage.QUESTS,
                 () -> {
-                    triggerAdvancementForAnyFarms(sender, UtilClean.keys(quests));
+                    triggerAdvancementForAnyFarms(
+                            flagEntity, sender, UtilClean.keys(quests)
+                    );
                     openMenu(
                             sender, (windowId, inv, p) -> new TownQuestsContainer(
                                     windowId, uiQuests, realFlagInfo, summary,
-                                    () -> triggerAdvancement(flagPos, sender.serverLevel())
+                                    () -> triggerAdvancement(flagEntity, sender)
                             ), uiQuests, realFlagInfo, entities, flagEntity.depositedBopRootJobs(),
                             () -> flagEntity.hasVillagerArrivingInMorning(), summary
                     );
@@ -99,7 +101,7 @@ public class TownFlagMenus {
                                     // The flag opens on this overview before anyone has arrived; the
                                     // first-flag-menu advancement waits for a villager.
                                     if (!entities.isEmpty()) {
-                                        triggerAdvancement(flagPos, sender.serverLevel());
+                                        triggerAdvancement(flagEntity, sender);
                                     }
                                 },
                                 () -> FlagMenus.resendStatuses(sender, entities, () -> flagEntity.hasVillagerArrivingInMorning())
@@ -128,7 +130,7 @@ public class TownFlagMenus {
                             ), uiQuests, realFlagInfo, entities, flagEntity.depositedBopRootJobs(),
                             () -> flagEntity.hasVillagerArrivingInMorning(), summary
                     );
-                    AdvancementsInit.TUTORIAL_TRIGGER.trigger(sender, TutorialTrigger.Triggers.FirstBopView);
+                    triggerBopViewAdvancement(flagEntity, sender);
                 },
                 OpenFlagMenuMessage.CRAFTING,
                 () -> openMenu(
@@ -158,9 +160,13 @@ public class TownFlagMenus {
 
 
     private void triggerAdvancementForAnyFarms(
+            TownFlagBlockEntity flag,
             ServerPlayer p,
             Collection<? extends Quest<ResourceLocation, ?>> q
     ) {
+        if (!flag.hasNotificationsOn(p)) {
+            return;
+        }
         for (Quest<ResourceLocation, ?> mcQuest : q) {
             ResourceLocation wanted = mcQuest.getWantedId();
             RecipeRef.RecipePair<RoomRecipe> pair = wanted == null
@@ -175,10 +181,25 @@ public class TownFlagMenus {
     }
 
     private void triggerAdvancement(
-            BlockPos pos,
-            ServerLevel level
+            TownFlagBlockEntity flag,
+            ServerPlayer opener
     ) {
-        AdvancementsInit.ROOM_TRIGGER.triggerForNearestPlayer(level, RoomTrigger.Triggers.FirstOpenFlagMenu, pos);
+        if (flag.hasNotificationsOn(opener)) {
+            AdvancementsInit.ROOM_TRIGGER.trigger(
+                    opener, RoomTrigger.Triggers.FirstOpenFlagMenu
+            );
+        }
+    }
+
+    private static void triggerBopViewAdvancement(
+            TownFlagBlockEntity flag,
+            ServerPlayer viewer
+    ) {
+        if (flag.hasNotificationsOn(viewer)) {
+            AdvancementsInit.TUTORIAL_TRIGGER.trigger(
+                    viewer, TutorialTrigger.Triggers.FirstBopView
+            );
+        }
     }
 
     private static void openMenu(
@@ -208,13 +229,15 @@ public class TownFlagMenus {
                     }
                 }, data -> {
                     Map<UUID, String> displayNames = Map.of();
-                    if (sender.level().getBlockEntity(flagPos.flagPos())
+                    boolean notificationsOn = true;
+                    if (sender.serverLevel().getBlockEntity(flagPos.flagPos())
                             instanceof TownFlagBlockEntity flag) {
                         displayNames = flag.getVillagerHandle().displayNamesForAll();
+                        notificationsOn = flag.hasNotificationsOn(sender);
                     }
                     FlagMenus.writeAndLink(
                             data, quests, flagPos, sender, entities, bopRootJobs, morningSpawnPending,
-                            summary, displayNames
+                            summary, displayNames, notificationsOn
                     );
                 }
         );

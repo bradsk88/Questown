@@ -764,8 +764,9 @@ public class TownFlagState {
 
         // Fire FirstWarp advancement if away for 1+ MC day
         if (daysAway >= 1) {
-            AdvancementsInit.TUTORIAL_TRIGGER.triggerForNearestPlayer(
-                    level, TutorialTrigger.Triggers.FirstWarp, e.getBlockPos()
+            AdvancementsInit.TUTORIAL_TRIGGER.triggerFor(
+                    e.notificationRecipients(),
+                    TutorialTrigger.Triggers.FirstWarp
             );
         }
     }

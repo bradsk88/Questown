@@ -718,10 +718,9 @@ public class VisitorMobEntity extends PathfinderMob implements VillagerStats {
         boolean vis = tripVisibility.next(this.entityData.get(visible), !j.shouldDisappear(town, position()));
         if (!vis) {
             if (job.get().getId().rootId().equals("gatherer")) {
-                AdvancementsInit.VISITOR_TRIGGER.triggerForNearestPlayer(
-                        sl,
-                        VisitorTrigger.Triggers.FirstLeaveToGather,
-                        blockPosition()
+                AdvancementsInit.VISITOR_TRIGGER.triggerFor(
+                        town.notificationRecipients(),
+                        VisitorTrigger.Triggers.FirstLeaveToGather
                 );
             }
         }
