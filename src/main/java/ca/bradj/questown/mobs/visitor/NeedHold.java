@@ -18,6 +18,14 @@ public class NeedHold {
      * or room bubble, but keeps a storage bubble, which comes back each time it tries to work.
      */
     public static boolean clearsAtOnce(TownieNeed shown, boolean resting, boolean working) {
+        return clearsAtOnce(shown, resting, working, false);
+    }
+
+    /** As above; a storage bubble also clears at once when a town chest has a free slot again. */
+    public static boolean clearsAtOnce(TownieNeed shown, boolean resting, boolean working, boolean storageHasRoom) {
+        if (shown == TownieNeed.NO_STORAGE && storageHasRoom) {
+            return true;
+        }
         if (resting) {
             return shown == TownieNeed.UNMET_ITEM || shown == TownieNeed.MISSING_ROOM;
         }
