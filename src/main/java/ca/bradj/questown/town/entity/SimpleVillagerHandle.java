@@ -12,7 +12,7 @@ import ca.bradj.questown.jobs.declarative.DowntimeWork;
 import ca.bradj.questown.jobs.declarative.meta.DinerRawFoodWork;
 import ca.bradj.questown.mc.Util;
 import ca.bradj.questown.town.MoodEffects;
-import ca.bradj.questown.town.PoseInPlace;
+import ca.bradj.questown.town.RequestedPose;
 import ca.bradj.questown.town.TownVillagerUIs;
 import ca.bradj.questown.town.VillagerStatsData;
 import ca.bradj.questown.town.rooms.TownPosition;
@@ -67,7 +67,7 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
     final Map<UUID, Integer> experience = new HashMap<>();
     final Map<UUID, Integer> levels = new HashMap<>();
     final Map<UUID, Integer> damage = new HashMap<>();
-    final Map<UUID, PoseInPlace> requestedPose = new HashMap<>();
+    final Map<UUID, RequestedPose> requestedPose = new HashMap<>();
     final Map<UUID, Boolean> hasBlockOfProgress = new HashMap<>();
 
     public ImmutableMap<UUID, Boolean> getJobChangesPending() {
@@ -572,12 +572,12 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
 
     public void requestPose(
             UUID ownerUUID,
-            PoseInPlace pose
+            RequestedPose pose
     ) {
         requestedPose.put(ownerUUID, pose);
     }
 
-    public Optional<PoseInPlace> getRequestedPose(UUID ownerUUID) {
+    public Optional<RequestedPose> getRequestedPose(UUID ownerUUID) {
         return Optional.ofNullable(requestedPose.get(ownerUUID));
     }
 

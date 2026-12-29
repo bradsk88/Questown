@@ -4,7 +4,7 @@ import ca.bradj.questown.integration.jobs.UnsafeVillagerData;
 import ca.bradj.questown.mc.Compat;
 import ca.bradj.questown.mc.Util;
 import ca.bradj.questown.mobs.visitor.VisitorMobEntity;
-import ca.bradj.questown.town.PoseInPlace;
+import ca.bradj.questown.town.SeatedPose;
 import ca.bradj.questown.town.interfaces.TownInterface;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -74,7 +74,7 @@ public final class TownRecreation implements RecreationContext {
     public void sit(Seat seat) {
         town.getVillagerHandle().requestPose(
                 villager,
-                PoseInPlace.seated(
+                new SeatedPose(
                         seat.pos(),
                         seat.sitterFeetY(),
                         seat.facing().toYRot(),

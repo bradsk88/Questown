@@ -59,7 +59,8 @@ class TownCraftingRecipePastOnboardingTest {
             String reason
     ) {
         TownCraftingRecipe row = pastOnboardingRow(questGated ? QUEST : null);
-        List<ResourceLocation> posted = questPosted ? List.of(QUEST) : List.of();
+        List<ResourceLocation> posted =
+                questPosted ? List.of(QUEST) : List.of();
         Assertions.assertEquals(
                 want, row.shows(posted, Map.of(), pastOnboarding), reason
         );
