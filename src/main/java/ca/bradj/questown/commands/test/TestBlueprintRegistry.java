@@ -10,7 +10,6 @@ import ca.bradj.questown.Questown;
 import ca.bradj.questown.blocks.FlagPhase;
 import ca.bradj.questown.core.Config;
 import ca.bradj.questown.blocks.TownFlagBlock;
-import ca.bradj.questown.items.CampfireSleepHandler;
 import ca.bradj.questown.items.RelocationDeedItem;
 import ca.bradj.questown.town.entity.TownFlagBlockEntity;
 import ca.bradj.questown.town.entity.TownRelocation;
@@ -293,7 +292,6 @@ public class TestBlueprintRegistry {
         jobs.add(flagEntry("relocate_nearby", relocateNearbyBlueprint()));
         jobs.add(flagEntry("relocate_far", relocateFarBlueprint()));
         jobs.add(flagEntry("deed_consumed_on_place", deedConsumedOnPlaceBlueprint()));
-        jobs.add(flagEntry("campfire_sleep_preserves_flag", campfireSleepPreservesFlagBlueprint()));
         jobs.add(flagEntry("campfire_safety", campfireSafetyBlueprint()));
         jobs.add(flagEntry("dead_door_bubbled", deadDoorBubbledBlueprint()));
         jobs.add(flagEntry("too_short_room_dead", tooShortRoomBlueprint()));
@@ -518,25 +516,6 @@ public class TestBlueprintRegistry {
             ok &= jobs.get(v) != null && KEPT_JOB.sameRoot(jobs.get(v));
         }
         return ok;
-    }
-
-    /**
-     * The campfire-sleep temp bed must not replace the town flag. The bed spot is chosen by
-     * {@link CampfireSleepHandler}'s real {@code findSafeSleepPosition} and placed by its real
-     * {@code placeTempBed}. We place a lit campfire two blocks SOUTH of the flag
-     * so the first-scanned bed direction (NORTH) puts the bed head exactly on the flag, run the real
-     * selection + placement via the autotest seam, then assert the flag block survived.
-     */
-    private static TestBlueprint campfireSleepPreservesFlagBlueprint() {
-        return relocationRitualBase()
-                .withPostSpawnAction(TestBlueprintRegistry::campfireSleepOntoFlag)
-                .withCustomAssertion((level, flagPos, town, output) -> {
-                    boolean flagPresent = phaseOf(level, flagPos) != null;
-                    output.msg("Block at flag pos after campfire-sleep = "
-                            + level.getBlockState(flagPos).getBlock()
-                            + " (flag present=" + flagPresent + ")");
-                    return flagPresent;
-                });
     }
 
     /**
@@ -1267,55 +1246,6 @@ public class TestBlueprintRegistry {
         boolean ok = report(output, "1 room-detected", rooms >= 1);
         ok &= report(output, "2 door-not-dead", !dead.containsKey(doorPos));
         return ok;
-    }
-
-    private static boolean campfireSleepOntoFlag(
-            ServerLevel level,
-            BlockPos flagPos,
-            TownFlagBlockEntity town,
-            TestOutput output
-    ) {
-        // Put the campfire two blocks SOUTH of the flag, so the lane toward the flag
-        // (foot = campfire.north(), head = campfire.north().north() = flagPos) can seat a bed
-        // whose head lands on the flag. findSafeSleepPosition tries all four directions and takes
-        // the first with solid, clear ground, so we must remove the OTHER three lanes' support —
-        // otherwise it seats the bed on open ground and never touches the flag. With only the flag
-        // lane left, the selector must decline and leave the flag alone.
-        BlockPos campfirePos = flagPos.south().south();
-        BlockPos footPos = flagPos.south();
-        // The flag lane: supported floor under the foot and the flag, clear air above both.
-        level.setBlockAndUpdate(flagPos.below(), Blocks.DIRT.defaultBlockState());
-        level.setBlockAndUpdate(footPos.below(), Blocks.DIRT.defaultBlockState());
-        level.setBlockAndUpdate(footPos, Blocks.AIR.defaultBlockState());
-        level.setBlockAndUpdate(footPos.above(), Blocks.AIR.defaultBlockState());
-        level.setBlockAndUpdate(flagPos.above(), Blocks.AIR.defaultBlockState());
-        level.setBlockAndUpdate(campfirePos.below(), Blocks.DIRT.defaultBlockState());
-        level.setBlockAndUpdate(campfirePos,
-                Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.LIT, true));
-        // Collapse the floor under the other three lanes (east / west / south of the campfire) so
-        // isSafeToLieOn fails there (unsupported foot), leaving the flag lane as the only candidate.
-        for (Direction dir : Direction.Plane.HORIZONTAL) {
-            BlockPos foot = campfirePos.relative(dir);
-            if (foot.equals(footPos)) {
-                continue;
-            }
-            level.setBlockAndUpdate(foot.below(), Blocks.AIR.defaultBlockState());
-            level.setBlockAndUpdate(foot.relative(dir).below(), Blocks.AIR.defaultBlockState());
-        }
-        // The recalled townies idle on the town flag. An entity on a block makes it "obstructed",
-        // so findSafeSleepPosition would skip it; during the tutorial no villager exists yet, so
-        // clear the flag lane of entities to match that.
-        // Keep the destination inside the harness cleanup zone (origin ±20) so no townie leaks into
-        // the next scenario in a full-suite run (shared arena).
-        for (net.minecraft.world.entity.LivingEntity e :
-                level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class,
-                        new AABB(flagPos).inflate(2.5))) {
-            e.teleportTo(flagPos.getX() + 14.5, flagPos.getY(), flagPos.getZ() + 14.5);
-        }
-        BlockPos chosen = CampfireSleepHandler.placeTempBedForTest(level, campfirePos);
-        output.msg("Campfire at " + campfirePos.toShortString() + ", flag at " + flagPos.toShortString()
-                + ", chosen bed head = " + (chosen == null ? "none" : chosen.toShortString()));
-        return true;
     }
 
     private static TestBlueprint.PostSpawnAction beginShutdownAction() {

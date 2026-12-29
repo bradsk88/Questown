@@ -1,12 +1,13 @@
 package ca.bradj.questown.gui;
 
-import ca.bradj.questown.core.ClientConfig;
 import ca.bradj.questown.blocks.FlagPhase;
 import ca.bradj.questown.blocks.TownFlagBlock;
+import ca.bradj.questown.core.ClientConfig;
 import ca.bradj.questown.core.Coordinate;
 import ca.bradj.questown.core.network.BeginTownRelocationMessage;
 import ca.bradj.questown.core.network.CancelTownShutdownMessage;
 import ca.bradj.questown.core.network.QuestownNetwork;
+import ca.bradj.questown.core.network.SetFlagNotificationsMessage;
 import ca.bradj.questown.mc.Compat;
 import com.google.common.collect.ImmutableList;
 import net.minecraft.client.Minecraft;
@@ -20,26 +21,32 @@ import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.List;
 
-/** The flag's Settings tab: "Seating markers: Shown / Hidden", and "Begin moving this town" or "Cancel moving". */
+/**
+ * The flag's Settings tab: this player's notifications on or off, this
+ * player's seating markers shown or hidden, then "Begin moving this town"
+ * and "Cancel moving".
+ */
 public class FlagSettingsScreen extends CompatContainerScreen<FlagSettingsMenu> {
     private static final int backgroundWidth = 176;
     private static final int MARGIN = 12;
     private static final int TEXT_WIDTH = backgroundWidth - 2 * MARGIN;
     private static final int BLOCK_PAD = 6;
     private static final int BTN_HEIGHT = 20;
-    private static final int TOOLTIP_WIDTH = 200;
 
     private final FlagTabs tabs;
     private final NineSlice background;
     private final BlockPos flagPos;
     private final boolean showMove;
     private final boolean shuttingDown;
+    private final int notifyPlayers;
+    private boolean notificationsOn;
 
     private int panelHeight;
     private int titleY;
+    private int notifyButtonY;
     private int seatButtonY;
     private int moveButtonY;
-    private int noSettingsY;
+    private int moveHintY;
     private boolean moveArmed;
 
     public FlagSettingsScreen(
@@ -56,6 +63,38 @@ public class FlagSettingsScreen extends CompatContainerScreen<FlagSettingsMenu> 
         // Moving needs at least one villager. While the town is packing, offer to cancel.
         this.shuttingDown = isShuttingDown(flagPos);
         this.showMove = menu.getFlagInfo().showVillagersTab() || shuttingDown;
+        this.notificationsOn = menu.getNotificationSettings().on();
+        this.notifyPlayers = menu.getNotificationSettings().notifyPlayers();
+    }
+
+    private Component notifyLabel() {
+        if (notificationsOn) {
+            return Compat.translatable("menu.flag_settings.notifications.on");
+        }
+        return Compat.translatable("menu.flag_settings.notifications.off");
+    }
+
+    private static Component seatsLabel() {
+        if (ClientConfig.seatingMarkersHidden()) {
+            return Compat.translatable(
+                    "menu.flag_settings.seating_markers.hidden"
+            );
+        }
+        return Compat.translatable("menu.flag_settings.seating_markers.shown");
+    }
+
+    private static Component seatsDesc() {
+        return Compat.translatable("menu.flag_settings.seating_markers.desc");
+    }
+
+    private static Component moveNeedsVillager() {
+        return Compat.translatable("menu.flag_settings.move_needs_villager");
+    }
+
+    private Component notifyDesc() {
+        return Compat.translatable(
+                "menu.flag_settings.notifications_desc", notifyPlayers
+        );
     }
 
     private Component title() {
@@ -86,14 +125,16 @@ public class FlagSettingsScreen extends CompatContainerScreen<FlagSettingsMenu> 
         int y = 8;
         titleY = y;
         y += wrappedHeight(title()) + BLOCK_PAD;
+        notifyButtonY = y;
+        y += BTN_HEIGHT + BLOCK_PAD;
         seatButtonY = y;
-        y += BTN_HEIGHT + 8;
+        y += BTN_HEIGHT + BLOCK_PAD;
         if (showMove) {
             moveButtonY = y;
             y += BTN_HEIGHT + 8;
         } else {
-            noSettingsY = y;
-            y += wrappedHeight(Compat.translatable("menu.flag_settings.none_yet")) + 8;
+            moveHintY = y;
+            y += wrappedHeight(moveNeedsVillager()) + 8;
         }
         panelHeight = y;
     }
@@ -104,6 +145,10 @@ public class FlagSettingsScreen extends CompatContainerScreen<FlagSettingsMenu> 
         computeLayout();
         int bgX = (this.width - backgroundWidth) / 2;
         int bgY = (this.height - panelHeight) / 2;
+        this.addRenderableWidget(Compat.button(
+                notifyLabel(), this::onToggleNotifications,
+                bgX + MARGIN, bgY + notifyButtonY, TEXT_WIDTH, BTN_HEIGHT
+        ));
         this.addRenderableWidget(Compat.button(
                 seatsLabel(), this::onToggleSeats,
                 bgX + MARGIN, bgY + seatButtonY, TEXT_WIDTH, BTN_HEIGHT
@@ -119,15 +164,20 @@ public class FlagSettingsScreen extends CompatContainerScreen<FlagSettingsMenu> 
         ));
     }
 
-    private Component seatsLabel() {
-        return Compat.translatable(ClientConfig.seatingMarkersHidden()
-                ? "menu.flag_settings.seating_markers.hidden"
-                : "menu.flag_settings.seating_markers.shown");
+    private void onToggleNotifications(Button btn) {
+        notificationsOn = !notificationsOn;
+        btn.setMessage(notifyLabel());
+        QuestownNetwork.sendToServer(
+                new SetFlagNotificationsMessage(flagPos, notificationsOn)
+        );
     }
 
-    // This player's view only, so one click: save it and redraw the loaded chunks with or without the markers.
+    // This player's view only, so one click: save it and redraw the loaded
+    // chunks with or without the markers.
     private void onToggleSeats(Button btn) {
-        ClientConfig.HIDE_SEATING_MARKERS.set(!ClientConfig.seatingMarkersHidden());
+        ClientConfig.HIDE_SEATING_MARKERS.set(
+                !ClientConfig.seatingMarkersHidden()
+        );
         btn.setMessage(seatsLabel());
         Minecraft.getInstance().levelRenderer.allChanged();
     }
@@ -156,19 +206,30 @@ public class FlagSettingsScreen extends CompatContainerScreen<FlagSettingsMenu> 
         int bgY = (this.height - panelHeight) / 2;
         ctx.darkTextWrap(new Coordinate(bgX + MARGIN, bgY + titleY), TEXT_WIDTH, title());
         int x = bgX + MARGIN;
-        int sy = bgY + seatButtonY;
-        if (mouseX >= x && mouseX < x + TEXT_WIDTH && mouseY >= sy && mouseY < sy + BTN_HEIGHT) {
-            showTooltip(Compat.splitText(font, Compat.translatable("menu.flag_settings.seating_markers.desc"), TOOLTIP_WIDTH));
+        if (isOverButton(mouseX, mouseY, x, bgY + notifyButtonY)) {
+            showTooltip(notifyDesc());
+        }
+        if (isOverButton(mouseX, mouseY, x, bgY + seatButtonY)) {
+            showTooltip(seatsDesc());
         }
         if (!showMove) {
-            ctx.darkTextWrap(new Coordinate(bgX + MARGIN, bgY + noSettingsY), TEXT_WIDTH,
-                    Compat.translatable("menu.flag_settings.none_yet"));
+            ctx.darkTextWrap(new Coordinate(x, bgY + moveHintY), TEXT_WIDTH,
+                    moveNeedsVillager());
             return;
         }
-        int y = bgY + moveButtonY;
-        if (mouseX >= x && mouseX < x + TEXT_WIDTH && mouseY >= y && mouseY < y + BTN_HEIGHT) {
-            showTooltip(Compat.splitText(font, moveDesc(), TOOLTIP_WIDTH));
+        if (isOverButton(mouseX, mouseY, x, bgY + moveButtonY)) {
+            showTooltip(moveDesc());
         }
+    }
+
+    private static boolean isOverButton(
+            int mouseX,
+            int mouseY,
+            int x,
+            int y
+    ) {
+        return mouseX >= x && mouseX < x + TEXT_WIDTH
+                && mouseY >= y && mouseY < y + BTN_HEIGHT;
     }
 
     @Override

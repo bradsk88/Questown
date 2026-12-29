@@ -14,7 +14,5 @@ public class GathererTools {
     public static final LootTablePath PICKAXE_LOOT_TABLE_DEFAULT = new LootTablePath("jobs/gatherer_pickaxe/default");
     public static final LootTablePrefix SHOVEL_LOOT_TABLE_PREFIX = new LootTablePrefix("jobs/gatherer_shovel");
     public static final LootTablePath SHOVEL_LOOT_TABLE_DEFAULT = new LootTablePath("jobs/gatherer_shovel/default");
-    public static final LootTablePrefix FISHING_LOOT_TABLE_PREFIX = new LootTablePrefix("jobs/gatherer_fishing");
-    public static final LootTablePath FISHING_LOOT_TABLE_DEFAULT = new LootTablePath("jobs/gatherer_fishing/default");
 
 }
