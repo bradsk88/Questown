@@ -57,10 +57,11 @@ static final List<Row> ROWS = List.of(
 }
 ```
 
-**A missing data file is a bug, not a gap to fill in Java.** The rod
-gatherer's trips read `loot_tables/jobs/gatherer_fishing/`. That folder
-was missing, so trips fell back to `gatherer_notool` forage. The fix is
-the loot table, not a list of fish in `Loots.java`.
+**A missing data file is a bug, not a gap to fill in Java.** The
+gatherer's rod jobs read `loot_tables/jobs/gatherer_fishing/`, which
+never existed, so their trips fell back to `gatherer_notool` forage. Fix
+the data (or drop the job), and let a test check that the data exists
+(`BiomeLootDefaultTableTest`), instead of listing the items in Java.
 
 **Review check**: For each new Java list, map or switch over items, jobs,
 rooms or biomes, ask whether a JSON file already holds (or should hold)
