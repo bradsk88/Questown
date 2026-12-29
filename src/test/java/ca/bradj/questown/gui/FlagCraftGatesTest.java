@@ -3,11 +3,16 @@ package ca.bradj.questown.gui;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 
 class FlagCraftGatesTest {
 
@@ -24,18 +29,63 @@ class FlagCraftGatesTest {
         Assertions.assertTrue(FlagCraftGates.visible(MINESHAFT, List.of(MINESHAFT)));
     }
 
-    @Test
-    void keyBlock_neededOnlyByThePostedRoomsThatHoldIt() {
-        List<Predicate<String>> bedroom = List.of("bed"::equals);
-        List<Predicate<String>> bakery = List.of("bread_oven"::equals, "food_display"::equals);
-        List<Predicate<String>> kitchen = List.of("bread_oven"::equals);
-        Map<String, List<Predicate<String>>> posted = new LinkedHashMap<>();
-        Assertions.assertEquals(List.of(), FlagCraftGates.roomsNeeding("bread_oven", posted));
-        posted.put("bedroom", bedroom);
-        Assertions.assertEquals(List.of(), FlagCraftGates.roomsNeeding("bread_oven", posted));
-        posted.put("bakery", bakery);
-        posted.put("kitchen", kitchen);
-        Assertions.assertEquals(List.of("bakery", "kitchen"), FlagCraftGates.roomsNeeding("bread_oven", posted));
-        Assertions.assertEquals(List.of("bakery"), FlagCraftGates.roomsNeeding("food_display", posted));
+    private static final Map<String, List<Predicate<String>>> ROOMS = Map.of(
+            "bedroom", holding("bed"),
+            "bakery", holding("bread_oven", "food_display"),
+            "kitchen", holding("bread_oven")
+    );
+
+    static Stream<Arguments> roomsNeedingCases() {
+        return Stream.of(
+                Arguments.of(
+                        "no posted room, so the row stays hidden",
+                        "bread_oven", posted(), List.of()
+                ),
+                Arguments.of(
+                        "a bedroom holds no oven",
+                        "bread_oven", posted("bedroom"), List.of()
+                ),
+                Arguments.of(
+                        "both rooms holding an oven are named",
+                        "bread_oven",
+                        posted("bedroom", "bakery", "kitchen"),
+                        List.of("bakery", "kitchen")
+                ),
+                Arguments.of(
+                        "only the bakery holds a food display",
+                        "food_display",
+                        posted("bakery", "kitchen"),
+                        List.of("bakery")
+                )
+        );
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("roomsNeedingCases")
+    void roomsNeeding_namesThePostedRoomsHoldingTheBlock(
+            String why,
+            String block,
+            Map<String, List<Predicate<String>>> posted,
+            List<String> expected
+    ) {
+        Assertions.assertEquals(
+                expected, FlagCraftGates.roomsNeeding(block, posted)
+        );
+    }
+
+    private static List<Predicate<String>> holding(String... items) {
+        return Arrays.stream(items)
+                     .map(item -> (Predicate<String>) item::equals)
+                     .toList();
+    }
+
+    private static Map<String, List<Predicate<String>>> posted(
+            String... rooms
+    ) {
+        Map<String, List<Predicate<String>>> out = new LinkedHashMap<>();
+        for (String room : rooms) {
+            out.put(room, ROOMS.get(room));
+        }
+        return out;
     }
 }

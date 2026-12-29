@@ -305,7 +305,9 @@ public class QuestsScreen<C extends AbstractQuestsContainer> extends AbstractPag
                 key = "menu.quests.roomblock.welcome_mat";
             } else if (SpecialQuests.JOB_BOARD.equals(recipe.getWantedId())) {
                 key = "menu.quests.roomblock.job_board";
-            } else if (TownCraftingRecipe.MINESHAFT_QUEST.equals(recipe.getWantedId())) {
+            } else if (TownCraftingRecipe.MINESHAFT_QUEST.equals(
+                    recipe.getWantedId()
+            )) {
                 key = "menu.quests.roomblock.mineshaft";
             } else {
                 key = "menu.quests.roomblock.empty_room";

@@ -67,17 +67,27 @@ class WorkTableRecipesTest {
     }
 
     @Test
-    void townCraftedBlocks_haveNoCraftingTableRecipe() throws IOException {
+    void townCraftedBlocks_haveNoCraftingTableRecipe_soTownCraftingMakesThem()
+            throws IOException {
         List<String> townCrafted = TownCraftingDataTest.results();
-        Assertions.assertTrue(townCrafted.contains("questown:bread_oven_block"), townCrafted.toString());
+        Assertions.assertTrue(
+                townCrafted.contains("questown:bread_oven_block"),
+                townCrafted.toString()
+        );
         try (var files = Files.list(RECIPES)) {
             for (Path f : files.filter(Files::isRegularFile).toList()) {
-                JsonObject r = new Gson().fromJson(Files.readString(f, StandardCharsets.UTF_8), JsonObject.class);
-                if (!r.get("type").getAsString().startsWith("minecraft:crafting")) {
+                String json = Files.readString(f, StandardCharsets.UTF_8);
+                JsonObject r = new Gson().fromJson(json, JsonObject.class);
+                String type = r.get("type").getAsString();
+                if (!type.startsWith("minecraft:crafting")) {
                     continue;
                 }
-                String result = r.getAsJsonObject("result").get("item").getAsString();
-                Assertions.assertFalse(townCrafted.contains(result), f.getFileName() + " makes " + result);
+                JsonObject result = r.getAsJsonObject("result");
+                String made = result.get("item").getAsString();
+                Assertions.assertFalse(
+                        townCrafted.contains(made),
+                        f.getFileName() + " makes " + made
+                );
             }
         }
     }

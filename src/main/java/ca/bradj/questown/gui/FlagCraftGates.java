@@ -21,10 +21,13 @@ public final class FlagCraftGates {
         return postedQuests.contains(unlockedByQuest);
     }
 
-    public static <K, T> List<K> roomsNeeding(T block, Map<K, ? extends Collection<? extends Predicate<T>>> postedRoomIngredients) {
+    public static <K, T> List<K> roomsNeeding(
+            T block,
+            Map<K, ? extends Collection<? extends Predicate<T>>> roomIngredients
+    ) {
         List<K> needing = new ArrayList<>();
-        postedRoomIngredients.forEach((room, ingredients) -> {
-            if (ingredients.stream().anyMatch(ingredient -> ingredient.test(block))) {
+        roomIngredients.forEach((room, ingredients) -> {
+            if (ingredients.stream().anyMatch(i -> i.test(block))) {
                 needing.add(room);
             }
         });

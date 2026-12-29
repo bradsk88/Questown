@@ -26,42 +26,76 @@ public record FlagCraftMessage(BlockPos flagPos, ResourceLocation recipeId) {
     }
 
     public static FlagCraftMessage decode(FriendlyByteBuf buffer) {
-        return new FlagCraftMessage(buffer.readBlockPos(), buffer.readResourceLocation());
+        BlockPos flagPos = buffer.readBlockPos();
+        return new FlagCraftMessage(flagPos, buffer.readResourceLocation());
     }
 
     public void handle(Channel.Context ctx) {
         ctx.enqueueWork(() -> {
             ServerPlayer sender = (ServerPlayer) ctx.sender();
-            if (sender == null) {
-                return;
+            if (sender != null) {
+                craftFor(sender);
             }
-            RecipeManager rm = sender.getLevel().getRecipeManager();
-            Optional<TownCraftingRecipe> found = TownCraftingRecipe.byId(rm, recipeId);
-            if (found.isEmpty()) {
-                QT.GUI_LOGGER.error("Unknown town crafting recipe: {}", recipeId);
-                return;
-            }
-            TownCraftingRecipe recipe = found.get();
-            if (recipe.hasGate() && sender.getLevel().getBlockEntity(flagPos) instanceof TownFlagBlockEntity flag) {
-                List<ResourceLocation> posted = flag.getQuestHandle().getAllQuestsWithRewards().stream()
-                        .map(e -> e.getKey().getWantedId())
-                        .toList();
-                if (!recipe.shows(posted, postedRoomIngredients(rm, posted))) {
-                    QT.GUI_LOGGER.warn("Town crafting {} refused: no posted quest unlocks it", recipeId);
-                    return;
-                }
-            }
-            recipe.craft(sender, flagPos);
         });
     }
 
-    private static Map<ResourceLocation, List<Ingredient>> postedRoomIngredients(RecipeManager rm, List<ResourceLocation> posted) {
+    private void craftFor(ServerPlayer sender) {
+        RecipeManager rm = sender.getLevel().getRecipeManager();
+        Optional<TownCraftingRecipe> recipe =
+                TownCraftingRecipe.byId(rm, recipeId);
+        if (recipe.isEmpty()) {
+            QT.GUI_LOGGER.error(
+                    "No town crafting recipe {}, though the client"
+                            + " listed it: the data packs differ",
+                    recipeId
+            );
+            return;
+        }
+        if (isHiddenFromSender(sender, rm, recipe.get())) {
+            QT.GUI_LOGGER.warn(
+                    "Town crafting {} refused: its row is hidden for"
+                            + " this town, so the client sent a stale"
+                            + " or forged craft",
+                    recipeId
+            );
+            return;
+        }
+        recipe.get().craft(sender, flagPos);
+    }
+
+    private boolean isHiddenFromSender(
+            ServerPlayer sender,
+            RecipeManager rm,
+            TownCraftingRecipe recipe
+    ) {
+        if (!recipe.hasGate()) {
+            return false;
+        }
+        if (!(sender.getLevel().getBlockEntity(flagPos)
+                instanceof TownFlagBlockEntity flag)) {
+            return false;
+        }
+        List<ResourceLocation> posted = flag.getQuestHandle()
+                .getAllQuestsWithRewards()
+                .stream()
+                .map(e -> e.getKey().getWantedId())
+                .toList();
+        return !recipe.shows(posted, postedRoomIngredients(rm, posted));
+    }
+
+    private static Map<ResourceLocation, List<Ingredient>>
+    postedRoomIngredients(
+            RecipeManager rm,
+            List<ResourceLocation> posted
+    ) {
         Map<ResourceLocation, List<Ingredient>> rooms = new LinkedHashMap<>();
         for (ResourceLocation id : posted) {
             if (id == null || rooms.containsKey(id)) {
                 continue;
             }
-            RecipeRef.recipeById(rm, RecipesInit.ROOM, id).ifPresent(room -> rooms.put(id, room.getIngredients()));
+            RecipeRef.recipeById(rm, RecipesInit.ROOM, id).ifPresent(
+                    room -> rooms.put(id, room.getIngredients())
+            );
         }
         return rooms;
     }

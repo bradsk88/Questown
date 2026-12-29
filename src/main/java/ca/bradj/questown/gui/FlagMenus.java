@@ -24,7 +24,10 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Map;
+import net.minecraft.world.item.crafting.Ingredient;
+import ca.bradj.questown.town.quests.Quest;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -201,25 +204,31 @@ public class FlagMenus {
         bopMenu = new TownBlockofProgressMenu(windowId, flagPos, bopRootJobs);
     }
 
-    private static java.util.Map<ResourceLocation, Collection<net.minecraft.world.item.crafting.Ingredient>> postedRoomIngredients(
-            Collection<UIQuest> quests
-    ) {
-        java.util.Map<ResourceLocation, Collection<net.minecraft.world.item.crafting.Ingredient>> rooms = new java.util.LinkedHashMap<>();
+    private static Map<ResourceLocation, Collection<Ingredient>>
+    postedRoomIngredients(Collection<UIQuest> quests) {
+        Map<ResourceLocation, Collection<Ingredient>> rooms =
+                new LinkedHashMap<>();
         for (UIQuest q : quests) {
-            if (q.getType() == ca.bradj.questown.town.quests.Quest.QuestType.ROOM && q.getWantedId() != null) {
+            if (isPostedRoom(q)) {
                 rooms.putIfAbsent(q.getWantedId(), q.getIngredients());
             }
         }
         return rooms;
     }
 
+    private static boolean isPostedRoom(UIQuest q) {
+        return q.getType() == Quest.QuestType.ROOM && q.getWantedId() != null;
+    }
+
     private void initCrafting(
             int windowId,
             FlagTabsEmbedding.FlagInfo flagInfo,
             Collection<ResourceLocation> postedQuests,
-            java.util.Map<ResourceLocation, ? extends Collection<net.minecraft.world.item.crafting.Ingredient>> postedRooms,
+            Map<ResourceLocation, ? extends Collection<Ingredient>> postedRooms,
             int flagBops
     ) {
-        craftingMenu = new FlagCraftingMenu(windowId, flagInfo, postedQuests, postedRooms, flagBops);
+        craftingMenu = new FlagCraftingMenu(
+                windowId, flagInfo, postedQuests, postedRooms, flagBops
+        );
     }
 }

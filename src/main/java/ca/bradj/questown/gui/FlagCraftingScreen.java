@@ -11,6 +11,7 @@ import ca.bradj.questown.town.crafting.TownCraftingRecipe;
 import com.google.common.collect.ImmutableList;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.core.BlockPos;
@@ -95,7 +96,7 @@ public class FlagCraftingScreen extends CompatContainerScreen<FlagCraftingMenu> 
         y += wrappedHeight(title()) + BLOCK_PAD;
 
         List<TownCraftingRecipe> unlocked = townCraftingRecipes().stream()
-                .filter(r -> r.shows(menu.getPostedQuests(), menu.getPostedRooms()))
+                .filter(this::isUnlocked)
                 .toList();
         pageCount = Math.max(1, Pages.count(unlocked.size(), ROWS_PER_PAGE));
         page = Math.min(page, pageCount - 1);
@@ -155,53 +156,111 @@ public class FlagCraftingScreen extends CompatContainerScreen<FlagCraftingMenu> 
     }
 
     private static List<TownCraftingRecipe> townCraftingRecipes() {
-        if (Minecraft.getInstance().level == null) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null) {
             return List.of();
         }
-        return TownCraftingRecipe.all(Minecraft.getInstance().level.getRecipeManager());
+        return TownCraftingRecipe.all(level.getRecipeManager());
     }
 
     private Button craftButton(int x, int y, TownCraftingRecipe recipe) {
         return Compat.button(
                 Compat.translatable("menu.flag_crafting.craft"),
                 btn -> {
-                    if (recipe.costsBops() && !recipe.getId().equals(recipeAwaitingBopConfirm)) {
+                    if (needsBopConfirm(recipe)) {
                         recipeAwaitingBopConfirm = recipe.getId();
-                        btn.setMessage(Compat.translatable("menu.flag_crafting.craft_bops_confirm", recipe.blocksOfProgress()));
+                        btn.setMessage(Compat.translatable(
+                                "menu.flag_crafting.craft_bops_confirm",
+                                recipe.blocksOfProgress()
+                        ));
                         return;
                     }
                     // Off after one click, so a double-click does not craft twice.
                     btn.active = false;
-                    QuestownNetwork.sendToServer(new FlagCraftMessage(flagPos, recipe.getId()));
+                    QuestownNetwork.sendToServer(
+                            new FlagCraftMessage(flagPos, recipe.getId())
+                    );
                     this.onClose();
                 },
                 x, y, CRAFT_BTN_W, BTN_HEIGHT
         );
     }
 
+    private boolean isUnlocked(TownCraftingRecipe r) {
+        return r.shows(menu.getPostedQuests(), menu.getPostedRooms());
+    }
+
+    private boolean needsBopConfirm(TownCraftingRecipe recipe) {
+        return recipe.costsBops()
+                && !recipe.getId().equals(recipeAwaitingBopConfirm);
+    }
+
     private void renderCraftTooltip(TownCraftingRecipe r) {
+        List<Component> lines = new ArrayList<>(describe(r));
+        lines.addAll(costLines(r));
+        this.showTooltipText(lines);
+    }
+
+    private List<Component> describe(TownCraftingRecipe r) {
         List<Component> lines = new ArrayList<>();
-        lines.add(Compat.translatable("menu.flag_crafting.makes", Compat.getHoverName(r.result()), costsName(r)));
+        lines.add(Compat.translatable(
+                "menu.flag_crafting.makes",
+                Compat.getHoverName(r.result()),
+                costsName(r)
+        ));
         if (r.hintKey() != null) {
             lines.add(Compat.translatable(r.hintKey()));
         }
-        List<ResourceLocation> roomsNeedingIt = r.waitsForARoomThatNeedsIt() ? r.roomsNeedingIt(menu.getPostedRooms()) : List.of();
-        if (!roomsNeedingIt.isEmpty()) {
-            Component roomNames = ComponentUtils.formatList(
-                    roomsNeedingIt.stream().map(RoomRecipes::getName).toList(), Compat.literal(", "));
-            lines.add(Compat.translatable("menu.flag_crafting.for_rooms", roomNames));
+        Component rooms = roomsNeedingItLine(r);
+        if (rooms != null) {
+            lines.add(rooms);
         }
+        return lines;
+    }
+
+    private @Nullable Component roomsNeedingItLine(TownCraftingRecipe r) {
+        if (!r.waitsForARoomThatNeedsIt()) {
+            return null;
+        }
+        List<ResourceLocation> rooms = r.roomsNeedingIt(menu.getPostedRooms());
+        if (rooms.isEmpty()) {
+            return null;
+        }
+        Component names = ComponentUtils.formatList(
+                rooms.stream().map(RoomRecipes::getName).toList(),
+                Compat.literal(", ")
+        );
+        return Compat.translatable("menu.flag_crafting.for_rooms", names);
+    }
+
+    private List<Component> costLines(TownCraftingRecipe r) {
+        List<Component> lines = new ArrayList<>();
         if (r.costsItem()) {
-            int count = countMatching(r.ingredient());
-            Style style = Style.EMPTY.applyFormat(count == 0 ? ChatFormatting.RED : ChatFormatting.GRAY);
-            lines.add(Compat.translatableStyled("menu.flag_crafting.in_inventory", style, count));
+            int held = countMatching(r.ingredient());
+            lines.add(Compat.translatableStyled(
+                    "menu.flag_crafting.in_inventory",
+                    costStyle(held == 0),
+                    held
+            ));
         }
         if (r.costsBops()) {
             int have = menu.getFlagBops();
-            Style style = Style.EMPTY.applyFormat(have < r.blocksOfProgress() ? ChatFormatting.RED : ChatFormatting.GRAY);
-            lines.add(Compat.translatableStyled("menu.flag_crafting.on_flag", style, have, r.blocksOfProgress()));
+            int cost = r.blocksOfProgress();
+            lines.add(Compat.translatableStyled(
+                    "menu.flag_crafting.on_flag",
+                    costStyle(have < cost),
+                    have,
+                    cost
+            ));
         }
-        this.showTooltipText(lines);
+        return lines;
+    }
+
+    private static Style costStyle(boolean unaffordable) {
+        ChatFormatting colour = unaffordable
+                ? ChatFormatting.RED
+                : ChatFormatting.GRAY;
+        return Style.EMPTY.applyFormat(colour);
     }
 
     private static Component costsName(TownCraftingRecipe r) {
@@ -212,15 +271,21 @@ public class FlagCraftingScreen extends CompatContainerScreen<FlagCraftingMenu> 
         if (!r.costsItem()) {
             return bops;
         }
-        return Compat.translatable("menu.flag_crafting.cost_and", Compat.getHoverName(r.icon()), bops);
+        Component item = Compat.getHoverName(r.icon());
+        return Compat.translatable("menu.flag_crafting.cost_and", item, bops);
     }
 
     private void greyOutUnaffordableCraftButtons() {
         for (int i = 0; i < craftButtons.size(); i++) {
-            TownCraftingRecipe r = visibleRecipes.get(i);
-            craftButtons.get(i).active = (!r.costsItem() || countMatching(r.ingredient()) > 0)
-                    && (!r.costsBops() || menu.getFlagBops() >= r.blocksOfProgress());
+            craftButtons.get(i).active = canAfford(visibleRecipes.get(i));
         }
+    }
+
+    private boolean canAfford(TownCraftingRecipe r) {
+        int cost = r.blocksOfProgress();
+        boolean hasItem = !r.costsItem() || countMatching(r.ingredient()) > 0;
+        boolean hasBops = !r.costsBops() || menu.getFlagBops() >= cost;
+        return hasItem && hasBops;
     }
 
     private int countMatching(Ingredient ingredient) {
@@ -256,14 +321,9 @@ public class FlagCraftingScreen extends CompatContainerScreen<FlagCraftingMenu> 
         }
 
         for (int i = 0; i < rowY.length; i++) {
+            int rowTop = bgY + rowY[i];
             TownCraftingRecipe r = visibleRecipes.get(i);
-            ItemStack bopsBesideTheItem = r.costsItem() && r.costsBops()
-                    ? Compat.copyWithCount(ItemsInit.BLOCK_OF_PROGRESS.get().getDefaultInstance(), r.blocksOfProgress())
-                    : ItemStack.EMPTY;
-            ItemStack firstCost = r.costsItem()
-                    ? r.icon()
-                    : Compat.copyWithCount(ItemsInit.BLOCK_OF_PROGRESS.get().getDefaultInstance(), r.blocksOfProgress());
-            renderRecipeRow(ctx, bgX, bgY + rowY[i], firstCost, bopsBesideTheItem, r.result(), mouseX, mouseY);
+            renderRecipe(ctx, bgX, rowTop, r, mouseX, mouseY);
         }
 
         for (int i = 0; i < craftButtons.size(); i++) {
@@ -271,6 +331,30 @@ public class FlagCraftingScreen extends CompatContainerScreen<FlagCraftingMenu> 
                 renderCraftTooltip(visibleRecipes.get(i));
             }
         }
+    }
+
+    private void renderRecipe(
+            RenderContext ctx,
+            int x,
+            int iconY,
+            TownCraftingRecipe r,
+            int mouseX,
+            int mouseY
+    ) {
+        int bops = r.blocksOfProgress();
+        ItemStack firstCost = r.costsItem() ? r.icon() : bopStack(bops);
+        ItemStack bopsBesideTheItem = r.costsItem() && r.costsBops()
+                ? bopStack(bops)
+                : ItemStack.EMPTY;
+        renderRecipeRow(
+                ctx, x, iconY, firstCost, bopsBesideTheItem, r.result(),
+                mouseX, mouseY
+        );
+    }
+
+    private static ItemStack bopStack(int count) {
+        ItemStack bop = ItemsInit.BLOCK_OF_PROGRESS.get().getDefaultInstance();
+        return Compat.copyWithCount(bop, count);
     }
 
     private void renderRecipeRow(
@@ -285,14 +369,18 @@ public class FlagCraftingScreen extends CompatContainerScreen<FlagCraftingMenu> 
     ) {
         ctx.renderItemAndDecorations(input, x + MARGIN, iconY + 2);
         if (!secondCost.isEmpty()) {
-            ctx.renderItemAndDecorations(secondCost, x + BOPS_BESIDE_ITEM_X, iconY + 2);
+            ctx.renderItemAndDecorations(
+                    secondCost, x + BOPS_BESIDE_ITEM_X, iconY + 2
+            );
         }
         ctx.darkText("→", x + ARROW_X, iconY + 6);
         ctx.renderItemAndDecorations(output, x + OUTPUT_X, iconY + 2);
         // The icons are not slots, so they need their own tooltips.
         if (mouseInside(mouseX, mouseY, x + MARGIN, iconY + 2)) {
             showTooltip(Compat.getHoverName(input));
-        } else if (!secondCost.isEmpty() && mouseInside(mouseX, mouseY, x + BOPS_BESIDE_ITEM_X, iconY + 2)) {
+        } else if (!secondCost.isEmpty() && mouseInside(
+                mouseX, mouseY, x + BOPS_BESIDE_ITEM_X, iconY + 2
+        )) {
             showTooltip(Compat.getHoverName(secondCost));
         } else if (mouseInside(mouseX, mouseY, x + OUTPUT_X, iconY + 2)) {
             showTooltip(Compat.getHoverName(output));

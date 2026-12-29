@@ -14,6 +14,9 @@ import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -628,11 +631,12 @@ public class Compat {
     }
 
     /** The SCHEDULE registry key, for the HolderRegistry the visitor schedule registers onto. */
-    public static net.minecraft.resources.ResourceKey<net.minecraft.core.Registry<net.minecraft.world.item.crafting.RecipeType<?>>> recipeTypeRegistry() {
+    public static ResourceKey<Registry<RecipeType<?>>> recipeTypeRegistry() {
         return Registry.RECIPE_TYPE_REGISTRY;
     }
 
-    public static net.minecraft.resources.ResourceKey<net.minecraft.core.Registry<net.minecraft.world.item.crafting.RecipeSerializer<?>>> recipeSerializerRegistry() {
+    public static ResourceKey<Registry<RecipeSerializer<?>>>
+    recipeSerializerRegistry() {
         return Registry.RECIPE_SERIALIZER_REGISTRY;
     }
 

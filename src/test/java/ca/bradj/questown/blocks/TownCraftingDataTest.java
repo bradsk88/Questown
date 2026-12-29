@@ -17,36 +17,49 @@ import java.util.Set;
 
 class TownCraftingDataTest {
 
-    private static final Path RECIPES = Path.of("src/main/resources/data/questown/recipes");
+    private static final Path RESOURCES = Path.of("src/main/resources");
+    private static final Path RECIPES =
+            RESOURCES.resolve("data/questown/recipes");
     private static final Path TOWN_CRAFTING = RECIPES.resolve("town_crafting");
-    private static final Path EN_US = Path.of("src/main/resources/assets/questown/lang/en_us.json");
+    private static final Path EN_US =
+            RESOURCES.resolve("assets/questown/lang/en_us.json");
+    private static final String WAITS = "waits_for_a_room_that_needs_it";
 
     @Test
-    void everyRowWaitingForARoom_isAnIngredientOfSomeRoom() throws IOException {
+    void everyRoomGatedRow_isInSomeRoom_elseItsRowNeverShows()
+            throws IOException {
         Set<String> roomIngredients = roomIngredientItems();
         for (JsonObject row : rows()) {
-            if (row.has("waits_for_a_room_that_needs_it") && row.get("waits_for_a_room_that_needs_it").getAsBoolean()) {
-                String result = result(row);
-                Assertions.assertTrue(roomIngredients.contains(result), result + " is in no room recipe, so its row never shows");
+            if (!row.has(WAITS) || !row.get(WAITS).getAsBoolean()) {
+                continue;
             }
+            String result = result(row);
+            Assertions.assertTrue(
+                    roomIngredients.contains(result),
+                    result + " is in no room recipe"
+            );
         }
     }
 
     @Test
-    void everyHint_hasAnEnglishLine() throws IOException {
+    void everyHint_hasAnEnglishLine_soNoRawKeyShows() throws IOException {
         JsonObject lang = read(EN_US);
         for (JsonObject row : rows()) {
-            if (row.has("hint")) {
-                Assertions.assertTrue(lang.has(row.get("hint").getAsString()), row.get("hint").getAsString());
+            if (!row.has("hint")) {
+                continue;
             }
+            String key = row.get("hint").getAsString();
+            Assertions.assertTrue(lang.has(key), key);
         }
     }
 
     @Test
-    void rowOrders_areUnique() throws IOException {
+    void rowOrders_areUnique_soEachRowHasOneSpotInTheTab()
+            throws IOException {
         Set<Integer> seen = new HashSet<>();
         for (JsonObject row : rows()) {
-            Assertions.assertTrue(seen.add(row.get("order").getAsInt()), "order " + row.get("order") + " repeats");
+            int order = row.get("order").getAsInt();
+            Assertions.assertTrue(seen.add(order), "order " + order);
         }
     }
 
@@ -67,7 +80,11 @@ class TownCraftingDataTest {
         try (var files = Files.list(TOWN_CRAFTING)) {
             for (Path f : files.toList()) {
                 JsonObject row = read(f);
-                Assertions.assertEquals("questown:town_crafting", row.get("type").getAsString(), f.getFileName().toString());
+                Assertions.assertEquals(
+                        "questown:town_crafting",
+                        row.get("type").getAsString(),
+                        f.getFileName().toString()
+                );
                 out.add(row);
             }
         }
@@ -80,21 +97,29 @@ class TownCraftingDataTest {
         try (var files = Files.list(RECIPES)) {
             for (Path f : files.filter(Files::isRegularFile).toList()) {
                 JsonObject recipe = read(f);
-                if (!"roomrecipes:room".equals(recipe.get("type").getAsString())) {
+                String type = recipe.get("type").getAsString();
+                if (!"roomrecipes:room".equals(type)) {
                     continue;
                 }
-                for (JsonElement e : recipe.getAsJsonArray("ingredients")) {
-                    JsonObject ing = e.getAsJsonObject();
-                    if (ing.has("item")) {
-                        items.add(ing.get("item").getAsString());
-                    }
-                }
+                items.addAll(itemIngredients(recipe));
+            }
+        }
+        return items;
+    }
+
+    private static List<String> itemIngredients(JsonObject roomRecipe) {
+        List<String> items = new ArrayList<>();
+        for (JsonElement e : roomRecipe.getAsJsonArray("ingredients")) {
+            JsonObject ingredient = e.getAsJsonObject();
+            if (ingredient.has("item")) {
+                items.add(ingredient.get("item").getAsString());
             }
         }
         return items;
     }
 
     private static JsonObject read(Path f) throws IOException {
-        return new Gson().fromJson(Files.readString(f, StandardCharsets.UTF_8), JsonObject.class);
+        String json = Files.readString(f, StandardCharsets.UTF_8);
+        return new Gson().fromJson(json, JsonObject.class);
     }
 }
