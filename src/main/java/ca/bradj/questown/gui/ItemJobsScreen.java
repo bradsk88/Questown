@@ -38,7 +38,6 @@ public class ItemJobsScreen extends CompatScreen {
     private static final int PRODUCES_SHOWN = 3;
     private static final int STRIP_X = 64;
     private static final int BONUS_STAR_SIZE = 16;
-    private static final int BONUS_STAR_SLOT = 24;
     private static final int BONUS_STAR_HOVER_MARGIN = 4;
 
 
@@ -339,20 +338,15 @@ public class ItemJobsScreen extends CompatScreen {
 
         renderJobTitle(rc, d, c);
 
-        TriFunction<Coordinate, Coordinate, List<Ingredient>, List<Component>> renderStripFrom = (topLeft, bottomRight, ings) ->
-                RenderUtil.stripOfRequestableItems(
-                        (ing, coord) -> Ingredients.render(rc, ing, coord.x(), coord.y()),
-                        (ing) -> ImmutableList.of(Ingredients.getName(ing)),
-                        (text, coord) -> rc.darkText(text, coord.x(), coord.y()),
-                        (tl, br) -> RenderUtil.highlight(rc.gui(), tl, br),
+        TriFunction<CardCoordinates, List<Ingredient>, Boolean, List<Component>> renderStrip = (cc, ings, shiftRight) ->
+                renderItemStrip(
+                        rc,
+                        shiftRight ? cc.topLeft().shifted(STRIP_X, 0)
+                                : cc.topLeft(),
+                        cc.bottomRight(),
                         ings,
-                        topLeft,
-                        bottomRight,
                         mouse
                 );
-
-        TriFunction<CardCoordinates, List<Ingredient>, Boolean, List<Component>> renderStrip = (cc, ings, shiftRight) ->
-                renderStripFrom.apply(shiftRight ? cc.topLeft().shifted(STRIP_X, 0) : cc.topLeft(), cc.bottomRight(), ings);
 
         Component itemsText = Compat.translatable("menu.item_jobs.items_used");
 
@@ -376,25 +370,10 @@ public class ItemJobsScreen extends CompatScreen {
         Component producesText = Compat.translatable("menu.item_jobs.produces");
         rc.darkText(producesText, x, (c = down.apply(c)).topY() + labelOffset);
         List<Ingredient> v = putRequestedItemFirst(Ingredients.fromItems(ImmutableList.copyOf(ProducedMatches.of(d.result(), requestedItem))));
-        boolean hasBonus = d.bonusKey() != null;
-        int producesX = hasBonus ? STRIP_X + BONUS_STAR_SLOT : STRIP_X;
-        int producesShown = hasBonus ? PRODUCES_SHOWN - 1 : PRODUCES_SHOWN;
-        List<Component> ttBonus = hasBonus
-                ? renderBonusStar(rc, c.topLeft().shifted(STRIP_X, 0), mouse, d.bonusKey())
-                : null;
-        List<Component> tt3 = renderStripFrom.apply(
-                c.topLeft().shifted(producesX, 0), c.bottomRight(), v.subList(0, Math.min(producesShown, v.size()))
+        List<Component> tt3 = renderProducesRow(rc, c, v, d.bonusKey(), mouse);
+        int gapAbovePinnedFaceStrip = Math.max(
+                0, font.lineHeight - pageButtonOverlap
         );
-        if (v.size() > producesShown) {
-            List<Component> more = RenderUtil.renderEllipsesAndReturnTooltip(
-                    new RenderUtil.EllipsesData(mouse, c.topLeft().shifted(producesX, 0), producesShown, v.size()),
-                    Compat.translatable("menu.item_jobs.and_others"),
-                    (text, coord) -> rc.darkText(text, coord.x(), coord.y()),
-                    (topLeft, botRight) -> RenderUtil.highlight(rc.gui(), topLeft, botRight)
-            );
-            tt3 = tt3 != null ? tt3 : more;
-        }
-        int gapAbovePinnedFaceStrip = Math.max(0, font.lineHeight - pageButtonOverlap);
         c = c.shiftedDown(gapAbovePinnedFaceStrip);
 
         Component roomName = Compat.translatable("room." + d.roomNameTranslationKey().getPath());
@@ -420,7 +399,79 @@ public class ItemJobsScreen extends CompatScreen {
                 tt5 = List.of(Compat.translatable(key, face.name()));
             }
         }
-        return UtilClean.lastNonNull(ttBonus, tt1, tt2, tt3, tt4, tt5);
+        return UtilClean.lastNonNull(tt1, tt2, tt3, tt4, tt5);
+    }
+
+    private @Nullable List<Component> renderProducesRow(
+            RenderContext rc,
+            CardCoordinates row,
+            List<Ingredient> produced,
+            @Nullable String bonusKey,
+            Coordinate mouse
+    ) {
+        Coordinate start = row.topLeft().shifted(STRIP_X, 0);
+        if (bonusKey == null) {
+            return renderProducedItems(
+                    rc, start, row.bottomRight(), produced, PRODUCES_SHOWN,
+                    mouse
+            );
+        }
+        List<Component> starTip = renderBonusStar(rc, start, mouse, bonusKey);
+        Coordinate afterStar = start.shifted(
+                BONUS_STAR_SIZE + 2 * BONUS_STAR_HOVER_MARGIN, 0
+        );
+        List<Component> itemsTip = renderProducedItems(
+                rc, afterStar, row.bottomRight(), produced, PRODUCES_SHOWN - 1,
+                mouse
+        );
+        return UtilClean.lastNonNull(starTip, itemsTip);
+    }
+
+    private static @Nullable List<Component> renderProducedItems(
+            RenderContext rc,
+            Coordinate topLeft,
+            Coordinate bottomRight,
+            List<Ingredient> produced,
+            int shown,
+            Coordinate mouse
+    ) {
+        List<Ingredient> visible = produced.subList(
+                0, Math.min(shown, produced.size())
+        );
+        List<Component> itemTip = renderItemStrip(
+                rc, topLeft, bottomRight, visible, mouse
+        );
+        if (produced.size() <= shown) {
+            return itemTip;
+        }
+        List<Component> moreTip = RenderUtil.renderEllipsesAndReturnTooltip(
+                new RenderUtil.EllipsesData(
+                        mouse, topLeft, shown, produced.size()
+                ),
+                Compat.translatable("menu.item_jobs.and_others"),
+                (text, coord) -> rc.darkText(text, coord.x(), coord.y()),
+                (tl, br) -> RenderUtil.highlight(rc.gui(), tl, br)
+        );
+        return itemTip != null ? itemTip : moreTip;
+    }
+
+    private static @Nullable List<Component> renderItemStrip(
+            RenderContext rc,
+            Coordinate topLeft,
+            Coordinate bottomRight,
+            List<Ingredient> items,
+            Coordinate mouse
+    ) {
+        return RenderUtil.stripOfRequestableItems(
+                (ing, at) -> Ingredients.render(rc, ing, at.x(), at.y()),
+                (ing) -> ImmutableList.of(Ingredients.getName(ing)),
+                (text, at) -> rc.darkText(text, at.x(), at.y()),
+                (tl, br) -> RenderUtil.highlight(rc.gui(), tl, br),
+                items,
+                topLeft,
+                bottomRight,
+                mouse
+        );
     }
 
     private int pageButtonOverlap(PagedCardScreen.CardCoordinates card) {
@@ -438,12 +489,16 @@ public class ItemJobsScreen extends CompatScreen {
         boolean hovered = UtilClean.isCoordInBox(
                 mouse,
                 star.shifted(-BONUS_STAR_HOVER_MARGIN, 0),
-                star.shifted(BONUS_STAR_SIZE + BONUS_STAR_HOVER_MARGIN, BONUS_STAR_SIZE)
+                star.shifted(
+                        BONUS_STAR_SIZE + BONUS_STAR_HOVER_MARGIN,
+                        BONUS_STAR_SIZE
+                )
         );
         if (!hovered) {
             return null;
         }
-        RenderUtil.highlight(rc.gui(), star, star.shifted(BONUS_STAR_SIZE, BONUS_STAR_SIZE));
+        Coordinate starEnd = star.shifted(BONUS_STAR_SIZE, BONUS_STAR_SIZE);
+        RenderUtil.highlight(rc.gui(), star, starEnd);
         return List.of(Compat.translatable(bonusKey));
     }
 

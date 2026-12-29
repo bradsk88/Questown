@@ -206,7 +206,10 @@ public class TownVillagerUIs {
     }
 
     private static @Nullable String bonusKey(JobID job) {
-        return Works.isInitialized() && Works.ids().contains(job) ? Works.get(job).get().bonusOverParentKey() : null;
+        if (!Works.isInitialized() || !Works.ids().contains(job)) {
+            return null;
+        }
+        return Works.get(job).get().bonusOverParentKey();
     }
 
     /** A job card's faces: villagers in the job's line who know it, or whom a Block of Progress can teach it next (the skills tab's rule). */
