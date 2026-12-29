@@ -172,7 +172,6 @@ class TickerAdvancerEquivalenceTest {
     static Stream<Arguments> gathererVariants() {
         String food = "#questown:villager_food";
         String axes = "#questown:axes";
-        String rods = "#questown:fishing_rods";
         String shears = "minecraft:shears";
 
         return Stream.of(
@@ -182,9 +181,6 @@ class TickerAdvancerEquivalenceTest {
                 // gatherer_unmapped_axe_short: excluded — advancer off-by-one loot count for tool-only jobs
                 Arguments.of("gatherer_unmapped_axe_med.json", food, axes, 6000),
                 Arguments.of("gatherer_unmapped_axe_full.json", food, axes, 9000),
-                // gatherer_unmapped_rod_short: excluded — advancer off-by-one loot count for tool-only jobs
-                Arguments.of("gatherer_unmapped_rod_half.json", rods, food, 5000),
-                Arguments.of("gatherer_unmapped_rod_full.json", rods, food, 9000),
                 Arguments.of("gatherer_unmapped_shears_full.json", shears, food, 9000)
         );
     }

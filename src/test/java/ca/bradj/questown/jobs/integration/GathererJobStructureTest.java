@@ -20,7 +20,7 @@ import java.util.Map;
  * Structural similarity tests for gatherer jobs.
  *
  * These tests verify that all gatherer jobs follow the same patterns, grouped by:
- * - Tool family (axe, rod, shears, notool)
+ * - Tool family (axe, shears, notool)
  * - Duration (short, half/med, full)
  *
  * If all jobs in a group are structurally identical (differing only in expected ways),
@@ -38,12 +38,6 @@ class GathererJobStructureTest {
             "gatherer_unmapped_axe_short.json",
             "gatherer_unmapped_axe_med.json",
             "gatherer_unmapped_axe_full.json"
-    );
-
-    private static final List<String> ROD_JOBS = List.of(
-            "gatherer_unmapped_rod_short.json",
-            "gatherer_unmapped_rod_half.json",
-            "gatherer_unmapped_rod_full.json"
     );
 
     private static final List<String> NOTOOL_JOBS = List.of(
@@ -71,7 +65,6 @@ class GathererJobStructureTest {
         loadedJobs = new HashMap<>();
         List<String> allJobs = new ArrayList<>();
         allJobs.addAll(AXE_JOBS);
-        allJobs.addAll(ROD_JOBS);
         allJobs.addAll(NOTOOL_JOBS);
         allJobs.addAll(SHEARS_JOBS);
 
@@ -199,11 +192,6 @@ class GathererJobStructureTest {
     }
 
     @Test
-    void rodJobs_shouldHaveSameWorkStateStructure() {
-        assertToolFamilyStructure(ROD_JOBS, "#questown:fishing_rods", "Rod");
-    }
-
-    @Test
     void shearsJobs_shouldHaveSameWorkStateStructure() {
         assertToolFamilyStructure(SHEARS_JOBS, "minecraft:shears", "Shears");
     }
@@ -273,8 +261,7 @@ class GathererJobStructureTest {
     void shortDurationJobs_shouldHaveCorrectTime() {
         assertDurationTime(List.of(
                 "gatherer_unmapped_axe_short.json",
-                "gatherer_unmapped_notool_short.json",
-                "gatherer_unmapped_rod_short.json"
+                "gatherer_unmapped_notool_short.json"
         ), 2000, "short");
     }
 
@@ -282,8 +269,7 @@ class GathererJobStructureTest {
     void halfDurationJobs_shouldHaveCorrectTime() {
         assertDurationTime(List.of(
                 "gatherer_unmapped_axe_med.json",
-                "gatherer_unmapped_notool_med.json",
-                "gatherer_unmapped_rod_half.json"
+                "gatherer_unmapped_notool_med.json"
         ), 4000, "half/med");
     }
 
@@ -292,7 +278,6 @@ class GathererJobStructureTest {
         assertDurationTime(List.of(
                 "gatherer_unmapped_axe_full.json",
                 "gatherer_unmapped_notool_full.json",
-                "gatherer_unmapped_rod_full.json",
                 "gatherer_unmapped_shears_full.json"
         ), 6000, "full");
     }
@@ -316,11 +301,6 @@ class GathererJobStructureTest {
     @Test
     void axeJobs_shouldUseSameLootTablePrefix() {
         assertLootTablePrefix(AXE_JOBS, "jobs/gatherer_axe", "Axe");
-    }
-
-    @Test
-    void rodJobs_shouldUseSameLootTablePrefix() {
-        assertLootTablePrefix(ROD_JOBS, "jobs/gatherer_fishing", "Rod");
     }
 
     @Test
@@ -362,20 +342,17 @@ class GathererJobStructureTest {
         // Short trips 1-2 attempts, half and medium 5, full 6 plus a second roll for requested items.
         Map<String, Integer> shortJobs = Map.of(
                 "gatherer_unmapped_axe_short.json", 1,
-                "gatherer_unmapped_notool_short.json", 2,
-                "gatherer_unmapped_rod_short.json", 1
+                "gatherer_unmapped_notool_short.json", 2
         );
 
         Map<String, Integer> halfJobs = Map.of(
                 "gatherer_unmapped_axe_med.json", 5,
-                "gatherer_unmapped_notool_med.json", 5,
-                "gatherer_unmapped_rod_half.json", 5
+                "gatherer_unmapped_notool_med.json", 5
         );
 
         Map<String, Integer> fullJobs = Map.of(
                 "gatherer_unmapped_axe_full.json", 6,
                 "gatherer_unmapped_notool_full.json", 6,
-                "gatherer_unmapped_rod_full.json", 6,
                 "gatherer_unmapped_shears_full.json", 6
         );
 
