@@ -7,6 +7,7 @@ import ca.bradj.questown.core.VillagerUUID;
 import ca.bradj.questown.core.init.items.ItemsInit;
 import ca.bradj.questown.jobs.JobID;
 import ca.bradj.questown.jobs.Jobs;
+import ca.bradj.questown.jobs.Works;
 import ca.bradj.questown.logic.RoomRecipes;
 import ca.bradj.questown.loader.Loader;
 import ca.bradj.questown.mc.Compat;
@@ -260,24 +261,34 @@ public class UIQuest implements Comparable<UIQuest> {
         };
     }
 
-    /** A level card shows the block of the room its job root starts in (crafter: crafting table). */
+    /**
+     * A level card shows the block of the room its job root starts in
+     * (crafter: crafting table).
+     */
     private static Collection<Ingredient> levelCardBlock(
             ResourceLocation wantedId,
             ImmutableMap<ResourceLocation, RoomRecipe> rMap
     ) {
-        if (!ca.bradj.questown.jobs.Works.isInitialized()) {
+        if (!Works.isInitialized()) {
             return ImmutableList.of();
         }
-        return ca.bradj.questown.town.quests.VillagerLevelQuests.target(wantedId)
-                .flatMap(t -> ca.bradj.questown.town.quests.VillagerLevelQuests.startingJob(
-                        t.root(),
-                        ca.bradj.questown.jobs.Works.ids(),
-                        j -> ca.bradj.questown.jobs.Works.get(j).get().parentID
+        return VillagerLevelQuests.target(wantedId)
+                .flatMap(t -> VillagerLevelQuests.startingJob(
+                        t.root(), Works.ids(), j -> Works.get(j).get().parentID
                 ))
-                .map(j -> rMap.get(ca.bradj.questown.jobs.Works.get(j).get().baseRoom))
-                .filter(r -> !r.getIngredients().isEmpty())
-                .<Collection<Ingredient>>map(r -> ImmutableList.of(r.getIngredients().get(0)))
+                .map(j -> startingRoomBlock(j, rMap))
                 .orElse(ImmutableList.of());
+    }
+
+    private static Collection<Ingredient> startingRoomBlock(
+            JobID job,
+            ImmutableMap<ResourceLocation, RoomRecipe> rMap
+    ) {
+        RoomRecipe room = rMap.get(Works.get(job).get().baseRoom);
+        if (room == null || room.getIngredients().isEmpty()) {
+            return ImmutableList.of();
+        }
+        return ImmutableList.of(room.getIngredients().get(0));
     }
 
     private static Collection<Ingredient> getRoomIngredients(

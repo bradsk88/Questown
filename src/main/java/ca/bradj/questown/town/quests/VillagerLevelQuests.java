@@ -42,8 +42,8 @@ public final class VillagerLevelQuests {
     }
 
     /**
-     * The job a root starts from: one whose parent is outside the root (or missing), first by id.
-     * Its room's block is the level card's picture.
+     * The job a root starts from: one whose parent is outside the root (or
+     * missing), first by id.
      */
     public static Optional<JobID> startingJob(
             String root,
@@ -52,11 +52,17 @@ public final class VillagerLevelQuests {
     ) {
         return jobs.stream()
                    .filter(j -> j.rootId().equals(root))
-                   .filter(j -> {
-                       JobID parent = parentOf.apply(j);
-                       return parent == null || !parent.rootId().equals(root);
-                   })
+                   .filter(j -> startsOutsideRoot(j, root, parentOf))
                    .min(Comparator.comparing(JobID::toNiceString));
+    }
+
+    private static boolean startsOutsideRoot(
+            JobID job,
+            String root,
+            Function<JobID, JobID> parentOf
+    ) {
+        JobID parent = parentOf.apply(job);
+        return parent == null || !parent.rootId().equals(root);
     }
 
     /** @param highestLevelByRoot each job root's highest villager level */
