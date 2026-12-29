@@ -205,7 +205,8 @@ public class TownFlagTileData {
 
     private static @NotNull InitPair initWelcomeMats() {
         BiFunction<CompoundTag, TownFlagBlockEntity, Boolean> fromTag = (tag, t) -> {
-            Collection<BlockPos> l = WelcomeMatsSerializer.INSTANCE.deserializeNBT(tag, "mats");
+            Collection<BlockPos> l = BlockPosListSerializer.INSTANCE
+                    .deserializeNBT(tag, "mats");
             l.forEach(t.initializer().getPOIs()::registerWelcomeMat);
             logInit("Initialized welcome mats from {}", tag);
             return true;
@@ -220,7 +221,7 @@ public class TownFlagTileData {
         BiFunction<CompoundTag, TownFlagBlockEntity, Boolean> fromTag =
                 (tag, t) -> {
                     TownPois pois = t.initializer().getPOIs();
-                    WelcomeMatsSerializer.INSTANCE
+                    BlockPosListSerializer.INSTANCE
                             .deserializeNBT(tag, SEATING_MARKERS_LIST)
                             .forEach(pois::registerSeatingMarker);
                     logInit("Initialized seating markers from {}", tag);
@@ -330,7 +331,9 @@ public class TownFlagTileData {
     ) {
         write(t, NBT_QUEST_BATCHES, MCQuestBatches.SERIALIZER.serializeNBT(flag.getQuestBatches()));
         write(t, NBT_MORNING_REWARDS, flag.getMorningRewards().serializeNbt());
-        write(t, NBT_WELCOME_MATS, WelcomeMatsSerializer.INSTANCE.serializeNBT(flag.getPOIs().getWelcomeMats(), "mats"));
+        write(t, NBT_WELCOME_MATS, BlockPosListSerializer.INSTANCE.serializeNBT(
+                flag.getPOIs().getWelcomeMats(), "mats"
+        ));
         write(t, NBT_SEATING_MARKERS, seatingMarkersTag(flag));
         write(t, NBT_ROOMS, TownRoomsMapSerializer.INSTANCE.serializeNBT(flag.getRoomsHandle().getRegisteredRooms()));
         write(t, NBT_JOBS, TownWorkHandleSerializer.INSTANCE.serializeNBT(flag.getWorkHandle()));
@@ -351,7 +354,7 @@ public class TownFlagTileData {
     private static CompoundTag seatingMarkersTag(
             TownFlagInitialization flag
     ) {
-        return WelcomeMatsSerializer.INSTANCE.serializeNBT(
+        return BlockPosListSerializer.INSTANCE.serializeNBT(
                 flag.getPOIs().getSeatingMarkers(), SEATING_MARKERS_LIST
         );
     }
