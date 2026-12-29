@@ -4,6 +4,7 @@
   "priority": "2000",
   "parent": "gatherer/axe",
   "icon": "minecraft:iron_axe",
+  "bonus": "jobs.bonus.more_items_and_fed",
   "initial_request": "minecraft:oak_wood",
   "result": {
     "type": "biome_loot",
