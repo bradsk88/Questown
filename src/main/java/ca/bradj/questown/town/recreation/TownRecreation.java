@@ -38,7 +38,7 @@ public final class TownRecreation implements RecreationContext {
         return RecreationSiteScanner.scan(
                 level,
                 town.getRoomHandle().getMatches(m -> true),
-                town.getSeatMarkers()
+                town.getSeatingMarkers()
         );
     }
 

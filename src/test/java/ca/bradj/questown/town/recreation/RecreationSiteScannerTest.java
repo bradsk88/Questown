@@ -154,56 +154,60 @@ class RecreationSiteScannerTest {
         ));
     }
 
-    @Test
-    void anUnplacedMarkerInsideARoom_isASeat_andOneOutsideIsNot() {
-        FakeLevel level = new FakeLevel()
-                .with(SPOT, marker(Direction.EAST))
-                .with(OUTSIDE, marker(Direction.NORTH));
-
-        RecreationSites sites = RecreationSiteScanner.scan(
-                level, roomAroundSpot(), List.of()
-        );
-
-        Assertions.assertEquals(
-                List.of(new Seat(SPOT, Direction.EAST)), sites.restSeats()
-        );
-    }
-
-    @Test
-    void aPlacedMarkerOutsideEveryRoom_isASeat() {
-        FakeLevel level = new FakeLevel()
-                .with(OUTSIDE, marker(Direction.NORTH));
-
-        RecreationSites sites = RecreationSiteScanner.scan(
-                level, List.of(), List.of(OUTSIDE)
-        );
-
-        Assertions.assertEquals(
-                List.of(new Seat(OUTSIDE, Direction.NORTH)),
-                sites.restSeats()
-        );
-    }
-
-    @Test
-    void aPlacedMarkerInsideARoom_countsOnce() {
-        FakeLevel level = new FakeLevel().with(SPOT, marker(Direction.EAST));
-
-        RecreationSites sites = RecreationSiteScanner.scan(
-                level, roomAroundSpot(), List.of(SPOT)
-        );
-
-        Assertions.assertEquals(
-                List.of(new Seat(SPOT, Direction.EAST)), sites.restSeats()
+    static Stream<Arguments> seatScans() {
+        return Stream.of(
+                Arguments.of(
+                        "an unregistered marker seats only inside a room, "
+                                + "because rooms are scanned for markers",
+                        new FakeLevel()
+                                .with(SPOT, marker(Direction.EAST))
+                                .with(OUTSIDE, marker(Direction.NORTH)),
+                        roomAroundSpot(),
+                        List.of(), // nothing registered
+                        List.of(new Seat(SPOT, Direction.EAST))
+                ),
+                Arguments.of(
+                        "a registered marker seats outside every room, "
+                                + "because the town keeps its position",
+                        new FakeLevel()
+                                .with(OUTSIDE, marker(Direction.NORTH)),
+                        List.of(),
+                        List.of(OUTSIDE), // registered, in no room
+                        List.of(new Seat(OUTSIDE, Direction.NORTH))
+                ),
+                Arguments.of(
+                        "a registered marker in a room is one seat, "
+                                + "because room and registered spots merge",
+                        new FakeLevel().with(SPOT, marker(Direction.EAST)),
+                        roomAroundSpot(),
+                        List.of(SPOT), // registered and in the room
+                        List.of(new Seat(SPOT, Direction.EAST))
+                ),
+                Arguments.of(
+                        "a registered spot whose marker was broken seats "
+                                + "nobody, because only live markers seat",
+                        new FakeLevel(),
+                        List.of(),
+                        List.of(OUTSIDE), // registered, block gone
+                        List.of()
+                )
         );
     }
 
-    @Test
-    void aPlacedPositionWithNoMarkerLeft_isNotASeat() {
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("seatScans")
+    void scan(
+            String reason,
+            FakeLevel level,
+            List<RoomRecipeMatch<MCRoom>> rooms,
+            List<BlockPos> seatingMarkers,
+            List<Seat> want
+    ) {
         RecreationSites sites = RecreationSiteScanner.scan(
-                new FakeLevel(), List.of(), List.of(OUTSIDE)
+                level, rooms, seatingMarkers
         );
 
-        Assertions.assertEquals(List.of(), sites.restSeats());
+        Assertions.assertEquals(want, sites.restSeats(), reason);
     }
 
     @Test

@@ -93,8 +93,12 @@ public interface TownInterface extends QuestBatches.VillagerProvider<MCRoom> {
 
     RoomsHolder getRoomHandle();
 
-    /** The seating markers this town placed, wherever they are. */
-    ImmutableList<BlockPos> getSeatMarkers();
+    /** Seats for this town wherever they are, not only inside rooms. */
+    ImmutableList<BlockPos> getSeatingMarkers();
+
+    void registerSeatingMarker(BlockPos pos);
+
+    void removeSeatingMarker(BlockPos pos);
 
     Optional<ResourceLocation> roomRecipeHolding(BlockPos pos);
 
