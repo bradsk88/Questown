@@ -325,14 +325,17 @@ public class QuestsScreen<C extends AbstractQuestsContainer> extends AbstractPag
             return withVillagersHint(skillUnlockTooltip(recipe), villagersTabShown);
         }
 
-        if (QuestTypes.opensItemJobs(recipe.getType())) {
-            return withItemJobsHint(itemOrLootTooltip(recipe));
+        if (QuestCardClicks.opensItemJobs(recipe.getType())) {
+            return withItemJobsHint(cardText(recipe));
         }
+        return cardText(recipe);
+    }
 
-        if (recipe.getFlavorText() != null && !recipe.getFlavorText().isEmpty()) {
+    /** The card's flavor text, else the text its quest type gives it. */
+    private static List<Component> cardText(UIQuest recipe) {
+        if (QuestCardTooltip.hasFlavorText(recipe)) {
             return ImmutableList.of(Compat.literal(recipe.getFlavorText()));
         }
-
         return switch (recipe.getType()) {
             case ITEM -> renderItemQuestTooltip(recipe);
             case LOOT -> renderLootQuestTooltip(recipe);
@@ -371,30 +374,12 @@ public class QuestsScreen<C extends AbstractQuestsContainer> extends AbstractPag
         return ImmutableList.of(Compat.translatable("menu.quests.loot_quest", size, name));
     }
 
-    private static List<Component> itemOrLootTooltip(UIQuest recipe) {
-        if (hasFlavorText(recipe)) {
-            return ImmutableList.of(Compat.literal(recipe.getFlavorText()));
-        }
-        if (recipe.getType() == Quest.QuestType.ITEM) {
-            return renderItemQuestTooltip(recipe);
-        }
-        return renderLootQuestTooltip(recipe);
-    }
-
-    private static boolean hasFlavorText(UIQuest recipe) {
-        String text = recipe.getFlavorText();
-        return text != null && !text.isEmpty();
-    }
-
     private boolean openItemJobsFor(UIQuest quest) {
-        if (!QuestTypes.opensItemJobs(quest.getType())) {
-            return false;
-        }
-        if (quest.getIngredients().isEmpty()) {
-            return false;
-        }
-        menu.sendOpenItemJobs(quest.getIngredients().iterator().next());
-        return true;
+        Optional<Ingredient> target = QuestCardClicks.itemJobsTarget(
+                quest.getType(), quest.getIngredients()
+        );
+        target.ifPresent(menu::sendOpenItemJobs);
+        return target.isPresent();
     }
 
     private static List<Component> withItemJobsHint(List<Component> base) {
@@ -408,7 +393,7 @@ public class QuestsScreen<C extends AbstractQuestsContainer> extends AbstractPag
 
     /** The card's text, plus a grey click hint once the villagers tab exists. */
     private static List<Component> jobChangeTooltip(UIQuest recipe, boolean villagersTabShown) {
-        List<Component> base = recipe.getFlavorText() != null && !recipe.getFlavorText().isEmpty()
+        List<Component> base = QuestCardTooltip.hasFlavorText(recipe)
                 ? ImmutableList.of(Compat.literal(recipe.getFlavorText()))
                 : renderJobQuestTooltip(recipe);
         return withVillagersHint(base, villagersTabShown);
@@ -598,7 +583,7 @@ public class QuestsScreen<C extends AbstractQuestsContainer> extends AbstractPag
         }
 
         // An item icon opens the jobs that make it (for a tag, any of its items).
-        boolean clickable = QuestTypes.opensItemJobs(recipe.getType());
+        boolean clickable = QuestCardClicks.opensItemJobs(recipe.getType());
         return RenderUtil.stripOfRequestableItems(
                 (ing, coord) -> {
                     Ingredients.render(ctx, ing, coord.x(), coord.y());

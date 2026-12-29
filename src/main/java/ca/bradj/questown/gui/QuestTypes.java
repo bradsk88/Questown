@@ -14,14 +14,6 @@ public class QuestTypes {
         buf.writeUtf(type.name());
     }
 
-    /**
-     * Item and loot cards open the jobs that make their item, on a click on
-     * the card or one of its icons.
-     */
-    public static boolean opensItemJobs(Quest.QuestType type) {
-        return type == Quest.QuestType.ITEM || type == Quest.QuestType.LOOT;
-    }
-
     public static Quest.QuestType fromNetwork(FriendlyByteBuf buf) {
         return Quest.QuestType.valueOf(buf.readUtf());
     }
