@@ -1,0 +1,12 @@
+{
+  "type": "questown:town_crafting",
+  "order": 100,
+  "ingredient": {
+    "item": "minecraft:item_frame"
+  },
+  "blocks_of_progress": 1,
+  "result": {
+    "item": "questown:food_display"
+  },
+  "waits_for_a_room_that_needs_it": true
+}

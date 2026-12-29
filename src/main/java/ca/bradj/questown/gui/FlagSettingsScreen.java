@@ -27,7 +27,6 @@ public class FlagSettingsScreen extends CompatContainerScreen<FlagSettingsMenu> 
     private static final int TEXT_WIDTH = backgroundWidth - 2 * MARGIN;
     private static final int BLOCK_PAD = 6;
     private static final int BTN_HEIGHT = 20;
-    private static final int TOOLTIP_WIDTH = 200;
 
     private final FlagTabs tabs;
     private final NineSlice background;
@@ -162,7 +161,7 @@ public class FlagSettingsScreen extends CompatContainerScreen<FlagSettingsMenu> 
         ctx.darkTextWrap(new Coordinate(bgX + MARGIN, bgY + titleY), TEXT_WIDTH, title());
         int x = bgX + MARGIN;
         if (isOverButton(mouseX, mouseY, x, bgY + notifyButtonY)) {
-            showTooltip(Compat.splitText(font, notifyDesc(), TOOLTIP_WIDTH));
+            showTooltip(notifyDesc());
         }
         if (!showMove) {
             ctx.darkTextWrap(new Coordinate(x, bgY + moveHintY), TEXT_WIDTH,
@@ -170,7 +169,7 @@ public class FlagSettingsScreen extends CompatContainerScreen<FlagSettingsMenu> 
             return;
         }
         if (isOverButton(mouseX, mouseY, x, bgY + moveButtonY)) {
-            showTooltip(Compat.splitText(font, moveDesc(), TOOLTIP_WIDTH));
+            showTooltip(moveDesc());
         }
     }
 
