@@ -4,6 +4,7 @@ import ca.bradj.questown.QT;
 import ca.bradj.questown.commands.DebugLogArgument;
 import ca.bradj.questown.core.VillagerUUID;
 import ca.bradj.questown.integration.RandomShortLivedWorkSpot;
+import ca.bradj.questown.integration.RecreationWorkSpot;
 import ca.bradj.questown.integration.jobs.UnsafeVillagerData;
 import ca.bradj.questown.integration.minecraft.MCContainer;
 import ca.bradj.questown.integration.minecraft.MCHeldItem;
@@ -116,7 +117,8 @@ public abstract class ProductionJob<
 
     protected final boolean hasTargetOverrideChanged(TownInterface town) {
         UnsafeVillagerData data = town.getVillagerHandle().getUnprotectedDataHandle(VillagerUUID.from(ownerUUID));
-        return (RandomShortLivedWorkSpot.hasTargetChanged(data, this.jobSite));
+        return RandomShortLivedWorkSpot.hasTargetChanged(data, this.jobSite)
+                || RecreationWorkSpot.hasTargetChanged(data, this.jobSite);
     }
 
     protected WorkStatusHandle<BlockPos, MCHeldItem> getWorkStatusHandle(TownInterface town) {

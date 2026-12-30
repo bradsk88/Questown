@@ -130,7 +130,7 @@ public class TownFlagState {
             TownFlagBlockEntity town,
             VisitorMobEntity entity
     ) {
-        Vec3 pos = entity.position();
+        Vec3 pos = entity.savedPosition();
         ImmutableSnapshot<MCHeldItem, ?> snapshot = entity.getJobJournalSnapshot();
         return new TownState.VillagerData<>(
                 pos.x, pos.y, pos.z, snapshot, entity.getUUID()

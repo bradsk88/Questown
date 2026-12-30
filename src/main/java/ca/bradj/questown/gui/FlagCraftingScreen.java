@@ -187,7 +187,11 @@ public class FlagCraftingScreen extends CompatContainerScreen<FlagCraftingMenu> 
     }
 
     private boolean isUnlocked(TownCraftingRecipe r) {
-        return r.shows(menu.getPostedQuests(), menu.getPostedRooms());
+        return r.shows(
+                menu.getPostedQuests(),
+                menu.getPostedRooms(),
+                menu.isPastOnboarding()
+        );
     }
 
     private boolean needsBopConfirm(TownCraftingRecipe recipe) {
@@ -203,11 +207,7 @@ public class FlagCraftingScreen extends CompatContainerScreen<FlagCraftingMenu> 
 
     private List<Component> describe(TownCraftingRecipe r) {
         List<Component> lines = new ArrayList<>();
-        lines.add(Compat.translatable(
-                "menu.flag_crafting.makes",
-                Compat.getHoverName(r.result()),
-                costsName(r)
-        ));
+        lines.add(makesLine(r));
         if (r.hintKey() != null) {
             lines.add(Compat.translatable(r.hintKey()));
         }
@@ -216,6 +216,16 @@ public class FlagCraftingScreen extends CompatContainerScreen<FlagCraftingMenu> 
             lines.add(rooms);
         }
         return lines;
+    }
+
+    private static Component makesLine(TownCraftingRecipe r) {
+        Component result = Compat.getHoverName(r.result());
+        if (r.isFree()) {
+            return Compat.translatable("menu.flag_crafting.makes_free", result);
+        }
+        return Compat.translatable(
+                "menu.flag_crafting.makes", result, costsName(r)
+        );
     }
 
     private @Nullable Component roomsNeedingItLine(TownCraftingRecipe r) {
@@ -235,6 +245,12 @@ public class FlagCraftingScreen extends CompatContainerScreen<FlagCraftingMenu> 
 
     private List<Component> costLines(TownCraftingRecipe r) {
         List<Component> lines = new ArrayList<>();
+        if (r.isFree()) {
+            lines.add(Compat.translatableStyled(
+                    "menu.flag_crafting.free",
+                    Style.EMPTY.applyFormat(ChatFormatting.GREEN)
+            ));
+        }
         if (r.costsItem()) {
             int held = countMatching(r.ingredient());
             lines.add(Compat.translatableStyled(

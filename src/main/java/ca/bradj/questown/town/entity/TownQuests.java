@@ -960,21 +960,34 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
             return;
         }
         boolean postedAny = false;
+        boolean postedStarter = false;
         for (QuestPath path : curatedPaths.get()) {
             Set<String> posted = pathBatchIds(path, false);
             Set<String> done = pathBatchIds(path, true);
             for (QuestPath.Batch b : QuestPathProgress.toPost(path, posted, done)) {
                 if (b.isStarter()) {
                     view.fireTutorialTrigger(TutorialTrigger.Triggers.TutorialComplete);
+                    postedStarter = true;
                 }
                 addPathBatch(view, path, b);
                 postedAny = true;
             }
             announceIfFinished(view, path, posted, done);
         }
+        if (postedStarter) {
+            announceCosmeticUnlock(view);
+        }
         if (postedAny) {
             notifyNewQuests(view);
         }
+    }
+
+    /**
+     * Starters post once per town, at the fork: the moment
+     * {@link #pastOnboarding()} turns true.
+     */
+    private static void announceCosmeticUnlock(TutorialTownView view) {
+        view.broadcastMessage("message.questown.cosmetic_crafting_unlocked");
     }
 
     /** Fires a finished path's advancement, once per session, and says more paths are coming, once per player. */
@@ -1663,7 +1676,21 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         if (GATHERER_ROOT.equals(villagerJob.rootId())) {
             return false;
         }
-        return getAll().stream().anyMatch(Quest::isOnboarding) && !atTheFork();
+        return !pastOnboarding();
+    }
+
+    /** True once the paths start, or for a town that never had onboarding. */
+    public boolean pastOnboarding() {
+        return pastOnboarding(
+                getAll().stream().anyMatch(Quest::isOnboarding), atTheFork()
+        );
+    }
+
+    static boolean pastOnboarding(
+            boolean anyOnboardingQuest,
+            boolean atTheFork
+    ) {
+        return !anyOnboardingQuest || atTheFork;
     }
 
     private static final String GATHERER_ROOT = "gatherer";
