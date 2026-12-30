@@ -3,47 +3,57 @@ package ca.bradj.questown.gui;
 import net.minecraft.network.FriendlyByteBuf;
 
 /**
- * How the town's villager list behaves: whether it shows the flag tabs, what
- * its cards show and open, and how the villager menus it opens behave.
+ * How the villager list ({@link MultiStatusMenu}) behaves: whether it draws
+ * the {@link FlagTabsEmbedding} tabs, what its cards show and open, and how
+ * the change-root tab of a villager opened from it behaves. The fields are
+ * separate inputs so a caller can combine them freely; the presets are
+ * {@link #DEFAULT} and {@link #CHANGE_ROOT}.
  */
 public record VillagerListBehaviour(
         boolean showsFlagTabs,
         Cards cards,
-        VillagerMenuBehaviour villagerMenus
+        ChangeRootTabBehaviour changeRootTab
 ) {
 
     /** What each villager's card shows, and what a click on it opens. */
     public enum Cards {
-        /** The villager's status; a click opens its menus, its job icon the job. */
+        /**
+         * The villager's status; a click on the card opens the villager's
+         * menus, a click on its job icon opens that job's screen.
+         */
         STATUS,
-        /** The change-profession icon; a click opens that villager's change-profession tab. */
-        CHANGE_PROFESSION
+        /**
+         * The change-root tab's icon; a click opens that villager's
+         * change-root tab.
+         */
+        CHANGE_ROOT
     }
 
-    public static final VillagerListBehaviour STATUS = new VillagerListBehaviour(
-            true, Cards.STATUS, VillagerMenuBehaviour.DEFAULT
-    );
+    public static final VillagerListBehaviour DEFAULT =
+            new VillagerListBehaviour(
+                    true, Cards.STATUS, ChangeRootTabBehaviour.DEFAULT
+            );
 
-    public static final VillagerListBehaviour CHANGE_PROFESSION =
+    public static final VillagerListBehaviour CHANGE_ROOT =
             new VillagerListBehaviour(
                     false,
-                    Cards.CHANGE_PROFESSION,
-                    new VillagerMenuBehaviour(
-                            false, ProfessionChoices.PROMISED_OR_RANDOM
+                    Cards.CHANGE_ROOT,
+                    new ChangeRootTabBehaviour(
+                            false, RootChoices.PROMISED_OR_RANDOM
                     )
             );
 
-    public void write(FriendlyByteBuf buf) {
+    void write(FriendlyByteBuf buf) {
         buf.writeBoolean(showsFlagTabs);
         buf.writeEnum(cards);
-        villagerMenus.write(buf);
+        changeRootTab.write(buf);
     }
 
-    public static VillagerListBehaviour read(FriendlyByteBuf buf) {
+    static VillagerListBehaviour read(FriendlyByteBuf buf) {
         return new VillagerListBehaviour(
                 buf.readBoolean(),
                 buf.readEnum(Cards.class),
-                VillagerMenuBehaviour.read(buf)
+                ChangeRootTabBehaviour.read(buf)
         );
     }
 }

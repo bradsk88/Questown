@@ -3,7 +3,7 @@ package ca.bradj.questown.core.network;
 import ca.bradj.questown.QT;
 import ca.bradj.questown.gui.BopTransactionSyncer;
 import ca.bradj.questown.gui.JobChangeConfirmMenu;
-import ca.bradj.questown.gui.ProfessionChoices;
+import ca.bradj.questown.gui.RootChoices;
 import ca.bradj.questown.jobs.JobID;
 import ca.bradj.questown.jobs.PickableRoots;
 import ca.bradj.questown.jobs.ServerJobsRegistry;
@@ -24,7 +24,8 @@ import java.util.UUID;
  * @param fromFlag spend the flag's oldest Block of Progress instead of the
  *                 one in the menu's slot
  * @param root     the root to switch to; one of {@link PickableRoots#ROOTS},
- *                 or {@link PickableRoots#SCHOOL} from a school's lectern
+ *                 or {@link PickableRoots#SCHOOL} from a promised-or-random
+ *                 change-root tab
  */
 public record JobRootChangeMessage(
         BlockPos flagPos,
@@ -75,11 +76,8 @@ public record JobRootChangeMessage(
                 );
                 return;
             }
-            if (menu.get().behaviour.professionChoices()
-                    == ProfessionChoices.PROMISED_OR_RANDOM) {
-                if (canPickAtSchool(flag)) {
-                    spendBopAndRequest(sender, flag, Optional.empty());
-                }
+            if (offersPromisedOrRandom(menu.get())) {
+                requestPromisedOrRandom(sender, flag);
                 return;
             }
             if (!canPickStarterRoot(flag, menu.get())) {
@@ -116,16 +114,33 @@ public record JobRootChangeMessage(
         flag.requestJobRootChange(villagerUUID, sender.isCreative(), picked);
     }
 
-    private boolean canPickAtSchool(TownFlagBlockEntity flag) {
+    private static boolean offersPromisedOrRandom(JobChangeConfirmMenu menu) {
+        return menu.changeRootTab.rootChoices()
+                == RootChoices.PROMISED_OR_RANDOM;
+    }
+
+    private void requestPromisedOrRandom(
+            ServerPlayer sender,
+            TownFlagBlockEntity flag
+    ) {
+        if (!canPickPromisedOrRandom(flag)) {
+            return;
+        }
+        spendBopAndRequest(sender, flag, Optional.empty());
+    }
+
+    /**
+     * False when the town lost its school while the menu was open, or when
+     * the client, out of sync, sent a root other than the one button's.
+     */
+    private boolean canPickPromisedOrRandom(TownFlagBlockEntity flag) {
         boolean townHasSchool = SchoolRooms.hasSchool(flag);
         if (PickableRoots.canPickAtSchool(root, townHasSchool)) {
             return true;
         }
-        // No school: it was removed while the menu was open. Another root:
-        // the client offers only the school's button, so it is out of sync.
         QT.GUI_LOGGER.error(
-                "Lectern menu sent root {} for {} (town {} has a school: "
-                        + "{}); job root not changed",
+                "Promised-or-random menu sent root {} for {} (town {} "
+                        + "has a school: {}); job root not changed",
                 root, villagerUUID, flagPos, townHasSchool
         );
         return false;

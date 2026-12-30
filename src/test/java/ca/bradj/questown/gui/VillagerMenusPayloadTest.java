@@ -37,7 +37,7 @@ class VillagerMenusPayloadTest {
                 true,
                 "hunter",
                 false,
-                VillagerListBehaviour.CHANGE_PROFESSION.villagerMenus(),
+                VillagerListBehaviour.CHANGE_ROOT.changeRootTab(),
                 3
         );
     }
@@ -66,8 +66,8 @@ class VillagerMenusPayloadTest {
         assertEquals("hunter", r.promisedRoot);
         assertEquals(false, r.showChangeRootTab);
         assertEquals(
-                VillagerListBehaviour.CHANGE_PROFESSION.villagerMenus(),
-                r.villagerMenus
+                VillagerListBehaviour.CHANGE_ROOT.changeRootTab(),
+                r.changeRootTab
         );
         assertEquals(3, r.flagBops);
         assertEquals(p.showBlockOfProgressTab, r.showBlockOfProgressTab);

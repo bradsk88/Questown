@@ -142,7 +142,7 @@ public class TownQuestsHandle implements QuestsHolder {
                                 t.getVillagerHandle().displayNamesForAll(),
                                 t.pastOnboarding(),
                                 t.hasNotificationsOn(player),
-                                VillagerListBehaviour.STATUS)
+                                VillagerListBehaviour.DEFAULT)
         );
     }
 

@@ -73,7 +73,7 @@ public class MultiStatusScreen extends AbstractPagedCardScreen<MultiStatusMenu, 
     ) {
         int bgX = (this.width - backgroundWidth) / 2;
         int bgY = (this.height - super.backgroundHeight()) / 2;
-        if (menu.behaviour.showsFlagTabs()) {
+        if (menu.listBehaviour.showsFlagTabs()) {
             tabs.draw(ctx, bgX, bgY);
         }
     }
@@ -190,8 +190,8 @@ public class MultiStatusScreen extends AbstractPagedCardScreen<MultiStatusMenu, 
 
         int destX = getStatusX(coords);
         int destY = getStatusY(coords);
-        if (showsChangeProfessionCards()) {
-            renderChangeProfessionIcon(ctx, destX, destY);
+        if (showsChangeRootCards()) {
+            renderChangeRootIcon(ctx, destX, destY);
             return;
         }
         @NotNull StatusPacket status = getSmoothedStatus(uuid);
@@ -265,7 +265,7 @@ public class MultiStatusScreen extends AbstractPagedCardScreen<MultiStatusMenu, 
         int bgX = (this.width - backgroundWidth) / 2;
         int bgY = (this.height - backgroundHeight()) / 2;
 
-        if (menu.behaviour.showsFlagTabs() && this.tabs.renderTooltip(
+        if (menu.listBehaviour.showsFlagTabs() && this.tabs.renderTooltip(
                 bgX,
                 bgY,
                 mouseX,
@@ -298,7 +298,7 @@ public class MultiStatusScreen extends AbstractPagedCardScreen<MultiStatusMenu, 
             int x = getStatusX(coords);
             int y = getStatusY(v.coords());
             if (UtilClean.isCoordInBox(mouseX, mouseY, x, y, 32, 32)) {
-                if (showsChangeProfessionCards()) {
+                if (showsChangeRootCards()) {
                     this.showTooltip(Compat.translatable("tooltips.change_root"));
                     return;
                 }
@@ -318,7 +318,7 @@ public class MultiStatusScreen extends AbstractPagedCardScreen<MultiStatusMenu, 
     ) {
         int bgX = (this.width - backgroundWidth) / 2;
         int bgY = (this.height - backgroundHeight()) / 2;
-        if (menu.behaviour.showsFlagTabs()) {
+        if (menu.listBehaviour.showsFlagTabs()) {
             tabs.mouseClicked(bgX, bgY, p_97748_, p_97749_);
         }
 
@@ -327,7 +327,10 @@ public class MultiStatusScreen extends AbstractPagedCardScreen<MultiStatusMenu, 
             CardCoordinates coords = v.coords();
             int x = getStatusX(coords);
             int y = getStatusY(v.coords());
-            if (UtilClean.isCoordInBox(p_97748_, p_97749_, x, y, 32, 32) && !showsChangeProfessionCards()) {
+            boolean onJobIcon = UtilClean.isCoordInBox(
+                    p_97748_, p_97749_, x, y, 32, 32
+            );
+            if (onJobIcon && !showsChangeRootCards()) {
                 QuestownNetwork.sendToServer(new OpenJobMessage(
                         menu.getFlagInfo().flagPos(), syncedData.getJob(v.data())
                 ));
@@ -357,19 +360,23 @@ public class MultiStatusScreen extends AbstractPagedCardScreen<MultiStatusMenu, 
     protected void setRenderColorForCard(UUID uuid) {
     }
 
-    private boolean showsChangeProfessionCards() {
-        return menu.behaviour.cards() == VillagerListBehaviour.Cards.CHANGE_PROFESSION;
+    private boolean showsChangeRootCards() {
+        return menu.listBehaviour.cards()
+                == VillagerListBehaviour.Cards.CHANGE_ROOT;
     }
 
     private String villagerTabOnClick() {
-        if (showsChangeProfessionCards()) {
+        if (showsChangeRootCards()) {
             return OpenVillagerMenuMessage.CHANGE_ROOT;
         }
         return OpenVillagerMenuMessage.INITIAL;
     }
 
-    /** The change-profession tab's icon, darkened as the tab draws it, so it reads on the grey card. */
-    private static void renderChangeProfessionIcon(
+    /**
+     * The change-root tab's icon, darkened as the tab draws it, so it reads
+     * on the grey card.
+     */
+    private static void renderChangeRootIcon(
             RenderContext ctx,
             int cardX,
             int cardY

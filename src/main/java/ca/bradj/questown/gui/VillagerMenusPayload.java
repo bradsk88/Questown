@@ -36,7 +36,7 @@ public final class VillagerMenusPayload {
     public final String promisedRoot;
     /** False while onboarding hides the change-job tab from this villager. */
     public final boolean showChangeRootTab;
-    public final VillagerMenuBehaviour villagerMenus;
+    public final ChangeRootTabBehaviour changeRootTab;
     /** Opened from the flag: the flag's Block of Progress count, spent instead of the player's. Zero otherwise. */
     public final int flagBops;
 
@@ -58,7 +58,7 @@ public final class VillagerMenusPayload {
             boolean changeRootAttention,
             String promisedRoot,
             boolean showChangeRootTab,
-            VillagerMenuBehaviour villagerMenus,
+            ChangeRootTabBehaviour changeRootTab,
             int flagBops
     ) {
         this.entityId = entityId;
@@ -78,7 +78,7 @@ public final class VillagerMenusPayload {
         this.changeRootAttention = changeRootAttention;
         this.promisedRoot = promisedRoot;
         this.showChangeRootTab = showChangeRootTab;
-        this.villagerMenus = villagerMenus;
+        this.changeRootTab = changeRootTab;
         this.flagBops = flagBops;
     }
 
@@ -114,7 +114,7 @@ public final class VillagerMenusPayload {
         buf.writeBoolean(changeRootAttention);
         buf.writeUtf(promisedRoot);
         buf.writeBoolean(showChangeRootTab);
-        villagerMenus.write(buf);
+        changeRootTab.write(buf);
         buf.writeInt(flagBops);
     }
 
@@ -153,7 +153,7 @@ public final class VillagerMenusPayload {
         boolean changeRootAttention = buf.readBoolean();
         String promisedRoot = buf.readUtf();
         boolean showChangeRootTab = buf.readBoolean();
-        VillagerMenuBehaviour villagerMenus = VillagerMenuBehaviour.read(buf);
+        ChangeRootTabBehaviour changeRootTab = ChangeRootTabBehaviour.read(buf);
         int flagBops = buf.readInt();
         return new VillagerMenusPayload(
                 entityId,
@@ -173,7 +173,7 @@ public final class VillagerMenusPayload {
                 changeRootAttention,
                 promisedRoot,
                 showChangeRootTab,
-                villagerMenus,
+                changeRootTab,
                 flagBops
         );
     }

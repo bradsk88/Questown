@@ -2,6 +2,7 @@ package ca.bradj.questown.gui;
 
 import ca.bradj.questown.core.init.MenuTypesInit;
 import ca.bradj.questown.core.network.OpenFlagMenuMessage;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -13,7 +14,8 @@ import java.util.List;
 
 import org.jetbrains.annotations.Nullable;
 
-public class MultiStatusMenu extends AbstractContainerMenu implements FlagTabsEmbedding {
+public class MultiStatusMenu extends AbstractContainerMenu
+        implements FlagTabsEmbedding, PassesOnChangeRootTab {
 
 
     private static final Collection<String> ENABLED_TABS = FlagTabs.allExcept(OpenFlagMenuMessage.VILLAGERS);
@@ -49,24 +51,33 @@ public class MultiStatusMenu extends AbstractContainerMenu implements FlagTabsEm
     ) {
         this(
                 windowId, flagPos, triggerAdvancement, resendStatuses,
-                VillagerListBehaviour.STATUS
+                VillagerListBehaviour.DEFAULT
         );
     }
 
-    public final VillagerListBehaviour behaviour;
+    public final VillagerListBehaviour listBehaviour;
 
     public MultiStatusMenu(
             int windowId,
             FlagInfo flagPos,
             Runnable triggerAdvancement,
             @Nullable Runnable resendStatuses,
-            VillagerListBehaviour behaviour
+            VillagerListBehaviour listBehaviour
     ) {
         super(MenuTypesInit.MULTI_VILLAGER.get(), windowId);
         this.flagInfo = flagPos;
         this.resendStatuses = resendStatuses;
-        this.behaviour = behaviour;
+        this.listBehaviour = listBehaviour;
         triggerAdvancement.run();
+    }
+
+    @Override
+    public ChangeRootTabBehaviour changeRootTabFor(
+            @Nullable BlockPos villagerFlagPos
+    ) {
+        return listBehaviour.changeRootTab().forVillagerOf(
+                flagInfo.flagPos(), villagerFlagPos
+        );
     }
 
     @Override
@@ -94,7 +105,7 @@ public class MultiStatusMenu extends AbstractContainerMenu implements FlagTabsEm
 
     @Override
     public Collection<String> getEnabledTabs() {
-        return behaviour.showsFlagTabs() ? ENABLED_TABS : List.of();
+        return listBehaviour.showsFlagTabs() ? ENABLED_TABS : List.of();
     }
 
     @Override

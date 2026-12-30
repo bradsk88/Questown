@@ -147,12 +147,12 @@ public class JobChangeConfirmScreen extends CompatContainerScreen<JobChangeConfi
     }
 
     private boolean showsVillagerTabs() {
-        return menu.behaviour.showsVillagerTabs();
+        return menu.changeRootTab.showsVillagerTabs();
     }
 
     private boolean offersPromisedOrRandom() {
-        return menu.behaviour.professionChoices()
-                == ProfessionChoices.PROMISED_OR_RANDOM;
+        return menu.changeRootTab.rootChoices()
+                == RootChoices.PROMISED_OR_RANDOM;
     }
 
     private boolean canPick(String root) {

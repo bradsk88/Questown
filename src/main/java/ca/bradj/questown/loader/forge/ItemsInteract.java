@@ -57,7 +57,7 @@ public class ItemsInteract {
                 OpenFlagMenuMessage.VILLAGERS,
                 town.getInfo(),
                 town.getBlocksOfProgress(),
-                VillagerListBehaviour.CHANGE_PROFESSION
+                VillagerListBehaviour.CHANGE_ROOT
         );
         return true;
     }

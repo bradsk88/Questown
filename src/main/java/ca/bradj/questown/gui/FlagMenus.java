@@ -59,14 +59,15 @@ public class FlagMenus {
             boolean pastOnboarding = buf.readBoolean();
             FlagNotificationSettings notifications =
                     FlagNotificationSettings.read(buf);
-            VillagerListBehaviour villagerList = VillagerListBehaviour.read(buf);
+            VillagerListBehaviour listBehaviour =
+                    VillagerListBehaviour.read(buf);
 
             FlagMenus menus = new FlagMenus();
             // Never provide these initializers with the entity, itself. Instead, pass the entity's UUID.
             // It tends to cause client-side-only bugs that don't show up in the dev environment.
             menus.initQuestsMenuClientSide(windowId, quests, flagInfo, summary, villagerDisplayNames);
             menus.initMultiVillagerStatusMenuClientSide(
-                    windowId, flagInfo, villagerList
+                    windowId, flagInfo, listBehaviour
             );
             menus.initEconClientSide(windowId, flagInfo);
             menus.initBlocksOfProgress(windowId, flagInfo, bopResult.bopRootJobs());
@@ -94,7 +95,7 @@ public class FlagMenus {
             Map<UUID, String> villagerDisplayNames,
             boolean pastOnboarding,
             boolean notificationsOn,
-            VillagerListBehaviour villagerList
+            VillagerListBehaviour listBehaviour
     ) {
         TownQuestsContainer.write(buf, quests, flagInfo.flagPos(), summary, villagerDisplayNames);
         MultiStatusScreenSyncMessage msg = new MultiStatusScreenSyncMessage(makeSyncData(es, morningSpawnPending.get()));
@@ -118,7 +119,7 @@ public class FlagMenus {
         TownBlockofProgressMenu.write(buf, flagInfo, bopRootJobs);
         buf.writeBoolean(pastOnboarding);
         FlagNotificationSettings.forViewer(notificationsOn).write(buf);
-        villagerList.write(buf);
+        listBehaviour.write(buf);
     }
 
     /** Re-sends the villagers tab's statuses. The open menu does this about once a second, since work progress moves without a status change. */
@@ -195,11 +196,11 @@ public class FlagMenus {
     public void initMultiVillagerStatusMenuClientSide(
             int windowId,
             FlagTabsEmbedding.FlagInfo flag,
-            VillagerListBehaviour behaviour
+            VillagerListBehaviour listBehaviour
     ) {
         villagersMenu = new MultiStatusMenu(
                 windowId, flag, () -> {
-        }, null, behaviour
+        }, null, listBehaviour
         );
     }
 
