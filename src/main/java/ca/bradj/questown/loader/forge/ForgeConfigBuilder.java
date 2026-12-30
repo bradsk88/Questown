@@ -3,6 +3,7 @@ package ca.bradj.questown.loader.forge;
 import ca.bradj.questown.loader.ConfigBuilder;
 import ca.bradj.questown.loader.ConfigSpec;
 import ca.bradj.questown.loader.ConfigValue;
+import ca.bradj.questown.loader.MutableConfigValue;
 import net.minecraftforge.common.ForgeConfigSpec;
 
 /** Forge 1.19.2 {@link ConfigBuilder}: a {@link ForgeConfigSpec.Builder}. */
@@ -29,6 +30,11 @@ public final class ForgeConfigBuilder implements ConfigBuilder {
 
     @Override
     public <T> ConfigValue<T> define(String name, T defaultVal) {
+        return new ForgeConfigValue<>(builder.define(name, defaultVal));
+    }
+
+    @Override
+    public <T> MutableConfigValue<T> defineMutable(String name, T defaultVal) {
         return new ForgeConfigValue<>(builder.define(name, defaultVal));
     }
 
