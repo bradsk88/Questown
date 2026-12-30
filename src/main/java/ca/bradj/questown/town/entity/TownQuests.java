@@ -1043,7 +1043,51 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
                           .collect(Collectors.toSet());
     }
 
-    private void addPathBatch(TutorialTownView view, QuestPath path, QuestPath.Batch batch) {
+    /**
+     * Every quest is tagged, the arrival's room quests too, so they all
+     * count toward the batch.
+     */
+    private void addPathBatch(
+            TutorialTownView view,
+            QuestPath path,
+            QuestPath.Batch batch
+    ) {
+        String phase = pathRewardPhase(path, batch);
+        MCQuestBatch qq = buildPathBatch(view, batch, phase);
+        String tag = path.batchTag(batch);
+        qq.getAll().forEach(quest -> quest.setPathBatch(tag));
+        questBatches.add(qq);
+        QT.QUESTS_LOGGER.info("Quest path batch posted: {}", tag);
+    }
+
+    /**
+     * The last batch asks for the next procedural batch, which waits until
+     * the path is finished.
+     */
+    private static String pathRewardPhase(
+            QuestPath path,
+            QuestPath.Batch batch
+    ) {
+        if (path.isLast(batch)) {
+            return TutorialTownView.PHASE_PATH_END;
+        }
+        if (batch.arrival()) {
+            return TutorialTownView.PHASE_PATH_ARRIVAL;
+        }
+        return TutorialTownView.PHASE_PATH;
+    }
+
+    /**
+     * The batch's quests in file order, each job change led by its school
+     * quest when it has one, then an arrival batch's room quests. Every
+     * quest is onboarding-flagged, so a job change gets the promised job
+     * and applies at the spend. Reveals each skill the batch names.
+     */
+    private MCQuestBatch buildPathBatch(
+            TutorialTownView view,
+            QuestPath.Batch batch,
+            String rewardPhase
+    ) {
         UUID batchUUID = UUID.randomUUID();
         MCQuestBatch.Inputs q = new MCQuestBatch.Inputs(batchUUID, null);
         for (QuestPath.Step s : batch.quests()) {
@@ -1055,19 +1099,14 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
                 view.revealSkill(pathJob(s.id()));
             }
         }
-        // The last batch asks for the next procedural batch, which waits until the path is finished.
-        String phase = path.isLast(batch) ? TutorialTownView.PHASE_PATH_END
-                : batch.arrival() ? TutorialTownView.PHASE_PATH_ARRIVAL : TutorialTownView.PHASE_PATH;
-        MCQuestBatch qq = q.withRewardUponCompletion(view.makeReward(phase));
+        MCQuestBatch qq = q.withRewardUponCompletion(
+                view.makeReward(rewardPhase)
+        );
         if (batch.arrival()) {
             provisionArrival(view, qq);
         }
-        // Tag after adding the arrival's quests, so they count toward the batch.
-        qq.getAll().forEach(quest -> quest.setPathBatch(path.batchTag(batch)));
-        // A path's job change gets the promised job and applies at the spend.
         markOnboarding(qq);
-        questBatches.add(qq);
-        QT.QUESTS_LOGGER.info("Quest path batch posted: {}", path.batchTag(batch));
+        return qq;
     }
 
     private static MCQuest pathQuest(UUID batchUUID, QuestPath.Step s) {
