@@ -22,6 +22,11 @@ class RoomDoorsTest {
             ImmutableList.of(InclusiveSpace.from(-12, 131).to(-8, 135)),
             73
     );
+    private static final MCRoom DOOR_IN_THE_WALL = new MCRoom(
+            new Position(-10, 136),
+            ImmutableList.of(InclusiveSpace.from(-12, 131).to(-8, 135)),
+            69
+    );
 
     @Test
     void bedInsideTheRoom_givesTheRoomsDoor() {
@@ -62,6 +67,22 @@ class RoomDoorsTest {
                 ImmutableList.of(BEDROOM), new BlockPos(-9, 70, 132)
         );
         Assertions.assertEquals(Optional.of(BEDROOM), room);
+    }
+
+    @Test
+    void walkTargetTwoAboveTheFloor_isNoRoom() {
+        Optional<MCRoom> room = RoomDoors.roomHolding(
+                ImmutableList.of(BEDROOM), new BlockPos(-9, 71, 132)
+        );
+        Assertions.assertEquals(Optional.empty(), room);
+    }
+
+    @Test
+    void walkTargetInTheDoorway_isThatRoom() {
+        Optional<MCRoom> room = RoomDoors.roomHolding(
+                ImmutableList.of(DOOR_IN_THE_WALL), new BlockPos(-10, 69, 136)
+        );
+        Assertions.assertEquals(Optional.of(DOOR_IN_THE_WALL), room);
     }
 
     @Test
