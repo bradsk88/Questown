@@ -18,8 +18,8 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Finds a town's seats: the seating markers it placed, wherever they are,
- * and any other marker inside its registered rooms.
+ * Finds a town's seats: the seating markers registered to it, wherever
+ * they are, and any other marker inside its registered rooms.
  */
 public final class RecreationSiteScanner {
 
@@ -32,24 +32,28 @@ public final class RecreationSiteScanner {
      */
     private static final double FLOOR_COVERING_HEIGHT = 3.0 / 16.0;
 
-    /**
-     * The town's placed markers, wherever they are, plus any marker in its
-     * rooms. A marker that is both counts once.
-     */
+    /** A marker that is both registered and in a room counts once. */
     static RecreationSites scan(
             BlockGetter level,
             Collection<RoomRecipeMatch<MCRoom>> rooms,
-            Collection<BlockPos> placedMarkers
+            Collection<BlockPos> seatingMarkers
     ) {
-        Set<BlockPos> candidates = new LinkedHashSet<>(placedMarkers);
-        for (RoomRecipeMatch<MCRoom> match : rooms) {
-            candidates.addAll(interior(match.getRoom()));
-        }
         List<Seat> seats = new ArrayList<>();
-        for (BlockPos pos : candidates) {
+        for (BlockPos pos : candidatePositions(rooms, seatingMarkers)) {
             seatAt(level, pos).ifPresent(seats::add);
         }
         return new RecreationSites(seats);
+    }
+
+    private static Set<BlockPos> candidatePositions(
+            Collection<RoomRecipeMatch<MCRoom>> rooms,
+            Collection<BlockPos> seatingMarkers
+    ) {
+        Set<BlockPos> candidates = new LinkedHashSet<>(seatingMarkers);
+        for (RoomRecipeMatch<MCRoom> match : rooms) {
+            candidates.addAll(interior(match.getRoom()));
+        }
+        return candidates;
     }
 
     /** A seating marker at {@code pos}, facing its white line. */
