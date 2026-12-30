@@ -114,16 +114,16 @@ class FlagCraftGatesTest {
 
     @ParameterizedTest(name = "{5}")
     @CsvSource({
-            "true, true, true, false, true, both gates: past onboarding opens it with no room",
-            "true, true, false, true, true, both gates: a posted room needing it opens it during onboarding",
-            "true, true, false, false, false, both gates: hidden during onboarding with no room needing it",
-            "true, false, false, true, false, past-onboarding gate alone ignores rooms",
-            "true, false, true, false, true, past-onboarding gate alone opens past onboarding",
-            "false, true, true, false, false, room gate alone waits for a room past onboarding",
-            "false, true, false, true, true, room gate alone opens for a posted room",
-            "false, false, false, false, true, ungated row always shows",
+            "true, true, true, false, true, both: past onboarding, no room",
+            "true, true, false, true, true, both: onboarding, a room needs it",
+            "true, true, false, false, false, both: onboarding, no room",
+            "true, false, false, true, false, onboarding gate: room ignored",
+            "true, false, true, false, true, onboarding gate: past onboarding",
+            "false, true, true, false, false, room gate: no room needs it",
+            "false, true, false, true, true, room gate: a room needs it",
+            "false, false, false, false, true, no gate: always shows",
     })
-    void visibleForTownProgress(
+    void visibleForTownProgress_bothGatesOpenOnEither_oneGateWaitsForIt(
             boolean pastOnboardingOnly,
             boolean waitsForARoomThatNeedsIt,
             boolean pastOnboarding,

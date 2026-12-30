@@ -22,7 +22,7 @@ public final class FlagCraftGates {
     }
 
     /** A row kept for towns past onboarding; any other row ignores it. */
-    public static boolean visiblePastOnboarding(
+    static boolean visiblePastOnboarding(
             boolean pastOnboardingOnly,
             boolean pastOnboarding
     ) {
@@ -30,7 +30,8 @@ public final class FlagCraftGates {
     }
 
     /**
-     * A row with one of these gates waits for that gate. A row with both
+     * A row with only {@code pastOnboardingOnly} or only
+     * {@code waitsForARoomThatNeedsIt} waits for that gate. A row with both
      * shows once either opens: past onboarding, or a posted room quest needs
      * its block, so a room quest posted during onboarding can still be built.
      */

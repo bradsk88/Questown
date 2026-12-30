@@ -3,6 +3,7 @@ package ca.bradj.questown.blocks;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import net.minecraft.util.GsonHelper;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -24,14 +25,14 @@ class TownCraftingDataTest {
     private static final Path EN_US =
             RESOURCES.resolve("assets/questown/lang/en_us.json");
     private static final String WAITS = "waits_for_a_room_that_needs_it";
-    private static final String PAST_ONBOARDING = "past_onboarding_only";
+    private static final String PAST_ONBOARDING_ONLY = "past_onboarding_only";
 
     @Test
     void everyRoomGatedRow_isInSomeRoom_elseItsRowNeverShows()
             throws IOException {
         Set<String> roomIngredients = roomIngredientItems();
         for (JsonObject row : rows()) {
-            if (!row.has(WAITS) || !row.get(WAITS).getAsBoolean()) {
+            if (!isSet(row, WAITS)) {
                 continue;
             }
             String result = result(row);
@@ -43,11 +44,11 @@ class TownCraftingDataTest {
     }
 
     @Test
-    void everyPastOnboardingRowARoomNeeds_alsoWaitsForThatRoom_elseOnboardingRoomsCannotBeBuilt()
+    void everyPastOnboardingRowARoomNeeds_alsoWaits_elseItsRoomStalls()
             throws IOException {
         Set<String> roomIngredients = roomIngredientItems();
         for (JsonObject row : rows()) {
-            if (!isSet(row, PAST_ONBOARDING)) {
+            if (!isSet(row, PAST_ONBOARDING_ONLY)) {
                 continue;
             }
             String result = result(row);
@@ -59,7 +60,7 @@ class TownCraftingDataTest {
     }
 
     private static boolean isSet(JsonObject row, String flag) {
-        return row.has(flag) && row.get(flag).getAsBoolean();
+        return GsonHelper.getAsBoolean(row, flag, false);
     }
 
     @Test
