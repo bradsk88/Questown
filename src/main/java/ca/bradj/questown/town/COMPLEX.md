@@ -179,3 +179,37 @@ flowchart LR
 - TownMessages' BroadcastPacer logs `Broadcasting message` only for a line
   it sends at once; a queued line (`Queued broadcast`) is sent later without
   a log line.
+
+## Onboarding beats from questown_onboarding
+
+```mermaid
+flowchart LR
+    Start["JobFileEvents<br/>(server start)"] --> L1["QuestPaths.LISTENER<br/>questown_paths/"]
+    Start --> L2["OnboardingPaths.LISTENER<br/>questown_onboarding/"]
+    L1 --> All["QuestPaths.all()<br/>(curated paths, the fork)"]
+    L2 --> ById["OnboardingPaths.get(id)<br/>(one batch per file)"]
+    Gate["TownQuests.tryPhase2_7_miner<br/>(Java gate)"] --> Post["postMinerBeatIfLoaded"]
+    ById --> Post
+    Post --> Build["PathBatches.build<br/>(PHASE_MINER, no path tag)"]
+    All --> Path["addPathBatch"] --> Build
+```
+
+- **The gate stays in Java; only the quests are data.** When a beat posts
+  (`tryPhase2_7_miner`: two job changes done, three villagers, no open job
+  change) and how a posted one is found (`minerBeatPosted`, `atTheFork`, by
+  the `ONBOARDING_MINER_JOB` job change) are unchanged, so a world saved
+  mid-onboarding needs no migration. The file's job change must name that
+  job (a test checks it).
+- **Onboarding files never reach `QuestPaths.all()`.** A beat's quests carry
+  no `pathBatch` tag and get the beat's own reward phase, not
+  `PHASE_PATH_END`. A tag would make `VillageGrowthExecutor`'s
+  `pathStarterPosted` see the fork at the miner beat.
+- **Both kinds build through `PathBatches.build`**, so the school quest
+  (#535) still comes ahead of the miner job change, flavor text comes from
+  `flavor_text`, and `room_for_job` asks for the job's own room through
+  `getRoomForJob`, as the Java beat did.
+- **A beat that did not load waits.** The loader logs it once at load
+  (missing, rejected, or a second file with the same id); the gate then
+  returns `SKIPPED` and posts nothing, so onboarding stops at that beat.
+- Like path files, these load once at server start; `/reload` does not
+  reload them.
