@@ -10,6 +10,7 @@ import ca.bradj.questown.gui.QuestScreenSummary;
 import ca.bradj.questown.gui.TownQuestsContainer;
 import ca.bradj.questown.gui.TownRemoveQuestsContainer;
 import ca.bradj.questown.gui.UIQuest;
+import ca.bradj.questown.gui.VillagerListBehaviour;
 import ca.bradj.questown.jobs.JobID;
 import ca.bradj.questown.integration.minecraft.MCTownItem;
 import ca.bradj.questown.mc.Compat;
@@ -141,7 +142,7 @@ public class TownQuestsHandle implements QuestsHolder {
                                 t.getVillagerHandle().displayNamesForAll(),
                                 t.pastOnboarding(),
                                 t.hasNotificationsOn(player),
-                                false)
+                                VillagerListBehaviour.STATUS)
         );
     }
 

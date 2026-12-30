@@ -2,8 +2,8 @@ package ca.bradj.questown.loader.forge;
 
 import ca.bradj.questown.core.init.items.ItemsInit;
 import ca.bradj.questown.core.network.OpenFlagMenuMessage;
+import ca.bradj.questown.gui.VillagerListBehaviour;
 import ca.bradj.questown.town.SchoolRooms;
-import ca.bradj.questown.town.SchoolSessions;
 import ca.bradj.questown.town.entity.TownFlagBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -52,12 +52,12 @@ public class ItemsInteract {
         if (town == null) {
             return false;
         }
-        SchoolSessions.start(sp.getUUID(), town.getUUID(), sl.getGameTime());
         town.menus.showUI(
                 sp,
                 OpenFlagMenuMessage.VILLAGERS,
                 town.getInfo(),
-                town.getBlocksOfProgress()
+                town.getBlocksOfProgress(),
+                VillagerListBehaviour.CHANGE_PROFESSION
         );
         return true;
     }

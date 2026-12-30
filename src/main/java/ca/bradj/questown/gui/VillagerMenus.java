@@ -87,7 +87,7 @@ public class VillagerMenus {
                 p.showInventoryTab,
                 p.promisedRoot,
                 new JobChangeConfirmMenu.FlagBop(p.flagBops),
-                p.fromSchool
+                p.villagerMenus
         );
         return menus;
     }
@@ -108,7 +108,7 @@ public class VillagerMenus {
             boolean changeRootAttention,
             String promisedRoot,
             boolean showChangeRootTab,
-            boolean fromSchool,
+            VillagerMenuBehaviour villagerMenus,
             JobChangeConfirmMenu.FlagBop flagBop
     ) {
         new VillagerMenusPayload(
@@ -129,7 +129,7 @@ public class VillagerMenus {
                 changeRootAttention,
                 promisedRoot,
                 showChangeRootTab,
-                fromSchool,
+                villagerMenus,
                 flagBop.count()
         ).write(data);
     }

@@ -3,6 +3,7 @@ package ca.bradj.questown.core.network;
 import ca.bradj.questown.QT;
 import ca.bradj.questown.gui.BopTransactionSyncer;
 import ca.bradj.questown.gui.JobChangeConfirmMenu;
+import ca.bradj.questown.gui.ProfessionChoices;
 import ca.bradj.questown.jobs.JobID;
 import ca.bradj.questown.jobs.PickableRoots;
 import ca.bradj.questown.jobs.ServerJobsRegistry;
@@ -74,9 +75,9 @@ public record JobRootChangeMessage(
                 );
                 return;
             }
-            if (menu.get().fromSchool) {
+            if (menu.get().behaviour.professionChoices()
+                    == ProfessionChoices.PROMISED_OR_RANDOM) {
                 if (canPickAtSchool(flag)) {
-                    // The school names no job: the promised one, else random.
                     spendBopAndRequest(sender, flag, Optional.empty());
                 }
                 return;

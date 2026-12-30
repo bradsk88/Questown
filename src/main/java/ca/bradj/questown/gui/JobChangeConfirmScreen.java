@@ -88,7 +88,7 @@ public class JobChangeConfirmScreen extends CompatContainerScreen<JobChangeConfi
     }
 
     private List<String> offeredRoots() {
-        if (menu.fromSchool) {
+        if (offersPromisedOrRandom()) {
             return List.of(PickableRoots.SCHOOL);
         }
         return PickableRoots.offered(menu.getPromisedRoot());
@@ -146,14 +146,17 @@ public class JobChangeConfirmScreen extends CompatContainerScreen<JobChangeConfi
         }
     }
 
-    /** From a school's lectern the change screen stands alone. */
     private boolean showsVillagerTabs() {
-        return !menu.fromSchool;
+        return menu.behaviour.showsVillagerTabs();
+    }
+
+    private boolean offersPromisedOrRandom() {
+        return menu.behaviour.professionChoices()
+                == ProfessionChoices.PROMISED_OR_RANDOM;
     }
 
     private boolean canPick(String root) {
-        if (menu.fromSchool) {
-            // The server checks the town still has a school.
+        if (offersPromisedOrRandom()) {
             return PickableRoots.SCHOOL.equals(root);
         }
         return PickableRoots.canPick(

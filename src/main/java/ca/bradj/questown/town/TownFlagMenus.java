@@ -50,6 +50,19 @@ public class TownFlagMenus {
             FlagTabsEmbedding.FlagInfo inputFlagInfo,
             int blocksOfProgress
     ) {
+        showUI(
+                sender, type, inputFlagInfo, blocksOfProgress,
+                VillagerListBehaviour.STATUS
+        );
+    }
+
+    public void showUI(
+            ServerPlayer sender,
+            String type,
+            FlagTabsEmbedding.FlagInfo inputFlagInfo,
+            int blocksOfProgress,
+            VillagerListBehaviour villagerList
+    ) {
         BlockPos flagPos = inputFlagInfo.flagPos();
         TownFlagBlockEntity flagEntity = (TownFlagBlockEntity) sender.getLevel().getBlockEntity(flagPos);
         TownInterface flag = flagEntity;
@@ -91,7 +104,8 @@ public class TownFlagMenus {
                                     windowId, uiQuests, realFlagInfo, summary,
                                     () -> triggerAdvancement(flagEntity, sender)
                             ), uiQuests, realFlagInfo, entities, flagEntity.depositedBopRootJobs(),
-                            () -> flagEntity.hasVillagerArrivingInMorning(), summary
+                            () -> flagEntity.hasVillagerArrivingInMorning(), summary,
+                            villagerList
                     );
                 },
                 OpenFlagMenuMessage.VILLAGERS,
@@ -103,9 +117,11 @@ public class TownFlagMenus {
                                         triggerAdvancement(flagEntity, sender);
                                     }
                                 },
-                                () -> FlagMenus.resendStatuses(sender, entities, () -> flagEntity.hasVillagerArrivingInMorning())
+                                () -> FlagMenus.resendStatuses(sender, entities, () -> flagEntity.hasVillagerArrivingInMorning()),
+                                villagerList
                         ), uiQuests, realFlagInfo, entities, flagEntity.depositedBopRootJobs(),
-                        () -> flagEntity.hasVillagerArrivingInMorning(), summary
+                        () -> flagEntity.hasVillagerArrivingInMorning(), summary,
+                            villagerList
                 ),
                 OpenFlagMenuMessage.ECONOMICS,
                 () -> {
@@ -118,7 +134,8 @@ public class TownFlagMenus {
                             sender, (windowId, inv, p) -> new TownEconomicsMenu(
                                     windowId, realFlagInfo
                             ), uiQuests, realFlagInfo, entities, flagEntity.depositedBopRootJobs(),
-                            () -> flagEntity.hasVillagerArrivingInMorning(), summary
+                            () -> flagEntity.hasVillagerArrivingInMorning(), summary,
+                            villagerList
                     );
                 },
                 OpenFlagMenuMessage.BOP,
@@ -127,7 +144,8 @@ public class TownFlagMenus {
                             sender, (windowId, inv, p) -> new TownBlockofProgressMenu(
                                     windowId, realFlagInfo, flagEntity.depositedBopRootJobs()
                             ), uiQuests, realFlagInfo, entities, flagEntity.depositedBopRootJobs(),
-                            () -> flagEntity.hasVillagerArrivingInMorning(), summary
+                            () -> flagEntity.hasVillagerArrivingInMorning(), summary,
+                            villagerList
                     );
                     triggerBopViewAdvancement(flagEntity, sender);
                 },
@@ -136,14 +154,16 @@ public class TownFlagMenus {
                         sender, (windowId, inv, p) -> new FlagCraftingMenu(
                                 windowId, realFlagInfo
                         ), uiQuests, realFlagInfo, entities, flagEntity.depositedBopRootJobs(),
-                        () -> flagEntity.hasVillagerArrivingInMorning(), summary
+                        () -> flagEntity.hasVillagerArrivingInMorning(), summary,
+                            villagerList
                 ),
                 OpenFlagMenuMessage.SETTINGS,
                 () -> openMenu(
                         sender, (windowId, inv, p) -> new FlagSettingsMenu(
                                 windowId, realFlagInfo
                         ), uiQuests, realFlagInfo, entities, flagEntity.depositedBopRootJobs(),
-                        () -> flagEntity.hasVillagerArrivingInMorning(), summary
+                        () -> flagEntity.hasVillagerArrivingInMorning(), summary,
+                            villagerList
                 )
         );
 
@@ -209,7 +229,8 @@ public class TownFlagMenus {
             Iterable<? extends VisitorMobEntity> entities,
             com.google.common.collect.ImmutableList<String> bopRootJobs,
             Supplier<Boolean> morningSpawnPending,
-            QuestScreenSummary summary
+            QuestScreenSummary summary,
+            VillagerListBehaviour villagerList
     ) {
         Compat.openScreen(
                 sender, new MenuProvider() {
@@ -230,23 +251,17 @@ public class TownFlagMenus {
                     Map<UUID, String> displayNames = Map.of();
                     boolean pastOnboarding = false;
                     boolean notificationsOn = true;
-                    boolean fromSchool = false;
                     if (sender.getLevel().getBlockEntity(flagPos.flagPos())
                             instanceof TownFlagBlockEntity flag) {
                         displayNames = flag.getVillagerHandle().displayNamesForAll();
                         pastOnboarding = flag.pastOnboarding();
                         notificationsOn = flag.hasNotificationsOn(sender);
-                        fromSchool = SchoolSessions.active(
-                                sender.getUUID(),
-                                flag.getUUID(),
-                                sender.getLevel().getGameTime()
-                        );
                     }
                     FlagMenus.writeAndLink(
                             data, quests, flagPos, sender, entities, bopRootJobs, morningSpawnPending,
                             summary, displayNames, pastOnboarding,
                             notificationsOn,
-                            fromSchool
+                            villagerList
                     );
                 }
         );

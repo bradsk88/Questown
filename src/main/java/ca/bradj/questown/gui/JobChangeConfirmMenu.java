@@ -43,8 +43,7 @@ public class JobChangeConfirmMenu extends AbstractTabbedVillagerMenu implements 
 
     private final FlagBop flagBop;
 
-    /** Opened from a school's lectern: offer the school's profession, not the starter ones. */
-    public final boolean fromSchool;
+    public final VillagerMenuBehaviour behaviour;
 
     public <S extends IStatus<S>> JobChangeConfirmMenu(
             int windowId,
@@ -58,12 +57,12 @@ public class JobChangeConfirmMenu extends AbstractTabbedVillagerMenu implements 
             boolean showInventoryTab,
             String promisedRoot,
             FlagBop flagBop,
-            boolean fromSchool
+            VillagerMenuBehaviour behaviour
     ) {
         super(MenuTypesInit.CONFIRM_JOB_CHANGE.get(), gathererInv, inv, windowId, flagPos, villagerUUID);
         this.promisedRoot = promisedRoot;
         this.flagBop = flagBop;
-        this.fromSchool = fromSchool;
+        this.behaviour = behaviour;
         gathererInventoryYOffset = 8;
         this.jobId = jobId;
         this.showSkillsTab = showSkillsTab;

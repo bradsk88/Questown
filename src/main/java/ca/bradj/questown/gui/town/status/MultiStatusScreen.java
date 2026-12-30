@@ -73,7 +73,7 @@ public class MultiStatusScreen extends AbstractPagedCardScreen<MultiStatusMenu, 
     ) {
         int bgX = (this.width - backgroundWidth) / 2;
         int bgY = (this.height - super.backgroundHeight()) / 2;
-        if (!menu.fromSchool) {
+        if (menu.behaviour.showsFlagTabs()) {
             tabs.draw(ctx, bgX, bgY);
         }
     }
@@ -190,14 +190,8 @@ public class MultiStatusScreen extends AbstractPagedCardScreen<MultiStatusMenu, 
 
         int destX = getStatusX(coords);
         int destY = getStatusY(coords);
-        if (menu.fromSchool) {
-            // At a school's lectern, each villager's button is the change-profession tab's icon, darkened (as
-            // the tab draws it) so it reads on the grey card.
-            int txBefore = RenderSystem.getShaderTexture(0);
-            RenderSystem.setShaderColor(0.25f, 0.25f, 0.25f, 1f);
-            Util.blitTab(ctx.gui(), destX + 4, destY + 4, 1);
-            RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
-            RenderSystem.setShaderTexture(0, txBefore);
+        if (showsChangeProfessionCards()) {
+            renderChangeProfessionIcon(ctx, destX, destY);
             return;
         }
         @NotNull StatusPacket status = getSmoothedStatus(uuid);
@@ -271,7 +265,7 @@ public class MultiStatusScreen extends AbstractPagedCardScreen<MultiStatusMenu, 
         int bgX = (this.width - backgroundWidth) / 2;
         int bgY = (this.height - backgroundHeight()) / 2;
 
-        if (!menu.fromSchool && this.tabs.renderTooltip(
+        if (menu.behaviour.showsFlagTabs() && this.tabs.renderTooltip(
                 bgX,
                 bgY,
                 mouseX,
@@ -304,7 +298,7 @@ public class MultiStatusScreen extends AbstractPagedCardScreen<MultiStatusMenu, 
             int x = getStatusX(coords);
             int y = getStatusY(v.coords());
             if (UtilClean.isCoordInBox(mouseX, mouseY, x, y, 32, 32)) {
-                if (menu.fromSchool) {
+                if (showsChangeProfessionCards()) {
                     this.showTooltip(Compat.translatable("tooltips.change_root"));
                     return;
                 }
@@ -324,7 +318,7 @@ public class MultiStatusScreen extends AbstractPagedCardScreen<MultiStatusMenu, 
     ) {
         int bgX = (this.width - backgroundWidth) / 2;
         int bgY = (this.height - backgroundHeight()) / 2;
-        if (!menu.fromSchool) {
+        if (menu.behaviour.showsFlagTabs()) {
             tabs.mouseClicked(bgX, bgY, p_97748_, p_97749_);
         }
 
@@ -333,7 +327,7 @@ public class MultiStatusScreen extends AbstractPagedCardScreen<MultiStatusMenu, 
             CardCoordinates coords = v.coords();
             int x = getStatusX(coords);
             int y = getStatusY(v.coords());
-            if (UtilClean.isCoordInBox(p_97748_, p_97749_, x, y, 32, 32) && !menu.fromSchool) {
+            if (UtilClean.isCoordInBox(p_97748_, p_97749_, x, y, 32, 32) && !showsChangeProfessionCards()) {
                 QuestownNetwork.sendToServer(new OpenJobMessage(
                         menu.getFlagInfo().flagPos(), syncedData.getJob(v.data())
                 ));
@@ -349,10 +343,9 @@ public class MultiStatusScreen extends AbstractPagedCardScreen<MultiStatusMenu, 
                 continue;
             }
             BlockPos flagPos = menu.getFlagInfo().flagPos();
-            // From a school's lectern a villager opens straight to its change-profession tab.
             QuestownNetwork.sendToServer(new OpenVillagerMenuMessage(
                     flagPos.getX(), flagPos.getY(), flagPos.getZ(),
-                    v.data(), menu.fromSchool ? OpenVillagerMenuMessage.CHANGE_ROOT : OpenVillagerMenuMessage.INITIAL, false
+                    v.data(), villagerTabOnClick(), false
             ));
             return true;
         }
@@ -362,5 +355,29 @@ public class MultiStatusScreen extends AbstractPagedCardScreen<MultiStatusMenu, 
 
     @Override
     protected void setRenderColorForCard(UUID uuid) {
+    }
+
+    private boolean showsChangeProfessionCards() {
+        return menu.behaviour.cards() == VillagerListBehaviour.Cards.CHANGE_PROFESSION;
+    }
+
+    private String villagerTabOnClick() {
+        if (showsChangeProfessionCards()) {
+            return OpenVillagerMenuMessage.CHANGE_ROOT;
+        }
+        return OpenVillagerMenuMessage.INITIAL;
+    }
+
+    /** The change-profession tab's icon, darkened as the tab draws it, so it reads on the grey card. */
+    private static void renderChangeProfessionIcon(
+            RenderContext ctx,
+            int cardX,
+            int cardY
+    ) {
+        int textureBefore = RenderSystem.getShaderTexture(0);
+        RenderSystem.setShaderColor(0.25f, 0.25f, 0.25f, 1f);
+        Util.blitTab(ctx.gui(), cardX + 4, cardY + 4, 1);
+        RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+        RenderSystem.setShaderTexture(0, textureBefore);
     }
 }

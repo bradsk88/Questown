@@ -9,6 +9,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.Collection;
+import java.util.List;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -46,23 +47,25 @@ public class MultiStatusMenu extends AbstractContainerMenu implements FlagTabsEm
             Runnable triggerAdvancement,
             @Nullable Runnable resendStatuses
     ) {
-        this(windowId, flagPos, triggerAdvancement, resendStatuses, false);
+        this(
+                windowId, flagPos, triggerAdvancement, resendStatuses,
+                VillagerListBehaviour.STATUS
+        );
     }
 
-    /** Opened from a school's lectern: only the villager list, no flag tabs; a villager opens its change tab. */
-    public final boolean fromSchool;
+    public final VillagerListBehaviour behaviour;
 
     public MultiStatusMenu(
             int windowId,
             FlagInfo flagPos,
             Runnable triggerAdvancement,
             @Nullable Runnable resendStatuses,
-            boolean fromSchool
+            VillagerListBehaviour behaviour
     ) {
         super(MenuTypesInit.MULTI_VILLAGER.get(), windowId);
         this.flagInfo = flagPos;
         this.resendStatuses = resendStatuses;
-        this.fromSchool = fromSchool;
+        this.behaviour = behaviour;
         triggerAdvancement.run();
     }
 
@@ -91,7 +94,7 @@ public class MultiStatusMenu extends AbstractContainerMenu implements FlagTabsEm
 
     @Override
     public Collection<String> getEnabledTabs() {
-        return fromSchool ? java.util.List.of() : ENABLED_TABS;
+        return behaviour.showsFlagTabs() ? ENABLED_TABS : List.of();
     }
 
     @Override

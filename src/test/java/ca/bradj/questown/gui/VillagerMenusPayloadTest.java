@@ -37,7 +37,7 @@ class VillagerMenusPayloadTest {
                 true,
                 "hunter",
                 false,
-                true,
+                VillagerListBehaviour.CHANGE_PROFESSION.villagerMenus(),
                 3
         );
     }
@@ -65,7 +65,10 @@ class VillagerMenusPayloadTest {
         assertEquals(List.of("questown:sleepless"), r.stats.moodEffects());
         assertEquals("hunter", r.promisedRoot);
         assertEquals(false, r.showChangeRootTab);
-        assertEquals(true, r.fromSchool);
+        assertEquals(
+                VillagerListBehaviour.CHANGE_PROFESSION.villagerMenus(),
+                r.villagerMenus
+        );
         assertEquals(3, r.flagBops);
         assertEquals(p.showBlockOfProgressTab, r.showBlockOfProgressTab);
         assertEquals(p.showSkillsTab, r.showSkillsTab);
