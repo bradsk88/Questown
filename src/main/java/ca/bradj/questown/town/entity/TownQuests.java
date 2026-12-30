@@ -1071,6 +1071,15 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
     }
 
     private static MCQuest pathQuest(UUID batchUUID, QuestPath.Step s) {
+        MCQuest quest = pathQuestWithDefaultFlavor(batchUUID, s);
+        s.flavor().ifPresent(quest::setFlavorText);
+        return quest;
+    }
+
+    private static MCQuest pathQuestWithDefaultFlavor(
+            UUID batchUUID,
+            QuestPath.Step s
+    ) {
         return switch (s.kind()) {
             case ROOM -> MCQuest.standalone(batchUUID, null, new ResourceLocation(s.id()));
             case JOB_CHANGE -> {

@@ -5,7 +5,12 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
-/** Reads one path file. Each quest has one of {@code room}, {@code job_change}, {@code loot} (with {@code count}), {@code skill}, {@code level} (with {@code at}). */
+/**
+ * Reads one path file. Each quest has one of {@code room},
+ * {@code job_change}, {@code item} or {@code loot} (with {@code count}),
+ * {@code skill}, {@code level} (with {@code at}), and an optional
+ * {@code flavor}.
+ */
 public final class QuestPathParser {
 
     private QuestPathParser() {
@@ -35,6 +40,17 @@ public final class QuestPathParser {
     }
 
     private static QuestPath.Step step(String where, JsonObject json) {
+        QuestPath.Step plain = unflavoredStep(where, json);
+        if (!json.has("flavor")) {
+            return plain;
+        }
+        return plain.withFlavor(string(json, "flavor"));
+    }
+
+    private static QuestPath.Step unflavoredStep(
+            String where,
+            JsonObject json
+    ) {
         if (json.has("room")) {
             return new QuestPath.Step(QuestPath.Kind.ROOM, string(json, "room"), 1);
         }
