@@ -8,21 +8,43 @@ class QuestCardProgressTest {
 
     @Test
     void anOpenItemQuestShowsTheLiveCount() {
-        Assertions.assertEquals(7, QuestCardProgress.shown(Quest.QuestType.ITEM, Quest.QuestStatus.ACTIVE, 8, 7));
+        Assertions.assertEquals(7, QuestCardProgress.shown(
+                Quest.QuestType.ITEM, Quest.QuestStatus.ACTIVE, 7
+        ));
     }
 
     @Test
-    void aCompletedItemQuestShowsItsCountAtCompletion() {
-        Assertions.assertEquals(8, QuestCardProgress.shown(Quest.QuestType.ITEM, Quest.QuestStatus.COMPLETED, 8, 7));
+    void aCompletedItemQuestShowsNoCount() {
+        Assertions.assertNull(QuestCardProgress.shown(
+                Quest.QuestType.ITEM, Quest.QuestStatus.COMPLETED, 8
+        ));
     }
 
     @Test
-    void aCompletedLootQuestShowsItsCountAtCompletion() {
-        Assertions.assertEquals(8, QuestCardProgress.shown(Quest.QuestType.LOOT, Quest.QuestStatus.COMPLETED, 8, 3));
+    void aCompletedLootQuestShowsNoCount() {
+        Assertions.assertNull(QuestCardProgress.shown(
+                Quest.QuestType.LOOT, Quest.QuestStatus.COMPLETED, 3
+        ));
+    }
+
+    @Test
+    void aCompletedVillagerLevelQuestShowsNoCount() {
+        Assertions.assertNull(QuestCardProgress.shown(
+                Quest.QuestType.VILLAGER_LEVEL, Quest.QuestStatus.COMPLETED, 1
+        ));
+    }
+
+    @Test
+    void anOpenVillagerLevelQuestShowsTheHighestLevel() {
+        Assertions.assertEquals(1, QuestCardProgress.shown(
+                Quest.QuestType.VILLAGER_LEVEL, Quest.QuestStatus.ACTIVE, 1
+        ));
     }
 
     @Test
     void otherQuestTypesShowNoCount() {
-        Assertions.assertNull(QuestCardProgress.shown(Quest.QuestType.ROOM, Quest.QuestStatus.ACTIVE, 1, 5));
+        Assertions.assertNull(QuestCardProgress.shown(
+                Quest.QuestType.ROOM, Quest.QuestStatus.ACTIVE, 5
+        ));
     }
 }
