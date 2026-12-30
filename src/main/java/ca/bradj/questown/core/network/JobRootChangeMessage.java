@@ -3,10 +3,12 @@ package ca.bradj.questown.core.network;
 import ca.bradj.questown.QT;
 import ca.bradj.questown.gui.BopTransactionSyncer;
 import ca.bradj.questown.gui.JobChangeConfirmMenu;
+import ca.bradj.questown.gui.RootChoices;
 import ca.bradj.questown.jobs.JobID;
 import ca.bradj.questown.jobs.PickableRoots;
 import ca.bradj.questown.jobs.ServerJobsRegistry;
 import ca.bradj.questown.loader.Channel;
+import ca.bradj.questown.town.SchoolRooms;
 import ca.bradj.questown.town.entity.TownFlagBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
@@ -21,7 +23,9 @@ import java.util.UUID;
  *
  * @param fromFlag spend the flag's oldest Block of Progress instead of the
  *                 one in the menu's slot
- * @param root     the root to switch to; one of {@link PickableRoots#ROOTS}
+ * @param root     the root to switch to; one of {@link PickableRoots#ROOTS},
+ *                 or {@link PickableRoots#SCHOOL} from a promised-or-random
+ *                 change-root tab
  */
 public record JobRootChangeMessage(
         BlockPos flagPos,
@@ -72,15 +76,11 @@ public record JobRootChangeMessage(
                 );
                 return;
             }
-            Optional<String> promised = flag.promisedJobChange(villagerUUID)
-                    .map(JobID::rootId);
-            String current = menu.get().currentRoot();
-            if (!PickableRoots.canPick(root, promised, current)) {
-                QT.GUI_LOGGER.error(
-                        "Root {} is not on offer for {} (promised {}, "
-                                + "current {}); job root not changed",
-                        root, villagerUUID, promised, current
-                );
+            if (offersPromisedOrRandom(menu.get())) {
+                requestPromisedOrRandom(sender, flag);
+                return;
+            }
+            if (!canPickStarterRoot(flag, menu.get())) {
                 return;
             }
             Optional<JobID> picked = PickableRoots.find(
@@ -94,18 +94,74 @@ public record JobRootChangeMessage(
                 );
                 return;
             }
-            if (!spendBop(sender, flag)) {
-                QT.GUI_LOGGER.info(
-                        "No Block of Progress to spend; "
-                                + "job root of {} not changed",
-                        villagerUUID
-                );
-                return;
-            }
-            flag.requestJobRootChange(
-                    villagerUUID, sender.isCreative(), picked
-            );
+            spendBopAndRequest(sender, flag, picked);
         });
+    }
+
+    private void spendBopAndRequest(
+            ServerPlayer sender,
+            TownFlagBlockEntity flag,
+            Optional<JobID> picked
+    ) {
+        if (!spendBop(sender, flag)) {
+            QT.GUI_LOGGER.info(
+                    "No Block of Progress to spend; "
+                            + "job root of {} not changed",
+                    villagerUUID
+            );
+            return;
+        }
+        flag.requestJobRootChange(villagerUUID, sender.isCreative(), picked);
+    }
+
+    private static boolean offersPromisedOrRandom(JobChangeConfirmMenu menu) {
+        return menu.changeRootTab.rootChoices()
+                == RootChoices.PROMISED_OR_RANDOM;
+    }
+
+    private void requestPromisedOrRandom(
+            ServerPlayer sender,
+            TownFlagBlockEntity flag
+    ) {
+        if (!canPickPromisedOrRandom(flag)) {
+            return;
+        }
+        spendBopAndRequest(sender, flag, Optional.empty());
+    }
+
+    /**
+     * False when the town lost its school while the menu was open, or when
+     * the client, out of sync, sent a root other than the one button's.
+     */
+    private boolean canPickPromisedOrRandom(TownFlagBlockEntity flag) {
+        boolean townHasSchool = SchoolRooms.hasSchool(flag);
+        if (PickableRoots.canPickAtSchool(root, townHasSchool)) {
+            return true;
+        }
+        QT.GUI_LOGGER.error(
+                "Promised-or-random menu sent root {} for {} (town {} "
+                        + "has a school: {}); job root not changed",
+                root, villagerUUID, flagPos, townHasSchool
+        );
+        return false;
+    }
+
+    private boolean canPickStarterRoot(
+            TownFlagBlockEntity flag,
+            JobChangeConfirmMenu menu
+    ) {
+        Optional<String> promised = flag.promisedJobChange(villagerUUID)
+                .map(JobID::rootId);
+        String current = menu.currentRoot();
+        if (PickableRoots.canPick(root, promised, current)) {
+            return true;
+        }
+        QT.GUI_LOGGER.error(
+                "Root {} is not on offer for {} (promised {}, "
+                        + "current {}); job root not changed",
+                root, villagerUUID, promised, current
+        );
+        return false;
     }
 
     private Optional<JobChangeConfirmMenu> openMenu(ServerPlayer sender) {

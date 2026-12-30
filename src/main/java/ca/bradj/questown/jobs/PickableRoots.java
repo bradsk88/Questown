@@ -13,6 +13,12 @@ public final class PickableRoots {
     public static final List<String> ROOTS =
             List.of("hunter", "gatherer", "cook");
 
+    /**
+     * Sent from a school's lectern: the villager takes the promised root,
+     * else a random new one.
+     */
+    public static final String SCHOOL = "school";
+
     private PickableRoots() {
     }
 
@@ -31,6 +37,18 @@ public final class PickableRoots {
             return promisedRoot.get().equals(root);
         }
         return ROOTS.contains(root) && !root.equals(currentRoot);
+    }
+
+    /**
+     * A menu opened at a school's lectern takes only the school pick, so a
+     * lectern never hands out a starter root; and only while the school
+     * stands, since a lectern menu can outlive its room.
+     */
+    public static boolean canPickAtSchool(
+            String root,
+            boolean townHasSchool
+    ) {
+        return SCHOOL.equals(root) && townHasSchool;
     }
 
     /** The registered root job with this id, if it is one of {@link #ROOTS}. */
