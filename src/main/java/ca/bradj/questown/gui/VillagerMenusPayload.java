@@ -39,7 +39,10 @@ public final class VillagerMenusPayload {
     public final ChangeRootTabBehaviour changeRootTab;
     /** Opened from the flag: the flag's Block of Progress count, spent instead of the player's. Zero otherwise. */
     public final int flagBops;
-    /** The change-job tab offers a button that opens the school's pick. */
+    /**
+     * The town offers this villager the school pick from its
+     * {@link JobChangeConfirmMenu}.
+     */
     public final boolean offersSchoolPick;
 
     public VillagerMenusPayload(

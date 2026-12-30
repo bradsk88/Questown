@@ -269,7 +269,10 @@ public class TownVillagerUIs {
         );
     }
 
-    /** The villager's change-root tab, behaving as {@code changeRootTab}. */
+    /**
+     * Shows the villager's change-root tab with {@code changeRootTab},
+     * whatever menu the player has open.
+     */
     public static void showChangeRootTab(
             ServerPlayer sender,
             Collection<? extends LivingEntity> entities,
@@ -652,7 +655,9 @@ public class TownVillagerUIs {
         TownFlagBlockEntity flag = TownFlagBlockEntity.getFromPos(
                 sender.getLevel(), e.getFlagPos()
         );
-        return flag != null && SchoolRooms.hasSchool(flag);
+        return flag != null
+                && SchoolRooms.hasSchool(flag)
+                && !flag.hidesJobChangeFrom(e.getJobId());
     }
 
     private static String promisedRoot(ServerPlayer sender, VisitorMobEntity e) {

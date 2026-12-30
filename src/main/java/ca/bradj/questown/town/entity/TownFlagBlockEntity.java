@@ -23,6 +23,7 @@ import ca.bradj.questown.core.init.AdvancementsInit;
 import ca.bradj.questown.core.init.BlocksInit;
 import ca.bradj.questown.core.init.TilesInit;
 import ca.bradj.questown.core.init.items.ItemsInit;
+import ca.bradj.questown.gui.ChangeRootTabBehaviour;
 import ca.bradj.questown.gui.FlagTabsEmbedding;
 import ca.bradj.questown.gui.Ingredients;
 import ca.bradj.questown.integration.minecraft.MCContainer;
@@ -1956,9 +1957,19 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
         return TownVillagerHandles.asVillagerHolder(villagerHandle);
     }
 
-    /** Opens the town's villager menus for a player. */
-    public TownVillagerUIsHandle getVillagerUIs() {
-        return villagerHandle.uis;
+    /**
+     * Shows the villager's change-root tab with {@code changeRootTab},
+     * whatever menu the player has open.
+     */
+    public void showChangeRootTab(
+            ServerPlayer sender,
+            UUID villagerId,
+            boolean showInventoryTab,
+            ChangeRootTabBehaviour changeRootTab
+    ) {
+        villagerHandle.uis.showChangeRootTab(
+                sender, villagerId, showInventoryTab, changeRootTab
+        );
     }
 
     public TownVillagerHandle getTownVillagerHandle() {

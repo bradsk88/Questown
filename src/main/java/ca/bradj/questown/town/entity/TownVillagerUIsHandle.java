@@ -55,7 +55,6 @@ public class TownVillagerUIsHandle {
         );
     }
 
-    /** The villager's change-root tab, behaving as {@code changeRootTab}. */
     public void showChangeRootTab(
             ServerPlayer sender,
             UUID villagerId,

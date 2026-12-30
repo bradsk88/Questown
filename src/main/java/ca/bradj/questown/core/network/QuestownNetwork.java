@@ -23,6 +23,7 @@ public final class QuestownNetwork {
 
     @Nullable
     private static Channel channel;
+    private static int registeredTypes;
 
     private QuestownNetwork() {
     }
@@ -87,7 +88,10 @@ public final class QuestownNetwork {
                 OpenSchoolPickMessage::decode,
                 OpenSchoolPickMessage::handle
         );
-        QT.LOGGER.info("[questown] network ready: 33 message types registered");
+        QT.LOGGER.info(
+                "[questown] network ready: {} message types registered",
+                registeredTypes
+        );
     }
 
     private static <T> void register(
@@ -101,6 +105,7 @@ public final class QuestownNetwork {
                 .encoder(encoder)
                 .decoder(decoder)
                 .handler(handler);
+        registeredTypes++;
     }
 
     public static Channel channel() {

@@ -19,6 +19,10 @@ class VillagerMenusPayloadTest {
     private static final UUID VILLAGER = UUID.fromString("0e5f0a3c-8a18-4f2e-9d41-1b6c0d12e5aa");
 
     private static VillagerMenusPayload sample() {
+        return sample(true);
+    }
+
+    private static VillagerMenusPayload sample(boolean offersSchoolPick) {
         return new VillagerMenusPayload(
                 1234,
                 VILLAGER,
@@ -39,7 +43,7 @@ class VillagerMenusPayloadTest {
                 false,
                 VillagerListBehaviour.CHANGE_ROOT.changeRootTab(),
                 3,
-                true
+                offersSchoolPick
         );
     }
 
@@ -83,5 +87,16 @@ class VillagerMenusPayloadTest {
         assertEquals(List.of(true, false, true, false, false, false, false, false), r.slotLocks);
         assertTrue(r.changeRootAttention, "the change-profession red-dot flag survives the wire");
         assertEquals(0, buf.readableBytes(), "payload must consume exactly what it wrote");
+    }
+
+    @Test
+    void aTownWithoutASchool_staysWithoutTheButtonAfterTheWire() {
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+        sample(false).write(buf);
+
+        VillagerMenusPayload r = VillagerMenusPayload.read(buf);
+
+        assertEquals(false, r.offersSchoolPick);
+        assertEquals(0, buf.readableBytes());
     }
 }

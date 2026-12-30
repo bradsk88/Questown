@@ -38,6 +38,15 @@ public record ChangeRootTabBehaviour(
         return this;
     }
 
+    /**
+     * True when this tab shows the button that opens the school pick: the
+     * town offers it, and this tab is not the school pick itself.
+     */
+    public boolean showsSchoolButton(boolean townOffersSchoolPick) {
+        return townOffersSchoolPick
+                && rootChoices != RootChoices.PROMISED_OR_RANDOM;
+    }
+
     void write(FriendlyByteBuf buf) {
         buf.writeBoolean(showsVillagerTabs);
         buf.writeEnum(rootChoices);

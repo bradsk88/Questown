@@ -142,7 +142,6 @@ public class JobChangeConfirmMenu extends AbstractTabbedVillagerMenu
         return flagBop.count();
     }
 
-    /** True when the tab offers a button that opens the school's pick. */
     public boolean offersSchoolPick() {
         return offersSchoolPick;
     }
