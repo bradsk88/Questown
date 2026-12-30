@@ -14,7 +14,6 @@ import ca.bradj.questown.core.materials.WallType;
 import ca.bradj.questown.core.network.OpenDormantFlagMessage;
 import ca.bradj.questown.core.network.OpenFlagMenuMessage;
 import ca.bradj.questown.core.network.QuestownNetwork;
-import ca.bradj.questown.gui.FlagTabs;
 import ca.bradj.questown.gui.FlagTabsEmbedding;
 import ca.bradj.questown.core.Config;
 import ca.bradj.questown.mc.Compat;
@@ -28,7 +27,6 @@ import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.ItemTags;
@@ -190,30 +188,6 @@ public class TownFlagBlock extends BaseEntityBlock {
         });
     }
 
-    @Nullable
-    /** The tab the flag's screen opens on for this player. */
-    public static String defaultFlagTab(
-            TownFlagBlockEntity entity,
-            ServerPlayer player
-    ) {
-        return FlagTabs.initialFlagTab(
-                entity.getInfo(),
-                shouldPreSelectBopTab(entity, player)
-        );
-    }
-
-    private static boolean shouldPreSelectBopTab(TownFlagBlockEntity entity, ServerPlayer player) {
-        if (entity.getBlocksOfProgress() <= 0) {
-            return false;
-        }
-        // Pre-select BOP tab if the player hasn't viewed it yet
-        ResourceLocation advId = new ResourceLocation(Questown.MODID, "first_bop_view");
-        net.minecraft.advancements.Advancement adv = player.getServer().getAdvancements().getAdvancement(advId);
-        if (adv == null) {
-            return true;
-        }
-        return !player.getAdvancements().getOrStartProgress(adv).isDone();
-    }
 
 
     /**
@@ -451,7 +425,7 @@ public class TownFlagBlock extends BaseEntityBlock {
 
         if (entity.isInitialized()) {
             FlagTabsEmbedding.FlagInfo info = entity.getInfo();
-            String tab = defaultFlagTab(entity, (ServerPlayer) player);
+            String tab = entity.initialFlagTabFor((ServerPlayer) player);
             entity.menus.showUI((ServerPlayer) player, tab, info, entity.getBlocksOfProgress());
         } else {
             if (!entity.isInitializing()) {

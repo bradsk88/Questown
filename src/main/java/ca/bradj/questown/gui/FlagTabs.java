@@ -13,6 +13,7 @@ import org.jetbrains.annotations.NotNull;
 
 import javax.annotation.Nullable;
 import java.util.Collection;
+import java.util.Optional;
 import java.util.function.Function;
 
 public class FlagTabs extends Tabs implements SubUI {
@@ -171,7 +172,7 @@ public class FlagTabs extends Tabs implements SubUI {
      * tab with a red dot, in the order villagers, Blocks of Progress, quests, economics; with no red
      * dot, villagers.
      */
-    public static String initialFlagTab(
+    static String initialFlagTab(
             boolean bopFull,
             boolean villagersTabAttention,
             boolean bopTabUnseen,
@@ -198,20 +199,36 @@ public class FlagTabs extends Tabs implements SubUI {
 
     /**
      * {@link #initialFlagTab(boolean, boolean, boolean, boolean, boolean)}
-     * for a flag's tab info. The Blocks of Progress dot only counts while
-     * the player has not seen that tab.
+     * for a flag's tab info. The Blocks of Progress dot only counts when
+     * {@code preSelectBopTab} says so.
      */
     public static String initialFlagTab(
             FlagTabsEmbedding.FlagInfo info,
-            boolean bopTabUnseenByPlayer
+            boolean preSelectBopTab
     ) {
         return initialFlagTab(
                 info.bopFull(),
                 info.villagersTabAttention(),
-                info.bopTabAttention() && bopTabUnseenByPlayer,
+                info.bopTabAttention() && preSelectBopTab,
                 info.questsTabAttention(),
                 info.showEconTab() && info.bonusFoodAvailable()
         );
+    }
+
+    /**
+     * The tab to open after a Block of Progress is taken: none while the
+     * flag still holds some, since the open tab still has blocks to show,
+     * and the flag's initial tab once it holds none.
+     */
+    public static Optional<String> tabAfterTake(
+            int blocksLeft,
+            FlagTabsEmbedding.FlagInfo info,
+            boolean preSelectBopTab
+    ) {
+        if (blocksLeft > 0) {
+            return Optional.empty();
+        }
+        return Optional.of(initialFlagTab(info, preSelectBopTab));
     }
 
     public static Collection<String> allExcept(String except) {
