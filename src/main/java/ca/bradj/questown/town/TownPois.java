@@ -20,14 +20,21 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 // TODO: Clarify the purpose of "POIs"
 public class TownPois {
 
     private final TownFlagSubBlocks subBlocks;
     private List<BlockPos> welcomeMats = new ArrayList<>();
+    /**
+     * Seating markers registered to this town (crafted at its flag, or
+     * placed near it): seats even outside rooms.
+     */
+    private final Set<BlockPos> seatingMarkers = new LinkedHashSet<>();
 
     public TownPois(TownFlagSubBlocks subBlocks) {
         this.subBlocks = subBlocks;
@@ -156,6 +163,18 @@ public class TownPois {
         this.welcomeMats.add(welcomeMatBlock);
         this.subBlocks.register(welcomeMatBlock);
         QT.FLAG_LOGGER.debug("Welcome mat was registered with town flag at {}", welcomeMatBlock);
+    }
+
+    public void registerSeatingMarker(BlockPos pos) {
+        seatingMarkers.add(pos);
+    }
+
+    public void removeSeatingMarker(BlockPos pos) {
+        seatingMarkers.remove(pos);
+    }
+
+    public ImmutableList<BlockPos> getSeatingMarkers() {
+        return ImmutableList.copyOf(seatingMarkers);
     }
 
     public ImmutableList<BlockPos> getWelcomeMats() {

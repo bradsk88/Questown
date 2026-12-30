@@ -36,8 +36,7 @@ public final class VillagerMenusPayload {
     public final String promisedRoot;
     /** False while onboarding hides the change-job tab from this villager. */
     public final boolean showChangeRootTab;
-    /** Opened from a school's lectern: the change tab offers the school's profession. */
-    public final boolean fromSchool;
+    public final ChangeRootTabBehaviour changeRootTab;
     /** Opened from the flag: the flag's Block of Progress count, spent instead of the player's. Zero otherwise. */
     public final int flagBops;
 
@@ -59,7 +58,7 @@ public final class VillagerMenusPayload {
             boolean changeRootAttention,
             String promisedRoot,
             boolean showChangeRootTab,
-            boolean fromSchool,
+            ChangeRootTabBehaviour changeRootTab,
             int flagBops
     ) {
         this.entityId = entityId;
@@ -79,7 +78,7 @@ public final class VillagerMenusPayload {
         this.changeRootAttention = changeRootAttention;
         this.promisedRoot = promisedRoot;
         this.showChangeRootTab = showChangeRootTab;
-        this.fromSchool = fromSchool;
+        this.changeRootTab = changeRootTab;
         this.flagBops = flagBops;
     }
 
@@ -115,7 +114,7 @@ public final class VillagerMenusPayload {
         buf.writeBoolean(changeRootAttention);
         buf.writeUtf(promisedRoot);
         buf.writeBoolean(showChangeRootTab);
-        buf.writeBoolean(fromSchool);
+        changeRootTab.write(buf);
         buf.writeInt(flagBops);
     }
 
@@ -154,7 +153,7 @@ public final class VillagerMenusPayload {
         boolean changeRootAttention = buf.readBoolean();
         String promisedRoot = buf.readUtf();
         boolean showChangeRootTab = buf.readBoolean();
-        boolean fromSchool = buf.readBoolean();
+        ChangeRootTabBehaviour changeRootTab = ChangeRootTabBehaviour.read(buf);
         int flagBops = buf.readInt();
         return new VillagerMenusPayload(
                 entityId,
@@ -174,7 +173,7 @@ public final class VillagerMenusPayload {
                 changeRootAttention,
                 promisedRoot,
                 showChangeRootTab,
-                fromSchool,
+                changeRootTab,
                 flagBops
         );
     }

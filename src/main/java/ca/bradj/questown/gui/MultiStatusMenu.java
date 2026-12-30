@@ -2,6 +2,7 @@ package ca.bradj.questown.gui;
 
 import ca.bradj.questown.core.init.MenuTypesInit;
 import ca.bradj.questown.core.network.OpenFlagMenuMessage;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -9,10 +10,12 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.Collection;
+import java.util.List;
 
 import org.jetbrains.annotations.Nullable;
 
-public class MultiStatusMenu extends AbstractContainerMenu implements FlagTabsEmbedding {
+public class MultiStatusMenu extends AbstractContainerMenu
+        implements FlagTabsEmbedding, PassesOnChangeRootTab {
 
 
     private static final Collection<String> ENABLED_TABS = FlagTabs.allExcept(OpenFlagMenuMessage.VILLAGERS);
@@ -46,24 +49,35 @@ public class MultiStatusMenu extends AbstractContainerMenu implements FlagTabsEm
             Runnable triggerAdvancement,
             @Nullable Runnable resendStatuses
     ) {
-        this(windowId, flagPos, triggerAdvancement, resendStatuses, false);
+        this(
+                windowId, flagPos, triggerAdvancement, resendStatuses,
+                VillagerListBehaviour.DEFAULT
+        );
     }
 
-    /** Opened from a school's lectern: only the villager list, no flag tabs; a villager opens its change tab. */
-    public final boolean fromSchool;
+    public final VillagerListBehaviour listBehaviour;
 
     public MultiStatusMenu(
             int windowId,
             FlagInfo flagPos,
             Runnable triggerAdvancement,
             @Nullable Runnable resendStatuses,
-            boolean fromSchool
+            VillagerListBehaviour listBehaviour
     ) {
         super(MenuTypesInit.MULTI_VILLAGER.get(), windowId);
         this.flagInfo = flagPos;
         this.resendStatuses = resendStatuses;
-        this.fromSchool = fromSchool;
+        this.listBehaviour = listBehaviour;
         triggerAdvancement.run();
+    }
+
+    @Override
+    public ChangeRootTabBehaviour changeRootTabFor(
+            @Nullable BlockPos villagerFlagPos
+    ) {
+        return listBehaviour.changeRootTab().forVillagerOf(
+                flagInfo.flagPos(), villagerFlagPos
+        );
     }
 
     @Override
@@ -91,7 +105,7 @@ public class MultiStatusMenu extends AbstractContainerMenu implements FlagTabsEm
 
     @Override
     public Collection<String> getEnabledTabs() {
-        return fromSchool ? java.util.List.of() : ENABLED_TABS;
+        return listBehaviour.showsFlagTabs() ? ENABLED_TABS : List.of();
     }
 
     @Override

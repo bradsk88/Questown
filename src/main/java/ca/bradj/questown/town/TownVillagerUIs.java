@@ -276,6 +276,9 @@ public class TownVillagerUIs {
         syncWorkToClient(sender);
 
         VisitorMobEntity e = f.get();
+        ChangeRootTabBehaviour changeRootTab = changeRootTabFromOpenMenu(
+                sender, e.getFlagPos()
+        );
         if (OpenVillagerMenuMessage.INITIAL.equals(type)) {
             type = VillagerTabs.initialTab(wantsJobChange(sender, e), showInventoryTab);
         }
@@ -325,7 +328,8 @@ public class TownVillagerUIs {
                 villagerId,
                 flag.getVillagerHandle().isJobChangePending(e.getVUID()),
                 showInventoryTab,
-                flag.getVillagerHandle().displayNameFor(villagerId)
+                flag.getVillagerHandle().displayNameFor(villagerId),
+                changeRootTab
         );
         runnable.accept(d);
     }
@@ -355,7 +359,8 @@ public class TownVillagerUIs {
             boolean jobChangePending,
             boolean showInventoryTab,
             /** The villager's "Villager N" name; empty when it has none. */
-            String villagerDisplayName
+            String villagerDisplayName,
+            ChangeRootTabBehaviour changeRootTab
     ) {
     }
 
@@ -382,7 +387,15 @@ public class TownVillagerUIs {
                             );
                             x.connectToServer(e, d.sender());
                             return x;
-                        }, d.quests(), d.entity(), d.stats(), d.jobChangePending(), !d.unlockableJobs().isEmpty(), d.showInventoryTab(), d.villagerDisplayName()
+                        },
+                        d.quests(),
+                        d.entity(),
+                        d.stats(),
+                        d.jobChangePending(),
+                        !d.unlockableJobs().isEmpty(),
+                        d.showInventoryTab(),
+                        d.villagerDisplayName(),
+                        d.changeRootTab()
                 )
         );
         b.put(
@@ -405,7 +418,8 @@ public class TownVillagerUIs {
                             d.jobChangePending(),
                             !d.unlockableJobs().isEmpty(),
                             d.showInventoryTab(),
-                            d.villagerDisplayName()
+                            d.villagerDisplayName(),
+                            d.changeRootTab()
                     );
                 }
         );
@@ -433,7 +447,8 @@ public class TownVillagerUIs {
                             d.jobChangePending(),
                             !d.unlockableJobs().isEmpty(),
                             d.showInventoryTab(),
-                            d.villagerDisplayName()
+                            d.villagerDisplayName(),
+                            d.changeRootTab()
                     );
                 }
         );
@@ -478,8 +493,16 @@ public class TownVillagerUIs {
                                 d.showInventoryTab(),
                                 promisedRoot(d.sender(), d.entity()),
                                 JobChangeConfirmMenu.FlagBop.NONE,
-                                fromSchool(d.sender(), d.entity().getFlagPos())
-                        ), d.quests(), d.entity(), d.stats(), d.jobChangePending(), !d.unlockableJobs().isEmpty(), d.showInventoryTab(), d.villagerDisplayName()
+                                d.changeRootTab()
+                        ),
+                        d.quests(),
+                        d.entity(),
+                        d.stats(),
+                        d.jobChangePending(),
+                        !d.unlockableJobs().isEmpty(),
+                        d.showInventoryTab(),
+                        d.villagerDisplayName(),
+                        d.changeRootTab()
                 )
         );
         b.put(
@@ -496,7 +519,15 @@ public class TownVillagerUIs {
                                     d.entity().hasBlockOfProgress(),
                                     !d.unlockableJobs().isEmpty(),
                                     d.showInventoryTab()
-                            ), d.quests(), d.entity(), d.stats(), d.jobChangePending(), !d.unlockableJobs().isEmpty(), d.showInventoryTab(), d.villagerDisplayName()
+                            ),
+                            d.quests(),
+                            d.entity(),
+                            d.stats(),
+                            d.jobChangePending(),
+                            !d.unlockableJobs().isEmpty(),
+                            d.showInventoryTab(),
+                            d.villagerDisplayName(),
+                            d.changeRootTab()
                     );
                 }
         );
@@ -513,7 +544,15 @@ public class TownVillagerUIs {
                                     !d.unlockableJobs().isEmpty(),
                                     d.showInventoryTab(),
                                     d.villagerDisplayName()
-                            ), d.quests(), d.entity(), d.stats(), d.jobChangePending(), !d.unlockableJobs().isEmpty(), d.showInventoryTab(), d.villagerDisplayName()
+                            ),
+                            d.quests(),
+                            d.entity(),
+                            d.stats(),
+                            d.jobChangePending(),
+                            !d.unlockableJobs().isEmpty(),
+                            d.showInventoryTab(),
+                            d.villagerDisplayName(),
+                            d.changeRootTab()
                     );
                 }
         );
@@ -545,22 +584,19 @@ public class TownVillagerUIs {
         return new JobChangeConfirmMenu.FlagBop(flag.getBopCount());
     }
 
-    private static boolean fromSchool(
+    /**
+     * Read before the villager's menu opens, since opening it replaces the
+     * player's open menu: a {@link PassesOnChangeRootTab} menu, such as a
+     * {@link MultiStatusMenu}, passes its change-root tab behaviour on.
+     */
+    private static ChangeRootTabBehaviour changeRootTabFromOpenMenu(
             ServerPlayer sender,
             @Nullable BlockPos villagerFlagPos
     ) {
-        if (villagerFlagPos == null) {
-            return false;
+        if (sender.containerMenu instanceof PassesOnChangeRootTab open) {
+            return open.changeRootTabFor(villagerFlagPos);
         }
-        TownFlagBlockEntity town = TownFlagBlockEntity.getFromPos(
-                sender.getLevel(), villagerFlagPos
-        );
-        if (town == null) {
-            return false;
-        }
-        long now = sender.getLevel().getGameTime();
-        UUID player = sender.getUUID();
-        return SchoolSessions.active(player, town.getUUID(), now);
+        return ChangeRootTabBehaviour.DEFAULT;
     }
 
     private static boolean hidesJobChange(ServerPlayer sender, VisitorMobEntity e) {
@@ -591,7 +627,8 @@ public class TownVillagerUIs {
             boolean isJobChangePending,
             boolean showSkillsTab,
             boolean showInventoryTab,
-            String villagerDisplayName
+            String villagerDisplayName,
+            ChangeRootTabBehaviour changeRootTab
     ) {
         Compat.openScreen(
                 sender, new MenuProvider() {
@@ -624,7 +661,7 @@ public class TownVillagerUIs {
                         wantsJobChange(sender, e),
                         promisedRoot(sender, e),
                         !hidesJobChange(sender, e),
-                        fromSchool(sender, e.getFlagPos()),
+                        changeRootTab,
                         showInventoryTab ? JobChangeConfirmMenu.FlagBop.NONE : flagBop(sender, e)
                 )
         );

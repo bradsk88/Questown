@@ -11,11 +11,14 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.DataSlot;
 
+import org.jetbrains.annotations.Nullable;
+
 import java.util.Collection;
 import java.util.Optional;
 import java.util.UUID;
 
-public class JobChangeConfirmMenu extends AbstractTabbedVillagerMenu implements VillagerTabsEmbedding {
+public class JobChangeConfirmMenu extends AbstractTabbedVillagerMenu
+        implements VillagerTabsEmbedding, PassesOnChangeRootTab {
     private static final Collection<String> ENABLED_TABS = VillagerTabs.except(OpenVillagerMenuMessage.CHANGE_ROOT);
 
     private static final int boxHeight = 18;
@@ -43,8 +46,7 @@ public class JobChangeConfirmMenu extends AbstractTabbedVillagerMenu implements 
 
     private final FlagBop flagBop;
 
-    /** Opened from a school's lectern: offer the school's profession, not the starter ones. */
-    public final boolean fromSchool;
+    public final ChangeRootTabBehaviour changeRootTab;
 
     public <S extends IStatus<S>> JobChangeConfirmMenu(
             int windowId,
@@ -58,12 +60,12 @@ public class JobChangeConfirmMenu extends AbstractTabbedVillagerMenu implements 
             boolean showInventoryTab,
             String promisedRoot,
             FlagBop flagBop,
-            boolean fromSchool
+            ChangeRootTabBehaviour changeRootTab
     ) {
         super(MenuTypesInit.CONFIRM_JOB_CHANGE.get(), gathererInv, inv, windowId, flagPos, villagerUUID);
         this.promisedRoot = promisedRoot;
         this.flagBop = flagBop;
-        this.fromSchool = fromSchool;
+        this.changeRootTab = changeRootTab;
         gathererInventoryYOffset = 8;
         this.jobId = jobId;
         this.showSkillsTab = showSkillsTab;
@@ -71,6 +73,13 @@ public class JobChangeConfirmMenu extends AbstractTabbedVillagerMenu implements 
         layoutSlots(gathererInv);
         this.addDataSlot(this.alreadyPending = DataSlot.standalone());
         this.alreadyPending.set(alreadyPending ? 1 : 0);
+    }
+
+    @Override
+    public ChangeRootTabBehaviour changeRootTabFor(
+            @Nullable BlockPos villagerFlagPos
+    ) {
+        return changeRootTab.forVillagerOf(getFlagPos(), villagerFlagPos);
     }
 
     @Override
