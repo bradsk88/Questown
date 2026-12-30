@@ -27,6 +27,7 @@ import ca.bradj.questown.mc.RecipeRef;
 import ca.bradj.questown.mc.Util;
 import ca.bradj.questown.mobs.visitor.TownieNeed;
 import ca.bradj.questown.mobs.visitor.VisitorMobEntity;
+import ca.bradj.questown.town.SchoolQuests;
 import ca.bradj.questown.town.TownContainers;
 import ca.bradj.questown.town.UnsafeTown;
 import ca.bradj.questown.town.econ.NoMCEconomics;
@@ -1047,6 +1048,9 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         UUID batchUUID = UUID.randomUUID();
         MCQuestBatch.Inputs q = new MCQuestBatch.Inputs(batchUUID, null);
         for (QuestPath.Step s : batch.quests()) {
+            if (s.kind() == QuestPath.Kind.JOB_CHANGE) {
+                addSchoolFirst(q, batchUUID, pathJob(s.id()));
+            }
             q.addNewQuest(pathQuest(batchUUID, s));
             if (s.kind() == QuestPath.Kind.SKILL) {
                 view.revealSkill(pathJob(s.id()));
@@ -1071,8 +1075,9 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         return switch (s.kind()) {
             case ROOM -> MCQuest.standalone(batchUUID, null, new ResourceLocation(s.id()));
             case JOB_CHANGE -> {
-                MCQuest job = MCQuest.jobChange(batchUUID, null, pathJob(s.id()));
-                job.setFlavorText("Right-click a villager and use Blocks of Progress");
+                JobID jobID = pathJob(s.id());
+                MCQuest job = MCQuest.jobChange(batchUUID, null, jobID);
+                job.setFlavorText(SchoolQuests.jobChangeFlavorText(jobID));
                 yield job;
             }
             case ITEM -> MCQuest.item(batchUUID, null, new ResourceLocation(s.id()), s.count());
@@ -1080,6 +1085,19 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
             case SKILL -> MCQuest.namedSkillUnlock(batchUUID, null, pathJob(s.id()));
             case LEVEL -> MCQuest.villagerLevel(batchUUID, null, s.id(), s.count());
         };
+    }
+
+    private void addSchoolFirst(
+            MCQuestBatch.Inputs batch,
+            UUID batchUUID,
+            JobID job
+    ) {
+        SchoolQuests.schoolFirst(batchUUID, job, schoolQuestPosted())
+                .ifPresent(batch::addNewQuest);
+    }
+
+    private boolean schoolQuestPosted() {
+        return questBatches.includes(SchoolQuests::isSchoolQuest);
     }
 
     private static JobID pathJob(String rootSlashJob) {
@@ -1097,6 +1115,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         UUID batchUUID = UUID.randomUUID();
         MCQuestBatch.Inputs q = new MCQuestBatch.Inputs(batchUUID, null);
 
+        addSchoolFirst(q, batchUUID, ONBOARDING_MINER_JOB);
         MCQuest minerJobQuest = MCQuest.jobChange(batchUUID, null, ONBOARDING_MINER_JOB);
         minerJobQuest.setFlavorText("Your town needs a miner. Teach a villager the miner job so coal stops being hand-fed.");
         q.addNewQuest(minerJobQuest);
@@ -1281,8 +1300,15 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         UUID batchAUUID = UUID.randomUUID();
         MCQuestBatch.Inputs batchA = new MCQuestBatch.Inputs(batchAUUID, null);
 
+        addSchoolFirst(
+                batchA, batchAUUID, JobID.fromRL(CRAFTER_STICK_JOB)
+        );
         MCQuest crafterJobQuest = MCQuest.jobChange(batchAUUID, null, CRAFTER_STICK_JOB);
-        crafterJobQuest.setFlavorText("Your village needs a crafter to automate production. Open a villager's skill tree and spend a Block of Progress to change their job.");
+        crafterJobQuest.setFlavorText(
+                "Your village needs a crafter to automate production. "
+                        + "Right-click the school's lectern, pick a villager "
+                        + "and spend a Block of Progress."
+        );
         batchA.addNewQuest(crafterJobQuest);
 
         MCQuest craftingRoomQuest = MCQuest.standalone(batchAUUID, null, CRAFTING_ROOM);
