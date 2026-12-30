@@ -18,20 +18,43 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
 
-/** Every shipped path file parses, passes {@link QuestPathValidator}, and names jobs and rooms that exist. */
+/**
+ * Every shipped path and onboarding file parses, passes
+ * {@link QuestPathValidator}, and names jobs and rooms that exist.
+ */
 class QuestPathDataTest {
 
     private static final Path DATA = Path.of("src", "main", "resources", "data", "questown");
+    private static final Path BLOCKSTATES = Path.of(
+            "src", "main", "resources", "assets", "questown", "blockstates"
+    );
+    private static final String BLOCK_ROOM_PREFIX =
+            "block_room/block.questown.";
     private static final Gson GSON = new Gson();
     private static final List<String> ARMOR_MATERIALS = List.of("leather", "iron", "golden", "diamond");
     private static final List<String> ARMOR_PIECES = List.of("boots", "helmet", "leggings", "chestplate");
 
     @Test
-    void everyPathFile_parsesValidatesAndNamesRealJobsAndRooms() throws IOException {
+    void everyPathFile_parsesValidatesAndNamesRealJobsAndRooms()
+            throws IOException {
+        Assertions.assertEquals(List.of(), problemsInFiles("questown_paths"));
+    }
+
+    @Test
+    void everyOnboardingFile_parsesValidatesAndNamesRealJobsAndRooms()
+            throws IOException {
+        Assertions.assertEquals(
+                List.of(),
+                problemsInFiles("questown_onboarding")
+        );
+    }
+
+    private static List<String> problemsInFiles(String directory)
+            throws IOException {
         Set<String> jobs = jobIds();
         List<String> problems = new ArrayList<>();
-        List<Path> files = files(DATA.resolve("questown_paths"));
-        Assertions.assertFalse(files.isEmpty(), "no path files");
+        List<Path> files = files(DATA.resolve(directory));
+        Assertions.assertFalse(files.isEmpty(), "no files in " + directory);
         for (Path f : files) {
             QuestPath path = QuestPathParser.parse(read(f));
             problems.addAll(QuestPathValidator.errors(path));
@@ -41,7 +64,17 @@ class QuestPathDataTest {
                 }
             }
         }
-        Assertions.assertEquals(List.of(), problems);
+        return problems;
+    }
+
+    @Test
+    void aBlockRoom_existsWhenItsBlockDoes() {
+        Assertions.assertTrue(roomExists(
+                "questown:block_room/block.questown.mineshaft"
+        ));
+        Assertions.assertFalse(roomExists(
+                "questown:block_room/block.questown.no_such_block"
+        ));
     }
 
     @Test
@@ -228,8 +261,18 @@ class QuestPathDataTest {
 
     private static boolean roomExists(String id) {
         String[] parts = id.split(":");
-        return parts.length == 2 && "questown".equals(parts[0])
-                && Files.exists(DATA.resolve("recipes").resolve(parts[1] + ".json"));
+        if (parts.length != 2 || !"questown".equals(parts[0])) {
+            return false;
+        }
+        if (parts[1].startsWith(BLOCK_ROOM_PREFIX)) {
+            return blockExists(parts[1].substring(BLOCK_ROOM_PREFIX.length()));
+        }
+        Path recipe = DATA.resolve("recipes").resolve(parts[1] + ".json");
+        return Files.exists(recipe);
+    }
+
+    private static boolean blockExists(String blockName) {
+        return Files.exists(BLOCKSTATES.resolve(blockName + ".json"));
     }
 
     private static Set<String> jobIds() throws IOException {

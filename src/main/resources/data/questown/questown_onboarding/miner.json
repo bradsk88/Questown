@@ -1,0 +1,29 @@
+{
+  "id": "questown:miner",
+  "batches": [
+    {
+      "id": "miner",
+      "arrival": true,
+      "quests": [
+        {
+          "job_change": "miner/coal",
+          "flavor": "Your town needs a miner. Teach a villager the miner job so coal stops being hand-fed."
+        },
+        {
+          "item": "minecraft:wooden_pickaxe",
+          "count": 4,
+          "flavor": "Craft 4 wooden pickaxes and place them in your store room chest. Each miner carries one."
+        },
+        {
+          "loot": "minecraft:coal",
+          "count": 3,
+          "flavor": "Your miner will dig coal so the furnaces keep running. This completes once they have mined 3."
+        },
+        {
+          "room": "questown:block_room/block.questown.mineshaft",
+          "flavor": "The miner needs a mineshaft to work in. Craft one at the town flag from stone stairs and place it near the flag."
+        }
+      ]
+    }
+  ]
+}

@@ -1083,7 +1083,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
      * quest is onboarding-flagged, so a job change gets the promised job
      * and applies at the spend. Reveals each skill the batch names.
      */
-    private MCQuestBatch buildPathBatch(
+    MCQuestBatch buildPathBatch(
             TutorialTownView view,
             QuestPath.Batch batch,
             String rewardPhase

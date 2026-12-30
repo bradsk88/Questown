@@ -12,13 +12,17 @@ import net.minecraft.util.profiling.ProfilerFiller;
 
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /** The loaded curated paths. A file that fails to load is skipped with an error. */
 public final class QuestPaths {
 
     private static volatile ImmutableList<QuestPath> loaded = ImmutableList.of();
 
-    public static final Listener LISTENER = new Listener();
+    public static final Listener LISTENER = new Listener(
+            "questown_paths",
+            paths -> loaded = paths
+    );
 
     private QuestPaths() {
     }
@@ -27,10 +31,19 @@ public final class QuestPaths {
         return loaded;
     }
 
+    /** Loads every path-format file in one data directory. */
     public static class Listener extends SimpleJsonResourceReloadListener {
 
-        protected Listener() {
-            super(new Gson(), "questown_paths");
+        private final String directory;
+        private final Consumer<ImmutableList<QuestPath>> onLoaded;
+
+        Listener(
+                String directory,
+                Consumer<ImmutableList<QuestPath>> onLoaded
+        ) {
+            super(new Gson(), directory);
+            this.directory = directory;
+            this.onLoaded = onLoaded;
         }
 
         public void loadFromFiles(ResourceManager man) {
@@ -53,9 +66,14 @@ public final class QuestPaths {
                     QT.QUESTS_LOGGER.error("Skipping quest path {}: {}", e.getKey(), ex.getMessage());
                 }
             }
-            loaded = b.build();
-            QT.QUESTS_LOGGER.info("Loaded {} quest path(s): {}", loaded.size(),
-                    loaded.stream().map(QuestPath::id).toList());
+            ImmutableList<QuestPath> paths = b.build();
+            onLoaded.accept(paths);
+            QT.QUESTS_LOGGER.info(
+                    "Loaded {} quest path(s) from {}: {}",
+                    paths.size(),
+                    directory,
+                    paths.stream().map(QuestPath::id).toList()
+            );
         }
     }
 }
