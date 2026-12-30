@@ -45,6 +45,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 public class TownVillagerUIs {
@@ -261,6 +262,40 @@ public class TownVillagerUIs {
             Set<JobID> unlockableJobs,
             boolean showInventoryTab
     ) {
+        showUI(
+                sender, entities, type, villagerId,
+                unlockedJobs, unlockableJobs, showInventoryTab,
+                flagPos -> changeRootTabFromOpenMenu(sender, flagPos)
+        );
+    }
+
+    /** The villager's change-root tab, behaving as {@code changeRootTab}. */
+    public static void showChangeRootTab(
+            ServerPlayer sender,
+            Collection<? extends LivingEntity> entities,
+            UUID villagerId,
+            Map<UUID, ? extends Set<JobID>> unlockedJobs,
+            Set<JobID> unlockableJobs,
+            boolean showInventoryTab,
+            ChangeRootTabBehaviour changeRootTab
+    ) {
+        showUI(
+                sender, entities, OpenVillagerMenuMessage.CHANGE_ROOT,
+                villagerId, unlockedJobs, unlockableJobs, showInventoryTab,
+                flagPos -> changeRootTab
+        );
+    }
+
+    private static void showUI(
+            ServerPlayer sender,
+            Collection<? extends LivingEntity> entities,
+            String type,
+            UUID villagerId,
+            Map<UUID, ? extends Set<JobID>> unlockedJobs,
+            Set<JobID> unlockableJobs,
+            boolean showInventoryTab,
+            Function<BlockPos, ChangeRootTabBehaviour> changeRootTabForFlag
+    ) {
         if (!showInventoryTab && OpenVillagerMenuMessage.INVENTORY.equals(type)) {
             type = OpenVillagerMenuMessage.STATS;
         }
@@ -276,9 +311,8 @@ public class TownVillagerUIs {
         syncWorkToClient(sender);
 
         VisitorMobEntity e = f.get();
-        ChangeRootTabBehaviour changeRootTab = changeRootTabFromOpenMenu(
-                sender, e.getFlagPos()
-        );
+        ChangeRootTabBehaviour changeRootTab =
+                changeRootTabForFlag.apply(e.getFlagPos());
         if (OpenVillagerMenuMessage.INITIAL.equals(type)) {
             type = VillagerTabs.initialTab(wantsJobChange(sender, e), showInventoryTab);
         }
@@ -493,7 +527,8 @@ public class TownVillagerUIs {
                                 d.showInventoryTab(),
                                 promisedRoot(d.sender(), d.entity()),
                                 JobChangeConfirmMenu.FlagBop.NONE,
-                                d.changeRootTab()
+                                d.changeRootTab(),
+                                offersSchoolPick(d.sender(), d.entity())
                         ),
                         d.quests(),
                         d.entity(),
@@ -607,6 +642,19 @@ public class TownVillagerUIs {
         return flag != null && flag.hidesJobChangeFrom(e.getJobId());
     }
 
+    private static boolean offersSchoolPick(
+            ServerPlayer sender,
+            VisitorMobEntity e
+    ) {
+        if (e.getFlagPos() == null) {
+            return false;
+        }
+        TownFlagBlockEntity flag = TownFlagBlockEntity.getFromPos(
+                sender.getLevel(), e.getFlagPos()
+        );
+        return flag != null && SchoolRooms.hasSchool(flag);
+    }
+
     private static String promisedRoot(ServerPlayer sender, VisitorMobEntity e) {
         if (e.getFlagPos() == null) {
             return "";
@@ -662,7 +710,10 @@ public class TownVillagerUIs {
                         promisedRoot(sender, e),
                         !hidesJobChange(sender, e),
                         changeRootTab,
-                        showInventoryTab ? JobChangeConfirmMenu.FlagBop.NONE : flagBop(sender, e)
+                        showInventoryTab
+                                ? JobChangeConfirmMenu.FlagBop.NONE
+                                : flagBop(sender, e),
+                        offersSchoolPick(sender, e)
                 )
         );
     }

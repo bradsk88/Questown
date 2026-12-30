@@ -39,6 +39,8 @@ public final class VillagerMenusPayload {
     public final ChangeRootTabBehaviour changeRootTab;
     /** Opened from the flag: the flag's Block of Progress count, spent instead of the player's. Zero otherwise. */
     public final int flagBops;
+    /** The change-job tab offers a button that opens the school's pick. */
+    public final boolean offersSchoolPick;
 
     public VillagerMenusPayload(
             int entityId,
@@ -59,7 +61,8 @@ public final class VillagerMenusPayload {
             String promisedRoot,
             boolean showChangeRootTab,
             ChangeRootTabBehaviour changeRootTab,
-            int flagBops
+            int flagBops,
+            boolean offersSchoolPick
     ) {
         this.entityId = entityId;
         this.villager = villager;
@@ -80,6 +83,7 @@ public final class VillagerMenusPayload {
         this.showChangeRootTab = showChangeRootTab;
         this.changeRootTab = changeRootTab;
         this.flagBops = flagBops;
+        this.offersSchoolPick = offersSchoolPick;
     }
 
     public void write(FriendlyByteBuf buf) {
@@ -116,6 +120,7 @@ public final class VillagerMenusPayload {
         buf.writeBoolean(showChangeRootTab);
         changeRootTab.write(buf);
         buf.writeInt(flagBops);
+        buf.writeBoolean(offersSchoolPick);
     }
 
     public static VillagerMenusPayload read(FriendlyByteBuf buf) {
@@ -155,6 +160,7 @@ public final class VillagerMenusPayload {
         boolean showChangeRootTab = buf.readBoolean();
         ChangeRootTabBehaviour changeRootTab = ChangeRootTabBehaviour.read(buf);
         int flagBops = buf.readInt();
+        boolean offersSchoolPick = buf.readBoolean();
         return new VillagerMenusPayload(
                 entityId,
                 villager,
@@ -174,7 +180,8 @@ public final class VillagerMenusPayload {
                 promisedRoot,
                 showChangeRootTab,
                 changeRootTab,
-                flagBops
+                flagBops,
+                offersSchoolPick
         );
     }
 }

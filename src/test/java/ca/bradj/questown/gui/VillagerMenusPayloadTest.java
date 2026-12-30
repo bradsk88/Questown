@@ -38,7 +38,8 @@ class VillagerMenusPayloadTest {
                 "hunter",
                 false,
                 VillagerListBehaviour.CHANGE_ROOT.changeRootTab(),
-                3
+                3,
+                true
         );
     }
 
@@ -70,6 +71,10 @@ class VillagerMenusPayloadTest {
                 r.changeRootTab
         );
         assertEquals(3, r.flagBops);
+        assertTrue(
+                r.offersSchoolPick,
+                "the change-job tab's school button survives the wire"
+        );
         assertEquals(p.showBlockOfProgressTab, r.showBlockOfProgressTab);
         assertEquals(p.showSkillsTab, r.showSkillsTab);
         assertEquals(false, r.showInventoryTab);

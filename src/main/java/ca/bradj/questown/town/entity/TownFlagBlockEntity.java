@@ -1956,6 +1956,11 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
         return TownVillagerHandles.asVillagerHolder(villagerHandle);
     }
 
+    /** Opens the town's villager menus for a player. */
+    public TownVillagerUIsHandle getVillagerUIs() {
+        return villagerHandle.uis;
+    }
+
     public TownVillagerHandle getTownVillagerHandle() {
         return villagerHandle;
     }

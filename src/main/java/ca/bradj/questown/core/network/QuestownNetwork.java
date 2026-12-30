@@ -80,7 +80,14 @@ public final class QuestownNetwork {
         register(Channel.Direction.TO_SERVER, UnlockJobMessage.class, UnlockJobMessage::encode, UnlockJobMessage::decode, UnlockJobMessage::handle);
         // New packets go last: ids follow registration order, so inserting one renumbers the rest.
         register(Channel.Direction.TO_CLIENT, OpenPathsComingSoonMessage.class, OpenPathsComingSoonMessage::encode, OpenPathsComingSoonMessage::decode, OpenPathsComingSoonMessage::handle);
-        QT.LOGGER.info("[questown] network ready: 32 message types registered");
+        register(
+                Channel.Direction.TO_SERVER,
+                OpenSchoolPickMessage.class,
+                OpenSchoolPickMessage::encode,
+                OpenSchoolPickMessage::decode,
+                OpenSchoolPickMessage::handle
+        );
+        QT.LOGGER.info("[questown] network ready: 33 message types registered");
     }
 
     private static <T> void register(
