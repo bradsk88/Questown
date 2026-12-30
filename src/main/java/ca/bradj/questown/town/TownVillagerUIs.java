@@ -49,51 +49,82 @@ import java.util.function.Supplier;
 
 public class TownVillagerUIs {
 
+    /**
+     * Sends the jobs that make the item, not jobs that only ask for it: jobs
+     * known to make it, then the villagers' skills that produce it.
+     */
     public static void showItemJobsUI(
             ServerPlayer sender,
             TownFlagBlockEntity unsafeTown,
             Collection<? extends LivingEntity> entities,
             Ingredient itemToShowJobsFor
     ) {
-        ImmutableMap.Builder<ResourceLocation, RoomRecipe> rMapB = ImmutableMap.builder();
-        SpecialQuests.SPECIAL_QUESTS.forEach(rMapB::put);
-        sender.getLevel().getRecipeManager().getAllRecipesFor(RecipesInit.ROOM).forEach(v -> rMapB.put(v.getId(), v));
-        ImmutableMap<ResourceLocation, RoomRecipe> rMap = rMapB.build();
-
-        ImmutableList.Builder<UIJob> b = ImmutableList.builder();
-        // Jobs that make the item, not jobs that only ask for it.
-        ImmutableMap<JobID, ResourceLocation> jubz = ServerJobsRegistry.getJobsKnownToProduce(
-                unsafeTown.getTownDataForDisplay(),
-                itemToShowJobsFor
+        ImmutableMap<ResourceLocation, RoomRecipe> rMap = roomRecipes(sender);
+        ImmutableMap<JobID, ResourceLocation> jubz = ServerJobsRegistry
+                .getJobsKnownToProduce(
+                        unsafeTown.getTownDataForDisplay(),
+                        itemToShowJobsFor
+                );
+        ImmutableList<JobID> shown = ItemProducerJobs.toShow(
+                jubz.keySet(),
+                villagerSkillsInTown(unsafeTown, entities),
+                job -> producesItem(unsafeTown, job, itemToShowJobsFor)
         );
-        QT.GUI_LOGGER.dev("[item-jobs] producers of {}: {}", Arrays.toString(itemToShowJobsFor.getItems()), jubz.keySet());
-        for (JobID job : jubz.keySet()) {
-            Job<?, ?, ?> j = ServerJobsRegistry.getUninitializedJob(job, VillagerUUID.random()).getJob();
-            if (!(j instanceof DeclarativeJob dj)) {
-                continue;
+        QT.GUI_LOGGER.dev(
+                "[item-jobs] producers of {}: known {}, shown {}",
+                Arrays.toString(itemToShowJobsFor.getItems()),
+                jubz.keySet(), shown
+        );
+        ImmutableList.Builder<UIJob> b = ImmutableList.builder();
+        for (JobID job : shown) {
+            ImmutableList<ItemStack> produces = jubz.containsKey(job)
+                    ? knownResults(unsafeTown, job)
+                    : skillResults(unsafeTown, job);
+            UIJob card = uiJob(unsafeTown, entities, job, rMap, produces);
+            if (card != null) {
+                b.add(card);
             }
-
-            ImmutableSet<MCTownItem> results = ServerJobsRegistry.getResults(unsafeTown.getTownDataForDisplay(), job);
-            ImmutableList<Ingredient> roomRecipe = getRoomIngredients(dj, rMap);
-
-            b.add(new UIJob(
-                    j.getId(),
-                    faces(unsafeTown, entities, j.getId()),
-                    ImmutableList.copyOf(dj.initialIngredients.values()),
-                    ImmutableList.copyOf(dj.initialTools.values()),
-                    dj.location().baseRoom(),
-                    roomRecipe,
-                    results.stream()
-                           .map(v -> v.get().getDefaultInstance())
-                           .collect(ImmutableList.toImmutableList()),
-                    bonusKey(job)
-            ));
         }
         Object msg = new ShowItemJobsMessage(
                 itemToShowJobsFor, b.build(), unsafeTown.getTownFlagBasePos(),
                 unsafeTown.getBlocksOfProgress()
         );
         QuestownNetwork.sendToPlayer(sender, msg);
+    }
+
+    private static ImmutableList<ItemStack> knownResults(
+            TownFlagBlockEntity unsafeTown,
+            JobID job
+    ) {
+        return ServerJobsRegistry
+                .getResults(unsafeTown.getTownDataForDisplay(), job)
+                .stream()
+                .map(v -> v.get().getDefaultInstance())
+                .collect(ImmutableList.toImmutableList());
+    }
+
+    /** Each town villager's job and the skills in their skills tab. */
+    private static ImmutableSet<JobID> villagerSkillsInTown(
+            TownFlagBlockEntity unsafeTown,
+            Collection<? extends LivingEntity> entities
+    ) {
+        VillagerHolder villagers = unsafeTown.getVillagerHandle();
+        ImmutableSet.Builder<JobID> skills = ImmutableSet.builder();
+        for (LivingEntity entity : entities) {
+            if (entity instanceof VisitorMobEntity vme) {
+                skills.add(vme.getJobId());
+                skills.addAll(villagers.getUnlockableSkills(vme.getUUID()));
+            }
+        }
+        return skills.build();
+    }
+
+    private static boolean producesItem(
+            TownFlagBlockEntity unsafeTown,
+            JobID job,
+            Ingredient item
+    ) {
+        return skillResults(unsafeTown, job).stream().anyMatch(item);
     }
 
     /** What a skill's details list under "Produces": a trip job's default table, most likely first; any other job, its results. */
@@ -196,6 +227,16 @@ public class TownVillagerUIs {
             JobID job,
             ImmutableMap<ResourceLocation, RoomRecipe> rMap
     ) {
+        return uiJob(unsafe, entities, job, rMap, skillResults(unsafe, job));
+    }
+
+    private static @Nullable UIJob uiJob(
+            TownFlagBlockEntity unsafe,
+            Collection<? extends LivingEntity> entities,
+            JobID job,
+            ImmutableMap<ResourceLocation, RoomRecipe> rMap,
+            ImmutableList<ItemStack> produces
+    ) {
         Job<?, ?, ?> j = ServerJobsRegistry.getUninitializedJob(job, VillagerUUID.random()).getJob();
         if (!(j instanceof DeclarativeJob dj)) {
             return null;
@@ -207,7 +248,7 @@ public class TownVillagerUIs {
                 ImmutableList.copyOf(dj.initialTools.values()),
                 dj.location().baseRoom(),
                 getRoomIngredients(dj, rMap),
-                skillResults(unsafe, job),
+                produces,
                 bonusKey(job)
         );
     }

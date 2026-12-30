@@ -52,6 +52,11 @@ public record UIJob(
         return first;
     }
 
+    /** No villager on the card knows the job yet, and one can learn it. */
+    public boolean isLocked() {
+        return !faces.isEmpty() && faces.stream().noneMatch(Face::knows);
+    }
+
     public static UIJob fromNetwork(FriendlyByteBuf buf) {
         JobID jobId = NetworkCompat.fromNetworkJobID(buf);
         List<Face> vs = buf.readList(b -> new Face(b.readUUID(), b.readUtf(), b.readBoolean()));
