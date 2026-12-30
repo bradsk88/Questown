@@ -4,6 +4,8 @@ import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
 import java.io.Reader;
@@ -34,44 +36,51 @@ class QuestPathDataTest {
     private static final List<String> ARMOR_MATERIALS = List.of("leather", "iron", "golden", "diamond");
     private static final List<String> ARMOR_PIECES = List.of("boots", "helmet", "leggings", "chestplate");
 
-    @Test
-    void everyPathFile_parsesValidatesAndNamesRealJobsAndRooms()
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"questown_paths", "questown_onboarding"})
+    void everyFileIn_parsesValidatesAndNamesRealJobsAndRooms(String directory)
             throws IOException {
-        Assertions.assertEquals(List.of(), problemsInFiles("questown_paths"));
-    }
-
-    @Test
-    void everyOnboardingFile_parsesValidatesAndNamesRealJobsAndRooms()
-            throws IOException {
-        Assertions.assertEquals(
-                List.of(),
-                problemsInFiles("questown_onboarding")
-        );
-    }
-
-    private static List<String> problemsInFiles(String directory)
-            throws IOException {
-        Set<String> jobs = jobIds();
-        List<String> problems = new ArrayList<>();
         List<Path> files = files(DATA.resolve(directory));
         Assertions.assertFalse(files.isEmpty(), "no files in " + directory);
+
+        Set<String> jobs = jobIds();
+        List<String> problems = new ArrayList<>();
         for (Path f : files) {
+            problems.addAll(pathProblems(QuestPathParser.parse(read(f)), jobs));
+        }
+        Assertions.assertEquals(List.of(), problems);
+    }
+
+    @Test
+    void everyOnboardingFile_holdsOneBatch() throws IOException {
+        List<String> problems = new ArrayList<>();
+        for (Path f : files(DATA.resolve("questown_onboarding"))) {
             QuestPath path = QuestPathParser.parse(read(f));
-            problems.addAll(QuestPathValidator.errors(path));
-            for (QuestPath.Batch b : path.batches()) {
-                for (QuestPath.Step s : b.quests()) {
-                    problems.addAll(stepProblems(path.batchTag(b), s, jobs));
-                }
+            problems.addAll(OnboardingPaths.errors(path));
+        }
+        Assertions.assertEquals(List.of(), problems);
+    }
+
+    private static List<String> pathProblems(QuestPath path, Set<String> jobs) {
+        List<String> problems =
+                new ArrayList<>(QuestPathValidator.errors(path));
+        for (QuestPath.Batch b : path.batches()) {
+            for (QuestPath.Step s : b.quests()) {
+                problems.addAll(stepProblems(path.batchTag(b), s, jobs));
             }
         }
         return problems;
     }
 
     @Test
-    void aBlockRoom_existsWhenItsBlockDoes() {
+    void aBlockRoom_existsWhenItsBlockDoes_sinceItHasNoRecipeFile() {
         Assertions.assertTrue(roomExists(
                 "questown:block_room/block.questown.mineshaft"
         ));
+    }
+
+    @Test
+    void aBlockRoom_forABlockTheModLacks_doesNotExist() {
         Assertions.assertFalse(roomExists(
                 "questown:block_room/block.questown.no_such_block"
         ));
@@ -251,7 +260,8 @@ class QuestPathDataTest {
 
     private static List<String> stepProblems(String where, QuestPath.Step s, Set<String> jobs) {
         return switch (s.kind()) {
-            case JOB_CHANGE, SKILL -> jobs.contains(s.id()) ? List.of() : List.of(where + ": no job " + s.id());
+            case JOB_CHANGE, JOB_ROOM, SKILL -> jobs.contains(s.id())
+                    ? List.of() : List.of(where + ": no job " + s.id());
             case ROOM -> roomExists(s.id()) ? List.of() : List.of(where + ": no room recipe " + s.id());
             case ITEM, LOOT -> s.id().contains(":") ? List.of() : List.of(where + ": " + s.kind() + " wants a namespaced id " + s.id());
             case LEVEL -> jobs.stream().anyMatch(j -> j.startsWith(s.id() + "/"))

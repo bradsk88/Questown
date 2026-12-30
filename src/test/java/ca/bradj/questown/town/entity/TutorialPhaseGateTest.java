@@ -21,7 +21,9 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
+import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -44,8 +46,10 @@ class TutorialPhaseGateTest {
         public void questLost(MCQuest quest) {}
     };
 
+    private Supplier<TownQuests> townQuests = OnboardingFilesOnDisk::townQuests;
+
     private TownQuests newTownQuests() {
-        TownQuests quests = OnboardingFilesOnDisk.townQuests();
+        TownQuests quests = townQuests.get();
         quests.questBatches.addChangeListener(NO_OP_LISTENER);
         return quests;
     }
@@ -590,6 +594,29 @@ class TutorialPhaseGateTest {
         quests.questBatches.markRecipeAsComplete(null, new ResourceLocation("questown", "farm"));
         quests.questBatches.markRecipeAsComplete(null, Compat.getItemId(Items.WOODEN_PICKAXE));
         quests.questBatches.markRecipeAsComplete(null, Compat.getItemId(Items.COAL));
+    }
+
+    @Test
+    void withNoMinerFileLoaded_theMinerPhaseWaits_andPostsNothing() {
+        townQuests = () -> new TownQuests(id -> Optional.empty());
+        TownQuests quests = questsAtPhase2_5();
+        TestTutorialTownView view = TestTutorialTownView.builder()
+                .villagerCount(3)
+                .build();
+        quests.addTutorialBatches(view);
+        quests.questBatches.markRecipeAsComplete(
+                null, JobID.toRL(TownQuests.ONBOARDING_COOK_JOB)
+        );
+        quests.questBatches.markRecipeAsComplete(
+                null, TagsInit.Items.VILLAGER_COOKED_FOOD.location()
+        );
+        int before = quests.questBatches.getAll().size();
+
+        assertEquals(
+                TownQuests.Tutorial.SKIPPED,
+                quests.addTutorialBatches(view)
+        );
+        assertEquals(before, quests.questBatches.getAll().size());
     }
 
     @Test

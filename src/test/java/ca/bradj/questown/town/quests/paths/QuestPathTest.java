@@ -86,32 +86,20 @@ class QuestPathTest {
     }
 
     @Test
-    void parse_readsAQuestsFlavor() {
-        QuestPath p = parse("""
-                {"id": "x", "batches": [{"id": "a", "quests": [
-                  {"loot": "minecraft:coal", "count": 3,
-                   "flavor": "Dig some coal."}]}]}""");
-
-        Assertions.assertEquals(
-                new QuestPath.Step(QuestPath.Kind.LOOT, "minecraft:coal", 3)
-                        .withFlavor("Dig some coal."),
-                p.batches().get(0).quests().get(0)
-        );
-    }
-
-    @Test
-    void parse_leavesFlavorEmpty_soTheQuestKeepsItsDefaultText() {
-        QuestPath p = parse(OUTFITTER_SHAPE);
-
-        Assertions.assertTrue(p.batches().stream()
-                .flatMap(b -> b.quests().stream())
-                .allMatch(s -> s.flavor().isEmpty()));
-    }
-
-    @Test
     void parse_rejectsALevelQuestWithNoLevel() {
         Assertions.assertThrows(IllegalArgumentException.class, () -> parse("""
                 {"id": "x", "batches": [{"id": "a", "quests": [{"level": "crafter"}]}]}"""));
+    }
+
+    @Test
+    void validator_flagsBlankFlavorText_soAQuestCardIsNeverEmpty() {
+        QuestPath p = parse("""
+                {"id": "x", "batches": [{"id": "a", "quests": [
+                  {"loot": "minecraft:coal", "count": 3,
+                   "flavor_text": "  "}]}]}""");
+
+        Assertions.assertTrue(QuestPathValidator.errors(p).stream()
+                .anyMatch(e -> e.contains("blank flavor_text")));
     }
 
     @Test

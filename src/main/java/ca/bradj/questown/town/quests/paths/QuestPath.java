@@ -13,27 +13,28 @@ public record QuestPath(String id, ImmutableList<Batch> batches) {
         }
     }
 
+    /** {@code JOB_ROOM} asks for the room a job ({@code root/job}) works in. */
     public enum Kind {
-        ROOM, JOB_CHANGE, ITEM, LOOT, SKILL, LEVEL
+        ROOM, JOB_ROOM, JOB_CHANGE, ITEM, LOOT, SKILL, LEVEL
     }
 
     /**
      * One quest: a room recipe, a job ({@code root/job}), an item with a
-     * count, or a job root and the level to reach. The flavor, when given,
-     * replaces the quest's default flavor text.
+     * count, or a job root and the level to reach. The flavor text, when
+     * given, replaces the quest's default flavor text.
      */
     public record Step(
             Kind kind,
             String id,
             int count,
-            Optional<String> flavor
+            Optional<String> flavorText
     ) {
 
-        public Step(Kind kind, String id, int count) {
+        Step(Kind kind, String id, int count) {
             this(kind, id, count, Optional.empty());
         }
 
-        public Step withFlavor(String text) {
+        Step withFlavorText(String text) {
             return new Step(kind, id, count, Optional.of(text));
         }
     }

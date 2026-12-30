@@ -29,14 +29,16 @@ final class OnboardingFilesOnDisk {
     private OnboardingFilesOnDisk() {
     }
 
-    static Optional<QuestPath> get(String id) {
-        return all().stream().filter(p -> p.id().equals(id)).findFirst();
+    static TownQuests townQuests() {
+        return new TownQuests(OnboardingFilesOnDisk::get);
     }
 
-    static TownQuests townQuests() {
-        TownQuests quests = new TownQuests();
-        quests.onboardingPaths = OnboardingFilesOnDisk::get;
-        return quests;
+    static QuestPath file(String id) {
+        return get(id).orElseThrow();
+    }
+
+    private static Optional<QuestPath> get(String id) {
+        return all().stream().filter(p -> p.id().equals(id)).findFirst();
     }
 
     private static List<QuestPath> all() {

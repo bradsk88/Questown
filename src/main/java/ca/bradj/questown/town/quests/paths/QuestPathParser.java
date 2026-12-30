@@ -7,9 +7,9 @@ import com.google.gson.JsonObject;
 
 /**
  * Reads one path file. Each quest has one of {@code room},
- * {@code job_change}, {@code item} or {@code loot} (with {@code count}),
- * {@code skill}, {@code level} (with {@code at}), and an optional
- * {@code flavor}.
+ * {@code room_for_job}, {@code job_change}, {@code item} or {@code loot}
+ * (with {@code count}), {@code skill}, {@code level} (with {@code at}), and
+ * an optional {@code flavor_text}.
  */
 public final class QuestPathParser {
 
@@ -40,19 +40,23 @@ public final class QuestPathParser {
     }
 
     private static QuestPath.Step step(String where, JsonObject json) {
-        QuestPath.Step plain = unflavoredStep(where, json);
-        if (!json.has("flavor")) {
-            return plain;
+        QuestPath.Step step = stepWithDefaultFlavorText(where, json);
+        if (!json.has("flavor_text")) {
+            return step;
         }
-        return plain.withFlavor(string(json, "flavor"));
+        return step.withFlavorText(string(json, "flavor_text"));
     }
 
-    private static QuestPath.Step unflavoredStep(
+    private static QuestPath.Step stepWithDefaultFlavorText(
             String where,
             JsonObject json
     ) {
         if (json.has("room")) {
             return new QuestPath.Step(QuestPath.Kind.ROOM, string(json, "room"), 1);
+        }
+        if (json.has("room_for_job")) {
+            String job = string(json, "room_for_job");
+            return new QuestPath.Step(QuestPath.Kind.JOB_ROOM, job, 1);
         }
         if (json.has("job_change")) {
             return new QuestPath.Step(QuestPath.Kind.JOB_CHANGE, string(json, "job_change"), 1);
@@ -74,12 +78,19 @@ public final class QuestPathParser {
             }
             return new QuestPath.Step(QuestPath.Kind.LEVEL, string(json, "level"), json.get("at").getAsInt());
         }
-        throw new IllegalArgumentException(where + ": a quest needs one of room, job_change, skill, item, loot, level: " + json);
+        throw new IllegalArgumentException(where + ": a quest needs one of"
+                + " room, room_for_job, job_change, skill, item, loot, level: "
+                + json);
     }
 
     private static String string(JsonObject json, String key) {
         if (!json.has(key)) {
             throw new IllegalArgumentException("missing \"" + key + "\" in " + json);
+        }
+        if (!json.get(key).isJsonPrimitive()) {
+            throw new IllegalArgumentException(
+                    "\"" + key + "\" is not a string in " + json
+            );
         }
         return json.get(key).getAsString();
     }

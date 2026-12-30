@@ -1,0 +1,119 @@
+package ca.bradj.questown.town.entity;
+
+import ca.bradj.questown.jobs.JobID;
+import ca.bradj.questown.town.SchoolQuests;
+import ca.bradj.questown.town.quests.MCQuest;
+import ca.bradj.questown.town.quests.MCQuestBatch;
+import ca.bradj.questown.town.quests.Quest;
+import ca.bradj.questown.town.quests.paths.QuestPath;
+import ca.bradj.questown.town.quests.paths.QuestPathParser;
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+import net.minecraft.SharedConstants;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.Bootstrap;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** Building a quest batch from one path-format batch. */
+class PathBatchesTest {
+
+    @BeforeAll
+    static void bootstrap() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+    }
+
+    private static QuestPath.Batch batch(String quests) {
+        return QuestPathParser.parse(new Gson().fromJson("""
+                {"id": "x", "batches": [{"id": "a", "quests": [%s]}]}"""
+                .formatted(quests), JsonObject.class)).batches().get(0);
+    }
+
+    private static MCQuest questOfType(MCQuestBatch batch, Quest.QuestType type) {
+        return batch.getAll().stream()
+                .filter(q -> q.getType() == type)
+                .filter(q -> !SchoolQuests.isSchoolQuest(q))
+                .findFirst()
+                .orElseThrow();
+    }
+
+    @Test
+    void aStepsFlavorText_replacesTheQuestsText_andAnUnsetOneKeepsIt() {
+        QuestPath.Batch flavored = batch("""
+                {"job_change": "crafter/stick"},
+                {"loot": "minecraft:stick", "count": 8,
+                 "flavor_text": "Bring back sticks."}""");
+
+        MCQuestBatch built = PathBatches.build(
+                TestTutorialTownView.builder().build(),
+                flavored,
+                TutorialTownView.PHASE_PATH,
+                false
+        );
+
+        assertEquals(
+                "Bring back sticks.",
+                questOfType(built, Quest.QuestType.LOOT).getFlavorText()
+        );
+        assertEquals(
+                SchoolQuests.jobChangeFlavorText(new JobID("crafter", "stick")),
+                questOfType(built, Quest.QuestType.JOB_CHANGE).getFlavorText()
+        );
+    }
+
+    /** A data pack that moves a job to another room moves the quest too. */
+    @Test
+    void aRoomForJob_asksForTheRoomTheJobWorksIn() {
+        ResourceLocation mine = new ResourceLocation("questown", "mine");
+        TestTutorialTownView view = TestTutorialTownView.builder()
+                .roomForJob(mine)
+                .build();
+
+        MCQuestBatch built = PathBatches.build(
+                view,
+                batch("""
+                        {"room_for_job": "miner/coal"}"""),
+                TutorialTownView.PHASE_PATH,
+                false
+        );
+
+        assertEquals(
+                mine,
+                questOfType(built, Quest.QuestType.ROOM).getWantedId()
+        );
+    }
+
+    @Test
+    void aTownWithASchoolQuest_getsNoSecondOne() {
+        MCQuestBatch built = PathBatches.build(
+                TestTutorialTownView.builder().build(),
+                batch("""
+                        {"job_change": "miner/coal"}"""),
+                TutorialTownView.PHASE_PATH,
+                true
+        );
+
+        assertTrue(built.getAll().stream()
+                .noneMatch(SchoolQuests::isSchoolQuest));
+    }
+
+    @Test
+    void revealSkills_revealsOnlyTheNamedSkills() {
+        TestTutorialTownView view = TestTutorialTownView.builder().build();
+
+        PathBatches.revealSkills(view, batch("""
+                {"skill": "crafter/wooden_shovel"},
+                {"room": "questown:armory"}"""));
+
+        assertEquals(
+                List.of(new JobID("crafter", "wooden_shovel")),
+                view.getRevealedSkills()
+        );
+    }
+}

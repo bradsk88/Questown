@@ -224,43 +224,6 @@ class TownQuestsCuratedPathsTest {
         assertEquals(TownQuests.Tutorial.SKIPPED, townWithMinerBeat(false).tryCuratedPaths(view()));
     }
 
-    private static final QuestPath FLAVORED = QuestPathParser.parse(
-            new Gson().fromJson("""
-                    {"id": "questown:flavored", "batches": [
-                      {"id": "start", "quests": [
-                        {"job_change": "crafter/stick"},
-                        {"loot": "minecraft:stick", "count": 8,
-                         "flavor": "Bring back sticks."}]}
-                    ]}""", JsonObject.class)
-    );
-
-    @Test
-    void aFlavoredStep_replacesTheQuestsText_andAnUnflavoredOneKeepsIt() {
-        TownQuests quests = townWithMinerBeat(true);
-        quests.curatedPaths = () -> List.of(FLAVORED);
-
-        quests.postPathBatchesIfDue(view());
-
-        MCQuest loot = questOfType(quests, Quest.QuestType.LOOT);
-        MCQuest job = questOfType(quests, Quest.QuestType.JOB_CHANGE);
-        assertEquals("Bring back sticks.", loot.getFlavorText());
-        assertEquals(
-                SchoolQuests.jobChangeFlavorText(new JobID("crafter", "stick")),
-                job.getFlavorText()
-        );
-    }
-
-    private static MCQuest questOfType(
-            TownQuests quests,
-            Quest.QuestType type
-    ) {
-        return quests.questBatches.getAll().stream()
-                .filter(q -> q.pathBatch().isPresent())
-                .filter(q -> q.getType() == type)
-                .findFirst()
-                .orElseThrow();
-    }
-
     @Test
     void thePathTagSurvivesNbtAndCompletion() {
         MCQuest q = MCQuest.standalone(UUID.randomUUID(), null, new ResourceLocation("questown", "armory"));
