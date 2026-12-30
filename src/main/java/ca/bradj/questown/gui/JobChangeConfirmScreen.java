@@ -63,7 +63,7 @@ public class JobChangeConfirmScreen extends CompatContainerScreen<JobChangeConfi
         int maybeY = ((this.height - backgroundHeight) / 2) + 32 + 16 + 8;
 
         addRootButtons(maybeX, maybeY);
-        schoolButton = addSchoolButton(maybeY);
+        schoolButton = addSchoolButton(maybeX, maybeY);
         if (menu.alreadyPending.get() != 0) {
             allButtons().forEach(b -> {
                 b.visible = false;
@@ -93,15 +93,18 @@ public class JobChangeConfirmScreen extends CompatContainerScreen<JobChangeConfi
         }
     }
 
-    private @Nullable Button addSchoolButton(int y) {
+    private @Nullable Button addSchoolButton(
+            int rowX,
+            int y
+    ) {
         if (!offersSchoolButton()) {
             return null;
         }
-        int bgRight = (this.width + backgroundWidth) / 2;
+        int x = rowX + rootButtons.size() * (ROOT_BUTTON_SIZE + 2);
         return this.addRenderableWidget(Compat.button(
                 Compat.literal(""),
                 pressed -> openSchoolPick(),
-                bgRight - 8 - ROOT_BUTTON_SIZE, y,
+                x, y,
                 ROOT_BUTTON_SIZE, ROOT_BUTTON_SIZE
         ));
     }
