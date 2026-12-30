@@ -96,4 +96,25 @@ class PickableRootsTest {
                 PickableRoots.offered(promisedRoot).size()
         );
     }
+
+    @ParameterizedTest(name = "{2}")
+    @CsvSource({
+            "'', 'hunter gatherer cook', with no promise only the offered",
+            "cook, 'hunter gatherer cook', an offered promise is not repeated",
+            "smelter, 'hunter gatherer cook smelter',"
+                    + " a school's promise comes last",
+    })
+    void offeredAndPromised_listsEachButtonRootOnce(
+            String promised,
+            String expectedRoots,
+            String why
+    ) {
+        Optional<String> promisedRoot =
+                promised.isEmpty() ? Optional.empty() : Optional.of(promised);
+
+        Assertions.assertEquals(
+                List.of(expectedRoots.split(" ")),
+                PickableRoots.offeredAndPromised(promisedRoot)
+        );
+    }
 }

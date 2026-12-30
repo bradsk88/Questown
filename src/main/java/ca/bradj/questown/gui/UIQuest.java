@@ -1,25 +1,21 @@
 package ca.bradj.questown.gui;
 
 import ca.bradj.questown.Questown;
-import ca.bradj.questown.blocks.RoomBlock;
-import ca.bradj.questown.blocks.entity.BlockAsRoomEntity;
 import ca.bradj.questown.core.VillagerUUID;
 import ca.bradj.questown.core.init.items.ItemsInit;
 import ca.bradj.questown.jobs.JobID;
-import ca.bradj.questown.jobs.RootIcons;
 import ca.bradj.questown.jobs.Jobs;
+import ca.bradj.questown.logic.KnownRooms;
 import ca.bradj.questown.logic.RoomRecipes;
 import ca.bradj.questown.loader.Loader;
 import ca.bradj.questown.mc.Compat;
 import ca.bradj.questown.town.quests.*;
 import ca.bradj.questown.town.rewards.ChangeJobReward;
 import ca.bradj.questown.town.special.SpecialQuests;
-import ca.bradj.roomrecipes.recipes.RecipesInit;
 import ca.bradj.roomrecipes.recipes.RoomRecipe;
 import ca.bradj.roomrecipes.serialization.MCRoom;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
-import net.minecraft.core.NonNullList;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -195,7 +191,8 @@ public class UIQuest implements Comparable<UIQuest> {
             Map<ResourceLocation, Integer> lockedSkillLevels,
             Map<? extends Quest<ResourceLocation, MCRoom>, Integer> ordinals
     ) {
-        ImmutableMap<ResourceLocation, RoomRecipe> rMap = cardRooms(level);
+        ImmutableMap<ResourceLocation, RoomRecipe> rMap =
+                KnownRooms.byId(level);
 
         return aQ.stream().map(z -> {
             Quest<ResourceLocation, MCRoom> v = z.getKey();
@@ -231,30 +228,6 @@ public class UIQuest implements Comparable<UIQuest> {
         }).toList();
     }
 
-    /**
-     * The rooms a quest card can show, by id. The job board quest's card
-     * shows the job board itself, not the sign in its room recipe.
-     */
-    public static ImmutableMap<ResourceLocation, RoomRecipe> cardRooms(
-            Level level
-    ) {
-        Map<ResourceLocation, RoomRecipe> rooms = new LinkedHashMap<>();
-        SpecialQuests.SPECIAL_QUESTS.forEach(rooms::put);
-        BlockAsRoomEntity.ALL.forEach(v -> {
-            RoomBlock block = v.get();
-            rooms.put(RoomBlock.getRoomId(block), block.asRecipe());
-        });
-        level.getRecipeManager().getAllRecipesFor(RecipesInit.ROOM)
-             .forEach(v -> rooms.put(v.getId(), v));
-        rooms.put(SpecialQuests.JOB_BOARD, RoomRecipes.standard(
-                SpecialQuests.JOB_BOARD,
-                NonNullList.withSize(
-                        1, Ingredient.of(ItemsInit.JOB_BOARD_BLOCK.get())
-                )
-        ));
-        return ImmutableMap.copyOf(rooms);
-    }
-
     private static Collection<Ingredient> getIngredients(
             Quest<ResourceLocation, MCRoom> v,
             ImmutableMap<ResourceLocation, RoomRecipe> rMap
@@ -268,13 +241,12 @@ public class UIQuest implements Comparable<UIQuest> {
             // The card shows the board the request is posted on.
             case FIRST_WORK_REQUEST -> ImmutableList.of(Ingredient.of(ItemsInit.JOB_BOARD_BLOCK.get()));
             case SKILL_UNLOCK -> ImmutableList.of(Ingredient.of(ItemsInit.BLOCK_OF_PROGRESS.get()));
-            case VILLAGER_LEVEL -> levelCardBlock(v.getWantedId(), rMap);
+            case VILLAGER_LEVEL -> levelCardIcon(v.getWantedId(), rMap);
             case UNKNOWN -> ImmutableList.of();
         };
     }
 
-    /** A level card shows its job root's picture ({@link RootIcons}). */
-    private static Collection<Ingredient> levelCardBlock(
+    private static Collection<Ingredient> levelCardIcon(
             ResourceLocation wantedId,
             ImmutableMap<ResourceLocation, RoomRecipe> rMap
     ) {

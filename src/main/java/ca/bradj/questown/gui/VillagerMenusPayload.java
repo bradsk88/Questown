@@ -4,6 +4,7 @@ import ca.bradj.questown.jobs.JobID;
 import ca.bradj.questown.town.VillagerStatsData;
 import ca.bradj.questown.town.special.SpecialQuests;
 import com.google.common.collect.ImmutableList;
+import com.google.common.collect.ImmutableMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
@@ -41,8 +42,8 @@ public final class VillagerMenusPayload {
     public final ChangeRootTabBehaviour changeRootTab;
     /** Opened from the flag: the flag's Block of Progress count, spent instead of the player's. Zero otherwise. */
     public final int flagBops;
-    /** The picture on each change-profession root button, by root. */
-    public final Map<String, Ingredient> rootIcons;
+    /** The icon on each change-profession root button, by root. */
+    public final ImmutableMap<String, Ingredient> rootIcons;
 
     public VillagerMenusPayload(
             int entityId,
@@ -85,7 +86,7 @@ public final class VillagerMenusPayload {
         this.showChangeRootTab = showChangeRootTab;
         this.changeRootTab = changeRootTab;
         this.flagBops = flagBops;
-        this.rootIcons = rootIcons;
+        this.rootIcons = ImmutableMap.copyOf(rootIcons);
     }
 
     public void write(FriendlyByteBuf buf) {
@@ -122,11 +123,7 @@ public final class VillagerMenusPayload {
         buf.writeBoolean(showChangeRootTab);
         changeRootTab.write(buf);
         buf.writeInt(flagBops);
-        buf.writeMap(
-                rootIcons,
-                FriendlyByteBuf::writeUtf,
-                (b, icon) -> Ingredients.toNetwork(icon, b)
-        );
+        writeRootIcons(buf, rootIcons);
     }
 
     public static VillagerMenusPayload read(FriendlyByteBuf buf) {
@@ -166,10 +163,7 @@ public final class VillagerMenusPayload {
         boolean showChangeRootTab = buf.readBoolean();
         ChangeRootTabBehaviour changeRootTab = ChangeRootTabBehaviour.read(buf);
         int flagBops = buf.readInt();
-        Map<String, Ingredient> rootIcons = buf.readMap(
-                FriendlyByteBuf::readUtf,
-                Ingredients::fromNetwork
-        );
+        Map<String, Ingredient> rootIcons = readRootIcons(buf);
         return new VillagerMenusPayload(
                 entityId,
                 villager,
@@ -192,5 +186,20 @@ public final class VillagerMenusPayload {
                 flagBops,
                 rootIcons
         );
+    }
+
+    private static void writeRootIcons(
+            FriendlyByteBuf buf,
+            Map<String, Ingredient> rootIcons
+    ) {
+        buf.writeMap(
+                rootIcons,
+                FriendlyByteBuf::writeUtf,
+                (b, icon) -> Ingredients.toNetwork(icon, b)
+        );
+    }
+
+    private static Map<String, Ingredient> readRootIcons(FriendlyByteBuf buf) {
+        return buf.readMap(FriendlyByteBuf::readUtf, Ingredients::fromNetwork);
     }
 }

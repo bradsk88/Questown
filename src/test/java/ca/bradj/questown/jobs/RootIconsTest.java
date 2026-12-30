@@ -27,8 +27,6 @@ class RootIconsTest {
             new ResourceLocation("questown", "kitchen_small");
     private static final ResourceLocation CRAFTING_ROOM =
             new ResourceLocation("questown", "crafting_room");
-    private static final ResourceLocation MINESHAFT =
-            new ResourceLocation("questown", "mineshaft");
 
     private static final Map<JobID, ResourceLocation> ROOMS = Map.of(
             HUNT, SpecialQuests.TOWN_GATE,
@@ -37,7 +35,7 @@ class RootIconsTest {
             COOK_EXTRACT, KITCHEN,
             COOK_FOOD, KITCHEN,
             STICK, CRAFTING_ROOM,
-            MINE, MINESHAFT
+            MINE, new ResourceLocation("questown", "mineshaft")
     );
 
     private static final Map<ResourceLocation, String> FIRST_ROOM_BLOCKS =
@@ -58,8 +56,8 @@ class RootIconsTest {
             MINE, "coal"
     );
 
-    private static final RootIcons.Sources<String> SOURCES =
-            new RootIcons.Sources<>(
+    private static final RootIconSources<String> SOURCES =
+            new RootIconSources<>(
                     List.of(
                             HUNT, GATHER, HARVEST, COOK_EXTRACT,
                             COOK_FOOD, STICK, MINE
@@ -73,12 +71,12 @@ class RootIconsTest {
     static Stream<Arguments> roots() {
         return Stream.of(
                 Arguments.of("hunter", Optional.of("iron_sword"),
-                        "hunting starts at the town gate, which is no room,"
+                        "hunting starts at the town gate, a special quest,"
                                 + " so the hunter shows its job icon"),
                 Arguments.of("gatherer", Optional.of("leather_boots"),
                         "gathering starts at the town gate too"),
                 Arguments.of("farmer", Optional.of("wheat"),
-                        "the farm is a town place, not a room"),
+                        "the farm is a special quest, not a room"),
                 Arguments.of("cook", Optional.of("furnace"),
                         "the cook starts in the kitchen, so it shows the"
                                 + " kitchen's first block"),
@@ -88,7 +86,7 @@ class RootIconsTest {
                         "a room with no known recipe falls back to the"
                                 + " job icon"),
                 Arguments.of("baker", Optional.empty(),
-                        "a root with no jobs has no picture")
+                        "a root with no jobs has no icon")
         );
     }
 

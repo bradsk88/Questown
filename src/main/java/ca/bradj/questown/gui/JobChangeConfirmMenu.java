@@ -4,6 +4,7 @@ import ca.bradj.questown.core.init.MenuTypesInit;
 import ca.bradj.questown.core.network.OpenVillagerMenuMessage;
 import ca.bradj.questown.jobs.IStatus;
 import ca.bradj.questown.jobs.JobID;
+import com.google.common.collect.ImmutableMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.Container;
@@ -50,7 +51,7 @@ public class JobChangeConfirmMenu extends AbstractTabbedVillagerMenu
 
     public final ChangeRootTabBehaviour changeRootTab;
 
-    private final Map<String, Ingredient> rootIcons;
+    private final ImmutableMap<String, Ingredient> rootIcons;
 
     public <S extends IStatus<S>> JobChangeConfirmMenu(
             int windowId,
@@ -71,7 +72,7 @@ public class JobChangeConfirmMenu extends AbstractTabbedVillagerMenu
         this.promisedRoot = promisedRoot;
         this.flagBop = flagBop;
         this.changeRootTab = changeRootTab;
-        this.rootIcons = rootIcons;
+        this.rootIcons = ImmutableMap.copyOf(rootIcons);
         gathererInventoryYOffset = 8;
         this.jobId = jobId;
         this.showSkillsTab = showSkillsTab;
@@ -126,8 +127,8 @@ public class JobChangeConfirmMenu extends AbstractTabbedVillagerMenu
         return promisedRoot.isEmpty() ? Optional.empty() : Optional.of(promisedRoot);
     }
 
-    /** The picture the server sent for a root's button, if any. */
-    public Optional<Ingredient> rootIcon(String root) {
+    /** A root's button icon, or empty when it has none. */
+    Optional<Ingredient> rootIcon(String root) {
         return Optional.ofNullable(rootIcons.get(root));
     }
 

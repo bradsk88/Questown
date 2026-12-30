@@ -7,14 +7,20 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -31,6 +37,12 @@ class VillagerMenusPayloadTest {
     }
 
     private static VillagerMenusPayload sample() {
+        return sample(Map.of("hunter", Ingredient.of(Items.IRON_SWORD)));
+    }
+
+    private static VillagerMenusPayload sample(
+            Map<String, Ingredient> rootIcons
+    ) {
         return new VillagerMenusPayload(
                 1234,
                 VILLAGER,
@@ -51,7 +63,7 @@ class VillagerMenusPayloadTest {
                 false,
                 VillagerListBehaviour.CHANGE_ROOT.changeRootTab(),
                 3,
-                Map.of("hunter", Ingredient.of(Items.IRON_SWORD))
+                rootIcons
         );
     }
 
@@ -85,7 +97,7 @@ class VillagerMenusPayloadTest {
         assertEquals(3, r.flagBops);
         assertEquals(
                 Items.IRON_SWORD,
-                r.rootIcons.get("hunter").getItems()[0].getItem(),
+                firstItem(r.rootIcons.get("hunter")),
                 "the root buttons draw what the server sent"
         );
         assertEquals(p.showBlockOfProgressTab, r.showBlockOfProgressTab);
@@ -96,5 +108,59 @@ class VillagerMenusPayloadTest {
         assertEquals(List.of(true, false, true, false, false, false, false, false), r.slotLocks);
         assertTrue(r.changeRootAttention, "the change-profession red-dot flag survives the wire");
         assertEquals(0, buf.readableBytes(), "payload must consume exactly what it wrote");
+    }
+
+    static Stream<Arguments> rootIconSets() {
+        return Stream.of(
+                Arguments.of(Map.of(), "a menu with no root buttons"),
+                Arguments.of(
+                        Map.of("hunter", Items.IRON_SWORD),
+                        "one root button"
+                ),
+                Arguments.of(
+                        Map.of(
+                                "hunter", Items.IRON_SWORD,
+                                "gatherer", Items.LEATHER_BOOTS,
+                                "cook", Items.FURNACE
+                        ),
+                        "every offered root's button"
+                )
+        );
+    }
+
+    @ParameterizedTest(name = "{1}")
+    @MethodSource("rootIconSets")
+    void rootIcons_roundTripThroughNetwork(
+            Map<String, Item> icons,
+            String why
+    ) {
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+        sample(asIngredients(icons)).write(buf);
+        VillagerMenusPayload r = VillagerMenusPayload.read(buf);
+
+        assertEquals(icons, firstItems(r.rootIcons));
+        assertEquals(0, buf.readableBytes());
+    }
+
+    private static Map<String, Ingredient> asIngredients(
+            Map<String, Item> icons
+    ) {
+        return icons.entrySet().stream().collect(Collectors.toMap(
+                Map.Entry::getKey,
+                icon -> Ingredient.of(icon.getValue())
+        ));
+    }
+
+    private static Map<String, Item> firstItems(
+            Map<String, Ingredient> icons
+    ) {
+        return icons.entrySet().stream().collect(Collectors.toMap(
+                Map.Entry::getKey,
+                icon -> firstItem(icon.getValue())
+        ));
+    }
+
+    private static Item firstItem(Ingredient icon) {
+        return icon.getItems()[0].getItem();
     }
 }

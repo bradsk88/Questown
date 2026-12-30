@@ -29,10 +29,13 @@ public final class PickableRoots {
     }
 
     /**
-     * Every root a change-profession button can show: the offered roots and
-     * the promised one a school's button stands for.
+     * The offered roots and the promised one, once each: every root a
+     * change-profession button can show (a school's button stands for the
+     * promised root).
      */
-    public static List<String> shownOnButtons(Optional<String> promisedRoot) {
+    public static List<String> offeredAndPromised(
+            Optional<String> promisedRoot
+    ) {
         if (promisedRoot.isEmpty() || ROOTS.contains(promisedRoot.get())) {
             return ROOTS;
         }
