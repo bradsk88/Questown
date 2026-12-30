@@ -966,6 +966,10 @@ flowchart LR
     PreRoll --> Morning["handleMorning priority:\n1 blessed guaranteedRoots\n2 tutorial overnight override\n3 stored pre-roll\n4 dawn re-roll (no stored root)"]
 ```
 
+- Since #533 the change-profession panel picks the root: it shows a button per
+  `PickableRoots.offered` root (Hunt, Gather, Cook, or only the promised one), and
+  `JobRootChangeMessage` checks the open menu, `PickableRoots.canPick`, then spends the BOP and
+  passes the picked root to `requestJobRootChange`, so no roll happens on that path.
 - `SimpleVillagerHandle.scheduleJobRootChange` now **returns the decided pending root**
   (`Optional<JobID>` — the `VillagerHolder` interface changed to match; the only
   implementation is `TownVillagerHandles.asVillagerHolder`'s anonymous holder).
