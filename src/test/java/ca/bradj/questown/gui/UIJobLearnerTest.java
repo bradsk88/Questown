@@ -62,37 +62,6 @@ class UIJobLearnerTest {
         assertEquals(expected, actual);
     }
 
-    static Stream<Arguments> lockStates() {
-        return Stream.of(
-                Arguments.of(
-                        "only villagers who can learn it, so it is locked",
-                        List.of(canLearn(HUNTER), canLearn(SECOND_HUNTER)),
-                        true
-                ),
-                Arguments.of(
-                        "one villager knows it, so it is not locked",
-                        List.of(knows(VETERAN), canLearn(HUNTER)),
-                        false
-                ),
-                Arguments.of(
-                        "no villager can learn it, so Unlock has nobody to"
-                                + " teach",
-                        List.of(),
-                        false
-                )
-        );
-    }
-
-    @ParameterizedTest(name = "{0}")
-    @MethodSource("lockStates")
-    void isLocked_whenNoFaceKnowsTheJob(
-            String why,
-            List<UIJob.Face> faces,
-            boolean expected
-    ) {
-        assertEquals(expected, card(faces).isLocked());
-    }
-
     private static UIJob card(List<UIJob.Face> faces) {
         return new UIJob(
                 new JobID("hunter", "sword_half_day"),

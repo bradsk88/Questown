@@ -53,7 +53,7 @@ public record UIJob(
     }
 
     /** No villager on the card knows the job yet, and one can learn it. */
-    public boolean isLocked() {
+    boolean isLocked() {
         return !faces.isEmpty() && faces.stream().noneMatch(Face::knows);
     }
 

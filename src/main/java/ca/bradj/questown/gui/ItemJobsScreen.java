@@ -292,6 +292,13 @@ public class ItemJobsScreen extends CompatScreen {
             int mouseY,
             float partialTicks
     ) {
+        updateActionButtons();
+        this.producesEllipsesThisFrame.clear();
+        this.faceBoxes.clear();
+    }
+
+    /** A locked card's main button is Unlock, so it has no Unlock by faces. */
+    private void updateActionButtons() {
         boolean locked = skillVillager == null && currentJobIsLocked();
         this.addButton.visible = skillVillager != null || locked
                 || !getFirst().isEmpty();
@@ -303,8 +310,6 @@ public class ItemJobsScreen extends CompatScreen {
         if (this.unlockButton != null) {
             this.unlockButton.visible = learner() != null && !locked;
         }
-        this.producesEllipsesThisFrame.clear();
-        this.faceBoxes.clear();
     }
 
     @Override

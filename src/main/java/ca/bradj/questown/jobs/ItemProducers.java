@@ -8,12 +8,12 @@ import java.util.Set;
 import java.util.function.Predicate;
 
 /**
- * The jobs an item's jobs screen lists: the jobs known to make the item, then
- * the town villagers' skills, locked or not, that list it under Produces.
+ * The jobs that make an item: the known producers first, then each villager
+ * skill, locked or not, that produces the item. Each job appears once.
  */
-public final class ItemProducerJobs {
+public final class ItemProducers {
 
-    private ItemProducerJobs() {
+    private ItemProducers() {
     }
 
     public static <JOB> ImmutableList<JOB> toShow(

@@ -1,9 +1,6 @@
 package ca.bradj.questown.town;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.server.packs.resources.ResourceManager;
-import ca.bradj.questown.jobs.gatherer.Loots;
-import ca.bradj.questown.loader.Loader;
 import ca.bradj.questown.jobs.Works;
 import ca.bradj.questown.QT;
 import ca.bradj.questown.blocks.RoomBlock;
@@ -59,91 +56,52 @@ public class TownVillagerUIs {
             Collection<? extends LivingEntity> entities,
             Ingredient itemToShowJobsFor
     ) {
-        ImmutableMap<ResourceLocation, RoomRecipe> rMap = roomRecipes(sender);
         ImmutableMap<JobID, ResourceLocation> jubz = ServerJobsRegistry
                 .getJobsKnownToProduce(
                         unsafeTown.getTownDataForDisplay(),
                         itemToShowJobsFor
                 );
-        ImmutableList<JobID> shown = ItemProducerJobs.toShow(
+        ImmutableList<JobID> shown = ItemProducers.toShow(
                 jubz.keySet(),
-                villagerSkillsInTown(unsafeTown, entities),
-                job -> producesItem(unsafeTown, job, itemToShowJobsFor)
+                TownSkills.ofVillagers(unsafeTown, entities),
+                job -> TownSkills.detailsList(
+                        unsafeTown, job, itemToShowJobsFor
+                )
         );
         QT.GUI_LOGGER.dev(
                 "[item-jobs] producers of {}: known {}, shown {}",
                 Arrays.toString(itemToShowJobsFor.getItems()),
                 jubz.keySet(), shown
         );
-        ImmutableList.Builder<UIJob> b = ImmutableList.builder();
-        for (JobID job : shown) {
-            ImmutableList<ItemStack> produces = jubz.containsKey(job)
-                    ? knownResults(unsafeTown, job)
-                    : skillResults(unsafeTown, job);
-            UIJob card = uiJob(unsafeTown, entities, job, rMap, produces);
-            if (card != null) {
-                b.add(card);
-            }
-        }
+        ImmutableList<UIJob> cards = itemJobCards(
+                unsafeTown, entities, shown, jubz.keySet(), roomRecipes(sender)
+        );
         Object msg = new ShowItemJobsMessage(
-                itemToShowJobsFor, b.build(), unsafeTown.getTownFlagBasePos(),
+                itemToShowJobsFor, cards, unsafeTown.getTownFlagBasePos(),
                 unsafeTown.getBlocksOfProgress()
         );
         QuestownNetwork.sendToPlayer(sender, msg);
     }
 
-    private static ImmutableList<ItemStack> knownResults(
+    /**
+     * One card per job. A job known to make the item lists its known
+     * results under Produces; any other lists its skill details' results.
+     */
+    private static ImmutableList<UIJob> itemJobCards(
             TownFlagBlockEntity unsafeTown,
-            JobID job
+            Collection<? extends LivingEntity> entities,
+            ImmutableList<JobID> shown,
+            Set<JobID> knownProducers,
+            ImmutableMap<ResourceLocation, RoomRecipe> rMap
     ) {
-        return ServerJobsRegistry
-                .getResults(unsafeTown.getTownDataForDisplay(), job)
-                .stream()
-                .map(v -> v.get().getDefaultInstance())
-                .collect(ImmutableList.toImmutableList());
-    }
-
-    /** Each town villager's job and the skills in their skills tab. */
-    private static ImmutableSet<JobID> villagerSkillsInTown(
-            TownFlagBlockEntity unsafeTown,
-            Collection<? extends LivingEntity> entities
-    ) {
-        VillagerHolder villagers = unsafeTown.getVillagerHandle();
-        ImmutableSet.Builder<JobID> skills = ImmutableSet.builder();
-        for (LivingEntity entity : entities) {
-            if (entity instanceof VisitorMobEntity vme) {
-                skills.add(vme.getJobId());
-                skills.addAll(villagers.getUnlockableSkills(vme.getUUID()));
-            }
-        }
-        return skills.build();
-    }
-
-    private static boolean producesItem(
-            TownFlagBlockEntity unsafeTown,
-            JobID job,
-            Ingredient item
-    ) {
-        return skillResults(unsafeTown, job).stream().anyMatch(item);
-    }
-
-    /** What a skill's details list under "Produces": a trip job's default table, most likely first; any other job, its results. */
-    private static ImmutableList<ItemStack> skillResults(
-            TownFlagBlockEntity unsafe,
-            JobID job
-    ) {
-        String table = Works.isInitialized() && Works.ids().contains(job) ? Works.get(job).get().lootTableDefault() : null;
-        if (table == null) {
-            return ServerJobsRegistry.getResults(unsafe.getTownDataForDisplay(), job).stream()
-                                     .map(v -> v.get().getDefaultInstance())
-                                     .collect(ImmutableList.toImmutableList());
-        }
-        ResourceManager rm = unsafe.getServerLevel().getServer().getResourceManager();
-        ImmutableList.Builder<ItemStack> b = ImmutableList.builder();
-        for (String id : Loots.getMostLikelyItems(rm, table)) {
-            net.minecraft.world.item.Item item = Loader.itemFromId(new ResourceLocation(id));
-            if (item != null) {
-                b.add(item.getDefaultInstance());
+        ImmutableList.Builder<UIJob> b = ImmutableList.builder();
+        for (JobID job : shown) {
+            ImmutableList<ItemStack> produces = knownProducers.contains(job)
+                    ? TownSkills.knownResults(unsafeTown, job)
+                    : TownSkills.detailsResults(unsafeTown, job);
+            UIJob card = uiJob(unsafeTown, entities, job, rMap, produces);
+            if (card != null) {
+                b.add(card);
             }
         }
         return b.build();
@@ -227,7 +185,10 @@ public class TownVillagerUIs {
             JobID job,
             ImmutableMap<ResourceLocation, RoomRecipe> rMap
     ) {
-        return uiJob(unsafe, entities, job, rMap, skillResults(unsafe, job));
+        return uiJob(
+                unsafe, entities, job, rMap,
+                TownSkills.detailsResults(unsafe, job)
+        );
     }
 
     private static @Nullable UIJob uiJob(
