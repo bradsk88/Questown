@@ -152,6 +152,16 @@ public class ItemsInit {
             StockRequestClipboardItem::new
     );
 
+    /**
+     * A block that turns itself in its own {@code use}, which a cancelled
+     * click event never reaches.
+     */
+    private static boolean turnsItselfOnClick(
+            net.minecraft.world.level.block.Block block
+    ) {
+        return block instanceof SeatingMarkerBlock;
+    }
+
     public static boolean onInteractRightClick(
             net.minecraft.server.level.ServerLevel level,
             net.minecraft.server.level.ServerPlayer sp,
@@ -163,9 +173,7 @@ public class ItemsInit {
         if (level.getBlockEntity(pos) instanceof TownFlagBlockEntity) {
             return false;
         }
-        // The marker turns itself in SeatingMarkerBlock.use, which a
-        // cancelled event never reaches.
-        if (level.getBlockState(pos).getBlock() instanceof SeatingMarkerBlock) {
+        if (turnsItselfOnClick(level.getBlockState(pos).getBlock())) {
             return false;
         }
         final var itemUsed = stack.getItem();
