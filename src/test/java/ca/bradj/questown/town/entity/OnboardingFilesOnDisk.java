@@ -1,5 +1,7 @@
 package ca.bradj.questown.town.entity;
 
+import ca.bradj.questown.jobs.JobID;
+import ca.bradj.questown.town.quests.paths.OnboardingPaths;
 import ca.bradj.questown.town.quests.paths.QuestPath;
 import ca.bradj.questown.town.quests.paths.QuestPathParser;
 import com.google.gson.Gson;
@@ -31,6 +33,11 @@ final class OnboardingFilesOnDisk {
 
     static TownQuests townQuests() {
         return new TownQuests(OnboardingFilesOnDisk::get);
+    }
+
+    static JobID minerJob() {
+        QuestPath.Batch beat = file(OnboardingPaths.MINER_ID).batches().get(0);
+        return PathBatches.jobChangedTo(beat).orElseThrow();
     }
 
     static QuestPath file(String id) {

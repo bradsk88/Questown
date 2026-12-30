@@ -7,6 +7,7 @@ import ca.bradj.questown.town.quests.MCQuestBatch;
 import ca.bradj.questown.town.quests.paths.QuestPath;
 import net.minecraft.resources.ResourceLocation;
 
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -47,6 +48,14 @@ final class PathBatches {
         }
         TownQuests.markOnboarding(qq);
         return qq;
+    }
+
+    /** The job the batch's job change asks for, when it holds one. */
+    static Optional<JobID> jobChangedTo(QuestPath.Batch batch) {
+        return batch.quests().stream()
+                .filter(s -> s.kind() == QuestPath.Kind.JOB_CHANGE)
+                .map(PathBatches::job)
+                .findFirst();
     }
 
     static void revealSkills(TutorialTownView view, QuestPath.Batch batch) {

@@ -64,10 +64,12 @@ class TownQuestsJobChangeAttentionTest {
     }
 
     private static TownQuests onboardingTown(boolean minerDone) {
-        TownQuests quests = new TownQuests();
+        TownQuests quests = OnboardingFilesOnDisk.townQuests();
         UUID batchUUID = UUID.randomUUID();
         MCQuestBatch.Inputs inputs = new MCQuestBatch.Inputs(batchUUID, null);
-        MCQuest miner = MCQuest.jobChange(batchUUID, null, TownQuests.ONBOARDING_MINER_JOB);
+        MCQuest miner = MCQuest.jobChange(
+                batchUUID, null, OnboardingFilesOnDisk.minerJob()
+        );
         if (minerDone) {
             miner = miner.completed(null);
         }

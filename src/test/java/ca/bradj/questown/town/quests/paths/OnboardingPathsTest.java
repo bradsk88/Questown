@@ -13,10 +13,17 @@ import java.util.Optional;
 class OnboardingPathsTest {
 
     private static QuestPath beat(String id, String room) {
-        return QuestPathParser.parse(new Gson().fromJson("""
+        return parse("""
                 {"id": "%s", "batches": [
-                  {"id": "a", "quests": [{"room": "%s"}]}]}"""
-                .formatted(id, room), JsonObject.class));
+                  {"id": "a", "quests": [
+                    {"job_change": "miner/coal"}, {"room": "%s"}]}]}"""
+                .formatted(id, room));
+    }
+
+    private static QuestPath parse(String json) {
+        return QuestPathParser.parse(new Gson().fromJson(
+                json, JsonObject.class
+        ));
     }
 
     @AfterEach
@@ -75,6 +82,46 @@ class OnboardingPathsTest {
         Assertions.assertEquals(
                 Optional.empty(),
                 OnboardingPaths.get("questown:miner")
+        );
+    }
+
+    @Test
+    void index_dropsAMinerBeatWithNoJobChange_sinceTheForkWaitsOnIt() {
+        OnboardingPaths.index(ImmutableList.of(parse("""
+                {"id": "questown:miner", "batches": [
+                  {"id": "a", "quests": [{"room": "questown:farm"}]}]}""")));
+
+        Assertions.assertEquals(
+                Optional.empty(),
+                OnboardingPaths.get("questown:miner")
+        );
+    }
+
+    @Test
+    void index_dropsAMinerBeatWithTwoJobChanges() {
+        OnboardingPaths.index(ImmutableList.of(parse("""
+                {"id": "questown:miner", "batches": [
+                  {"id": "a", "quests": [
+                    {"job_change": "miner/coal"},
+                    {"job_change": "crafter/stick"}]}]}""")));
+
+        Assertions.assertEquals(
+                Optional.empty(),
+                OnboardingPaths.get("questown:miner")
+        );
+    }
+
+    @Test
+    void index_keepsAnotherBeatWithNoJobChange() {
+        QuestPath roomsOnly = parse("""
+                {"id": "questown:rooms", "batches": [
+                  {"id": "a", "quests": [{"room": "questown:farm"}]}]}""");
+
+        OnboardingPaths.index(ImmutableList.of(roomsOnly));
+
+        Assertions.assertEquals(
+                Optional.of(roomsOnly),
+                OnboardingPaths.get("questown:rooms")
         );
     }
 }

@@ -194,12 +194,14 @@ flowchart LR
     All --> Path["addPathBatch"] --> Build
 ```
 
-- **The gate stays in Java; only the quests are data.** When a beat posts
-  (`tryPhase2_7_miner`: two job changes done, three villagers, no open job
-  change) and how a posted one is found (`minerBeatPosted`, `atTheFork`, by
-  the `ONBOARDING_MINER_JOB` job change) are unchanged, so a world saved
-  mid-onboarding needs no migration. The file's job change must name that
-  job (a test checks it).
+- **The gate stays in Java; the quests and the miner's job are data.** When
+  a beat posts (`tryPhase2_7_miner`: two job changes done, three villagers,
+  no open job change) is unchanged. A posted beat is found
+  (`minerBeatPosted`, `atTheFork`) by the job its file's one `job_change`
+  names (`onboardingMinerJob`), still `miner/coal`, so a world saved
+  mid-onboarding needs no migration. With the miner file missing or
+  rejected, both are false: onboarding stops at the miner beat and the
+  paths never open.
 - **Onboarding files never reach `QuestPaths.all()`.** A beat's quests carry
   no `pathBatch` tag and get the beat's own reward phase, not
   `PHASE_PATH_END`. A tag would make `VillageGrowthExecutor`'s

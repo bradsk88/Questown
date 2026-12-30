@@ -55,17 +55,20 @@ class TownQuestsCuratedPathsTest {
     };
 
     private static TownQuests townWithMinerBeat(boolean minerDone) {
-        TownQuests quests = new TownQuests();
+        TownQuests quests = OnboardingFilesOnDisk.townQuests();
         quests.questBatches.addChangeListener(NO_OP_LISTENER);
         quests.curatedPaths = () -> List.of(OUTFITTER);
         UUID batchUUID = UUID.randomUUID();
         MCQuestBatch.Inputs inputs = new MCQuestBatch.Inputs(batchUUID, null);
-        MCQuest miner = MCQuest.jobChange(batchUUID, null, TownQuests.ONBOARDING_MINER_JOB);
+        JobID minerJob = OnboardingFilesOnDisk.minerJob();
+        MCQuest miner = MCQuest.jobChange(batchUUID, null, minerJob);
         miner.setOnboarding(true);
         inputs.addNewQuest(miner);
         quests.questBatches.add(inputs.withRewardUponCompletion(new NoOpReward()));
         if (minerDone) {
-            quests.questBatches.markRecipeAsComplete(null, JobID.toRL(TownQuests.ONBOARDING_MINER_JOB));
+            quests.questBatches.markRecipeAsComplete(
+                    null, JobID.toRL(minerJob)
+            );
         }
         return quests;
     }

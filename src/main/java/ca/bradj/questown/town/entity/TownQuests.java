@@ -957,12 +957,28 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
 
     /** True once the onboarding miner batch is done; the paths start here. */
     boolean atTheFork() {
-        ResourceLocation minerJob = JobID.toRL(ONBOARDING_MINER_JOB);
+        return onboardingMinerJob()
+                .map(this::onboardingBatchForJobIsComplete)
+                .orElse(false);
+    }
+
+    private boolean onboardingBatchForJobIsComplete(ResourceLocation job) {
         return questBatches.getAllBatches().stream()
                 .filter(b -> b.getAll().stream().anyMatch(q -> q.isOnboarding()
                         && q.getType() == Quest.QuestType.JOB_CHANGE
-                        && minerJob.equals(q.getWantedId())))
+                        && job.equals(q.getWantedId())))
                 .anyMatch(b -> b.getAll().stream().allMatch(Quest::isComplete));
+    }
+
+    /**
+     * The job the miner beat's job change asks for, from its onboarding
+     * file. Empty when the file did not load.
+     */
+    private Optional<ResourceLocation> onboardingMinerJob() {
+        return onboardingPaths.apply(OnboardingPaths.MINER_ID)
+                .map(beat -> beat.batches().get(0))
+                .flatMap(PathBatches::jobChangedTo)
+                .map(JobID::toRL);
     }
 
     /** Posts every path batch that is due: starters at the fork, then each batch whose prerequisites are done. Runs every tick. */
@@ -1088,10 +1104,13 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         return questBatches.includes(SchoolQuests::isSchoolQuest);
     }
 
-    private boolean minerBeatPosted() {
-        ResourceLocation minerJob = JobID.toRL(ONBOARDING_MINER_JOB);
-        return questBatches.includes(q -> q.getType() == Quest.QuestType.JOB_CHANGE
-                && minerJob.equals(q.getWantedId()));
+    boolean minerBeatPosted() {
+        return onboardingMinerJob()
+                .map(job -> questBatches.includes(
+                        q -> q.getType() == Quest.QuestType.JOB_CHANGE
+                                && job.equals(q.getWantedId())
+                ))
+                .orElse(false);
     }
 
     /**
@@ -1404,8 +1423,6 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
     /** The onboarding cook's job: a registered cook job, the root of the cook's progression. */
     public static final JobID ONBOARDING_COOK_JOB = new JobID("cook", "extract");
     static final String FEEDING_THE_VILLAGE_KEY = "questown.path.feeding_the_village";
-
-    static final JobID ONBOARDING_MINER_JOB = new JobID("miner", "coal");
 
     void addHunterGatherer(TutorialTownView view) {
         UUID batchUUID = UUID.randomUUID();

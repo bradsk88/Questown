@@ -231,28 +231,6 @@ class TownQuestsMinerOnboardingTest {
                 .allMatch(q -> q.pathBatch().isEmpty()));
     }
 
-    /** The gate finds a posted beat by its job change's job. */
-    @Test
-    void theMinerFile_namesTheJobTheGateLooksFor() {
-        QuestPath.Batch batch = OnboardingFilesOnDisk.file(
-                OnboardingPaths.MINER_ID
-        ).batches().get(0);
-
-        assertEquals(
-                List.of(rootSlashJob(TownQuests.ONBOARDING_MINER_JOB)),
-                batch.quests().stream()
-                        .filter(s -> s.kind() == QuestPath.Kind.JOB_CHANGE
-                                || s.kind() == QuestPath.Kind.JOB_ROOM)
-                        .map(QuestPath.Step::id)
-                        .distinct()
-                        .toList()
-        );
-    }
-
-    private static String rootSlashJob(JobID job) {
-        return job.rootId() + "/" + job.jobId();
-    }
-
     @Test
     void theMinerFile_isAnArrivalBatch_soTheNewVillagerIsProvisionedFor() {
         QuestPath beat = OnboardingFilesOnDisk.file(
