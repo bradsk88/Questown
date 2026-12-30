@@ -6,8 +6,12 @@ import com.google.gson.JsonObject;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /** Onboarding beats are looked up by id, one batch per file. */
 class OnboardingPathsTest {
@@ -85,34 +89,36 @@ class OnboardingPathsTest {
         );
     }
 
-    @Test
-    void index_dropsAMinerBeatWithNoJobChange_sinceTheForkWaitsOnIt() {
+    static Stream<Arguments> minerBeatsWithoutOneJobChange() {
+        return Stream.of(
+                Arguments.of("no job change", "{\"room\": \"questown:farm\"}"),
+                Arguments.of(
+                        "two job changes",
+                        "{\"job_change\": \"miner/coal\"},"
+                                + " {\"job_change\": \"crafter/stick\"}"
+                )
+        );
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("minerBeatsWithoutOneJobChange")
+    void index_dropsAMinerBeatWithoutOneJobChange_sinceItsJobFindsTheBeat(
+            String reason,
+            String quests
+    ) {
         OnboardingPaths.index(ImmutableList.of(parse("""
                 {"id": "questown:miner", "batches": [
-                  {"id": "a", "quests": [{"room": "questown:farm"}]}]}""")));
+                  {"id": "a", "quests": [%s]}]}""".formatted(quests))));
 
         Assertions.assertEquals(
                 Optional.empty(),
-                OnboardingPaths.get("questown:miner")
+                OnboardingPaths.get("questown:miner"),
+                reason
         );
     }
 
     @Test
-    void index_dropsAMinerBeatWithTwoJobChanges() {
-        OnboardingPaths.index(ImmutableList.of(parse("""
-                {"id": "questown:miner", "batches": [
-                  {"id": "a", "quests": [
-                    {"job_change": "miner/coal"},
-                    {"job_change": "crafter/stick"}]}]}""")));
-
-        Assertions.assertEquals(
-                Optional.empty(),
-                OnboardingPaths.get("questown:miner")
-        );
-    }
-
-    @Test
-    void index_keepsAnotherBeatWithNoJobChange() {
+    void index_keepsAnotherBeatWithNoJobChange_sinceOnlyTheMinerNeedsOne() {
         QuestPath roomsOnly = parse("""
                 {"id": "questown:rooms", "batches": [
                   {"id": "a", "quests": [{"room": "questown:farm"}]}]}""");

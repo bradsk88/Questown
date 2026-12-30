@@ -37,22 +37,34 @@ public final class OnboardingPaths {
     }
 
     /**
-     * The rules an onboarding file adds to the path format's. The miner
-     * beat holds one job change: its job is the one the fork waits on.
+     * The rules an onboarding file adds to the path format's: every file
+     * holds one batch, and the miner beat's batch holds exactly one job
+     * change.
      */
     public static List<String> errors(QuestPath path) {
         if (path.batches().size() != 1) {
             return List.of(path.id() + ": an onboarding file holds one batch,"
                     + " got " + path.batches().size());
         }
-        long jobChanges = path.batches().get(0).quests().stream()
+        return minerBeatErrors(path);
+    }
+
+    private static List<String> minerBeatErrors(QuestPath path) {
+        if (!MINER_ID.equals(path.id())) {
+            return List.of();
+        }
+        long jobChanges = countJobChanges(path.batches().get(0));
+        if (jobChanges == 1) {
+            return List.of();
+        }
+        return List.of(path.id() + ": the miner beat holds one"
+                + " job_change quest, got " + jobChanges);
+    }
+
+    private static long countJobChanges(QuestPath.Batch batch) {
+        return batch.quests().stream()
                 .filter(s -> s.kind() == QuestPath.Kind.JOB_CHANGE)
                 .count();
-        if (MINER_ID.equals(path.id()) && jobChanges != 1) {
-            return List.of(path.id() + ": the miner beat holds one"
-                    + " job_change quest, got " + jobChanges);
-        }
-        return List.of();
     }
 
     /**

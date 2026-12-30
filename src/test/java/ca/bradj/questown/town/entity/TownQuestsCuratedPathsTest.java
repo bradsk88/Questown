@@ -60,7 +60,7 @@ class TownQuestsCuratedPathsTest {
         quests.curatedPaths = () -> List.of(OUTFITTER);
         UUID batchUUID = UUID.randomUUID();
         MCQuestBatch.Inputs inputs = new MCQuestBatch.Inputs(batchUUID, null);
-        JobID minerJob = OnboardingFilesOnDisk.minerJob();
+        JobID minerJob = OnboardingFilesOnDisk.onboardingMinerJob();
         MCQuest miner = MCQuest.jobChange(batchUUID, null, minerJob);
         miner.setOnboarding(true);
         inputs.addNewQuest(miner);

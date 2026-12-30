@@ -14,8 +14,13 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.Bootstrap;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -41,6 +46,42 @@ class PathBatchesTest {
                 .filter(q -> !SchoolQuests.isSchoolQuest(q))
                 .findFirst()
                 .orElseThrow();
+    }
+
+    static Stream<Arguments> batchesByJobChanges() {
+        return Stream.of(
+                Arguments.of(
+                        "one job change names the job",
+                        "{\"job_change\": \"miner/coal\"},"
+                                + " {\"room\": \"questown:farm\"}",
+                        Optional.of(new JobID("miner", "coal"))
+                ),
+                Arguments.of(
+                        "no job change names none",
+                        "{\"room\": \"questown:farm\"}",
+                        Optional.empty()
+                ),
+                Arguments.of(
+                        "two job changes leave it ambiguous",
+                        "{\"job_change\": \"miner/coal\"},"
+                                + " {\"job_change\": \"crafter/stick\"}",
+                        Optional.empty()
+                )
+        );
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("batchesByJobChanges")
+    void onlyJobChangedTo_namesAJobOnlyWhenOneJobChangeLeavesNoDoubt(
+            String reason,
+            String quests,
+            Optional<JobID> expected
+    ) {
+        assertEquals(
+                expected,
+                PathBatches.onlyJobChangedTo(batch(quests)),
+                reason
+        );
     }
 
     @Test

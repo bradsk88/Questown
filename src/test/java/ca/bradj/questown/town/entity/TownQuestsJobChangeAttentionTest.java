@@ -68,7 +68,7 @@ class TownQuestsJobChangeAttentionTest {
         UUID batchUUID = UUID.randomUUID();
         MCQuestBatch.Inputs inputs = new MCQuestBatch.Inputs(batchUUID, null);
         MCQuest miner = MCQuest.jobChange(
-                batchUUID, null, OnboardingFilesOnDisk.minerJob()
+                batchUUID, null, OnboardingFilesOnDisk.onboardingMinerJob()
         );
         if (minerDone) {
             miner = miner.completed(null);

@@ -117,6 +117,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
     private @Nullable QuestBatchSeed pendingQuests = null;
 
     private final Function<String, Optional<QuestPath>> onboardingPaths;
+    private final OnboardingMinerBeat minerBeat;
 
     TownQuests() {
         this(OnboardingPaths::get);
@@ -124,6 +125,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
 
     TownQuests(Function<String, Optional<QuestPath>> onboardingPaths) {
         this.onboardingPaths = onboardingPaths;
+        this.minerBeat = new OnboardingMinerBeat(onboardingPaths, questBatches);
         questBatches.addChangeListener(this);
     }
 
@@ -957,28 +959,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
 
     /** True once the onboarding miner batch is done; the paths start here. */
     boolean atTheFork() {
-        return onboardingMinerJob()
-                .map(this::onboardingBatchForJobIsComplete)
-                .orElse(false);
-    }
-
-    private boolean onboardingBatchForJobIsComplete(ResourceLocation job) {
-        return questBatches.getAllBatches().stream()
-                .filter(b -> b.getAll().stream().anyMatch(q -> q.isOnboarding()
-                        && q.getType() == Quest.QuestType.JOB_CHANGE
-                        && job.equals(q.getWantedId())))
-                .anyMatch(b -> b.getAll().stream().allMatch(Quest::isComplete));
-    }
-
-    /**
-     * The job the miner beat's job change asks for, from its onboarding
-     * file. Empty when the file did not load.
-     */
-    private Optional<ResourceLocation> onboardingMinerJob() {
-        return onboardingPaths.apply(OnboardingPaths.MINER_ID)
-                .map(beat -> beat.batches().get(0))
-                .flatMap(PathBatches::jobChangedTo)
-                .map(JobID::toRL);
+        return minerBeat.isComplete();
     }
 
     /** Posts every path batch that is due: starters at the fork, then each batch whose prerequisites are done. Runs every tick. */
@@ -1104,13 +1085,8 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         return questBatches.includes(SchoolQuests::isSchoolQuest);
     }
 
-    boolean minerBeatPosted() {
-        return onboardingMinerJob()
-                .map(job -> questBatches.includes(
-                        q -> q.getType() == Quest.QuestType.JOB_CHANGE
-                                && job.equals(q.getWantedId())
-                ))
-                .orElse(false);
+    private boolean minerBeatPosted() {
+        return minerBeat.isPosted();
     }
 
     /**

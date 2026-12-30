@@ -7,6 +7,7 @@ import ca.bradj.questown.town.quests.MCQuestBatch;
 import ca.bradj.questown.town.quests.paths.QuestPath;
 import net.minecraft.resources.ResourceLocation;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -50,12 +51,19 @@ final class PathBatches {
         return qq;
     }
 
-    /** The job the batch's job change asks for, when it holds one. */
-    static Optional<JobID> jobChangedTo(QuestPath.Batch batch) {
-        return batch.quests().stream()
+    /**
+     * The job of the batch's job change. Empty unless the batch holds
+     * exactly one, so no job change is silently dropped.
+     */
+    static Optional<JobID> onlyJobChangedTo(QuestPath.Batch batch) {
+        List<JobID> jobs = batch.quests().stream()
                 .filter(s -> s.kind() == QuestPath.Kind.JOB_CHANGE)
                 .map(PathBatches::job)
-                .findFirst();
+                .toList();
+        if (jobs.size() != 1) {
+            return Optional.empty();
+        }
+        return Optional.of(jobs.get(0));
     }
 
     static void revealSkills(TutorialTownView view, QuestPath.Batch batch) {
