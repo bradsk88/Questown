@@ -4,6 +4,7 @@ import ca.bradj.questown.core.VillagerUUID;
 import ca.bradj.questown.core.advancements.TutorialTrigger;
 import ca.bradj.questown.jobs.JobID;
 import ca.bradj.questown.mc.Compat;
+import ca.bradj.questown.town.SchoolQuests;
 import ca.bradj.questown.town.quests.MCReward;
 import ca.bradj.questown.town.quests.MCQuest;
 import ca.bradj.questown.town.quests.MCQuestBatch;
@@ -53,12 +54,11 @@ class TownQuestsMinerOnboardingTest {
 
         MCQuestBatch batch = quests.questBatches.getAllBatches().iterator().next();
 
-        // The miner is learned at a school, so the batch asks for one too.
-        assertTrue(batch.getAll().stream().anyMatch(q -> q.getType() == Quest.QuestType.ROOM
-                && ca.bradj.questown.town.SchoolRooms.SCHOOL.equals(q.getWantedId())));
+        assertTrue(batch.getAll().stream()
+                .anyMatch(SchoolQuests::isSchoolQuest));
         MCQuest roomQuest = batch.getAll().stream()
                 .filter(q -> q.getType() == Quest.QuestType.ROOM)
-                .filter(q -> !ca.bradj.questown.town.SchoolRooms.SCHOOL.equals(q.getWantedId()))
+                .filter(q -> !SchoolQuests.isSchoolQuest(q))
                 .findFirst()
                 .orElseThrow();
         assertEquals(MINE_ROOM, roomQuest.getWantedId());
@@ -152,8 +152,7 @@ class TownQuestsMinerOnboardingTest {
         quests.addMiner(view());
 
         long schools = quests.questBatches.getAll().stream()
-                .filter(q -> q.getType() == Quest.QuestType.ROOM
-                        && ca.bradj.questown.town.SchoolRooms.SCHOOL.equals(q.getWantedId()))
+                .filter(SchoolQuests::isSchoolQuest)
                 .count();
         assertEquals(1, schools);
     }

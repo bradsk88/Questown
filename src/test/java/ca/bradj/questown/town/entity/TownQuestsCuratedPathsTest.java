@@ -2,6 +2,7 @@ package ca.bradj.questown.town.entity;
 
 import ca.bradj.questown.core.advancements.TutorialTrigger;
 import ca.bradj.questown.jobs.JobID;
+import ca.bradj.questown.town.SchoolQuests;
 import ca.bradj.questown.town.quests.MCQuest;
 import ca.bradj.questown.town.quests.MCQuestBatch;
 import ca.bradj.questown.town.quests.Quest;
@@ -104,10 +105,9 @@ class TownQuestsCuratedPathsTest {
 
         assertEquals(Set.of("start"), quests.pathBatchIds(OUTFITTER, false));
         List<MCQuest> start = tagged(quests, "start");
-        // The crafter is learned at a school, so the batch asks for one ahead of the job change.
+        // The crafter is learned at a school: its school quest is the 4th.
         assertEquals(4, start.size());
-        assertTrue(start.stream().anyMatch(q -> q.getType() == Quest.QuestType.ROOM
-                && ca.bradj.questown.town.SchoolRooms.SCHOOL.equals(q.getWantedId())));
+        assertTrue(start.stream().anyMatch(SchoolQuests::isSchoolQuest));
         assertTrue(start.stream().allMatch(Quest::isOnboarding), "plan ruling 22: the trunk's job-change treatment");
         assertTrue(start.stream().anyMatch(q -> q.getType() == Quest.QuestType.JOB_CHANGE
                 && q.getWantedId().equals(JobID.toRL(new JobID("crafter", "stick")))));

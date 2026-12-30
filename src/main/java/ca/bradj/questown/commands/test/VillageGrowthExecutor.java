@@ -77,6 +77,8 @@ public final class VillageGrowthExecutor {
     private static final int OBSERVE_INTERVAL = 400;
     private static final int MAX_TICKS = 24000 * 10; // 10 in-game days of headroom
     private static final int BUILDING_SIZE = 5; // outer wall span (3x3 interior)
+    /** The school building sits on the row the path runs use third. */
+    private static final int SCHOOL_BUILDING_Z = 22;
 
     private final ServerLevel level;
     private final MinecraftServer server;
@@ -226,12 +228,23 @@ public final class VillageGrowthExecutor {
             }
         }
         if (goal != Goal.PATHS_FINISHED) {
-            // Onboarding now asks for a school before a new profession, which takes a building the
-            // crafting room used to get.
-            buildOneBuilding(new BlockPos(origin.getX() + xs[0], origin.getY(), origin.getZ() + 22));
+            buildSchoolBuilding(xs[0]);
         }
         msg("Built " + buildingCorners.size() + " buildings (" + BUILDING_SIZE + "x" + BUILDING_SIZE + ", one door each); no doors registered");
         phase = Phase.PLACE_FLAG;
+    }
+
+    /**
+     * Onboarding asks for a school ahead of its first new profession, so a
+     * run without the path rows gets one more building for it.
+     */
+    private void buildSchoolBuilding(int x) {
+        BlockPos corner = new BlockPos(
+                origin.getX() + x,
+                origin.getY(),
+                origin.getZ() + SCHOOL_BUILDING_Z
+        );
+        buildOneBuilding(corner);
     }
 
     private int[] rowZs() {
