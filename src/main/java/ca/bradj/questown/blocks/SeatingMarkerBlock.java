@@ -29,7 +29,8 @@ import org.jetbrains.annotations.Nullable;
 /**
  * A flat seat for villagers on downtime. The white line is on the
  * {@link #FACING} edge, and a seated villager's feet point at it.
- * Right-clicking it with a {@link TownWand} turns it a quarter clockwise.
+ * Right-clicking it with a {@link TownWand} or another seating marker turns
+ * it a quarter clockwise.
  */
 public class SeatingMarkerBlock extends HorizontalDirectionalBlock {
     public static final String ID = "seating_marker_block";
@@ -104,13 +105,17 @@ public class SeatingMarkerBlock extends HorizontalDirectionalBlock {
             InteractionHand hand,
             BlockHitResult hit
     ) {
-        if (!(player.getItemInHand(hand).getItem() instanceof TownWand)) {
+        if (!turnsMarkers(player.getItemInHand(hand))) {
             return InteractionResult.PASS;
         }
         if (!level.isClientSide()) {
             level.setBlockAndUpdate(pos, rotated(state));
         }
         return InteractionResult.sidedSuccess(level.isClientSide());
+    }
+
+    private boolean turnsMarkers(ItemStack held) {
+        return held.getItem() instanceof TownWand || held.is(asItem());
     }
 
     private static BlockState rotated(BlockState state) {
