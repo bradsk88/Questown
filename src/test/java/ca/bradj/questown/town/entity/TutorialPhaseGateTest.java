@@ -377,28 +377,37 @@ class TutorialPhaseGateTest {
     @Test
     void storeRoomQuest_needsANewRoomAfterTheFirstStoreRoomWasUpgraded() {
         TownQuests quests = townWithUpgradedStoreRoom(room(0, 0));
-        MCQuest arrival = addArrivalStoreRoomQuest(quests);
+        UUID arrival = addArrivalStoreRoomBatch(quests);
 
         quests.markQuestAsComplete(room(0, 0), SpecialQuests.STORE_ROOM_SMALL);
-        assertFalse(isCompleteNow(quests, arrival),
+        assertFalse(isBatchCompleteNow(quests, arrival),
                 "the upgraded store room already served a store room quest");
 
         quests.markQuestAsComplete(room(10, 0), SpecialQuests.STORE_ROOM_SMALL);
-        assertTrue(isCompleteNow(quests, arrival),
+        assertTrue(isBatchCompleteNow(quests, arrival),
                 "a second, new store room completes the arrival's quest");
     }
 
     @Test
-    void storeRoomQuest_upgradeLeavesOtherRoomsUnclaimed() {
+    void storeRoomQuest_upgradedRoomStaysClaimedForItsOldRecipe() {
         TownQuests quests = townWithUpgradedStoreRoom(room(0, 0));
 
-        assertEquals(List.of(STORE_ROOM_MEDIUM), quests.questBatches.getAll()
-                .stream().map(Quest::getWantedId).toList(),
-                "the upgrade replaced the small store room quest");
+        List<ResourceLocation> wanted = quests.questBatches.getAll().stream()
+                .map(Quest::getWantedId)
+                .toList();
+        assertEquals(List.of(STORE_ROOM_MEDIUM), wanted,
+                "the upgrade removed the small store room quest");
         ResourceLocation small = SpecialQuests.STORE_ROOM_SMALL;
         assertTrue(quests.isClaimedFor(room(0, 0), small));
         assertTrue(quests.isClaimedFor(room(0, 0), STORE_ROOM_MEDIUM));
-        assertFalse(quests.isClaimedFor(room(10, 0), small));
+    }
+
+    @Test
+    void storeRoomQuest_upgradeLeavesOtherRoomsFreeForANewStoreRoom() {
+        TownQuests quests = townWithUpgradedStoreRoom(room(0, 0));
+
+        assertFalse(quests.isClaimedFor(
+                room(10, 0), SpecialQuests.STORE_ROOM_SMALL));
     }
 
     private TownQuests townWithUpgradedStoreRoom(MCRoom storeRoom) {
@@ -421,17 +430,17 @@ class TutorialPhaseGateTest {
         return quests;
     }
 
-    private static MCQuest addArrivalStoreRoomQuest(TownQuests quests) {
-        MCQuestBatch arrival =
-                new MCQuestBatch(UUID.randomUUID(), null, new NoOpReward());
+    private static UUID addArrivalStoreRoomBatch(TownQuests quests) {
+        UUID batch = UUID.randomUUID();
+        MCQuestBatch arrival = new MCQuestBatch(batch, null, new NoOpReward());
         arrival.addNewQuest(null, SpecialQuests.STORE_ROOM_SMALL);
         quests.questBatches.add(arrival);
-        return arrival.getAll().get(0);
+        return batch;
     }
 
-    private static boolean isCompleteNow(TownQuests quests, MCQuest posted) {
+    private static boolean isBatchCompleteNow(TownQuests quests, UUID batch) {
         return quests.questBatches.getAll().stream()
-                .filter(q -> q.getBatchUUID().equals(posted.getBatchUUID()))
+                .filter(q -> q.getBatchUUID().equals(batch))
                 .allMatch(Quest::isComplete);
     }
 

@@ -133,20 +133,24 @@ public class Quest<KEY, ROOM extends Room> implements Completable {
     }
 
     /**
-     * The recipe of the quest a completed upgrade replaced. Completing an
-     * upgrade removes the quest it replaced, so the upgrade stands for both.
+     * The recipe a completed room upgrade was converted from. Completing an
+     * upgrade removes the quest it was converted from, so the upgrade stands
+     * for both. Other quest types may keep other data in the same field.
      */
-    public Optional<KEY> replacedRecipe() {
-        if (!isComplete()) {
+    Optional<KEY> convertedFromRecipe() {
+        if (!isComplete() || type != QuestType.ROOM) {
             return Optional.empty();
         }
         return fromRecipeID();
     }
 
-    /** Whether this quest wants {@code recipe} or replaced a quest that did. */
+    /**
+     * Whether this quest wants {@code recipe} or is a completed upgrade that
+     * was converted from it.
+     */
     public boolean standsFor(KEY recipe) {
         return recipe.equals(recipeId)
-                || replacedRecipe().map(recipe::equals).orElse(false);
+                || convertedFromRecipe().map(recipe::equals).orElse(false);
     }
 
     public UUID getBatchUUID() {

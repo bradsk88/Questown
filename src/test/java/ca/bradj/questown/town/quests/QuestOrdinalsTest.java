@@ -47,7 +47,7 @@ class QuestOrdinalsTest {
     }
 
     @Test
-    void completedUpgradeCountsForTheRoomItReplaced() {
+    void completedUpgradeKeepsItsOldRoomsNumberSoTheNextOneIsNumberTwo() {
         VillagerUUID owner = VillagerUUID.from(UUID.randomUUID());
         TestQuest upgraded = TestQuest.upgrade(owner, 2, 1, COMPLETED);
         TestQuest open = room(1);
@@ -58,7 +58,19 @@ class QuestOrdinalsTest {
     }
 
     @Test
-    void openUpgradeLeavesTheNumberingAlone() {
+    void roomPostedBeforeTheUpgradeStaysNumberTwoBecauseItsOldRoomCameFirst() {
+        VillagerUUID owner = VillagerUUID.from(UUID.randomUUID());
+        TestQuest open = room(1);
+        TestQuest upgraded = TestQuest.upgrade(owner, 2, 1, COMPLETED);
+        TestQuest later = room(1);
+        Map<TestQuest, Integer> ordinals =
+                QuestOrdinals.of(List.of(open, upgraded, later));
+        assertEquals(2, ordinals.get(open));
+        assertEquals(3, ordinals.get(later));
+    }
+
+    @Test
+    void openUpgradeTakesNoNumberBecauseItsOldRoomQuestStillStands() {
         VillagerUUID owner = VillagerUUID.from(UUID.randomUUID());
         TestQuest done = TestQuest.standalone(owner, 1, COMPLETED);
         TestQuest upgrade = TestQuest.upgrade(owner, 2, 1, ACTIVE);

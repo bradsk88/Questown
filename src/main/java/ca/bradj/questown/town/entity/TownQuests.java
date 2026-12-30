@@ -1582,7 +1582,8 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
 
     /**
      * Whether {@code room} is already used for a quest wanting {@code q}, or
-     * for an upgrade of one: a room completes only one quest per recipe.
+     * for an upgrade converted from one: a room completes only one quest per
+     * recipe.
      */
     boolean isClaimedFor(MCRoom room, ResourceLocation q) {
         if (SpecialQuests.EMPTY_ROOM.equals(q)) {
