@@ -18,6 +18,7 @@ import net.minecraft.world.item.ItemStack;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 public class JobChangeConfirmScreen extends CompatContainerScreen<JobChangeConfirmMenu> {
 
@@ -71,17 +72,34 @@ public class JobChangeConfirmScreen extends CompatContainerScreen<JobChangeConfi
             int y
     ) {
         rootButtons.clear();
-        List<String> offered = PickableRoots.offered(menu.getPromisedRoot());
+        List<String> offered = offeredRoots();
         for (int i = 0; i < offered.size(); i++) {
             String root = offered.get(i);
+            // No promise at a school: "?" stands for a random new profession.
+            boolean random = shownRoot(root).isEmpty();
             Button b = this.addRenderableWidget(Compat.button(
-                    Compat.literal(""),
+                    Compat.literal(random ? "?" : ""),
                     pressed -> requestRootChange(root),
                     x + i * (ROOT_BUTTON_SIZE + 2), y,
                     ROOT_BUTTON_SIZE, ROOT_BUTTON_SIZE
             ));
             rootButtons.put(root, b);
         }
+    }
+
+    private List<String> offeredRoots() {
+        if (offersPromisedOrRandom()) {
+            return List.of(PickableRoots.SCHOOL);
+        }
+        return PickableRoots.offered(menu.getPromisedRoot());
+    }
+
+    /** The school's button shows the promised root, if there is one. */
+    private Optional<String> shownRoot(String root) {
+        if (PickableRoots.SCHOOL.equals(root)) {
+            return menu.getPromisedRoot();
+        }
+        return Optional.of(root);
     }
 
     private void requestRootChange(String root) {
@@ -111,7 +129,12 @@ public class JobChangeConfirmScreen extends CompatContainerScreen<JobChangeConfi
         }
         renderRootButtons(ctx);
         renderChangeText(ctx, jobIconX, bgY + menu.gathererInventoryYOffset);
-        this.tabs.renderTooltip(bgX, bgY, mouseX, mouseY, key -> this.showTooltip(Compat.translatable(key)));
+        if (showsVillagerTabs()) {
+            this.tabs.renderTooltip(
+                    bgX, bgY, mouseX, mouseY,
+                    key -> this.showTooltip(Compat.translatable(key))
+            );
+        }
         if (menu.usesFlagBop()) {
             Slot bopSlot = menu.slots.get(menu.slots.size() - 1);
             if (UtilClean.isCoordInBox(mouseX, mouseY, bgX + bopSlot.x, bgY + bopSlot.y, 16, 16)) {
@@ -120,7 +143,19 @@ public class JobChangeConfirmScreen extends CompatContainerScreen<JobChangeConfi
         }
     }
 
+    private boolean showsVillagerTabs() {
+        return menu.changeRootTab.showsVillagerTabs();
+    }
+
+    private boolean offersPromisedOrRandom() {
+        return menu.changeRootTab.rootChoices()
+                == RootChoices.PROMISED_OR_RANDOM;
+    }
+
     private boolean canPick(String root) {
+        if (offersPromisedOrRandom()) {
+            return PickableRoots.SCHOOL.equals(root);
+        }
         return PickableRoots.canPick(
                 root, menu.getPromisedRoot(), menu.currentRoot()
         );
@@ -128,10 +163,14 @@ public class JobChangeConfirmScreen extends CompatContainerScreen<JobChangeConfi
 
     private void renderRootButtons(RenderContext ctx) {
         rootButtons.forEach((root, b) -> {
-            ItemStack icon = VillagerAdvancements.rootIcon(root);
-            ctx.renderItemAndDecorations(icon, b.getX() + 2, b.getY() + 2);
+            Optional<String> shown = shownRoot(root);
+            shown.ifPresent(r -> ctx.renderItemAndDecorations(
+                    VillagerAdvancements.rootIcon(r), b.getX() + 2, b.getY() + 2
+            ));
             if (b.isHoveredOrFocused()) {
-                this.showTooltip(Compat.translatable("jobs." + root));
+                this.showTooltip(Compat.translatable(shown
+                        .map(r -> "jobs." + r)
+                        .orElse("menu.school.random_root")));
             }
         });
     }
@@ -187,7 +226,9 @@ public class JobChangeConfirmScreen extends CompatContainerScreen<JobChangeConfi
         int bgX = (this.width - backgroundWidth) / 2;
         int bgY = (this.height - backgroundHeight) / 2;
         this.background.draw(ctx, bgX, bgY, backgroundWidth, backgroundHeight);
-        this.tabs.draw(ctx, bgX, bgY);
+        if (showsVillagerTabs()) {
+            this.tabs.draw(ctx, bgX, bgY);
+        }
         renderInventory(ctx);
     }
 
@@ -217,7 +258,7 @@ public class JobChangeConfirmScreen extends CompatContainerScreen<JobChangeConfi
     ) {
         int x = (this.width - backgroundWidth) / 2;
         int y = (this.height - backgroundHeight) / 2;
-        if (tabs.mouseClicked(x, y, mouseX, mouseY)) {
+        if (showsVillagerTabs() && tabs.mouseClicked(x, y, mouseX, mouseY)) {
             return true;
         }
         return super.mouseClicked(mouseX, mouseY, p_97750_);
