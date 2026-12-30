@@ -232,7 +232,7 @@ public record RenderContext(
      * 1.19.2's item renderer draws through the model-view stack, not this pose,
      * so items follow a translated pane only if the pose is applied there too.
      */
-    private void withPoseOnModelView(Runnable draw) {
+    void withPoseOnModelView(Runnable draw) {
         PoseStack modelView = RenderSystem.getModelViewStack();
         modelView.pushPose();
         modelView.mulPoseMatrix(gui.last().pose());

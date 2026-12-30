@@ -124,7 +124,7 @@ public class FlagTabs extends Tabs implements SubUI {
             @Nullable String activeTabKey
     ) {
         return new Tab(
-                (rc, x, y) -> GiftTabIcon.draw(rc, x + 11, y + 8),
+                (rc, x, y) -> GiftTabIcon.draw(rc, x + 10, y + 7),
                 setScreen(giftScreenFn),
                 GIFT_TAB_KEY,
                 isSelected(GIFT_TAB_KEY, activeTabKey),
