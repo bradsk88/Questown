@@ -1,5 +1,6 @@
 package ca.bradj.questown.blocks;
 
+import ca.bradj.questown.core.ClientConfig;
 import ca.bradj.questown.items.TownWand;
 import ca.bradj.questown.mc.Compat;
 import ca.bradj.questown.mc.CompatBlockColor;
@@ -128,8 +129,11 @@ public class SeatingMarkerBlock extends HorizontalDirectionalBlock {
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        // A player who hid seating markers (the flag's Settings tab) sees nothing here; the outline and the seat stay.
-        return ca.bradj.questown.core.ClientConfig.seatingMarkersHidden() ? RenderShape.INVISIBLE : RenderShape.MODEL;
+        // Hidden per player (ClientConfig). Only the model goes, so the
+        // outline and the seat stay.
+        return ClientConfig.seatingMarkersHidden()
+                ? RenderShape.INVISIBLE
+                : RenderShape.MODEL;
     }
 
     @Override

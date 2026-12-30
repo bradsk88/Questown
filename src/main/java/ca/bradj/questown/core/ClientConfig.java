@@ -2,30 +2,39 @@ package ca.bradj.questown.core;
 
 import ca.bradj.questown.loader.ConfigBuilder;
 import ca.bradj.questown.loader.ConfigSpec;
-import ca.bradj.questown.loader.ConfigValue;
 import ca.bradj.questown.loader.Loader;
+import ca.bradj.questown.loader.MutableConfigValue;
 
-/** Settings for this player's game only, kept in questown-client.toml. */
+/**
+ * Per-player display choices, kept on the client so one player's view never
+ * changes another's.
+ */
 public class ClientConfig {
 
-    public static final ConfigBuilder BUILDER = Loader.configBuilder();
+    private static final ConfigBuilder BUILDER = Loader.configBuilder();
     public static final ConfigSpec SPEC;
 
     public static final String FILENAME = "questown-client.toml";
 
-    public static final ConfigValue<Boolean> HIDE_SEATING_MARKERS;
+    private static final MutableConfigValue<Boolean> HIDE_SEATING_MARKERS;
 
     static {
         BUILDER.push("Questown.Client.Display");
         HIDE_SEATING_MARKERS = BUILDER.comment(
-                "Seating markers draw nothing for this player (the flag's Settings tab toggles it). Villagers still sit on them."
-        ).define("HideSeatingMarkers", false);
+                "Hides seating markers from this player's view. Villagers"
+                        + " still sit on them, and other players still see"
+                        + " them."
+        ).defineMutable("HideSeatingMarkers", false);
         BUILDER.pop();
         SPEC = BUILDER.build();
     }
 
-    /** Whether seating markers are hidden here. Always false on a dedicated server, which loads no client config. */
+    /** Always false on a dedicated server, which loads no client config. */
     public static boolean seatingMarkersHidden() {
-        return Loader.isClient() && Boolean.TRUE.equals(HIDE_SEATING_MARKERS.get());
+        return Loader.isClient() && HIDE_SEATING_MARKERS.get();
+    }
+
+    public static void setSeatingMarkersHidden(boolean hidden) {
+        HIDE_SEATING_MARKERS.setAndSave(hidden);
     }
 }

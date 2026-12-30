@@ -1,11 +1,12 @@
 package ca.bradj.questown.loader.forge;
 
 import ca.bradj.questown.loader.ConfigValue;
+import ca.bradj.questown.loader.MutableConfigValue;
 import net.minecraftforge.common.ForgeConfigSpec;
 import org.jetbrains.annotations.Nullable;
 
 /** Forge 1.19.2 {@link ConfigValue}. */
-public final class ForgeConfigValue<T> implements ConfigValue<T> {
+public final class ForgeConfigValue<T> implements MutableConfigValue<T> {
     private final ForgeConfigSpec.ConfigValue<T> value;
 
     public ForgeConfigValue(ForgeConfigSpec.ConfigValue<T> value) {
@@ -25,7 +26,7 @@ public final class ForgeConfigValue<T> implements ConfigValue<T> {
     }
 
     @Override
-    public void set(T v) {
+    public void setAndSave(T v) {
         value.set(v);
         value.save();
     }

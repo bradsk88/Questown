@@ -21,11 +21,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.List;
 
-/**
- * The flag's Settings tab: this player's notifications on or off, this
- * player's seating markers shown or hidden, then "Begin moving this town"
- * and "Cancel moving".
- */
+/** The flag's Settings tab: per-player toggles and moving the town. */
 public class FlagSettingsScreen extends CompatContainerScreen<FlagSettingsMenu> {
     private static final int backgroundWidth = 176;
     private static final int MARGIN = 12;
@@ -44,7 +40,7 @@ public class FlagSettingsScreen extends CompatContainerScreen<FlagSettingsMenu> 
     private int panelHeight;
     private int titleY;
     private int notifyButtonY;
-    private int seatButtonY;
+    private int seatingMarkersButtonY;
     private int moveButtonY;
     private int moveHintY;
     private boolean moveArmed;
@@ -74,7 +70,7 @@ public class FlagSettingsScreen extends CompatContainerScreen<FlagSettingsMenu> 
         return Compat.translatable("menu.flag_settings.notifications.off");
     }
 
-    private static Component seatsLabel() {
+    private static Component seatingMarkersLabel() {
         if (ClientConfig.seatingMarkersHidden()) {
             return Compat.translatable(
                     "menu.flag_settings.seating_markers.hidden"
@@ -83,8 +79,8 @@ public class FlagSettingsScreen extends CompatContainerScreen<FlagSettingsMenu> 
         return Compat.translatable("menu.flag_settings.seating_markers.shown");
     }
 
-    private static Component seatsDesc() {
-        return Compat.translatable("menu.flag_settings.seating_markers.desc");
+    private static Component seatingMarkersDesc() {
+        return Compat.translatable("menu.flag_settings.seating_markers_desc");
     }
 
     private static Component moveNeedsVillager() {
@@ -127,7 +123,7 @@ public class FlagSettingsScreen extends CompatContainerScreen<FlagSettingsMenu> 
         y += wrappedHeight(title()) + BLOCK_PAD;
         notifyButtonY = y;
         y += BTN_HEIGHT + BLOCK_PAD;
-        seatButtonY = y;
+        seatingMarkersButtonY = y;
         y += BTN_HEIGHT + BLOCK_PAD;
         if (showMove) {
             moveButtonY = y;
@@ -145,14 +141,8 @@ public class FlagSettingsScreen extends CompatContainerScreen<FlagSettingsMenu> 
         computeLayout();
         int bgX = (this.width - backgroundWidth) / 2;
         int bgY = (this.height - panelHeight) / 2;
-        this.addRenderableWidget(Compat.button(
-                notifyLabel(), this::onToggleNotifications,
-                bgX + MARGIN, bgY + notifyButtonY, TEXT_WIDTH, BTN_HEIGHT
-        ));
-        this.addRenderableWidget(Compat.button(
-                seatsLabel(), this::onToggleSeats,
-                bgX + MARGIN, bgY + seatButtonY, TEXT_WIDTH, BTN_HEIGHT
-        ));
+        addNotificationsButton(bgX, bgY);
+        addSeatingMarkersButton(bgX, bgY);
         if (!showMove) {
             return;
         }
@@ -164,6 +154,21 @@ public class FlagSettingsScreen extends CompatContainerScreen<FlagSettingsMenu> 
         ));
     }
 
+    private void addNotificationsButton(int bgX, int bgY) {
+        this.addRenderableWidget(Compat.button(
+                notifyLabel(), this::onToggleNotifications,
+                bgX + MARGIN, bgY + notifyButtonY, TEXT_WIDTH, BTN_HEIGHT
+        ));
+    }
+
+    private void addSeatingMarkersButton(int bgX, int bgY) {
+        this.addRenderableWidget(Compat.button(
+                seatingMarkersLabel(), this::onToggleSeatingMarkers,
+                bgX + MARGIN, bgY + seatingMarkersButtonY,
+                TEXT_WIDTH, BTN_HEIGHT
+        ));
+    }
+
     private void onToggleNotifications(Button btn) {
         notificationsOn = !notificationsOn;
         btn.setMessage(notifyLabel());
@@ -172,13 +177,14 @@ public class FlagSettingsScreen extends CompatContainerScreen<FlagSettingsMenu> 
         );
     }
 
-    // This player's view only, so one click: save it and redraw the loaded
-    // chunks with or without the markers.
-    private void onToggleSeats(Button btn) {
-        ClientConfig.HIDE_SEATING_MARKERS.set(
+    // Only this player's view changes, so one click, with no confirm as
+    // moving has. The render shape is baked into the chunk meshes, so they
+    // must rebuild before the change shows.
+    private void onToggleSeatingMarkers(Button btn) {
+        ClientConfig.setSeatingMarkersHidden(
                 !ClientConfig.seatingMarkersHidden()
         );
-        btn.setMessage(seatsLabel());
+        btn.setMessage(seatingMarkersLabel());
         Minecraft.getInstance().levelRenderer.allChanged();
     }
 
@@ -209,8 +215,8 @@ public class FlagSettingsScreen extends CompatContainerScreen<FlagSettingsMenu> 
         if (isOverButton(mouseX, mouseY, x, bgY + notifyButtonY)) {
             showTooltip(notifyDesc());
         }
-        if (isOverButton(mouseX, mouseY, x, bgY + seatButtonY)) {
-            showTooltip(seatsDesc());
+        if (isOverButton(mouseX, mouseY, x, bgY + seatingMarkersButtonY)) {
+            showTooltip(seatingMarkersDesc());
         }
         if (!showMove) {
             ctx.darkTextWrap(new Coordinate(x, bgY + moveHintY), TEXT_WIDTH,

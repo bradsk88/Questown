@@ -1,5 +1,6 @@
 package ca.bradj.questown;
 
+import ca.bradj.questown.core.ClientConfig;
 import ca.bradj.questown.core.Config;
 import ca.bradj.questown.core.RecipeItemConfig;
 import ca.bradj.questown.loader.Loader;
@@ -31,7 +32,9 @@ public class Questown {
     public static void registerConfigs() {
         Loader.registerConfig(Loader.ConfigType.SERVER, Config.SPEC, Config.FILENAME);
         Loader.registerConfig(Loader.ConfigType.SERVER, RecipeItemConfig.SPEC, RecipeItemConfig.FILENAME);
-        Loader.registerConfig(Loader.ConfigType.CLIENT, ca.bradj.questown.core.ClientConfig.SPEC, ca.bradj.questown.core.ClientConfig.FILENAME);
+        Loader.registerConfig(
+                Loader.ConfigType.CLIENT, ClientConfig.SPEC, ClientConfig.FILENAME
+        );
     }
 
     public static void onCommonSetup() {
