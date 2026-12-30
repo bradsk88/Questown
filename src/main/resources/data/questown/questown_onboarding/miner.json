@@ -7,7 +7,7 @@
       "quests": [
         {
           "job_change": "miner/coal",
-          "flavor_text": "Your town needs a miner. Teach a villager the miner job so coal stops being hand-fed."
+          "flavor_text": "Your town needs a miner. Make a villager a miner at the school."
         },
         {
           "item": "minecraft:wooden_pickaxe",

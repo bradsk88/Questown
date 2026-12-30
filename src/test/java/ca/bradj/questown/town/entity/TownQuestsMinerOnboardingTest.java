@@ -183,8 +183,8 @@ class TownQuestsMinerOnboardingTest {
                         Quest.QuestType.JOB_CHANGE,
                         JobID.toRL(MINER),
                         1,
-                        "Your town needs a miner. Teach a villager the miner"
-                                + " job so coal stops being hand-fed."
+                        "Your town needs a miner. Make a villager a miner"
+                                + " at the school."
                 ),
                 new Asked(
                         Quest.QuestType.ITEM,
