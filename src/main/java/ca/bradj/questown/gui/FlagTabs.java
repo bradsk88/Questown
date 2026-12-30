@@ -196,6 +196,24 @@ public class FlagTabs extends Tabs implements SubUI {
         return OpenFlagMenuMessage.VILLAGERS;
     }
 
+    /**
+     * {@link #initialFlagTab(boolean, boolean, boolean, boolean, boolean)}
+     * for a flag's tab info. The Blocks of Progress dot only counts while
+     * the player has not seen that tab.
+     */
+    public static String initialFlagTab(
+            FlagTabsEmbedding.FlagInfo info,
+            boolean bopTabUnseenByPlayer
+    ) {
+        return initialFlagTab(
+                info.bopFull(),
+                info.villagersTabAttention(),
+                info.bopTabAttention() && bopTabUnseenByPlayer,
+                info.questsTabAttention(),
+                info.showEconTab() && info.bonusFoodAvailable()
+        );
+    }
+
     public static Collection<String> allExcept(String except) {
         ImmutableList<String> all = ImmutableList.of(
                 OpenFlagMenuMessage.VILLAGERS,

@@ -1,6 +1,7 @@
 package ca.bradj.questown.core.network;
 
 import ca.bradj.questown.QT;
+import ca.bradj.questown.blocks.TownFlagBlock;
 import ca.bradj.questown.core.init.TilesInit;
 import ca.bradj.questown.gui.TownBlockofProgressMenu;
 import ca.bradj.questown.town.entity.TownFlagBlockEntity;
@@ -47,11 +48,31 @@ public record GiveBOPMessage(BlockPos flagPos) {
                 return;
             }
             flag.ejectBlockOfProgress(sender);
+            showFlagAfterTake(sender, flag);
+        });
+
+    }
+
+    /**
+     * Keeps the Blocks of Progress tab open while the flag holds any, and
+     * moves to the flag's default tab once it holds none.
+     */
+    private static void showFlagAfterTake(
+            ServerPlayer sender,
+            TownFlagBlockEntity flag
+    ) {
+        if (flag.getBlocksOfProgress() > 0) {
             QuestownNetwork.sendToPlayer(sender, new SyncBopDepositsMessage(
                     flag.getInfo(), flag.depositedBopRootJobs()
             ));
-        });
-
+            return;
+        }
+        flag.menus.showUI(
+                sender,
+                TownFlagBlock.defaultFlagTab(flag, sender),
+                flag.getInfo(),
+                flag.getBlocksOfProgress()
+        );
     }
 
     private boolean hasThisFlagsTabOpen(ServerPlayer sender) {
