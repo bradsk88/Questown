@@ -1540,11 +1540,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         q.addNewQuest(MCQuest.skillUnlock(batchUUID, null, ONBOARDING_COOK_JOB.rootId()));
 
         MCQuest coalQuest = MCQuest.item(batchUUID, null, Compat.getItemId(Items.COAL), COOK_COAL_COUNT);
-        coalQuest.setFlavorText(String.format(
-                "The cook's furnace needs fuel. "
-                        + "Place %d coal in your store room chest.",
-                COOK_COAL_COUNT
-        ));
+        coalQuest.setFlavorText(cookCoalFlavorText());
         q.addNewQuest(coalQuest);
 
         // This batch brings villager 3, so the bedroom becomes a big bedroom.
@@ -1554,6 +1550,11 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         markOnboarding(qq);
         questBatches.add(qq);
         QT.QUESTS_LOGGER.info("Cook follow-up batch posted (cooked food + cook skill + coal) on cook unlock");
+    }
+
+    private static String cookCoalFlavorText() {
+        return "The cook's furnace needs fuel. Place " + COOK_COAL_COUNT
+                + " coal in your store room chest.";
     }
 
     private void addQuestForNewJobRoom(
