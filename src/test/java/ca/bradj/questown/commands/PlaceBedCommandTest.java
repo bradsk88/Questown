@@ -3,8 +3,8 @@ package ca.bradj.questown.commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.block.state.properties.BedPart;
 import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -12,15 +12,15 @@ import org.junit.jupiter.params.provider.MethodSource;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 
-/** What place_bed tells the player who ran it. */
 class PlaceBedCommandTest {
 
     private static final BlockPos FOOT = new BlockPos(10, 64, -20);
     private static final BlockPos HEAD = FOOT.relative(Direction.EAST);
 
-    private record Case(
+    private record SpotCase(
             String why,
             Set<BlockPos> unloaded,
             Set<BlockPos> outsideBorder,
@@ -32,19 +32,20 @@ class PlaceBedCommandTest {
         }
     }
 
-    static Stream<Arguments> cases() {
+    static Stream<Arguments> spotCases() {
         return Stream.of(
-                new Case("both halves loaded and inside the border",
+                new SpotCase("a loaded spot inside the border gives no failure",
                         Set.of(), Set.of(), Optional.empty()),
-                new Case("a head in an unloaded chunk fails",
+                new SpotCase("a head in an unloaded chunk is named",
                         Set.of(HEAD), Set.of(),
                         Optional.of("Can't place a bed: its head at "
                                 + "11 64 -20 is not loaded")),
-                new Case("a head beyond the world border fails",
+                new SpotCase("a head beyond the world border is named",
                         Set.of(), Set.of(HEAD),
                         Optional.of("Can't place a bed: its head at "
                                 + "11 64 -20 is outside the world border")),
-                new Case("a foot beyond the world border fails",
+                new SpotCase("with both halves past the border, "
+                        + "the foot is named first",
                         Set.of(), Set.of(FOOT, HEAD),
                         Optional.of("Can't place a bed: its foot at "
                                 + "10 64 -20 is outside the world border"))
@@ -52,8 +53,8 @@ class PlaceBedCommandTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @MethodSource("cases")
-    void whyBedCannotGoAt(Case c) {
+    @MethodSource("spotCases")
+    void whyBedCannotGoAt_namesTheFirstHalfThatCannotHoldABed(SpotCase c) {
         Predicate<BlockPos> isLoaded = pos -> !c.unloaded.contains(pos);
         Predicate<BlockPos> isInsideBorder =
                 pos -> !c.outsideBorder.contains(pos);
@@ -65,19 +66,40 @@ class PlaceBedCommandTest {
         Assertions.assertEquals(c.expectedFailure, failure);
     }
 
-    @Test
-    void placedMessage_namesTheFoot() {
-        Assertions.assertEquals(
-                "Placed a bed at 10 64 -20",
-                PlaceBedCommand.placedMessage(FOOT).getString()
-        );
+    private record MessageCase(
+            String why,
+            Supplier<Component> message,
+            String expected
+    ) {
+        @Override
+        public String toString() {
+            return why;
+        }
     }
 
-    @Test
-    void notPlacedMessage_namesTheFoot() {
-        Assertions.assertEquals(
-                "Could not place a bed at 10 64 -20",
-                PlaceBedCommand.notPlacedMessage(FOOT).getString()
-        );
+    static Stream<Arguments> messageCases() {
+        return Stream.of(
+                new MessageCase("a placed bed is named by its foot",
+                        () -> PlaceBedCommand.placedMessage(FOOT),
+                        "Placed a bed at 10 64 -20"),
+                new MessageCase("a refused foot is named by its own spot",
+                        () -> PlaceBedCommand.refusedMessage(
+                                FOOT, Direction.EAST, BedPart.FOOT
+                        ),
+                        "Can't place a bed: its foot at 10 64 -20 "
+                                + "was refused"),
+                new MessageCase("a refused head is named by its own spot",
+                        () -> PlaceBedCommand.refusedMessage(
+                                FOOT, Direction.EAST, BedPart.HEAD
+                        ),
+                        "Can't place a bed: its head at 11 64 -20 "
+                                + "was refused")
+        ).map(Arguments::of);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("messageCases")
+    void messages_nameTheSpotSoThePlayerCanFindIt(MessageCase c) {
+        Assertions.assertEquals(c.expected, c.message.get().getString());
     }
 }

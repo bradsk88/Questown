@@ -1,6 +1,6 @@
 package ca.bradj.questown.town.rooms;
 
-import ca.bradj.questown.blocks.WholeBeds;
+import ca.bradj.questown.blocks.LoneBedHalves;
 import ca.bradj.questown.core.Config;
 import ca.bradj.questown.town.WallDetection;
 import ca.bradj.questown.town.entity.TownRooms;
@@ -136,7 +136,7 @@ public class MultiLevelRoomDetector {
         Collection<BlockPos> roomBlocks = recipe.get()
                                                 .getContainedBlocks()
                                                 .keySet();
-        if (!WholeBeds.removeLoneHalves(level, roomBlocks)) {
+        if (!LoneBedHalves.removeAll(level, roomBlocks)) {
             return recipe;
         }
         return detectRecipes(room);

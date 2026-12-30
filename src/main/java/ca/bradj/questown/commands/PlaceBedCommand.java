@@ -13,6 +13,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.state.properties.BedPart;
 
 import java.util.Optional;
 import java.util.function.Predicate;
@@ -44,18 +45,9 @@ public class PlaceBedCommand {
             Direction facing
     ) {
         ServerLevel level = source.getLevel();
-        Optional<Component> problem = whyBedCannotGoAt(
-                foot,
-                facing,
-                level::hasChunkAt,
-                level.getWorldBorder()::isWithinBounds
-        );
+        Optional<Component> problem = placeOrSayWhyNot(level, foot, facing);
         if (problem.isPresent()) {
             source.sendFailure(problem.get());
-            return 0;
-        }
-        if (!WholeBeds.place(level, foot, facing)) {
-            source.sendFailure(notPlacedMessage(foot));
             return 0;
         }
         QT.FLAG_LOGGER.info(
@@ -67,35 +59,56 @@ public class PlaceBedCommand {
         return 1;
     }
 
+    private static Optional<Component> placeOrSayWhyNot(
+            ServerLevel level,
+            BlockPos foot,
+            Direction facing
+    ) {
+        Optional<Component> problem = whyBedCannotGoAt(level, foot, facing);
+        if (problem.isPresent()) {
+            return problem;
+        }
+        return WholeBeds.place(level, foot, facing)
+                        .map(refused -> refusedMessage(foot, facing, refused));
+    }
+
+    private static Optional<Component> whyBedCannotGoAt(
+            ServerLevel level,
+            BlockPos foot,
+            Direction facing
+    ) {
+        return whyBedCannotGoAt(
+                foot,
+                facing,
+                level::hasChunkAt,
+                level.getWorldBorder()::isWithinBounds
+        );
+    }
+
+    /**
+     * Checks the head is loaded and both halves are inside the border. The
+     * foot's loading is checked when the command reads its argument.
+     */
     static Optional<Component> whyBedCannotGoAt(
             BlockPos foot,
             Direction facing,
             Predicate<BlockPos> isLoaded,
             Predicate<BlockPos> isInsideBorder
     ) {
-        return whyHalfCannotGoAt("foot", foot, isLoaded, isInsideBorder)
-                .or(() -> whyHalfCannotGoAt(
-                        "head",
-                        foot.relative(facing),
-                        isLoaded,
-                        isInsideBorder
-                ));
-    }
-
-    private static Optional<Component> whyHalfCannotGoAt(
-            String halfName,
-            BlockPos pos,
-            Predicate<BlockPos> isLoaded,
-            Predicate<BlockPos> isInsideBorder
-    ) {
-        if (!isLoaded.test(pos)) {
+        BlockPos head = foot.relative(facing);
+        if (!isInsideBorder.test(foot)) {
             return Optional.of(cannotPlaceMessage(
-                    halfName, pos, "is not loaded"
+                    BedPart.FOOT, foot, "is outside the world border"
             ));
         }
-        if (!isInsideBorder.test(pos)) {
+        if (!isLoaded.test(head)) {
             return Optional.of(cannotPlaceMessage(
-                    halfName, pos, "is outside the world border"
+                    BedPart.HEAD, head, "is not loaded"
+            ));
+        }
+        if (!isInsideBorder.test(head)) {
+            return Optional.of(cannotPlaceMessage(
+                    BedPart.HEAD, head, "is outside the world border"
             ));
         }
         return Optional.empty();
@@ -105,18 +118,23 @@ public class PlaceBedCommand {
         return Component.literal("Placed a bed at " + xyz(foot));
     }
 
-    static Component notPlacedMessage(BlockPos foot) {
-        return Component.literal("Could not place a bed at " + xyz(foot));
+    static Component refusedMessage(
+            BlockPos foot,
+            Direction facing,
+            BedPart refused
+    ) {
+        BlockPos pos = refused == BedPart.FOOT ? foot : foot.relative(facing);
+        return cannotPlaceMessage(refused, pos, "was refused");
     }
 
     private static Component cannotPlaceMessage(
-            String halfName,
+            BedPart half,
             BlockPos pos,
             String problem
     ) {
         return Component.literal(String.format(
                 "Can't place a bed: its %s at %s %s",
-                halfName, xyz(pos), problem
+                half.getSerializedName(), xyz(pos), problem
         ));
     }
 
