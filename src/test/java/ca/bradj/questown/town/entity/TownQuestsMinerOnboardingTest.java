@@ -4,6 +4,7 @@ import ca.bradj.questown.core.VillagerUUID;
 import ca.bradj.questown.core.advancements.TutorialTrigger;
 import ca.bradj.questown.jobs.JobID;
 import ca.bradj.questown.mc.Compat;
+import ca.bradj.questown.town.SchoolQuests;
 import ca.bradj.questown.town.quests.MCReward;
 import ca.bradj.questown.town.quests.MCQuest;
 import ca.bradj.questown.town.quests.MCQuestBatch;
@@ -53,8 +54,11 @@ class TownQuestsMinerOnboardingTest {
 
         MCQuestBatch batch = quests.questBatches.getAllBatches().iterator().next();
 
+        assertTrue(batch.getAll().stream()
+                .anyMatch(SchoolQuests::isSchoolQuest));
         MCQuest roomQuest = batch.getAll().stream()
                 .filter(q -> q.getType() == Quest.QuestType.ROOM)
+                .filter(q -> !SchoolQuests.isSchoolQuest(q))
                 .findFirst()
                 .orElseThrow();
         assertEquals(MINE_ROOM, roomQuest.getWantedId());
@@ -139,5 +143,17 @@ class TownQuestsMinerOnboardingTest {
                 return new NoOpReward();
             }
         };
+    }
+
+    @Test
+    void aTownAsksForOneSchool_notOnePerJobChange() {
+        TownQuests quests = new TownQuests();
+        quests.addMiner(view());
+        quests.addMiner(view());
+
+        long schools = quests.questBatches.getAll().stream()
+                .filter(SchoolQuests::isSchoolQuest)
+                .count();
+        assertEquals(1, schools);
     }
 }
