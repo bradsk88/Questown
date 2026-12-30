@@ -3,41 +3,39 @@ package ca.bradj.questown.gui;
 import ca.bradj.questown.town.quests.Quest;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 class QuestCardProgressTest {
 
-    @Test
-    void anOpenItemQuestShowsTheLiveCount() {
+    @ParameterizedTest
+    @EnumSource(
+            value = Quest.QuestType.class,
+            names = {"ITEM", "LOOT", "VILLAGER_LEVEL"}
+    )
+    void anOpenCountedQuestShowsTheLiveCount(Quest.QuestType type) {
         Assertions.assertEquals(7, QuestCardProgress.shown(
-                Quest.QuestType.ITEM, Quest.QuestStatus.ACTIVE, 7
+                type, Quest.QuestStatus.ACTIVE, 7
         ));
     }
 
-    @Test
-    void aCompletedItemQuestShowsNoCount() {
+    @ParameterizedTest
+    @EnumSource(
+            value = Quest.QuestType.class,
+            names = {"ITEM", "LOOT", "VILLAGER_LEVEL"}
+    )
+    void aCompletedQuestShowsNoCountBecauseItsCheckMarkSaysDone(
+            Quest.QuestType type
+    ) {
         Assertions.assertNull(QuestCardProgress.shown(
-                Quest.QuestType.ITEM, Quest.QuestStatus.COMPLETED, 8
+                type, Quest.QuestStatus.COMPLETED, 8
         ));
     }
 
     @Test
-    void aCompletedLootQuestShowsNoCount() {
+    void anOpenQuestWithNoProgressYetShowsNoCount() {
         Assertions.assertNull(QuestCardProgress.shown(
-                Quest.QuestType.LOOT, Quest.QuestStatus.COMPLETED, 3
-        ));
-    }
-
-    @Test
-    void aCompletedVillagerLevelQuestShowsNoCount() {
-        Assertions.assertNull(QuestCardProgress.shown(
-                Quest.QuestType.VILLAGER_LEVEL, Quest.QuestStatus.COMPLETED, 1
-        ));
-    }
-
-    @Test
-    void anOpenVillagerLevelQuestShowsTheHighestLevel() {
-        Assertions.assertEquals(1, QuestCardProgress.shown(
-                Quest.QuestType.VILLAGER_LEVEL, Quest.QuestStatus.ACTIVE, 1
+                Quest.QuestType.ITEM, Quest.QuestStatus.ACTIVE, null
         ));
     }
 
