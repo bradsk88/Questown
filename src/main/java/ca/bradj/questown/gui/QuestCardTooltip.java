@@ -4,7 +4,6 @@ import com.google.common.collect.ImmutableList;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
-import java.util.function.Supplier;
 
 final class QuestCardTooltip {
 
@@ -25,22 +24,23 @@ final class QuestCardTooltip {
     }
 
     /**
-     * A quest's own flavor text replaces the text its kind gives the card.
-     * The grey click hint stays under either.
+     * A quest's own flavor text replaces the text its Quest.QuestType gives
+     * the card. The click hint lines follow whichever text is shown; null
+     * type text with no flavor text means the card has no tooltip.
      */
     static <T> @Nullable List<T> cardLines(
             List<T> flavorLines,
-            Supplier<@Nullable List<T>> kindLines,
-            @Nullable T clickHint
+            @Nullable List<T> typeLines,
+            List<T> clickHintLines
     ) {
-        List<T> text = flavorLines.isEmpty() ? kindLines.get() : flavorLines;
+        List<T> text = flavorLines.isEmpty() ? typeLines : flavorLines;
         if (text == null) {
             return null;
         }
-        if (clickHint == null) {
-            return text;
-        }
-        return ImmutableList.<T>builder().addAll(text).add(clickHint).build();
+        return ImmutableList.<T>builder()
+                .addAll(text)
+                .addAll(clickHintLines)
+                .build();
     }
 
     /** A locked card keeps its flavor text hidden until it unlocks. */
