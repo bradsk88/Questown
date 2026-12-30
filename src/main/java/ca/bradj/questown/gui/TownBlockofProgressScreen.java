@@ -9,6 +9,7 @@ import ca.bradj.questown.mc.Compat;
 import com.google.common.collect.ImmutableList;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.renderer.Rect2i;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.entity.player.Inventory;
@@ -23,7 +24,9 @@ public class TownBlockofProgressScreen extends CompatContainerScreen<TownBlockof
     private static final int backgroundHeight = 166;
     private static final int BUTTON_HEIGHT = 20;
     private static final int BUTTON_MARGIN = 6;
-    private final FlagTabs tabs;
+    private static final String TAB_KEY = "tooltips.blocks_of_progress";
+    private FlagTabs tabs;
+    private final BopTakeButton takeButton = new BopTakeButton();
 
     public static EconomicsUpdate lastUpdate = new EconomicsUpdate(ImmutableList.of());
     private final NineSlice background;
@@ -46,17 +49,38 @@ public class TownBlockofProgressScreen extends CompatContainerScreen<TownBlockof
         super.imageHeight = 220;
 
         this.background = GuiArt.getRecipeGuiBackground();
-        this.tabs = FlagTabs.forMenu(menu, "tooltips.blocks_of_progress");
+        this.tabs = FlagTabs.forMenu(menu, TAB_KEY);
+    }
+
+    /** The server's deposits after a take; the screen stays open. */
+    void syncDeposits(
+            FlagTabsEmbedding.FlagInfo flagInfo,
+            ImmutableList<String> bopRootJobs
+    ) {
+        if (!flagInfo.flagPos().equals(menu.getFlagInfo().flagPos())) {
+            return;
+        }
+        menu.syncDeposits(flagInfo, bopRootJobs);
+        this.tabs = FlagTabs.forMenu(menu, TAB_KEY);
+        takeButton.onDepositsSynced();
     }
 
     @Override
     protected void init() {
         super.init();
         this.unlockButton = this.addRenderableWidget(Compat.button(
-                Compat.translatable("menu.block_of_progress.take"), (p_96776_) -> {
-            p_96776_.active = false;
-            QuestownNetwork.sendToServer(new GiveBOPMessage(menu.getFlagInfo().flagPos()));
-        }, 0, 0, backgroundWidth - 8, BUTTON_HEIGHT));
+                Compat.translatable("menu.block_of_progress.take"),
+                button -> requestTake(),
+                0, 0, backgroundWidth - 8, BUTTON_HEIGHT
+        ));
+    }
+
+    private void requestTake() {
+        if (!takeButton.press(menu.blocksOfProgressCount())) {
+            return;
+        }
+        BlockPos flagPos = menu.getFlagInfo().flagPos();
+        QuestownNetwork.sendToServer(new GiveBOPMessage(flagPos));
     }
 
     @Override
@@ -76,7 +100,10 @@ public class TownBlockofProgressScreen extends CompatContainerScreen<TownBlockof
     protected void renderPrologue(RenderContext ctx, int mouseX, int mouseY, float partialTicks) {
         unlockButton.x = buttonX + 4;
         unlockButton.y = buttonY;
-        unlockButton.visible = menu.blocksOfProgressCount > 0;
+        unlockButton.visible = BopTakeButton.shows(
+                menu.blocksOfProgressCount()
+        );
+        unlockButton.active = takeButton.active();
     }
 
     @Override
@@ -84,7 +111,7 @@ public class TownBlockofProgressScreen extends CompatContainerScreen<TownBlockof
         int bgX = (this.width - backgroundWidth) / 2;
         int bgY = (this.height - backgroundHeight) / 2;
         bgY += 8;
-        int count = menu.blocksOfProgressCount;
+        int count = menu.blocksOfProgressCount();
         ItemStack bop = ItemsInit.BLOCK_OF_PROGRESS.get().getDefaultInstance();
         int ct = BopIconRow.icons(count);
         int iconsX = (width / 2) - (8 * ct);
@@ -112,12 +139,12 @@ public class TownBlockofProgressScreen extends CompatContainerScreen<TownBlockof
         int tWidth = backgroundWidth - 16;
         MutableComponent text = Compat.translatable(
                 "menu.block_of_progress.town_has",
-                menu.blocksOfProgressCount
+                menu.blocksOfProgressCount()
         );
-        if (menu.blocksOfProgressCount == 1) {
+        if (menu.blocksOfProgressCount() == 1) {
             text = Compat.translatable(
                     "menu.block_of_progress.town_has_1",
-                    menu.blocksOfProgressCount
+                    menu.blocksOfProgressCount()
             );
         }
         bgY += ctx.darkTextWrap(
@@ -127,7 +154,7 @@ public class TownBlockofProgressScreen extends CompatContainerScreen<TownBlockof
         );
         bgY += 8;
         // List the deposited Blocks of Progress by the job that earned them, quest rewards last.
-        Map<String, Integer> byRoot = BopEarnedBy.count(menu.bopRootJobs);
+        Map<String, Integer> byRoot = BopEarnedBy.count(menu.bopRootJobs());
         if (!byRoot.isEmpty()) {
             String detail = byRoot.entrySet().stream()
                     .map(e -> net.minecraft.client.resources.language.I18n.get(

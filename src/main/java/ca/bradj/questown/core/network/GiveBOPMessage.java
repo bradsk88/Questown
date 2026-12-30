@@ -36,7 +36,9 @@ public record GiveBOPMessage(BlockPos flagPos) {
                 return;
             }
             flag.ejectBlockOfProgress(sender);
-            flag.menus.showUI(sender, OpenFlagMenuMessage.BOP, flag.getInfo(), flag.getBlocksOfProgress());
+            QuestownNetwork.sendToPlayer(sender, new SyncBopDepositsMessage(
+                    flag.getInfo(), flag.depositedBopRootJobs()
+            ));
         });
 
     }
