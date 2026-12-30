@@ -132,6 +132,23 @@ public class Quest<KEY, ROOM extends Room> implements Completable {
         return Optional.ofNullable(this.fromRecipeID);
     }
 
+    /**
+     * The recipe of the quest a completed upgrade replaced. Completing an
+     * upgrade removes the quest it replaced, so the upgrade stands for both.
+     */
+    public Optional<KEY> replacedRecipe() {
+        if (!isComplete()) {
+            return Optional.empty();
+        }
+        return fromRecipeID();
+    }
+
+    /** Whether this quest wants {@code recipe} or replaced a quest that did. */
+    public boolean standsFor(KEY recipe) {
+        return recipe.equals(recipeId)
+                || replacedRecipe().map(recipe::equals).orElse(false);
+    }
+
     public UUID getBatchUUID() {
         return batchUUID;
     }
