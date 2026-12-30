@@ -17,12 +17,16 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The miner lesson after the cook: the mineshaft, pickaxes, some coal, and a job change to miner. */
 class TownQuestsMinerOnboardingTest {
 
-    private static final ResourceLocation MINE_ROOM = new ResourceLocation("block_room/block.questown.mineshaft");
+    private static final ResourceLocation MINE_ROOM = new ResourceLocation(
+            "questown",
+            "block_room/block.questown.mineshaft"
+    );
 
     @BeforeAll
     static void bootstrap() {
@@ -32,7 +36,7 @@ class TownQuestsMinerOnboardingTest {
 
     @Test
     void minerBatchIsOnboardingAndFillsTheGuarantee() {
-        TownQuests quests = new TownQuests();
+        TownQuests quests = OnboardingFilesOnDisk.townQuests();
         quests.addMiner(view());
 
         MCQuestBatch batch = quests.questBatches.getAllBatches().iterator().next();
@@ -49,7 +53,7 @@ class TownQuestsMinerOnboardingTest {
 
     @Test
     void minerBatchNamesTheRoomThePickaxesAndTheCoal() {
-        TownQuests quests = new TownQuests();
+        TownQuests quests = OnboardingFilesOnDisk.townQuests();
         quests.addMiner(view());
 
         MCQuestBatch batch = quests.questBatches.getAllBatches().iterator().next();
@@ -146,8 +150,16 @@ class TownQuestsMinerOnboardingTest {
     }
 
     @Test
-    void aTownAsksForOneSchool_notOnePerJobChange() {
+    void withNoMinerFileLoaded_theBeatPostsNothing_andWaits() {
         TownQuests quests = new TownQuests();
+
+        assertFalse(quests.addMiner(view()));
+        assertEquals(0, quests.questBatches.getAll().size());
+    }
+
+    @Test
+    void aTownAsksForOneSchool_notOnePerJobChange() {
+        TownQuests quests = OnboardingFilesOnDisk.townQuests();
         quests.addMiner(view());
         quests.addMiner(view());
 

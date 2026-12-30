@@ -45,7 +45,7 @@ class TutorialPhaseGateTest {
     };
 
     private TownQuests newTownQuests() {
-        TownQuests quests = new TownQuests();
+        TownQuests quests = OnboardingFilesOnDisk.townQuests();
         quests.questBatches.addChangeListener(NO_OP_LISTENER);
         return quests;
     }

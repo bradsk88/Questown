@@ -27,9 +27,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * The miner beat's file, questown_onboarding/miner.json, asks for what the
- * Java miner beat asked for: the same quests in the same order, with the
- * same counts and text, onboarding-flagged, with the miner's own reward.
+ * The miner beat, built from questown_onboarding/miner.json, asks for what
+ * the Java miner beat asked for before it moved to the file: the same
+ * quests in the same order, with the same counts and text, all
+ * onboarding-flagged.
  */
 class TownQuestsMinerFileTest {
 
@@ -54,16 +55,6 @@ class TownQuestsMinerFileTest {
         }
     }
 
-    record Shape(Asked asked, String shortForm, boolean onboarding) {
-        static Shape of(MCQuest quest) {
-            return new Shape(
-                    Asked.of(quest),
-                    quest.toShortString(),
-                    quest.isOnboarding()
-            );
-        }
-    }
-
     @BeforeAll
     static void bootstrap() {
         SharedConstants.tryDetectVersion();
@@ -71,29 +62,8 @@ class TownQuestsMinerFileTest {
     }
 
     @Test
-    void theFileBuildsTheJavaBeatsBatch_questByQuest() {
-        TestTutorialTownView javaView = view();
-        TownQuests javaBeat = new TownQuests();
-        javaBeat.addMiner(javaView);
-        TestTutorialTownView fileView = view();
-        TownQuests fileBeat = new TownQuests();
-
-        List<Shape> fromFile = fileBeat.buildPathBatch(
-                fileView,
-                minerBatch(),
-                TutorialTownView.PHASE_MINER
-        ).getAll().stream().map(Shape::of).toList();
-
-        assertEquals(shapes(javaBeat), fromFile);
-        assertEquals(
-                javaView.getRewardPhaseNames(),
-                fileView.getRewardPhaseNames()
-        );
-    }
-
-    @Test
     void theMinerBeat_asksForASchool_thenTheMinersFourQuests() {
-        TownQuests quests = new TownQuests();
+        TownQuests quests = OnboardingFilesOnDisk.townQuests();
         quests.addMiner(view());
 
         MCQuest school = SchoolQuests
@@ -146,19 +116,29 @@ class TownQuestsMinerFileTest {
         assertEquals(minerJobsRoom(), new ResourceLocation(room.id()));
     }
 
+    /** A path tag would make the autotest see the fork at the miner beat. */
+    @Test
+    void theMinerBeat_paysTheMinersOwnReward_andCarriesNoPathTag() {
+        TownQuests quests = OnboardingFilesOnDisk.townQuests();
+        TestTutorialTownView view = view();
+
+        quests.addMiner(view);
+
+        assertEquals(
+                List.of(TutorialTownView.PHASE_MINER),
+                view.getRewardPhaseNames()
+        );
+        assertTrue(quests.questBatches.getAll().stream()
+                .allMatch(q -> q.pathBatch().isEmpty()));
+    }
+
     @Test
     void theFileIsAnArrivalBatch_soTheNewVillagerIsProvisionedFor() {
         assertTrue(minerBatch().arrival());
     }
 
-    private static List<Shape> shapes(TownQuests quests) {
-        return quests.questBatches.getAll().stream().map(Shape::of).toList();
-    }
-
     private static TestTutorialTownView view() {
-        return TestTutorialTownView.builder()
-                .roomForJob(minerJobsRoom())
-                .build();
+        return TestTutorialTownView.builder().build();
     }
 
     private static QuestPath.Batch minerBatch() {
