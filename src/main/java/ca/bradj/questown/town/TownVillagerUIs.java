@@ -1,5 +1,6 @@
 package ca.bradj.questown.town;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.packs.resources.ResourceManager;
 import ca.bradj.questown.jobs.gatherer.Loots;
 import ca.bradj.questown.loader.Loader;
@@ -477,7 +478,7 @@ public class TownVillagerUIs {
                                 d.showInventoryTab(),
                                 promisedRoot(d.sender(), d.entity()),
                                 JobChangeConfirmMenu.FlagBop.NONE,
-                                fromSchool(d.sender())
+                                fromSchool(d.sender(), d.entity().getFlagPos())
                         ), d.quests(), d.entity(), d.stats(), d.jobChangePending(), !d.unlockableJobs().isEmpty(), d.showInventoryTab(), d.villagerDisplayName()
                 )
         );
@@ -544,8 +545,22 @@ public class TownVillagerUIs {
         return new JobChangeConfirmMenu.FlagBop(flag.getBopCount());
     }
 
-    private static boolean fromSchool(ServerPlayer sender) {
-        return SchoolSessions.active(sender.getUUID(), sender.getLevel().getGameTime());
+    private static boolean fromSchool(
+            ServerPlayer sender,
+            @Nullable BlockPos villagerFlagPos
+    ) {
+        if (villagerFlagPos == null) {
+            return false;
+        }
+        TownFlagBlockEntity town = TownFlagBlockEntity.getFromPos(
+                sender.getLevel(), villagerFlagPos
+        );
+        if (town == null) {
+            return false;
+        }
+        long now = sender.getLevel().getGameTime();
+        UUID player = sender.getUUID();
+        return SchoolSessions.active(player, town.getUUID(), now);
     }
 
     private static boolean hidesJobChange(ServerPlayer sender, VisitorMobEntity e) {
@@ -609,7 +624,7 @@ public class TownVillagerUIs {
                         wantsJobChange(sender, e),
                         promisedRoot(sender, e),
                         !hidesJobChange(sender, e),
-                        fromSchool(sender),
+                        fromSchool(sender, e.getFlagPos()),
                         showInventoryTab ? JobChangeConfirmMenu.FlagBop.NONE : flagBop(sender, e)
                 )
         );

@@ -230,20 +230,23 @@ public class TownFlagMenus {
                     Map<UUID, String> displayNames = Map.of();
                     boolean pastOnboarding = false;
                     boolean notificationsOn = true;
+                    boolean fromSchool = false;
                     if (sender.getLevel().getBlockEntity(flagPos.flagPos())
                             instanceof TownFlagBlockEntity flag) {
                         displayNames = flag.getVillagerHandle().displayNamesForAll();
                         pastOnboarding = flag.pastOnboarding();
                         notificationsOn = flag.hasNotificationsOn(sender);
+                        fromSchool = SchoolSessions.active(
+                                sender.getUUID(),
+                                flag.getUUID(),
+                                sender.getLevel().getGameTime()
+                        );
                     }
                     FlagMenus.writeAndLink(
                             data, quests, flagPos, sender, entities, bopRootJobs, morningSpawnPending,
                             summary, displayNames, pastOnboarding,
                             notificationsOn,
-                            SchoolSessions.active(
-                                    sender.getUUID(),
-                                    sender.getLevel().getGameTime()
-                            )
+                            fromSchool
                     );
                 }
         );

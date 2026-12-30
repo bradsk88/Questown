@@ -9,6 +9,7 @@ import ca.bradj.roomrecipes.logic.InclusiveSpaces;
 import ca.bradj.roomrecipes.serialization.MCRoom;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
@@ -33,9 +34,15 @@ public final class SchoolRooms {
     }
 
     /** The town with a school room holding {@code pos}, or null. */
-    public static @Nullable TownFlagBlockEntity townWithSchoolAt(BlockPos pos) {
+    public static @Nullable TownFlagBlockEntity townWithSchoolAt(
+            Level level,
+            BlockPos pos
+    ) {
         Position flat = new Position(pos.getX(), pos.getZ());
         for (TownFlagBlockEntity town : TownFlags.all()) {
+            if (town.getLevel() != level) {
+                continue;
+            }
             for (RoomRecipeMatch<MCRoom> m : schools(town)) {
                 MCRoom room = m.getRoom();
                 if (pos.getY() >= room.yCoord && pos.getY() <= room.yCoord + ROOM_HEIGHT
