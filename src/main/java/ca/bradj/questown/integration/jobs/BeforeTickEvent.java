@@ -3,6 +3,7 @@ package ca.bradj.questown.integration.jobs;
 import ca.bradj.questown.integration.minecraft.MCHeldItem;
 import ca.bradj.questown.jobs.WorkLocation;
 import ca.bradj.questown.jobs.production.RoomsNeedingVillagerInput;
+import ca.bradj.questown.town.recreation.RecreationContext;
 import ca.bradj.questown.town.workstatus.State;
 import ca.bradj.questown.world.QTWorldAccess;
 import ca.bradj.roomrecipes.serialization.MCRoom;
@@ -27,6 +28,7 @@ public record BeforeTickEvent(
         BlockPos position,
         Supplier<ImmutableList<BlockPos>> otherVillagerPositions,
         Supplier<BlockPos> randomWalkableTownPosition,
-        UnsafeVillagerData villagerData
+        UnsafeVillagerData villagerData,
+        Supplier<RecreationContext> recreation
 ) {
 }

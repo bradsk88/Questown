@@ -21,6 +21,7 @@ import ca.bradj.questown.mobs.visitor.VisitorMobEntity;
 import ca.bradj.questown.town.AbstractWorkStatusStore;
 import ca.bradj.questown.town.TownContainers;
 import ca.bradj.questown.town.entity.TownFlagBlockEntity;
+import ca.bradj.questown.town.recreation.TownRecreation;
 import ca.bradj.questown.town.special.SpecialQuests;
 import ca.bradj.questown.town.workstatus.State;
 import ca.bradj.questown.world.MinecraftWorldAccess;
@@ -246,7 +247,8 @@ public class DeclarativeJobTickerDependencies implements
                 entityPosition,
                 otherVillagerPositions,
                 randomWalkTarget,
-                villagerData
+                villagerData,
+                () -> TownRecreation.of(town, entity.getUUID())
         );
     }
 

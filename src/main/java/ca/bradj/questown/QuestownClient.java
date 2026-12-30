@@ -36,6 +36,7 @@ public final class QuestownClient {
     public static void onClientSetup() {
         Compat.setCutoutRenderType(BlocksInit.FALSE_DOOR_BLOCK.get());
         Compat.setCutoutRenderType(BlocksInit.FALSE_WALL_BLOCK.get());
+        Compat.setCutoutRenderType(BlocksInit.SEATING_MARKER_BLOCK.get());
 
         EntityRenderers.register(EntitiesInit.VISITOR.get(), VisitorMobRenderer::new);
         // TODO: The helper chicken is not in this line yet. For its implementation see #409, #410, #411 and #412.

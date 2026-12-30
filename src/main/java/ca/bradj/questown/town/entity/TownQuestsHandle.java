@@ -139,6 +139,7 @@ public class TownQuestsHandle implements QuestsHolder {
                         FlagMenus.writeAndLink(data, quests, t.getInfo(), player, entities, t.depositedBopRootJobs(),
                                 () -> t.hasVillagerArrivingInMorning(), summary,
                                 t.getVillagerHandle().displayNamesForAll(),
+                                t.pastOnboarding(),
                                 t.hasNotificationsOn(player))
         );
     }

@@ -39,8 +39,14 @@ public class FlagCraftingMenu extends AbstractContainerMenu implements FlagTabsE
     /** The flag's Blocks of Progress when the menu opened. */
     private final int flagBops;
 
+    /** Whether the town was past onboarding when the menu opened. */
+    private final boolean pastOnboarding;
+
     public FlagCraftingMenu(int windowId, FlagInfo flagInfo) {
-        this(windowId, flagInfo, ImmutableList.of(), ImmutableMap.of(), 0);
+        this(
+                windowId, flagInfo, ImmutableList.of(), ImmutableMap.of(), 0,
+                false
+        );
     }
 
     public FlagCraftingMenu(
@@ -48,7 +54,8 @@ public class FlagCraftingMenu extends AbstractContainerMenu implements FlagTabsE
             FlagInfo flagInfo,
             Collection<ResourceLocation> postedQuests,
             Map<ResourceLocation, ? extends Collection<Ingredient>> postedRooms,
-            int flagBops
+            int flagBops,
+            boolean pastOnboarding
     ) {
         super(MenuTypesInit.FLAG_CRAFTING.get(), windowId);
         this.flagInfo = flagInfo;
@@ -59,10 +66,15 @@ public class FlagCraftingMenu extends AbstractContainerMenu implements FlagTabsE
                         e -> ImmutableList.copyOf(e.getValue())
                 ));
         this.flagBops = flagBops;
+        this.pastOnboarding = pastOnboarding;
     }
 
     public int getFlagBops() {
         return flagBops;
+    }
+
+    public boolean isPastOnboarding() {
+        return pastOnboarding;
     }
 
     public ImmutableList<ResourceLocation> getPostedQuests() {
