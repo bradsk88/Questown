@@ -4,10 +4,14 @@ import ca.bradj.questown.items.TownWand;
 import ca.bradj.questown.mc.Compat;
 import ca.bradj.questown.mc.CompatBlockColor;
 import com.mojang.serialization.MapCodec;
+import ca.bradj.questown.town.entity.TownFlags;
+import ca.bradj.questown.town.recreation.SeatingMarkerTown;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -21,6 +25,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * A flat seat for villagers on downtime. The white line is on the
@@ -62,6 +67,40 @@ public class SeatingMarkerBlock extends HorizontalDirectionalBlock {
     public BlockState getStateForPlacement(BlockPlaceContext ctx) {
         Direction looking = ctx.getHorizontalDirection();
         return defaultBlockState().setValue(FACING, looking);
+    }
+
+    @Override
+    public void setPlacedBy(
+            Level level,
+            BlockPos pos,
+            BlockState state,
+            @Nullable LivingEntity placer,
+            ItemStack item
+    ) {
+        super.setPlacedBy(level, pos, state, placer, item);
+        if (level instanceof ServerLevel sl) {
+            SeatingMarkerTown.forPlacement(sl, item, pos)
+                    .ifPresent(town -> town.registerSeatingMarker(pos));
+        }
+    }
+
+    /**
+     * Unregisters the seat when the block goes; turning it with a
+     * {@link TownWand} keeps the block, and so the seat.
+     */
+    @Override
+    public void onRemove(
+            BlockState state,
+            Level level,
+            BlockPos pos,
+            BlockState newState,
+            boolean isMoving
+    ) {
+        boolean removed = !state.is(newState.getBlock());
+        if (removed && !level.isClientSide()) {
+            TownFlags.all().forEach(f -> f.removeSeatingMarker(pos));
+        }
+        super.onRemove(state, level, pos, newState, isMoving);
     }
 
     @Override

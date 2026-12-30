@@ -36,7 +36,9 @@ public final class TownRecreation implements RecreationContext {
     @Override
     public RecreationSites sites() {
         return RecreationSiteScanner.scan(
-                level, town.getRoomHandle().getMatches(m -> true)
+                level,
+                town.getRoomHandle().getMatches(m -> true),
+                town.getSeatingMarkers()
         );
     }
 
