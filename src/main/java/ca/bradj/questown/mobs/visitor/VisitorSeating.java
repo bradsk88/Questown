@@ -40,6 +40,10 @@ final class VisitorSeating {
         return seat != null;
     }
 
+    /**
+     * Sitting down aims the head along the seat once; after that the head is
+     * free to gaze.
+     */
     void sitOn(SeatedPose pose) {
         villager.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
         villager.getBrain().eraseMemory(MemoryModuleType.PATH);
@@ -54,7 +58,6 @@ final class VisitorSeating {
         villager.setYRot(pose.yRot());
         villager.setYBodyRot(pose.yRot());
         if (sittingDown) {
-            // After this the head is free to gaze.
             villager.setYHeadRot(pose.yRot());
         }
         villager.setDeltaMovement(Vec3.ZERO);

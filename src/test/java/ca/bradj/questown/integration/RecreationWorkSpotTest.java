@@ -46,6 +46,7 @@ class RecreationWorkSpotTest {
         }
     }
 
+    /** Always picks the first share: sit, on the first free seat. */
     private static class FakeTown implements RecreationContext {
         final RecreationSites sites;
         long now = 1000;
@@ -70,7 +71,6 @@ class RecreationWorkSpotTest {
 
         @Override
         public int random(int bound) {
-            // Always the first share: sit, on the first free seat.
             return 0;
         }
 
