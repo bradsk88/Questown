@@ -51,7 +51,16 @@ public record FlagCraftMessage(BlockPos flagPos, ResourceLocation recipeId) {
             );
             return;
         }
-        if (isHiddenFromSender(sender, rm, recipe.get())) {
+        if (!(sender.serverLevel().getBlockEntity(flagPos)
+                instanceof TownFlagBlockEntity flag)) {
+            QT.GUI_LOGGER.warn(
+                    "Town crafting {} refused: no town flag at {}, so the"
+                            + " client sent a stale or forged craft",
+                    recipeId, flagPos
+            );
+            return;
+        }
+        if (isHiddenFromTown(flag, rm, recipe.get())) {
             QT.GUI_LOGGER.warn(
                     "Town crafting {} refused: its row is hidden for"
                             + " this town, so the client sent a stale"
@@ -63,16 +72,12 @@ public record FlagCraftMessage(BlockPos flagPos, ResourceLocation recipeId) {
         recipe.get().craft(sender, flagPos);
     }
 
-    private boolean isHiddenFromSender(
-            ServerPlayer sender,
+    private static boolean isHiddenFromTown(
+            TownFlagBlockEntity flag,
             RecipeManager rm,
             TownCraftingRecipe recipe
     ) {
         if (!recipe.hasGate()) {
-            return false;
-        }
-        if (!(sender.serverLevel().getBlockEntity(flagPos)
-                instanceof TownFlagBlockEntity flag)) {
             return false;
         }
         List<ResourceLocation> posted = flag.getQuestHandle()
@@ -80,7 +85,9 @@ public record FlagCraftMessage(BlockPos flagPos, ResourceLocation recipeId) {
                 .stream()
                 .map(e -> e.getKey().getWantedId())
                 .toList();
-        return !recipe.shows(posted, postedRoomIngredients(rm, posted));
+        return !recipe.shows(
+                posted, postedRoomIngredients(rm, posted), flag.pastOnboarding()
+        );
     }
 
     private static Map<ResourceLocation, List<Ingredient>>

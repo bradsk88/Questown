@@ -7,6 +7,7 @@ import ca.bradj.questown.integration.jobs.UnsafeVillagerData;
 import ca.bradj.questown.integration.minecraft.MCHeldItem;
 import ca.bradj.questown.jobs.WorkLocation;
 import ca.bradj.questown.jobs.production.RoomsNeedingVillagerInput;
+import ca.bradj.questown.town.recreation.RecreationContext;
 import ca.bradj.questown.town.workstatus.State;
 import ca.bradj.questown.world.QTWorldAccess;
 import ca.bradj.roomrecipes.serialization.MCRoom;
@@ -38,7 +39,8 @@ public class PreTickHook {
             BlockPos position,
             Supplier<ImmutableList<BlockPos>> otherVillagerPositions,
             Supplier<BlockPos> randomWalkableTownPosition,
-            UnsafeVillagerData villagerData
+            UnsafeVillagerData villagerData,
+            Supplier<RecreationContext> recreation
     ) {
         ImmutableList<JobPhaseModifier> appliers = SpecialRulesRegistry.getRuleAppliers(rules);
         BeforeTickEvent bxEvent = new BeforeTickEvent(
@@ -51,7 +53,8 @@ public class PreTickHook {
                 position,
                 otherVillagerPositions,
                 randomWalkableTownPosition,
-                villagerData
+                villagerData,
+                recreation
         );
         processMulti(false, appliers, (o, a) -> {
             a.beforeTick(bxEvent);

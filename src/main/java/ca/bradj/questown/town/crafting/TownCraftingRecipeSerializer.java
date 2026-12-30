@@ -35,11 +35,13 @@ public final class TownCraftingRecipeSerializer
                                           .forGetter(r -> Optional.ofNullable(r.unlockedByQuest())),
                     Codec.BOOL.optionalFieldOf("waits_for_a_room_that_needs_it", false)
                               .forGetter(TownCraftingRecipe::waitsForARoomThatNeedsIt),
+                    Codec.BOOL.optionalFieldOf("past_onboarding_only", false)
+                              .forGetter(TownCraftingRecipe::pastOnboardingOnly),
                     Codec.STRING.optionalFieldOf("hint")
                                 .forGetter(r -> Optional.ofNullable(r.hintKey())),
                     ADVANCEMENT_CODEC.optionalFieldOf("advancement")
                                      .forGetter(r -> Optional.ofNullable(r.advancement()))
-            ).apply(i, (order, ingredient, bops, result, quest, waits, hint, advancement) ->
+            ).apply(i, (order, ingredient, bops, result, quest, waits, pastOnboardingOnly, hint, advancement) ->
                     new TownCraftingRecipe(
                             null,
                             order,
@@ -48,6 +50,7 @@ public final class TownCraftingRecipeSerializer
                             result,
                             quest.orElse(null),
                             waits,
+                            pastOnboardingOnly,
                             hint.orElse(null),
                             advancement.orElse(null)
                     ))
@@ -75,6 +78,7 @@ public final class TownCraftingRecipeSerializer
                 Compat.readItem(buf),
                 buf.readNullable(FriendlyByteBuf::readResourceLocation),
                 buf.readBoolean(),
+                buf.readBoolean(),
                 buf.readNullable(FriendlyByteBuf::readUtf),
                 buf.readNullable(b -> b.readEnum(RoomTrigger.Triggers.class))
         );
@@ -89,6 +93,7 @@ public final class TownCraftingRecipeSerializer
                 r.unlockedByQuest(), FriendlyByteBuf::writeResourceLocation
         );
         buf.writeBoolean(r.waitsForARoomThatNeedsIt());
+        buf.writeBoolean(r.pastOnboardingOnly());
         buf.writeNullable(r.hintKey(), FriendlyByteBuf::writeUtf);
         buf.writeNullable(r.advancement(), FriendlyByteBuf::writeEnum);
     }

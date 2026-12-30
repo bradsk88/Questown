@@ -34,6 +34,13 @@ public class ItemsInit {
             RelocationDeedItem::new
     );
     public static final Holder<Item> FALSE_WALL_BLOCK = ITEMS.register(FalseWallBlock.ID, FalseWallItem::new);
+    public static final Holder<Item> SEATING_MARKER_BLOCK = ITEMS.register(
+            SeatingMarkerBlock.ID,
+            () -> new BlockItem(
+                    BlocksInit.SEATING_MARKER_BLOCK.get(),
+                    Questown.DEFAULT_ITEM_PROPS
+            )
+    );
 
     public static final Holder<Item> JOB_BOARD_BLOCK = ITEMS.register(
             JobBoardBlock.ITEM_ID,
@@ -145,6 +152,16 @@ public class ItemsInit {
             StockRequestClipboardItem::new
     );
 
+    /**
+     * A block that turns itself in its own {@code use}, which a cancelled
+     * click event never reaches.
+     */
+    private static boolean turnsItselfOnClick(
+            net.minecraft.world.level.block.Block block
+    ) {
+        return block instanceof SeatingMarkerBlock;
+    }
+
     public static boolean onInteractRightClick(
             net.minecraft.server.level.ServerLevel level,
             net.minecraft.server.level.ServerPlayer sp,
@@ -154,6 +171,9 @@ public class ItemsInit {
             return false;
         }
         if (level.getBlockEntity(pos) instanceof TownFlagBlockEntity) {
+            return false;
+        }
+        if (turnsItselfOnClick(level.getBlockState(pos).getBlock())) {
             return false;
         }
         final var itemUsed = stack.getItem();

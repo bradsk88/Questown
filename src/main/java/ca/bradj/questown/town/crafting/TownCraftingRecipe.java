@@ -46,6 +46,7 @@ public final class TownCraftingRecipe implements Recipe<Container> {
     private final ItemStack result;
     private final @Nullable ResourceLocation unlockedByQuest;
     private final boolean waitsForARoomThatNeedsIt;
+    private final boolean pastOnboardingOnly;
     private final @Nullable String hintKey;
     private final @Nullable RoomTrigger.Triggers advancement;
 
@@ -57,6 +58,7 @@ public final class TownCraftingRecipe implements Recipe<Container> {
             ItemStack result,
             @Nullable ResourceLocation unlockedByQuest,
             boolean waitsForARoomThatNeedsIt,
+            boolean pastOnboardingOnly,
             @Nullable String hintKey,
             @Nullable RoomTrigger.Triggers advancement
     ) {
@@ -67,6 +69,7 @@ public final class TownCraftingRecipe implements Recipe<Container> {
         this.result = result;
         this.unlockedByQuest = unlockedByQuest;
         this.waitsForARoomThatNeedsIt = waitsForARoomThatNeedsIt;
+        this.pastOnboardingOnly = pastOnboardingOnly;
         this.hintKey = hintKey;
         this.advancement = advancement;
     }
@@ -101,7 +104,7 @@ public final class TownCraftingRecipe implements Recipe<Container> {
     private TownCraftingRecipe withId(ResourceLocation holderId) {
         return new TownCraftingRecipe(
                 holderId, order, ingredient, blocksOfProgress, result,
-                unlockedByQuest, waitsForARoomThatNeedsIt, hintKey, advancement
+                unlockedByQuest, waitsForARoomThatNeedsIt, pastOnboardingOnly, hintKey, advancement
         );
     }
 
@@ -125,6 +128,10 @@ public final class TownCraftingRecipe implements Recipe<Container> {
         return waitsForARoomThatNeedsIt;
     }
 
+    boolean pastOnboardingOnly() {
+        return pastOnboardingOnly;
+    }
+
     public ItemStack icon() {
         ItemStack[] choices = ingredient.getItems();
         return choices.length == 0 ? ItemStack.EMPTY : choices[0];
@@ -138,15 +145,27 @@ public final class TownCraftingRecipe implements Recipe<Container> {
         return !ingredient.isEmpty();
     }
 
+    public boolean isFree() {
+        return !costsItem() && !costsBops();
+    }
+
     public boolean hasGate() {
-        return unlockedByQuest != null || waitsForARoomThatNeedsIt;
+        return unlockedByQuest != null
+                || waitsForARoomThatNeedsIt
+                || pastOnboardingOnly;
     }
 
     public boolean shows(
             Collection<ResourceLocation> postedQuests,
-            Map<ResourceLocation, ? extends Collection<Ingredient>> postedRooms
+            Map<ResourceLocation, ? extends Collection<Ingredient>> postedRooms,
+            boolean pastOnboarding
     ) {
         if (!FlagCraftGates.visible(unlockedByQuest, postedQuests)) {
+            return false;
+        }
+        if (!FlagCraftGates.visiblePastOnboarding(
+                pastOnboardingOnly, pastOnboarding
+        )) {
             return false;
         }
         return !waitsForARoomThatNeedsIt
