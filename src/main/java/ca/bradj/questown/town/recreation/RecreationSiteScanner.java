@@ -12,12 +12,14 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /**
- * Finds the seating markers in a town's registered rooms. A marker outside
- * every room is not a seat.
+ * Finds a town's seats: the seating markers registered to it, wherever
+ * they are, and any other marker inside its registered rooms.
  */
 public final class RecreationSiteScanner {
 
@@ -30,17 +32,28 @@ public final class RecreationSiteScanner {
      */
     private static final double FLOOR_COVERING_HEIGHT = 3.0 / 16.0;
 
+    /** A marker that is both registered and in a room counts once. */
     static RecreationSites scan(
             BlockGetter level,
-            Collection<RoomRecipeMatch<MCRoom>> rooms
+            Collection<RoomRecipeMatch<MCRoom>> rooms,
+            Collection<BlockPos> seatingMarkers
     ) {
         List<Seat> seats = new ArrayList<>();
-        for (RoomRecipeMatch<MCRoom> match : rooms) {
-            for (BlockPos pos : interior(match.getRoom())) {
-                seatAt(level, pos).ifPresent(seats::add);
-            }
+        for (BlockPos pos : candidatePositions(rooms, seatingMarkers)) {
+            seatAt(level, pos).ifPresent(seats::add);
         }
         return new RecreationSites(seats);
+    }
+
+    private static Set<BlockPos> candidatePositions(
+            Collection<RoomRecipeMatch<MCRoom>> rooms,
+            Collection<BlockPos> seatingMarkers
+    ) {
+        Set<BlockPos> candidates = new LinkedHashSet<>(seatingMarkers);
+        for (RoomRecipeMatch<MCRoom> match : rooms) {
+            candidates.addAll(interior(match.getRoom()));
+        }
+        return candidates;
     }
 
     /** A seating marker at {@code pos}, facing its white line. */

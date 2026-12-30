@@ -100,6 +100,14 @@ public class TownFlagBlock extends BaseEntityBlock {
         return String.format("%s_%s", wallType.asString(), ITEM_ID);
     }
 
+    private static final String PARENT_POS_X_KEY =
+            String.format("%s.parent_pos_x", Questown.MODID);
+
+    /** True when the item was crafted at a flag, without logging if not. */
+    public static boolean HasParentStamp(ItemStack item) {
+        return Compat.itemDataTag(item).contains(PARENT_POS_X_KEY);
+    }
+
     public static TownFlagBlockEntity GetParentFromNBT(
             ServerLevel level,
             ItemStack itemInHand
@@ -121,7 +129,7 @@ public class TownFlagBlock extends BaseEntityBlock {
             return null;
         }
         int x, y, z;
-        String xTag = String.format("%s.parent_pos_x", Questown.MODID);
+        String xTag = PARENT_POS_X_KEY;
         if (!data.contains(xTag)) {
             QT.ITEM_LOGGER.error("Missing X tag from {}", data);
             return null;

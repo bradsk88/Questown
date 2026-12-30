@@ -8,12 +8,17 @@ import net.minecraft.nbt.Tag;
 
 import java.util.Collection;
 
-public class WelcomeMatsSerializer {
-    public static final WelcomeMatsSerializer INSTANCE = new WelcomeMatsSerializer();
+/** A list of block positions, saved as NBT under one key. */
+public class BlockPosListSerializer {
+    public static final BlockPosListSerializer INSTANCE =
+            new BlockPosListSerializer();
 
-    public CompoundTag serializeNBT(Collection<BlockPos> welcomeMats, String key) {
+    public CompoundTag serializeNBT(
+            Collection<BlockPos> positions,
+            String key
+    ) {
         ListTag tag = new ListTag();
-        for (BlockPos m : welcomeMats) {
+        for (BlockPos m : positions) {
             CompoundTag t = new CompoundTag();
             t.putInt("x", m.getX());
             t.putInt("y", m.getY());
