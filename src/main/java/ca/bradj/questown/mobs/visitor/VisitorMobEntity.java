@@ -396,6 +396,7 @@ public class VisitorMobEntity extends PathfinderMob implements VillagerStats {
         job = () -> initializedJob;
         entityData.set(jobName, initializedJob.getJobName().translationKey());
         QT.VILLAGER_LOGGER.info("Job changed to {} for {} [from {}]", initializedJob.getId(), uuid, curJobName);
+        clearPoseRequestsOnJobChange(curJob.getId(), initializedJob.getId());
         idleTicks = 0;
         clearNeedWhileWorking(initializedJob.getId(), initializedJob.getStatus());
         Collection<? extends Runnable> newCleanup = oldJob.notifyListenersOfNewJob(l -> {
@@ -705,7 +706,7 @@ public class VisitorMobEntity extends PathfinderMob implements VillagerStats {
             return;
         }
 
-        applyPoseAndSeat(j.getId());
+        applyPoseAndSeat();
 
         if (!seating.isSitting()) {
             trySetWalkTargetFromJob(j);
@@ -794,7 +795,18 @@ public class VisitorMobEntity extends PathfinderMob implements VillagerStats {
         setLookFromBrain();
     }
 
-    private void applyPoseAndSeat(JobID jobId) {
+    /**
+     * A pose, a seat included, lasts only as long as the job that asked for
+     * it.
+     */
+    private void clearPoseRequestsOnJobChange(JobID from, JobID to) {
+        if (from.equals(to)) {
+            return;
+        }
+        town.getVillagerHandle().clearPoseRequests(uuid);
+    }
+
+    private void applyPoseAndSeat() {
         Optional<RequestedPose> requested =
                 town.getVillagerHandle().getRequestedPose(uuid);
         requested.ifPresent(this::applyRequestedPose);
@@ -802,12 +814,6 @@ public class VisitorMobEntity extends PathfinderMob implements VillagerStats {
             return;
         }
         if (requested.filter(p -> p instanceof SeatedPose).isEmpty()) {
-            seating.standUp();
-            return;
-        }
-        // A seat is for downtime: a villager called to eat or work gets up.
-        if (!DowntimeWork.matches(jobId)) {
-            town.getVillagerHandle().clearPoseRequests(uuid);
             seating.standUp();
         }
     }
