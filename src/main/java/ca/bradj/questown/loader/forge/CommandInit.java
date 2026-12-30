@@ -37,6 +37,7 @@ import ca.bradj.questown.commands.RegisterRoomCommand;
 import ca.bradj.questown.commands.SetJobCommand;
 import ca.bradj.questown.commands.SpawnVillagerCommand;
 import ca.bradj.questown.commands.SupplySwordCommand;
+import ca.bradj.questown.commands.PlaceBedCommand;
 import ca.bradj.questown.commands.TestAllCommand;
 import ca.bradj.questown.commands.TestCommand;
 import ca.bradj.questown.commands.TimeWarpCommand;
@@ -93,5 +94,6 @@ public class CommandInit {
         UnlockSkillCommand.register(event.getDispatcher());
         NavProbeCommand.register(event.getDispatcher());
         FlagPlaceBlockCommand.register(event.getDispatcher());
+        PlaceBedCommand.register(event.getDispatcher());
     }
 }
