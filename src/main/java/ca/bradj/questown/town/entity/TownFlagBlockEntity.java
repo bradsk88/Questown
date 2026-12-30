@@ -1627,6 +1627,23 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
     }
 
 
+    @Override
+    public void registerSeatingMarker(BlockPos pos) {
+        pois.registerSeatingMarker(pos);
+        this.setChanged();
+    }
+
+    @Override
+    public ImmutableList<BlockPos> getSeatingMarkers() {
+        return pois.getSeatingMarkers();
+    }
+
+    @Override
+    public void removeSeatingMarker(BlockPos pos) {
+        pois.removeSeatingMarker(pos);
+        this.setChanged();
+    }
+
     public void registerJobsBoard(BlockPos matPos) {
         this.workHandle.registerJobBoard(matPos);
         this.setChanged();

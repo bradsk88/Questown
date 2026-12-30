@@ -134,7 +134,7 @@ public class TownFlagInitializationImpl implements TownFlagInitialization {
         List<BlockPos> allRooms = flag.roomsHandle.blockRooms();
         ServerLevel sl = flag.getServerLevel();
         allRooms = allRooms.stream().filter(v -> !isLegacy(v, sl)).toList();
-        return WelcomeMatsSerializer.INSTANCE.serializeNBT(allRooms, "pos");
+        return BlockPosListSerializer.INSTANCE.serializeNBT(allRooms, "pos");
     }
 
     private static final ImmutableList<Class<?>> LEGACY_BLOCKS = ImmutableList.of(
@@ -160,7 +160,8 @@ public class TownFlagInitializationImpl implements TownFlagInitialization {
             QT.FLAG_LOGGER.error("Cannot initialize block rooms, server level is null.");
             return false;
         }
-        Collection<BlockPos> l = WelcomeMatsSerializer.INSTANCE.deserializeNBT(tag, "pos");
+        Collection<BlockPos> l = BlockPosListSerializer.INSTANCE
+                .deserializeNBT(tag, "pos");
         for (BlockPos blockPos : l) {
             if (isLegacy(blockPos, sl)) {
                 continue;
