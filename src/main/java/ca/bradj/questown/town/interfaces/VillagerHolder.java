@@ -4,7 +4,7 @@ import ca.bradj.questown.core.VillagerUUID;
 import ca.bradj.questown.integration.jobs.UnsafeVillagerData;
 import ca.bradj.questown.jobs.JobID;
 import ca.bradj.questown.mobs.visitor.VisitorMobEntity;
-import ca.bradj.questown.town.PoseInPlace;
+import ca.bradj.questown.town.RequestedPose;
 import ca.bradj.questown.town.VillagerStatsData;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
@@ -136,10 +136,10 @@ public interface VillagerHolder {
 
     void requestPose(
             UUID uuid,
-            PoseInPlace pose
+            RequestedPose pose
     );
 
-    Optional<PoseInPlace> getRequestedPose(UUID uuid);
+    Optional<RequestedPose> getRequestedPose(UUID uuid);
 
     void clearPoseRequests(UUID uuid);
 

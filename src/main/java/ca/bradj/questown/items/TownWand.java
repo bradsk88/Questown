@@ -75,6 +75,10 @@ public class TownWand extends Item {
             handleCampfireClick(player, level, clickedPos, clickedState, parent);
             return;
         }
+        if (parent == null) {
+            Util.onScreenText(player, "message.wand.not_linked");
+            return;
+        }
 
         for (ClickHandler handler : handlers) {
             if (handler.handle(level, clickedPos, parent)) {
@@ -139,6 +143,9 @@ public class TownWand extends Item {
         if (!x.consumesAction()) {
             ItemStack item = p_41427_.getItemInHand();
             TownInterface parent = TownFlagBlock.GetParentFromNBT(level, item);
+            if (parent == null) {
+                return x;
+            }
             BlockPos bp = parent.getTownFlagBasePos();
             Util.onScreenText(
                     () -> (ServerPlayer) p_41427_.getPlayer(),

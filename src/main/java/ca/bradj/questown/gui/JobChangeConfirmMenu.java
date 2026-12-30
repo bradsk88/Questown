@@ -111,6 +111,11 @@ public class JobChangeConfirmMenu extends AbstractTabbedVillagerMenu implements 
         return promisedRoot.isEmpty() ? Optional.empty() : Optional.of(promisedRoot);
     }
 
+    /** The root of the villager's job when the menu opened. */
+    public String currentRoot() {
+        return jobId.rootId();
+    }
+
     /** True when the slot is empty and the flag has a Block of Progress to spend. */
     public boolean usesFlagBop() {
         return !tx.hasBlockOfProgress() && flagBop.count() > 0;

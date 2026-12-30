@@ -19,10 +19,12 @@ class JobNamesTest {
     }
 
     @Test
-    void plainIdsBecomeSentenceCase() {
+    void plainIdsBecomeTitleCase() {
         assertEquals("Gather", JobNames.variant("gather"));
-        assertEquals("Fill seed bin", JobNames.variant("fill_seed_bin"));
-        assertEquals("Simple furnace food", JobNames.variant("simple_furnace_food"));
+        assertEquals("Fill Seed Bin", JobNames.variant("fill_seed_bin"));
+        assertEquals("Simple Furnace Food", JobNames.variant("simple_furnace_food"));
+        assertEquals("Display Weapons", JobNames.variant("display_weapons"));
+        assertEquals("Shears (full day)", JobNames.variant("shears_full_day"));
     }
 
     @Test

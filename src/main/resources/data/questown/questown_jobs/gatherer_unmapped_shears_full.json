@@ -4,6 +4,7 @@
   "priority": "1000",
   "parent": "gatherer/gather_full_day",
   "icon": "minecraft:purple_wool",
+  "bonus": "jobs.bonus.prefer_requested_loot",
   "initial_request": "minecraft:white_wool",
   "result": {
     "type": "biome_loot",

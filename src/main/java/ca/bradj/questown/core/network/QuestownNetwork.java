@@ -53,6 +53,11 @@ public final class QuestownNetwork {
         register(Channel.Direction.TO_SERVER, AddWorkFromUIMessage.class, AddWorkFromUIMessage::encode, AddWorkFromUIMessage::decode, AddWorkFromUIMessage::handle);
         register(Channel.Direction.TO_SERVER, BeginTownRelocationMessage.class, BeginTownRelocationMessage::encode, BeginTownRelocationMessage::decode, BeginTownRelocationMessage::handle);
         register(Channel.Direction.TO_SERVER, CancelTownShutdownMessage.class, CancelTownShutdownMessage::encode, CancelTownShutdownMessage::decode, CancelTownShutdownMessage::handle);
+        register(Channel.Direction.TO_SERVER,
+                SetFlagNotificationsMessage.class,
+                SetFlagNotificationsMessage::encode,
+                SetFlagNotificationsMessage::decode,
+                SetFlagNotificationsMessage::handle);
         register(Channel.Direction.TO_SERVER, DormantFlagChoiceMessage.class, DormantFlagChoiceMessage::encode, DormantFlagChoiceMessage::decode, DormantFlagChoiceMessage::handle);
         register(Channel.Direction.TO_SERVER, ChangeVillagerJobMessage.class, ChangeVillagerJobMessage::encode, ChangeVillagerJobMessage::decode, ChangeVillagerJobMessage::handle);
         register(Channel.Direction.TO_SERVER, CreateStockRequestFromUIMessage.class, CreateStockRequestFromUIMessage::encode, CreateStockRequestFromUIMessage::decode, CreateStockRequestFromUIMessage::handle);

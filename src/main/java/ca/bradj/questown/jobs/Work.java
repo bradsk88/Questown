@@ -51,6 +51,7 @@ public class Work {
     private @Nullable Integer experience;
     /** The trip's default loot table, or null; the skill details list its items. */
     private @Nullable String lootTableDefault;
+    private @Nullable String bonusOverParentKey;
 
     /** The first level at which the skills tab appears. */
     public static final int DEFAULT_AVAILABLE_AT_LEVEL = 2;
@@ -146,6 +147,15 @@ public class Work {
         return this;
     }
 
+    public @Nullable String bonusOverParentKey() {
+        return bonusOverParentKey;
+    }
+
+    public Work withBonusOverParentKey(@Nullable String bonusOverParentKey) {
+        this.bonusOverParentKey = bonusOverParentKey;
+        return this;
+    }
+
     public Work withExperience(@Nullable Integer experience) {
         this.experience = experience;
         return this;
@@ -181,6 +191,7 @@ public class Work {
         work.unlockedWithRootJob = unlockedWithRootJob;
         work.experience = experience;
         work.lootTableDefault = lootTableDefault;
+        work.bonusOverParentKey = bonusOverParentKey;
         return work;
     }
 
@@ -208,6 +219,7 @@ public class Work {
         work.unlockedWithRootJob = unlockedWithRootJob;
         work.experience = experience;
         work.lootTableDefault = lootTableDefault;
+        work.bonusOverParentKey = bonusOverParentKey;
         return work;
     }
 
@@ -244,6 +256,7 @@ public class Work {
         work.unlockedWithRootJob = unlockedWithRootJob;
         work.experience = experience;
         work.lootTableDefault = lootTableDefault;
+        work.bonusOverParentKey = bonusOverParentKey;
         return work;
     }
 
@@ -258,6 +271,7 @@ public class Work {
         work.unlockedWithRootJob = unlockedWithRootJob;
         work.experience = experience;
         work.lootTableDefault = lootTableDefault;
+        work.bonusOverParentKey = bonusOverParentKey;
         return work;
     }
 

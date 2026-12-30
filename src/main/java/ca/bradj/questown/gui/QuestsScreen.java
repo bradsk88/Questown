@@ -1,6 +1,6 @@
 package ca.bradj.questown.gui;
 
-import ca.bradj.questown.core.network.FlagCraftRecipes;
+import ca.bradj.questown.town.crafting.TownCraftingRecipe;
 import ca.bradj.questown.blocks.RoomBlock;
 import ca.bradj.questown.town.special.SpecialQuests;
 import ca.bradj.questown.core.Coordinate;
@@ -305,7 +305,9 @@ public class QuestsScreen<C extends AbstractQuestsContainer> extends AbstractPag
                 key = "menu.quests.roomblock.welcome_mat";
             } else if (SpecialQuests.JOB_BOARD.equals(recipe.getWantedId())) {
                 key = "menu.quests.roomblock.job_board";
-            } else if (FlagCraftRecipes.MINESHAFT_QUEST.equals(recipe.getWantedId())) {
+            } else if (TownCraftingRecipe.MINESHAFT_QUEST.equals(
+                    recipe.getWantedId()
+            )) {
                 key = "menu.quests.roomblock.mineshaft";
             } else {
                 key = "menu.quests.roomblock.empty_room";
@@ -325,10 +327,17 @@ public class QuestsScreen<C extends AbstractQuestsContainer> extends AbstractPag
             return withVillagersHint(skillUnlockTooltip(recipe), villagersTabShown);
         }
 
-        if (recipe.getFlavorText() != null && !recipe.getFlavorText().isEmpty()) {
-            return ImmutableList.of(Compat.literal(recipe.getFlavorText()));
+        if (QuestCardClicks.opensItemJobs(recipe.getType())) {
+            return withItemJobsHint(cardText(recipe));
         }
+        return cardText(recipe);
+    }
 
+    /** The card's flavor text, else the text its quest type gives it. */
+    private static List<Component> cardText(UIQuest recipe) {
+        if (QuestCardTooltip.hasFlavorText(recipe)) {
+            return withRoomNote(recipe, Compat.literal(recipe.getFlavorText()));
+        }
         return switch (recipe.getType()) {
             case ITEM -> renderItemQuestTooltip(recipe);
             case LOOT -> renderLootQuestTooltip(recipe);
@@ -342,7 +351,7 @@ public class QuestsScreen<C extends AbstractQuestsContainer> extends AbstractPag
                     yield ImmutableList.of(Compat.translatable(
                             "menu.quests.roomblock.town", RoomRecipes.getName(recipe.getWantedId())));
                 }
-                yield ImmutableList.of(Compat.translatable(RoomQuestTooltipKeys.forQuest(recipe.fromRecipe)));
+                yield withRoomNote(recipe, Compat.translatable(RoomQuestTooltipKeys.forQuest(recipe.fromRecipe)));
             }
             case JOB_CHANGE -> renderJobQuestTooltip(recipe);
             case JOB_UNLOCK -> renderJobUnlockTooltip(recipe);
@@ -367,9 +376,26 @@ public class QuestsScreen<C extends AbstractQuestsContainer> extends AbstractPag
         return ImmutableList.of(Compat.translatable("menu.quests.loot_quest", size, name));
     }
 
+    private boolean openItemJobsFor(UIQuest quest) {
+        Optional<Ingredient> target = QuestCardClicks.itemJobsTarget(
+                quest.getType(), quest.getIngredients()
+        );
+        target.ifPresent(menu::sendOpenItemJobs);
+        return target.isPresent();
+    }
+
+    private static List<Component> withItemJobsHint(List<Component> base) {
+        return ImmutableList.<Component>builder()
+                .addAll(base)
+                .add(Compat.translatableStyled(
+                        "menu.quests.item.click_item_jobs",
+                        Style.EMPTY.applyFormat(ChatFormatting.GRAY)))
+                .build();
+    }
+
     /** The card's text, plus a grey click hint once the villagers tab exists. */
     private static List<Component> jobChangeTooltip(UIQuest recipe, boolean villagersTabShown) {
-        List<Component> base = recipe.getFlavorText() != null && !recipe.getFlavorText().isEmpty()
+        List<Component> base = QuestCardTooltip.hasFlavorText(recipe)
                 ? ImmutableList.of(Compat.literal(recipe.getFlavorText()))
                 : renderJobQuestTooltip(recipe);
         return withVillagersHint(base, villagersTabShown);
@@ -393,6 +419,15 @@ public class QuestsScreen<C extends AbstractQuestsContainer> extends AbstractPag
 
     private static boolean opensVillagersTab(Quest.QuestType type) {
         return type == Quest.QuestType.JOB_CHANGE || type == Quest.QuestType.SKILL_UNLOCK;
+    }
+
+    /** The tooltip line, plus the room quest's grey note when it has one (the first storeroom: no stacking). */
+    private static ImmutableList<Component> withRoomNote(UIQuest recipe, Component line) {
+        String note = recipe.getType() == Quest.QuestType.ROOM ? RoomQuestTooltipKeys.noteFor(recipe.getWantedId()) : null;
+        if (note == null) {
+            return ImmutableList.of(line);
+        }
+        return ImmutableList.of(line, Compat.translatableStyled(note, Style.EMPTY.applyFormat(ChatFormatting.GRAY)));
     }
 
     private static List<Component> withVillagersHint(List<Component> base, boolean villagersTabShown) {
@@ -559,7 +594,7 @@ public class QuestsScreen<C extends AbstractQuestsContainer> extends AbstractPag
         }
 
         // An item icon opens the jobs that make it (for a tag, any of its items).
-        boolean clickable = recipe.getType() == Quest.QuestType.ITEM || recipe.getType() == Quest.QuestType.LOOT;
+        boolean clickable = QuestCardClicks.opensItemJobs(recipe.getType());
         return RenderUtil.stripOfRequestableItems(
                 (ing, coord) -> {
                     Ingredients.render(ctx, ing, coord.x(), coord.y());
@@ -619,7 +654,7 @@ public class QuestsScreen<C extends AbstractQuestsContainer> extends AbstractPag
         return SpecialQuests.TOWN_GATE.equals(wantedId)
                 || SpecialQuests.EMPTY_ROOM.equals(wantedId)
                 || SpecialQuests.JOB_BOARD.equals(wantedId)
-                || FlagCraftRecipes.MINESHAFT_QUEST.equals(wantedId);
+                || TownCraftingRecipe.MINESHAFT_QUEST.equals(wantedId);
     }
 
     private boolean openTabForClickedCard(double mouseX, double mouseY) {
@@ -638,6 +673,9 @@ public class QuestsScreen<C extends AbstractQuestsContainer> extends AbstractPag
             }
             if (opensVillagersTab(quest.getType())
                     && this.tabs instanceof Tabs tabs && tabs.openTab(VILLAGERS_TAB)) {
+                return true;
+            }
+            if (openItemJobsFor(quest)) {
                 return true;
             }
         }

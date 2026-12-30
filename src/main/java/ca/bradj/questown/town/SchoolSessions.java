@@ -5,8 +5,9 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Players who opened the town's villagers from a school's lectern: their change-profession tab offers
- * the school's profession instead of the three starter ones. Server only; not saved.
+ * Players who opened a town's villagers from its school's lectern: their
+ * change-profession tab for that town offers the school's profession instead
+ * of the three starter ones. Server only; not saved.
  */
 public final class SchoolSessions {
 
@@ -16,18 +17,30 @@ public final class SchoolSessions {
     /** How long a lectern visit lasts: enough to pick a villager and insert a Block of Progress. */
     static final long LASTS = 1200;
 
-    private static final Map<UUID, Long> until = new HashMap<>();
+    private record Session(UUID town, long until) {
+    }
 
-    public static void start(UUID player, long now) {
-        until.put(player, now + LASTS);
+    private static final Map<UUID, Session> sessions = new HashMap<>();
+
+    public static void start(
+            UUID player,
+            UUID town,
+            long now
+    ) {
+        sessions.put(player, new Session(town, now + LASTS));
     }
 
     public static void end(UUID player) {
-        until.remove(player);
+        sessions.remove(player);
     }
 
-    public static boolean active(UUID player, long now) {
-        Long u = until.get(player);
-        return u != null && now < u;
+    /** True while the player's last lectern visit, at this town, lasts. */
+    static boolean active(
+            UUID player,
+            UUID town,
+            long now
+    ) {
+        Session s = sessions.get(player);
+        return s != null && s.town().equals(town) && now < s.until();
     }
 }

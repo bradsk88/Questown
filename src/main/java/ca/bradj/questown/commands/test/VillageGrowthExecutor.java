@@ -31,6 +31,9 @@ import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import org.jetbrains.annotations.Nullable;
+import ca.bradj.questown.blocks.RoomBlock;
+import ca.bradj.questown.town.crafting.TownCraftingRecipe;
+import net.minecraft.world.item.BlockItem;
 
 import java.util.AbstractMap;
 import java.util.Arrays;
@@ -731,23 +734,33 @@ public final class VillageGrowthExecutor {
 
     /**
      * A block-as-room quest (the mineshaft): the player crafts the block in the flag's crafting tab
-     * (FlagCraftRecipes, the same owner method the tab's message calls) from one of its input
-     * items, then places it outdoors. Placing a flag-stamped room block registers its room.
+     * (TownCraftingRecipe, the same owner method the tab's message
+     * calls) from one of its input items, then places it outdoors.
+     * Placing a flag-stamped room block registers its room.
      */
-    private boolean craftAndPlaceRoomBlock(ResourceLocation roomId) {
-        ca.bradj.questown.core.network.FlagCraftRecipes recipe = null;
-        for (ca.bradj.questown.core.network.FlagCraftRecipes r : ca.bradj.questown.core.network.FlagCraftRecipes.ALL) {
-            if (r.output().get() instanceof net.minecraft.world.item.BlockItem bi
-                    && bi.getBlock() instanceof ca.bradj.questown.blocks.RoomBlock rb
-                    && roomId.equals(ca.bradj.questown.blocks.RoomBlock.getRoomId(rb))) {
-                recipe = r;
+    private @Nullable TownCraftingRecipe townRecipeMakingRoomBlock(
+            ResourceLocation roomId
+    ) {
+        TownCraftingRecipe making = null;
+        for (TownCraftingRecipe r : TownCraftingRecipe.all(
+                level.getRecipeManager()
+        )) {
+            if (r.result().getItem() instanceof BlockItem bi
+                    && bi.getBlock() instanceof RoomBlock rb
+                    && roomId.equals(RoomBlock.getRoomId(rb))) {
+                making = r;
             }
         }
+        return making;
+    }
+
+    private boolean craftAndPlaceRoomBlock(ResourceLocation roomId) {
+        TownCraftingRecipe recipe = townRecipeMakingRoomBlock(roomId);
         if (recipe == null) {
             msg("UNCLEAR room quest " + roomId + ": no flag crafting recipe makes that block");
             return false;
         }
-        ItemStack[] inputs = recipe.input().get().getItems();
+        ItemStack[] inputs = recipe.ingredient().getItems();
         if (inputs.length == 0) {
             msg("UNCLEAR room quest " + roomId + ": its flag recipe has no input item");
             return false;
@@ -757,12 +770,14 @@ public final class VillageGrowthExecutor {
         recipe.craft(player, flagPos);
         ItemStack crafted = ItemStack.EMPTY;
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
-            if (player.getInventory().getItem(i).is(recipe.output().get())) {
+            ItemStack held = player.getInventory().getItem(i);
+            if (held.is(recipe.result().getItem())) {
                 crafted = player.getInventory().getItem(i);
             }
         }
         if (crafted.isEmpty()) {
-            msg("FAIL crafting " + recipe.output().get() + " at the flag gave the player nothing");
+            msg("FAIL crafting " + recipe.result().getItem()
+                    + " at the flag gave the player nothing");
             check("room-block-crafted[" + roomId + "]", false);
             return false;
         }
@@ -780,7 +795,8 @@ public final class VillageGrowthExecutor {
         player.gameMode.useItemOn(player, level,
                 player.getItemInHand(InteractionHand.MAIN_HAND),
                 InteractionHand.MAIN_HAND, hit);
-        msg("Crafted " + recipe.output().get() + " at the flag from " + inputs[0].getItem()
+        msg("Crafted " + recipe.result().getItem()
+                + " at the flag from " + inputs[0].getItem()
                 + " and placed it at " + pedestal.above().toShortString());
         check("room-block-crafted[" + roomId + "]", true);
         return true;
