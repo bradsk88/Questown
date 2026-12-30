@@ -3,6 +3,7 @@ package ca.bradj.questown.loader.neo;
 import ca.bradj.questown.loader.ConfigBuilder;
 import ca.bradj.questown.loader.ConfigSpec;
 import ca.bradj.questown.loader.ConfigValue;
+import ca.bradj.questown.loader.MutableConfigValue;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /** The NeoForge {@link ConfigBuilder}, over {@code ModConfigSpec.Builder}. */
@@ -33,6 +34,11 @@ public final class NeoConfigBuilder implements ConfigBuilder {
 
     @Override
     public <T> ConfigValue<T> define(String name, T defaultVal) {
+        return new NeoConfigValue<>(builder.define(name, defaultVal));
+    }
+
+    @Override
+    public <T> MutableConfigValue<T> defineMutable(String name, T defaultVal) {
         return new NeoConfigValue<>(builder.define(name, defaultVal));
     }
 
