@@ -43,7 +43,7 @@
   "menu.flag_crafting.makes": "Makes %s from %s.",
   "menu.flag_crafting.makes_free": "Makes %s.",
   "menu.flag_crafting.free": "Free: a reward for finishing onboarding",
-  "menu.flag_crafting.seating_marker_hint": "A villager sits here during downtime, feet toward the white line. Turn it with the town wand.",
+  "menu.flag_crafting.seating_marker_hint": "Creates a spot where villagers can sit or relax.",
   "menu.flag_crafting.cost_and": "%s and %s",
   "menu.flag_crafting.one_bop": "a Block of Progress",
   "menu.flag_crafting.many_bops": "%s Blocks of Progress",
