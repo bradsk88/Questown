@@ -24,6 +24,7 @@ class TownCraftingDataTest {
     private static final Path EN_US =
             RESOURCES.resolve("assets/questown/lang/en_us.json");
     private static final String WAITS = "waits_for_a_room_that_needs_it";
+    private static final String PAST_ONBOARDING = "past_onboarding_only";
 
     @Test
     void everyRoomGatedRow_isInSomeRoom_elseItsRowNeverShows()
@@ -39,6 +40,26 @@ class TownCraftingDataTest {
                     result + " is in no room recipe"
             );
         }
+    }
+
+    @Test
+    void everyPastOnboardingRowARoomNeeds_alsoWaitsForThatRoom_elseOnboardingRoomsCannotBeBuilt()
+            throws IOException {
+        Set<String> roomIngredients = roomIngredientItems();
+        for (JsonObject row : rows()) {
+            if (!isSet(row, PAST_ONBOARDING)) {
+                continue;
+            }
+            String result = result(row);
+            if (!roomIngredients.contains(result)) {
+                continue;
+            }
+            Assertions.assertTrue(isSet(row, WAITS), result);
+        }
+    }
+
+    private static boolean isSet(JsonObject row, String flag) {
+        return row.has(flag) && row.get(flag).getAsBoolean();
     }
 
     @Test

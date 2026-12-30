@@ -111,4 +111,35 @@ class FlagCraftGatesTest {
                 reason
         );
     }
+
+    @ParameterizedTest(name = "{5}")
+    @CsvSource({
+            "true, true, true, false, true, both gates: past onboarding opens it with no room",
+            "true, true, false, true, true, both gates: a posted room needing it opens it during onboarding",
+            "true, true, false, false, false, both gates: hidden during onboarding with no room needing it",
+            "true, false, false, true, false, past-onboarding gate alone ignores rooms",
+            "true, false, true, false, true, past-onboarding gate alone opens past onboarding",
+            "false, true, true, false, false, room gate alone waits for a room past onboarding",
+            "false, true, false, true, true, room gate alone opens for a posted room",
+            "false, false, false, false, true, ungated row always shows",
+    })
+    void visibleForTownProgress(
+            boolean pastOnboardingOnly,
+            boolean waitsForARoomThatNeedsIt,
+            boolean pastOnboarding,
+            boolean aPostedRoomNeedsIt,
+            boolean want,
+            String reason
+    ) {
+        Assertions.assertEquals(
+                want,
+                FlagCraftGates.visibleForTownProgress(
+                        pastOnboardingOnly,
+                        pastOnboarding,
+                        waitsForARoomThatNeedsIt,
+                        aPostedRoomNeedsIt
+                ),
+                reason
+        );
+    }
 }
