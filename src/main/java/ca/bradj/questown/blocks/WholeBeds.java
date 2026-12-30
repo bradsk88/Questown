@@ -10,8 +10,10 @@ import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 import java.util.Collection;
+import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * A bed is two blocks of one kind with one facing: a foot, and a head one
@@ -21,18 +23,33 @@ public class WholeBeds {
 
     private WholeBeds() {}
 
-    public static void place(
+    /** Returns whether the level now holds both halves. */
+    public static boolean place(
             ServerLevel level,
             BlockPos foot,
             Direction facing
     ) {
+        return place(foot, facing, (pos, state) -> holdsAfterSet(
+                level, pos, state
+        ));
+    }
+
+    /**
+     * Sets the foot, then the head. The head is not set when the foot is
+     * rejected. Returns whether both were set.
+     */
+    static boolean place(
+            BlockPos foot,
+            Direction facing,
+            BiPredicate<BlockPos, BlockState> setBlock
+    ) {
         BlockState bed = Blocks.RED_BED.defaultBlockState()
                 .setValue(BlockStateProperties.HORIZONTAL_FACING, facing);
-        level.setBlockAndUpdate(foot, withPart(bed, BedPart.FOOT));
-        level.setBlockAndUpdate(
-                foot.relative(facing),
-                withPart(bed, BedPart.HEAD)
-        );
+        return setBlock.test(foot, withPart(bed, BedPart.FOOT))
+                && setBlock.test(
+                        foot.relative(facing),
+                        withPart(bed, BedPart.HEAD)
+                );
     }
 
     /** Returns whether any block was removed. */
@@ -43,20 +60,26 @@ public class WholeBeds {
         return removeLoneHalves(
                 candidates,
                 level::getBlockState,
-                pos -> removeLoneHalf(level, pos)
+                pos -> level.setBlockAndUpdate(
+                        pos, Blocks.AIR.defaultBlockState()
+                ),
+                message -> QT.FLAG_LOGGER.warn(message)
         );
     }
 
-    /** Returns whether any block was removed. */
+    /**
+     * Warns once for each lone half that setToAir removed. Returns whether
+     * any block was removed.
+     */
     static boolean removeLoneHalves(
             Collection<BlockPos> candidates,
             Function<BlockPos, BlockState> stateAt,
-            Consumer<BlockPos> removeHalf
+            Predicate<BlockPos> setToAir,
+            Consumer<String> warn
     ) {
         boolean removedAny = false;
         for (BlockPos pos : candidates) {
-            if (isLoneHalf(pos, stateAt)) {
-                removeHalf.accept(pos);
+            if (removeIfLone(pos, stateAt, setToAir, warn)) {
                 removedAny = true;
             }
         }
@@ -85,23 +108,47 @@ public class WholeBeds {
         return otherHalfPos(pos, half);
     }
 
-    private static void removeLoneHalf(
-            ServerLevel level,
-            BlockPos pos
+    private static boolean removeIfLone(
+            BlockPos pos,
+            Function<BlockPos, BlockState> stateAt,
+            Predicate<BlockPos> setToAir,
+            Consumer<String> warn
     ) {
-        BlockState half = level.getBlockState(pos);
+        if (!isLoneHalf(pos, stateAt)) {
+            return false;
+        }
+        BlockState half = stateAt.apply(pos);
+        if (!setToAir.test(pos)) {
+            return false;
+        }
+        warn.accept(loneHalfRemovedMessage(pos, half));
+        return true;
+    }
+
+    static String loneHalfRemovedMessage(
+            BlockPos pos,
+            BlockState half
+    ) {
         BlockPos foot = footPos(pos, half);
-        level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
-        QT.FLAG_LOGGER.warn(
-                "[whole-beds] removed a lone bed {} at {} {} {} "
+        return String.format(
+                "[whole-beds] removed a lone bed %s at %d %d %d "
                         + "(rooms count only whole beds); "
-                        + "use /_qtdev place_bed {} {} {} {} "
+                        + "use /_qtdev place_bed %d %d %d %s "
                         + "to place a whole bed",
                 partOf(half).getSerializedName(),
                 pos.getX(), pos.getY(), pos.getZ(),
                 foot.getX(), foot.getY(), foot.getZ(),
                 facingOf(half).getName()
         );
+    }
+
+    private static boolean holdsAfterSet(
+            ServerLevel level,
+            BlockPos pos,
+            BlockState state
+    ) {
+        return level.setBlockAndUpdate(pos, state)
+                || level.getBlockState(pos) == state;
     }
 
     private static boolean isBedHalf(BlockState state) {

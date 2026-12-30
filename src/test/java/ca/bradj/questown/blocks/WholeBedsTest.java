@@ -11,6 +11,7 @@ import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -127,6 +128,7 @@ class WholeBedsTest {
             BlockState atFoot,
             BlockState atHead,
             Collection<BlockPos> candidates,
+            boolean levelAcceptsAir,
             List<BlockPos> expectedRemoved
     ) {
         @Override
@@ -141,11 +143,13 @@ class WholeBedsTest {
         BlockState air = Blocks.AIR.defaultBlockState();
         return Stream.of(
                 new RemovalCase("no candidates means nothing to remove",
-                        foot, air, List.of(), List.of()),
+                        foot, air, List.of(), true, List.of()),
                 new RemovalCase("a whole bed is left in place",
-                        foot, head, List.of(FOOT, HEAD), List.of()),
+                        foot, head, List.of(FOOT, HEAD), true, List.of()),
                 new RemovalCase("only the lone half is removed",
-                        foot, air, List.of(FOOT, HEAD), List.of(FOOT))
+                        foot, air, List.of(FOOT, HEAD), true, List.of(FOOT)),
+                new RemovalCase("a lone half the level keeps is not removed",
+                        foot, air, List.of(FOOT, HEAD), false, List.of())
         ).map(Arguments::of);
     }
 
@@ -155,13 +159,75 @@ class WholeBedsTest {
             RemovalCase c
     ) {
         List<BlockPos> removed = new ArrayList<>();
+        List<String> warnings = new ArrayList<>();
 
         boolean removedAny = WholeBeds.removeLoneHalves(
-                c.candidates, world(c.atFoot, c.atHead), removed::add
+                c.candidates,
+                world(c.atFoot, c.atHead),
+                pos -> c.levelAcceptsAir && removed.add(pos),
+                warnings::add
         );
 
         Assertions.assertEquals(c.expectedRemoved, removed);
         Assertions.assertEquals(!c.expectedRemoved.isEmpty(), removedAny);
+        Assertions.assertEquals(c.expectedRemoved.size(), warnings.size());
+    }
+
+    @Test
+    void removeLoneHalves_warnsWithTheCommandThatPlacesAWholeBed() {
+        BlockState air = Blocks.AIR.defaultBlockState();
+        BlockState head = half(Blocks.RED_BED, Direction.EAST, BedPart.HEAD);
+        List<String> warnings = new ArrayList<>();
+
+        WholeBeds.removeLoneHalves(
+                List.of(HEAD), world(air, head), pos -> true, warnings::add
+        );
+
+        Assertions.assertEquals(
+                List.of("[whole-beds] removed a lone bed head at 1 64 0 "
+                        + "(rooms count only whole beds); "
+                        + "use /_qtdev place_bed 0 64 0 east "
+                        + "to place a whole bed"),
+                warnings
+        );
+    }
+
+    private record PlaceCase(
+            String why,
+            boolean footAccepted,
+            boolean headAccepted,
+            List<BlockPos> expectedAsked,
+            boolean expectedPlaced
+    ) {
+        @Override
+        public String toString() {
+            return why;
+        }
+    }
+
+    static Stream<Arguments> placeCases() {
+        return Stream.of(
+                new PlaceCase("both halves set is a placed bed",
+                        true, true, List.of(FOOT, HEAD), true),
+                new PlaceCase("a rejected head is not a placed bed",
+                        true, false, List.of(FOOT, HEAD), false),
+                new PlaceCase("a rejected foot leaves the head unset",
+                        false, true, List.of(FOOT), false)
+        ).map(Arguments::of);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("placeCases")
+    void place_saysWhetherBothHalvesWereSet(PlaceCase c) {
+        List<BlockPos> asked = new ArrayList<>();
+
+        boolean placed = WholeBeds.place(FOOT, Direction.EAST, (pos, s) -> {
+            asked.add(pos);
+            return pos.equals(FOOT) ? c.footAccepted : c.headAccepted;
+        });
+
+        Assertions.assertEquals(c.expectedPlaced, placed);
+        Assertions.assertEquals(c.expectedAsked, asked);
     }
 
     private static Function<BlockPos, BlockState> world(
