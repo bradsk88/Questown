@@ -23,16 +23,16 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * A town's free gift goes to its containers when every stack fits in an
- * empty slot, else to the claiming player, and only once.
- */
 class FreeGiftTest {
 
     private static final Path CONTENTS_TABLE = Path.of(
             "src/main/resources/data/questown/loot_tables/gameplay",
             "free_gift.json"
     );
+    private static final Path LANG =
+            Path.of("src/main/resources/assets/questown/lang/en_us.json");
+    private static final List<String> WHOLE_GIFT =
+            List.of("20 carrot", "10 coal", "3 white_wool");
 
     @BeforeAll
     static void bootstrap() {
@@ -49,28 +49,39 @@ class FreeGiftTest {
     }
 
     private static List<String> describe(SimpleContainer c) {
-        List<String> out = new ArrayList<>();
+        List<ItemStack> stacks = new ArrayList<>();
         for (int i = 0; i < c.getContainerSize(); i++) {
-            ItemStack s = c.getItem(i);
-            if (!s.isEmpty()) {
-                out.add(s.getCount() + " " + s.getItem());
-            }
+            stacks.add(c.getItem(i));
         }
-        return out;
+        return describe(stacks);
+    }
+
+    private static List<String> describe(List<ItemStack> stacks) {
+        return stacks.stream()
+                .filter(s -> !s.isEmpty())
+                .map(s -> s.getCount() + " " + s.getItem())
+                .toList();
+    }
+
+    private static FreeGift.Outcome claimOffered(
+            List<SimpleContainer> containers,
+            List<ItemStack> toPlayer
+    ) {
+        return FreeGift.claim(
+                FreeGift.Availability.OFFERED, gift(), containers,
+                toPlayer::add
+        );
     }
 
     @Test
-    void storeroomWithRoom_getsEveryStack() {
+    void containersWithRoom_getEveryStackSoThePlayerGetsNone() {
         SimpleContainer chest = new SimpleContainer(27);
         List<ItemStack> toPlayer = new ArrayList<>();
 
-        FreeGift.Outcome outcome = FreeGift.claim(
-                false, gift(), List.of(chest), toPlayer::add
-        );
+        FreeGift.Outcome outcome = claimOffered(List.of(chest), toPlayer);
 
-        assertEquals(FreeGift.Outcome.STOREROOM, outcome);
-        assertEquals(List.of("20 carrot", "10 coal", "3 white_wool"),
-                describe(chest));
+        assertEquals(FreeGift.Outcome.CONTAINERS, outcome);
+        assertEquals(WHOLE_GIFT, describe(chest));
         assertTrue(toPlayer.isEmpty());
     }
 
@@ -79,38 +90,35 @@ class FreeGiftTest {
         SimpleContainer first = new SimpleContainer(2);
         SimpleContainer second = new SimpleContainer(1);
 
-        FreeGift.Outcome outcome = FreeGift.claim(
-                false, gift(), List.of(first, second), s -> {}
-        );
+        FreeGift.Outcome outcome =
+                claimOffered(List.of(first, second), new ArrayList<>());
 
-        assertEquals(FreeGift.Outcome.STOREROOM, outcome);
+        assertEquals(FreeGift.Outcome.CONTAINERS, outcome);
         assertEquals(List.of("20 carrot", "10 coal"), describe(first));
         assertEquals(List.of("3 white_wool"), describe(second));
     }
 
     @Test
-    void tooFewEmptySlots_playerGetsTheWholeGift() {
+    void tooFewEmptySlots_playerGetsTheWholeGiftSoNoneIsSplit() {
         SimpleContainer chest = new SimpleContainer(3);
         chest.setItem(0, new ItemStack(Items.STONE));
         List<ItemStack> toPlayer = new ArrayList<>();
 
-        FreeGift.Outcome outcome = FreeGift.claim(
-                false, gift(), List.of(chest), toPlayer::add
-        );
+        FreeGift.Outcome outcome = claimOffered(List.of(chest), toPlayer);
 
         assertEquals(FreeGift.Outcome.PLAYER, outcome);
         assertEquals(List.of("1 stone"), describe(chest));
-        assertEquals(3, toPlayer.size());
-        assertEquals(20, toPlayer.get(0).getCount());
+        assertEquals(WHOLE_GIFT, describe(toPlayer));
     }
 
     @Test
-    void secondClaim_placesNothing() {
+    void secondClaim_placesNothingBecauseTheGiftIsOncePerTown() {
         SimpleContainer chest = new SimpleContainer(27);
         List<ItemStack> toPlayer = new ArrayList<>();
 
         FreeGift.Outcome outcome = FreeGift.claim(
-                true, gift(), List.of(chest), toPlayer::add
+                FreeGift.Availability.CLAIMED, gift(), List.of(chest),
+                toPlayer::add
         );
 
         assertEquals(FreeGift.Outcome.ALREADY_CLAIMED, outcome);
@@ -120,44 +128,65 @@ class FreeGiftTest {
     }
 
     @Test
-    void noRoomAndNoPlayer_staysUnclaimed() {
+    void townWithoutVillagers_placesNothingBecauseTheTabIsNotShownYet() {
+        List<ItemStack> toPlayer = new ArrayList<>();
+
         FreeGift.Outcome outcome = FreeGift.claim(
-                false, gift(), List.of(), null
+                FreeGift.Availability.NOT_OFFERED, gift(),
+                List.of(new SimpleContainer(27)), toPlayer::add
         );
 
-        assertEquals(FreeGift.Outcome.NOWHERE, outcome);
+        assertEquals(FreeGift.Outcome.NOT_OFFERED, outcome);
+        assertFalse(outcome.claimed());
+        assertTrue(toPlayer.isEmpty());
+    }
+
+    @Test
+    void missingContents_staysUnclaimedSoAFixedTableCanStillBeClaimed() {
+        FreeGift.Outcome outcome = FreeGift.claim(
+                FreeGift.Availability.OFFERED, ImmutableList.of(),
+                List.of(new SimpleContainer(27)), s -> {}
+        );
+
+        assertEquals(FreeGift.Outcome.NO_CONTENTS, outcome);
         assertFalse(outcome.claimed());
     }
 
     @Test
-    void missingContents_staysUnclaimed() {
-        FreeGift.Outcome outcome = FreeGift.claim(
-                false, ImmutableList.of(), List.of(new SimpleContainer(27)),
-                s -> {}
-        );
-
-        assertFalse(outcome.claimed());
+    void everyOutcome_hasAnEnglishChatLine() throws IOException {
+        JsonObject english = JsonParser.parseString(Files.readString(LANG))
+                .getAsJsonObject();
+        for (FreeGift.Outcome outcome : FreeGift.Outcome.values()) {
+            assertTrue(english.has(outcome.messageKey()),
+                    outcome.messageKey());
+        }
     }
 
     @Test
     void contentsTable_isTwentyCarrotsTenCoalThreeWhiteWool()
             throws IOException {
-        String json = Files.readString(CONTENTS_TABLE);
-        List<String> stacks = new ArrayList<>();
-        JsonArray pools = JsonParser.parseString(json).getAsJsonObject()
-                                    .getAsJsonArray("pools");
-        for (JsonElement pool : pools) {
-            JsonObject entry = pool.getAsJsonObject()
-                                   .getAsJsonArray("entries")
-                                   .get(0).getAsJsonObject();
-            int count = entry.getAsJsonArray("functions").get(0)
-                             .getAsJsonObject().get("count").getAsInt();
-            stacks.add(count + " " + entry.get("name").getAsString());
-        }
+        List<String> stacks = stacksIn(Files.readString(CONTENTS_TABLE));
+
         assertEquals(List.of(
                 "20 minecraft:carrot",
                 "10 minecraft:coal",
                 "3 minecraft:white_wool"
         ), stacks);
+    }
+
+    private static List<String> stacksIn(String lootTableJson) {
+        List<String> stacks = new ArrayList<>();
+        JsonArray pools = JsonParser.parseString(lootTableJson)
+                .getAsJsonObject()
+                .getAsJsonArray("pools");
+        for (JsonElement pool : pools) {
+            JsonObject entry = pool.getAsJsonObject()
+                    .getAsJsonArray("entries")
+                    .get(0).getAsJsonObject();
+            int count = entry.getAsJsonArray("functions").get(0)
+                    .getAsJsonObject().get("count").getAsInt();
+            stacks.add(count + " " + entry.get("name").getAsString());
+        }
+        return stacks;
     }
 }

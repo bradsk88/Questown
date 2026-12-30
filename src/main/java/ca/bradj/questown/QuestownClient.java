@@ -1,6 +1,5 @@
 package ca.bradj.questown;
 
-import ca.bradj.questown.gui.FlagGiftScreen;
 import ca.bradj.questown.blocks.entity.renderer.AxeRackBlockEntityRenderer;
 import ca.bradj.questown.blocks.entity.renderer.FoodDisplayEntityRenderer;
 import ca.bradj.questown.blocks.entity.renderer.HospitalBedEntityRenderer;
@@ -10,6 +9,7 @@ import ca.bradj.questown.core.init.EntitiesInit;
 import ca.bradj.questown.core.init.MenuTypesInit;
 import ca.bradj.questown.core.init.TilesInit;
 import ca.bradj.questown.gui.CreateStockRequestScreen;
+import ca.bradj.questown.gui.FlagGiftScreen;
 import ca.bradj.questown.gui.InventoryAndStatusScreen;
 import ca.bradj.questown.gui.JobChangeConfirmScreen;
 import ca.bradj.questown.gui.JobUnlockConfirmScreen;

@@ -270,7 +270,7 @@ public class TownFlagMenus {
                         displayNames = flag.getVillagerHandle().displayNamesForAll();
                         pastOnboarding = flag.pastOnboarding();
                         notificationsOn = flag.hasNotificationsOn(sender);
-                        giftContents = flag.giftTabContents();
+                        giftContents = flag.rollGiftTabContents();
                     }
                     FlagMenus.writeAndLink(
                             data, quests, flagPos, sender, entities, bopRootJobs, morningSpawnPending,

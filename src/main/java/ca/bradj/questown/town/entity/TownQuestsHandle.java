@@ -143,7 +143,7 @@ public class TownQuestsHandle implements QuestsHolder {
                                 t.pastOnboarding(),
                                 t.hasNotificationsOn(player),
                                 VillagerListBehaviour.DEFAULT,
-                                t.giftTabContents())
+                                t.rollGiftTabContents())
         );
     }
 

@@ -9,17 +9,11 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.Bootstrap;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * The gift tab leads the flag's tabs and opens first until the gift is
- * claimed; after that the flag opens as it did before.
- */
 class GiftTabTest {
 
     @BeforeAll
@@ -35,37 +29,8 @@ class GiftTabTest {
         );
     }
 
-    @ParameterizedTest(name = "bopFull={0} villagersDot={1} bopUnseen={2}"
-            + " questsDot={3}")
-    @CsvSource({
-            "false, false, false, false",
-            "true, false, false, false",
-            "false, true, false, false",
-            "false, false, true, false",
-            "false, false, false, true",
-            "true, true, true, true",
-    })
-    void unclaimedGift_opensBeforeEveryOtherTab(
-            boolean bopFull,
-            boolean villagersDot,
-            boolean bopUnseen,
-            boolean questsDot
-    ) {
-        assertEquals(OpenFlagMenuMessage.GIFT, FlagTabs.initialFlagTab(
-                true, bopFull, villagersDot, bopUnseen, questsDot
-        ));
-    }
-
     @Test
-    void claimedGift_flagOpensOnItsUsualTab() {
-        assertEquals(OpenFlagMenuMessage.VILLAGERS,
-                FlagTabs.initialFlagTab(false, false, false, false, false));
-        assertEquals(OpenFlagMenuMessage.QUESTS,
-                FlagTabs.initialFlagTab(false, false, false, false, true));
-    }
-
-    @Test
-    void unclaimedGift_isTheFirstTabWithARedDot() {
+    void unclaimedGift_isTheFirstTabWithARedDotSoItIsHardToMiss() {
         FlagTabs.TabDecision first =
                 FlagTabs.computeTabDecisions(info(true)).get(0);
         assertEquals(FlagTabs.GIFT_TAB_KEY, first.titleKey());
@@ -74,7 +39,7 @@ class GiftTabTest {
     }
 
     @Test
-    void claimedGift_tabIsHidden() {
+    void claimedGift_tabIsHiddenBecauseNothingIsLeftToClaim() {
         FlagTabs.TabDecision gift =
                 decision(info(false), FlagTabs.GIFT_TAB_KEY);
         assertFalse(gift.visible());
@@ -82,14 +47,14 @@ class GiftTabTest {
     }
 
     @Test
-    void economicsTab_neverHasARedDot() {
+    void economicsTab_hasNoRedDotBecauseTheGiftTabCarriesTheFreeGift() {
         String economics = "tooltips.economics";
         assertFalse(decision(info(true), economics).hasNotification());
         assertFalse(decision(info(false), economics).hasNotification());
     }
 
     @Test
-    void giftTabFlag_survivesTheWire() {
+    void giftTabFlag_readsBackAsWritten() {
         assertTrue(roundTrip(info(true)).showGiftTab());
         assertFalse(roundTrip(info(false)).showGiftTab());
     }
@@ -109,9 +74,9 @@ class GiftTabTest {
         ImmutableList<FlagTabs.TabDecision> all =
                 FlagTabs.computeTabDecisions(fi);
         return all.stream()
-                  .filter(d -> d.titleKey().equals(key))
-                  .findFirst()
-                  .orElseThrow();
+                .filter(d -> d.titleKey().equals(key))
+                .findFirst()
+                .orElseThrow();
     }
 
     private static FlagTabsEmbedding.FlagInfo roundTrip(

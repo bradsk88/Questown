@@ -23,8 +23,8 @@ public class FlagGiftScreen extends CompatContainerScreen<FlagGiftMenu> {
     private static final int ICON_ROW_Y = 36;
     private static final int ICON_SIZE = 16;
     private static final int ICON_GAP = 10;
-    private static final int BTN_HEIGHT = 20;
-    private static final int BUTTON_Y = PANEL_HEIGHT - MARGIN - BTN_HEIGHT;
+    private static final int BUTTON_HEIGHT = 20;
+    private static final int BUTTON_Y = PANEL_HEIGHT - MARGIN - BUTTON_HEIGHT;
 
     private final FlagTabs tabs;
     private final NineSlice background;
@@ -56,7 +56,7 @@ public class FlagGiftScreen extends CompatContainerScreen<FlagGiftMenu> {
         super.init();
         this.addRenderableWidget(Compat.button(
                 GiftTabText.claimButton(), this::onClaim,
-                bgX() + MARGIN, bgY() + BUTTON_Y, TEXT_WIDTH, BTN_HEIGHT
+                bgX() + MARGIN, bgY() + BUTTON_Y, TEXT_WIDTH, BUTTON_HEIGHT
         ));
     }
 
@@ -82,16 +82,21 @@ public class FlagGiftScreen extends CompatContainerScreen<FlagGiftMenu> {
             float partialTicks
     ) {
         renderTitle(ctx);
-        int iconY = bgY() + ICON_ROW_Y;
+        renderGiftRow(ctx, mouseX, mouseY);
+        this.tabs.renderTooltip(bgX(), bgY(), mouseX, mouseY,
+                key -> showTooltip(Compat.translatable(key)));
+    }
+
+    private void renderGiftRow(RenderContext ctx, int mouseX, int mouseY) {
+        int y = bgY() + ICON_ROW_Y;
         for (int i = 0; i < gift.size(); i++) {
             ItemStack stack = gift.get(i);
-            Compat.renderItemAndDecorations(ctx.gui(), stack, iconX(i), iconY);
-            if (isOver(mouseX, mouseY, iconX(i), iconY)) {
+            int x = iconX(i);
+            Compat.renderItemAndDecorations(ctx.gui(), stack, x, y);
+            if (isOver(mouseX, mouseY, x, y)) {
                 showTooltip(stack.getHoverName());
             }
         }
-        this.tabs.renderTooltip(bgX(), bgY(), mouseX, mouseY,
-                key -> showTooltip(Compat.translatable(key)));
     }
 
     private void renderTitle(RenderContext ctx) {

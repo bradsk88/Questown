@@ -66,7 +66,7 @@ public class TownFlagTileData {
         b.put(NBT_HEALSPOTS, initHealSpots());
         b.put(NBT_BLOCK_ROOMS, initBlockRooms());
         b.put(NBT_BLOCKS_OF_PROGRESS_STORED, initBlocksOfProgress());
-        b.put(NBT_BONUS_GIVEN, initBonusGiven());
+        b.put(NBT_BONUS_GIVEN, initFreeGiftClaimed());
         b.put(NBT_ECONOMICS, initEconomics());
         b.put(NBT_FIRST_HUNTER_LOOT_GUARANTEE_FIRED, initFirstHunterLootGuaranteeFired());
         b.put(NBT_BOARD_AUTO_REQUEST, initBoardAutoRequest());
@@ -139,7 +139,7 @@ public class TownFlagTileData {
         );
     }
 
-    private static InitPair initBonusGiven() {
+    private static InitPair initFreeGiftClaimed() {
         return new InitPair(
                 (tag, flag) -> {
                     flag.freeGiftClaimed = tag.getBoolean("value");
@@ -342,7 +342,7 @@ public class TownFlagTileData {
         write(t, NBT_HEALSPOTS, TownHealingHandle.SERIALIZER.serialize(flag.getVillagers(), currentTick));
         write(t, NBT_BLOCK_ROOMS, flag.serializeBlockRooms());
         write(t, NBT_BLOCKS_OF_PROGRESS_STORED, flag.serializeBOP());
-        write(t, NBT_BONUS_GIVEN, flag.serializeBonusGiven());
+        write(t, NBT_BONUS_GIVEN, flag.serializeFreeGiftClaimed());
         write(t, NBT_ECONOMICS, flag.serializeEconomics());
         write(t, NBT_FIRST_HUNTER_LOOT_GUARANTEE_FIRED, flag.serializeFirstHunterLootGuaranteeFired());
         write(t, NBT_BOARD_AUTO_REQUEST, flag.serializeBoardAutoRequest());

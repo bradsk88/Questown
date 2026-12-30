@@ -80,6 +80,8 @@
   "message.questown.soup_pot.need_bowl": "You need a bowl to take soup from the pot",
   "message.questown.soup_pot.empty": "Villagers can add mushrooms to the pot to make stew",
   "message.questown.free_gift.only_once": "The free gift can only be claimed one time",
+  "message.questown.free_gift.not_offered": "The free gift arrives with the town's first villager.",
+  "message.questown.free_gift.empty": "The free gift is empty.",
   "message.questown.free_gift.claimed_container": "The town's storeroom received a free gift.",
   "message.questown.free_gift.claimed_inventory": "You received a free gift for the town.",
   "message.questown.mineshaft.use": "Villagers can mine here. Somehow, it seems very deep...",

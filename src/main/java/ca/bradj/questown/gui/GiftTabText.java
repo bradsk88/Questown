@@ -4,16 +4,16 @@ import ca.bradj.questown.mc.Compat;
 import net.minecraft.network.chat.Component;
 
 /** The words on the flag's gift tab. */
-public final class GiftTabText {
+final class GiftTabText {
 
     private GiftTabText() {
     }
 
-    public static Component title() {
+    static Component title() {
         return Compat.translatable("menu.flag_gift.title");
     }
 
-    public static Component claimButton() {
+    static Component claimButton() {
         return Compat.translatable("menu.flag_gift.claim");
     }
 }

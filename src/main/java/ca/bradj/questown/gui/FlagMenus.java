@@ -103,7 +103,7 @@ public class FlagMenus {
             boolean pastOnboarding,
             boolean notificationsOn,
             VillagerListBehaviour listBehaviour,
-            ImmutableList<ItemStack> giftContents
+            List<ItemStack> giftContents
     ) {
         TownQuestsContainer.write(buf, quests, flagInfo.flagPos(), summary, villagerDisplayNames);
         MultiStatusScreenSyncMessage msg = new MultiStatusScreenSyncMessage(makeSyncData(es, morningSpawnPending.get()));

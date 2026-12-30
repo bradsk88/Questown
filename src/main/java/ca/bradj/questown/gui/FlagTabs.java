@@ -17,7 +17,7 @@ import java.util.function.Function;
 
 public class FlagTabs extends Tabs implements SubUI {
 
-    public static final String GIFT_TAB_KEY = "tooltips.gift";
+    static final String GIFT_TAB_KEY = "tooltips.gift";
 
     public FlagTabs(
             @Nullable Runnable giftScreenFn,
@@ -54,13 +54,7 @@ public class FlagTabs extends Tabs implements SubUI {
     ) {
         ImmutableList.Builder<Tab> b = ImmutableList.builder();
         if (fi.showGiftTab()) {
-            b.add(new Tab(
-                    (rc, x, y) -> GiftTabIcon.draw(rc, x + 11, y + 8),
-                    setScreen(giftScreenFn),
-                    GIFT_TAB_KEY,
-                    isSelected(GIFT_TAB_KEY, activeTabKey),
-                    true
-            ));
+            b.add(giftTab(giftScreenFn, activeTabKey));
         }
         if (fi.showVillagersTab()) {
             b.add(new Tab(
@@ -125,6 +119,19 @@ public class FlagTabs extends Tabs implements SubUI {
         return b.build();
     }
 
+    private static Tab giftTab(
+            @Nullable Runnable giftScreenFn,
+            @Nullable String activeTabKey
+    ) {
+        return new Tab(
+                (rc, x, y) -> GiftTabIcon.draw(rc, x + 11, y + 8),
+                setScreen(giftScreenFn),
+                GIFT_TAB_KEY,
+                isSelected(GIFT_TAB_KEY, activeTabKey),
+                true
+        );
+    }
+
     private static Runnable setScreen(Runnable s) {
         if (s == null) {
             return () -> {
@@ -175,8 +182,8 @@ public class FlagTabs extends Tabs implements SubUI {
 
     public static ImmutableList<TabDecision> computeTabDecisions(FlagTabsEmbedding.FlagInfo fi) {
         ImmutableList.Builder<TabDecision> b = ImmutableList.builder();
-        boolean gift = fi.showGiftTab();
-        b.add(new TabDecision(GIFT_TAB_KEY, gift, gift));
+        boolean showGiftTab = fi.showGiftTab();
+        b.add(new TabDecision(GIFT_TAB_KEY, showGiftTab, showGiftTab));
         b.add(new TabDecision("tooltips.villagers", fi.showVillagersTab(), fi.villagersTabAttention()));
         b.add(new TabDecision("tooltips.quests", fi.showQuestsTab(), fi.questsTabAttention()));
         b.add(new TabDecision("tooltips.economics", fi.showEconTab(), false));
@@ -193,13 +200,13 @@ public class FlagTabs extends Tabs implements SubUI {
      * quests; with no red dot, villagers.
      */
     public static String initialFlagTab(
-            boolean giftTabShown,
+            boolean showGiftTab,
             boolean bopFull,
             boolean villagersTabAttention,
             boolean bopTabUnseen,
             boolean questsTabAttention
     ) {
-        if (giftTabShown) {
+        if (showGiftTab) {
             return OpenFlagMenuMessage.GIFT;
         }
         if (bopFull) {

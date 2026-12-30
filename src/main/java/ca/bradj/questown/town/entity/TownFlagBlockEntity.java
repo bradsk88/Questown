@@ -23,6 +23,7 @@ import ca.bradj.questown.core.init.AdvancementsInit;
 import ca.bradj.questown.core.init.BlocksInit;
 import ca.bradj.questown.core.init.TilesInit;
 import ca.bradj.questown.core.init.items.ItemsInit;
+import ca.bradj.questown.gui.FlagTabs;
 import ca.bradj.questown.gui.FlagTabsEmbedding;
 import ca.bradj.questown.gui.Ingredients;
 import ca.bradj.questown.integration.minecraft.MCContainer;
@@ -71,6 +72,7 @@ import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParser;
+import net.minecraft.advancements.Advancement;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
@@ -97,9 +99,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.storage.loot.LootContext;
-import net.minecraft.world.level.storage.loot.LootTable;
-import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -2329,38 +2328,73 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
         this.firstHunterLootGuaranteeFired = v;
     }
 
-    /** The free gift's stacks, rolled from its loot table. */
-    public ImmutableList<ItemStack> freeGiftContents() {
-        ServerLevel sl = getServerLevel();
-        LootTable table = Compat.lootTable(sl, FreeGift.CONTENTS_TABLE);
-        LootContext ctx = new LootContext.Builder(sl)
-                .create(LootContextParamSets.EMPTY);
-        return ImmutableList.copyOf(table.getRandomItems(ctx));
-    }
-
-    /** What the gift tab shows: the gift's stacks while it is shown. */
-    public ImmutableList<ItemStack> giftTabContents() {
+    /** Rolls the gift's stacks for the gift tab: none while it is hidden. */
+    public ImmutableList<ItemStack> rollGiftTabContents() {
         if (!getInfo().showGiftTab()) {
             return ImmutableList.of();
         }
-        return freeGiftContents();
+        return FreeGift.roll(getServerLevel());
     }
 
-    /** Claims the town's free gift, once per town. */
-    public boolean claimFreeGift(@Nullable ServerPlayer sp) {
+    /** Claims the town's free gift for the player, once per town. */
+    public boolean claimFreeGift(ServerPlayer sp) {
         FreeGift.Outcome outcome = FreeGift.claim(
-                freeGiftClaimed, freeGiftContents(), registeredContainers(),
-                sp == null ? null : sp.getInventory()::placeItemBackInInventory
+                freeGiftAvailability(), FreeGift.roll(getServerLevel()),
+                registeredContainers(),
+                sp.getInventory()::placeItemBackInInventory
         );
         freeGiftClaimed = freeGiftClaimed || outcome.claimed();
         setChanged();
-        String messageKey = outcome.messageKey();
-        if (sp != null && messageKey != null) {
-            Compat.sendMessage(sp, Component.translatable(messageKey));
-        }
-        QT.FLAG_LOGGER.info("Free gift claim at flag {}: {}",
-                getBlockPos(), outcome);
+        Compat.sendMessage(sp, Component.translatable(outcome.messageKey()));
+        logFreeGiftClaim(sp, outcome);
         return outcome.claimed();
+    }
+
+    private FreeGift.Availability freeGiftAvailability() {
+        if (freeGiftClaimed) {
+            return FreeGift.Availability.CLAIMED;
+        }
+        if (getInfo().showGiftTab()) {
+            return FreeGift.Availability.OFFERED;
+        }
+        return FreeGift.Availability.NOT_OFFERED;
+    }
+
+    private void logFreeGiftClaim(ServerPlayer sp, FreeGift.Outcome outcome) {
+        if (outcome.claimed()) {
+            QT.FLAG_LOGGER.info("{} claimed the free gift at flag {}: {}",
+                    sp.getScoreboardName(), getBlockPos(), outcome);
+            return;
+        }
+        QT.FLAG_LOGGER.warn("{} could not claim the free gift at flag {}: {}",
+                sp.getScoreboardName(), getBlockPos(), outcome);
+    }
+
+    /** Opens the flag menu on the tab a flag click opens. */
+    public void showFlagMenu(ServerPlayer player) {
+        FlagTabsEmbedding.FlagInfo info = getInfo();
+        String tab = FlagTabs.initialFlagTab(
+                info.showGiftTab(),
+                isBopFull(),
+                info.villagersTabAttention(),
+                info.bopTabAttention() && isBopTabUnseenBy(player),
+                info.questsTabAttention()
+        );
+        menus.showUI(player, tab, info, getBlocksOfProgress());
+    }
+
+    private boolean isBopTabUnseenBy(ServerPlayer player) {
+        if (getBlocksOfProgress() <= 0) {
+            return false;
+        }
+        ResourceLocation advId =
+                new ResourceLocation(Questown.MODID, "first_bop_view");
+        Advancement adv = player.getServer().getAdvancements()
+                .getAdvancement(advId);
+        if (adv == null) {
+            return true;
+        }
+        return !player.getAdvancements().getOrStartProgress(adv).isDone();
     }
 
     private ImmutableList<Container> registeredContainers() {
