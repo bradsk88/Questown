@@ -56,9 +56,18 @@ public class RecreationWorkSpot extends JobPhaseModifier {
         if (!stepUnlessWandering(data, event.position(), ctx)) {
             wander.beforeTick(event);
         }
-        // A spell can end (and a new one start) without this rule's own
-        // stand-up, so a villager sits only while it holds a seat it has
-        // reached.
+        standUpUnlessOnReachedSeat(data, ctx);
+    }
+
+    /**
+     * A spell can end, and a new one start, without this rule's own
+     * stand-up, so a villager sits only while it holds a seat it has
+     * reached.
+     */
+    private static void standUpUnlessOnReachedSeat(
+            UnsafeVillagerData data,
+            RecreationContext ctx
+    ) {
         if (SeatClaim.read(data).isEmpty() || data.get(UNTIL) == null) {
             ctx.standUp();
         }
@@ -158,14 +167,17 @@ public class RecreationWorkSpot extends JobPhaseModifier {
         return true;
     }
 
+    /**
+     * Arrival uses {@link Jobs#isCloseTo}, the same closeness at which a job
+     * stops walking to its site, so a villager never halts short of its
+     * seat.
+     */
     private static void arriveOrGiveUp(
             UnsafeVillagerData data,
             BlockPos position,
             RecreationContext ctx,
             Seat seat
     ) {
-        // The same closeness that makes a downtime villager stand still
-        // (DeclarativeJob.shouldStandStill).
         if (Jobs.isCloseTo(position, seat.pos())) {
             QT.JOB_LOGGER.dev(
                     "[recreation] arrived to sit at {}",
