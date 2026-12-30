@@ -9,7 +9,8 @@ import net.minecraft.network.FriendlyByteBuf;
 
 /**
  * The flag's Blocks of Progress after a change, for a Blocks of Progress tab
- * that is already open. Same payload as the tab's open data.
+ * that is already open. Same encoding as
+ * {@link TownBlockofProgressMenu#write}.
  */
 public record SyncBopDepositsMessage(
         FlagTabsEmbedding.FlagInfo flagInfo,

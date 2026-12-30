@@ -39,16 +39,16 @@ public class TownBlockofProgressMenu extends AbstractContainerMenu implements Fl
         this.flagInfo = flagInfo;
     }
 
-    int blocksOfProgressCount() {
+    int getBlocksOfProgressCount() {
         return bopRootJobs.size();
     }
 
-    ImmutableList<String> bopRootJobs() {
+    ImmutableList<String> getBopRootJobs() {
         return bopRootJobs;
     }
 
-    /** Replaces the open data with the server's, after a block is taken. */
-    void syncDeposits(
+    /** Replaces the flag info and deposits with newer server data. */
+    void replaceOpenData(
             FlagInfo flagInfo,
             ImmutableList<String> bopRootJobs
     ) {

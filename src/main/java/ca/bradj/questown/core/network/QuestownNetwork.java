@@ -23,6 +23,7 @@ public final class QuestownNetwork {
 
     @Nullable
     private static Channel channel;
+    private static int registeredCount;
 
     private QuestownNetwork() {
     }
@@ -87,7 +88,10 @@ public final class QuestownNetwork {
                 SyncBopDepositsMessage::decode,
                 SyncBopDepositsMessage::handle
         );
-        QT.LOGGER.info("[questown] network ready: 32 message types registered");
+        QT.LOGGER.info(
+                "[questown] network ready: {} message types registered",
+                registeredCount
+        );
     }
 
     private static <T> void register(
@@ -101,6 +105,7 @@ public final class QuestownNetwork {
                 .encoder(encoder)
                 .decoder(decoder)
                 .handler(handler);
+        registeredCount++;
     }
 
     public static Channel channel() {
