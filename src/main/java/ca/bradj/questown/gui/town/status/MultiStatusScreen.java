@@ -11,6 +11,7 @@ import ca.bradj.questown.jobs.Jobs;
 import ca.bradj.questown.mc.Compat;
 import ca.bradj.questown.mc.Util;
 import com.google.common.collect.ImmutableList;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -72,7 +73,9 @@ public class MultiStatusScreen extends AbstractPagedCardScreen<MultiStatusMenu, 
     ) {
         int bgX = (this.width - backgroundWidth) / 2;
         int bgY = (this.height - super.backgroundHeight()) / 2;
-        tabs.draw(ctx, bgX, bgY);
+        if (menu.listBehaviour.showsFlagTabs()) {
+            tabs.draw(ctx, bgX, bgY);
+        }
     }
 
     @Override
@@ -187,6 +190,10 @@ public class MultiStatusScreen extends AbstractPagedCardScreen<MultiStatusMenu, 
 
         int destX = getStatusX(coords);
         int destY = getStatusY(coords);
+        if (showsChangeRootCards()) {
+            renderChangeRootIcon(ctx, destX, destY);
+            return;
+        }
         @NotNull StatusPacket status = getSmoothedStatus(uuid);
         // 32x32 art: give the art's own size, or only a sliver is drawn.
         Util.blit(ctx.gui(), status.image(), destX, destY, 0, 0, drawWidth, drawHeight, drawWidth, drawHeight);
@@ -258,7 +265,7 @@ public class MultiStatusScreen extends AbstractPagedCardScreen<MultiStatusMenu, 
         int bgX = (this.width - backgroundWidth) / 2;
         int bgY = (this.height - backgroundHeight()) / 2;
 
-        if (this.tabs.renderTooltip(
+        if (menu.listBehaviour.showsFlagTabs() && this.tabs.renderTooltip(
                 bgX,
                 bgY,
                 mouseX,
@@ -291,6 +298,10 @@ public class MultiStatusScreen extends AbstractPagedCardScreen<MultiStatusMenu, 
             int x = getStatusX(coords);
             int y = getStatusY(v.coords());
             if (UtilClean.isCoordInBox(mouseX, mouseY, x, y, 32, 32)) {
+                if (showsChangeRootCards()) {
+                    this.showTooltip(Compat.translatable("tooltips.change_root"));
+                    return;
+                }
                 @NotNull StatusPacket status = getSmoothedStatus(v.data());
                 renderTooltipWithDynamicWrapping(ctx, mouseX, mouseY, status.texts());
                 return;
@@ -307,14 +318,19 @@ public class MultiStatusScreen extends AbstractPagedCardScreen<MultiStatusMenu, 
     ) {
         int bgX = (this.width - backgroundWidth) / 2;
         int bgY = (this.height - backgroundHeight()) / 2;
-        tabs.mouseClicked(bgX, bgY, p_97748_, p_97749_);
+        if (menu.listBehaviour.showsFlagTabs()) {
+            tabs.mouseClicked(bgX, bgY, p_97748_, p_97749_);
+        }
 
         for (Card<UUID> v : cards()) {
             if (MORNING_ARRIVAL_SENTINEL.equals(v.data())) continue;
             CardCoordinates coords = v.coords();
             int x = getStatusX(coords);
             int y = getStatusY(v.coords());
-            if (UtilClean.isCoordInBox(p_97748_, p_97749_, x, y, 32, 32)) {
+            boolean onJobIcon = UtilClean.isCoordInBox(
+                    p_97748_, p_97749_, x, y, 32, 32
+            );
+            if (onJobIcon && !showsChangeRootCards()) {
                 QuestownNetwork.sendToServer(new OpenJobMessage(
                         menu.getFlagInfo().flagPos(), syncedData.getJob(v.data())
                 ));
@@ -332,7 +348,7 @@ public class MultiStatusScreen extends AbstractPagedCardScreen<MultiStatusMenu, 
             BlockPos flagPos = menu.getFlagInfo().flagPos();
             QuestownNetwork.sendToServer(new OpenVillagerMenuMessage(
                     flagPos.getX(), flagPos.getY(), flagPos.getZ(),
-                    v.data(), OpenVillagerMenuMessage.INITIAL, false
+                    v.data(), villagerTabOnClick(), false
             ));
             return true;
         }
@@ -342,5 +358,33 @@ public class MultiStatusScreen extends AbstractPagedCardScreen<MultiStatusMenu, 
 
     @Override
     protected void setRenderColorForCard(UUID uuid) {
+    }
+
+    private boolean showsChangeRootCards() {
+        return menu.listBehaviour.cards()
+                == VillagerListBehaviour.Cards.CHANGE_ROOT;
+    }
+
+    private String villagerTabOnClick() {
+        if (showsChangeRootCards()) {
+            return OpenVillagerMenuMessage.CHANGE_ROOT;
+        }
+        return OpenVillagerMenuMessage.INITIAL;
+    }
+
+    /**
+     * The change-root tab's icon, darkened as the tab draws it, so it reads
+     * on the grey card.
+     */
+    private static void renderChangeRootIcon(
+            RenderContext ctx,
+            int cardX,
+            int cardY
+    ) {
+        int textureBefore = RenderSystem.getShaderTexture(0);
+        RenderSystem.setShaderColor(0.25f, 0.25f, 0.25f, 1f);
+        Util.blitTab(ctx.gui(), cardX + 4, cardY + 4, 1);
+        RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+        RenderSystem.setShaderTexture(0, textureBefore);
     }
 }

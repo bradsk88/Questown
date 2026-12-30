@@ -1,0 +1,59 @@
+package ca.bradj.questown.gui;
+
+import net.minecraft.network.FriendlyByteBuf;
+
+/**
+ * How the villager list ({@link MultiStatusMenu}) behaves: whether it draws
+ * the {@link FlagTabsEmbedding} tabs, what its cards show and open, and how
+ * the change-root tab of a villager opened from it behaves. The fields are
+ * separate inputs so a caller can combine them freely; the presets are
+ * {@link #DEFAULT} and {@link #CHANGE_ROOT}.
+ */
+public record VillagerListBehaviour(
+        boolean showsFlagTabs,
+        Cards cards,
+        ChangeRootTabBehaviour changeRootTab
+) {
+
+    /** What each villager's card shows, and what a click on it opens. */
+    public enum Cards {
+        /**
+         * The villager's status; a click on the card opens the villager's
+         * menus, a click on its job icon opens that job's screen.
+         */
+        STATUS,
+        /**
+         * The change-root tab's icon; a click opens that villager's
+         * change-root tab.
+         */
+        CHANGE_ROOT
+    }
+
+    public static final VillagerListBehaviour DEFAULT =
+            new VillagerListBehaviour(
+                    true, Cards.STATUS, ChangeRootTabBehaviour.DEFAULT
+            );
+
+    public static final VillagerListBehaviour CHANGE_ROOT =
+            new VillagerListBehaviour(
+                    false,
+                    Cards.CHANGE_ROOT,
+                    new ChangeRootTabBehaviour(
+                            false, RootChoices.PROMISED_OR_RANDOM
+                    )
+            );
+
+    void write(FriendlyByteBuf buf) {
+        buf.writeBoolean(showsFlagTabs);
+        buf.writeEnum(cards);
+        changeRootTab.write(buf);
+    }
+
+    static VillagerListBehaviour read(FriendlyByteBuf buf) {
+        return new VillagerListBehaviour(
+                buf.readBoolean(),
+                buf.readEnum(Cards.class),
+                ChangeRootTabBehaviour.read(buf)
+        );
+    }
+}

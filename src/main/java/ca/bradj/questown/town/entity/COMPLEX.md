@@ -970,6 +970,9 @@ flowchart LR
   `PickableRoots.offered` root (Hunt, Gather, Cook, or only the promised one), and
   `JobRootChangeMessage` checks the open menu, `PickableRoots.canPick`, then spends the BOP and
   passes the picked root to `requestJobRootChange`, so no roll happens on that path.
+- A menu opened at a school's lectern (#534) offers only the `PickableRoots.SCHOOL` pick, and
+  only while the town has a school (`canPickAtSchool`): the villager takes its promised root, else
+  a random new one, so the roll stays on that path.
 - `SimpleVillagerHandle.scheduleJobRootChange` now **returns the decided pending root**
   (`Optional<JobID>` — the `VillagerHolder` interface changed to match; the only
   implementation is `TownVillagerHandles.asVillagerHolder`'s anonymous holder).

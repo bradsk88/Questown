@@ -44,6 +44,7 @@ class PickableRootsTest {
             "cook, cook, gatherer, true",
             "hunter, cook, gatherer, false",
             "cook, cook, cook, true",
+            "school, '', gatherer, false",
     })
     void canPick_offersThePromiseAloneAndNeverTheCurrentRoot(
             String root,
@@ -57,6 +58,24 @@ class PickableRootsTest {
         Assertions.assertEquals(
                 expected,
                 PickableRoots.canPick(root, promisedRoot, current)
+        );
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "school, true, true",
+            "school, false, false",
+            "hunter, true, false",
+            "cook, false, false",
+    })
+    void canPickAtSchool_takesOnlyTheSchoolPickWhileTheSchoolStands(
+            String root,
+            boolean townHasSchool,
+            boolean expected
+    ) {
+        Assertions.assertEquals(
+                expected,
+                PickableRoots.canPickAtSchool(root, townHasSchool)
         );
     }
 
