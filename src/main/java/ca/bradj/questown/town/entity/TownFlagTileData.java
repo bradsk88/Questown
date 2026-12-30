@@ -32,6 +32,9 @@ public class TownFlagTileData {
     private static final String NBT_QUEST_BATCHES = String.format("%s_quest_batches", Questown.MODID);
     private static final String NBT_MORNING_REWARDS = String.format("%s_morning_rewards", Questown.MODID);
     private static final String NBT_WELCOME_MATS = String.format("%s_welcome_mats", Questown.MODID);
+    private static final String NBT_SEATING_MARKERS =
+            QTNBT.keyify("seating_markers");
+    private static final String SEATING_MARKERS_LIST = "markers";
     static final String NBT_ROOMS = String.format("%s_rooms", Questown.MODID);
     private static final String NBT_JOBS = String.format("%s_jobs", Questown.MODID);
     private static final String NBT_KNOWLEDGE = String.format("%s_knowledge", Questown.MODID);
@@ -56,6 +59,7 @@ public class TownFlagTileData {
         b.put(NBT_QUEST_BATCHES, initQuestBatches());
         b.put(NBT_MORNING_REWARDS, initMorningRewards());
         b.put(NBT_WELCOME_MATS, initWelcomeMats());
+        b.put(NBT_SEATING_MARKERS, initSeatingMarkers());
         b.put(NBT_JOBS, initJobs());
         b.put(NBT_KNOWLEDGE, initKnowledge());
         b.put(NBT_VILLAGERS, initVillagers());
@@ -201,7 +205,8 @@ public class TownFlagTileData {
 
     private static @NotNull InitPair initWelcomeMats() {
         BiFunction<CompoundTag, TownFlagBlockEntity, Boolean> fromTag = (tag, t) -> {
-            Collection<BlockPos> l = WelcomeMatsSerializer.INSTANCE.deserializeNBT(tag, "mats");
+            Collection<BlockPos> l = BlockPosListSerializer.INSTANCE
+                    .deserializeNBT(tag, "mats");
             l.forEach(t.initializer().getPOIs()::registerWelcomeMat);
             logInit("Initialized welcome mats from {}", tag);
             return true;
@@ -209,6 +214,21 @@ public class TownFlagTileData {
         Consumer<TownFlagBlockEntity> onPlace = t -> {
             logInit("Initialized welcome mats for new flag");
         };
+        return new InitPair(fromTag, onPlace);
+    }
+
+    private static @NotNull InitPair initSeatingMarkers() {
+        BiFunction<CompoundTag, TownFlagBlockEntity, Boolean> fromTag =
+                (tag, t) -> {
+                    TownPois pois = t.initializer().getPOIs();
+                    BlockPosListSerializer.INSTANCE
+                            .deserializeNBT(tag, SEATING_MARKERS_LIST)
+                            .forEach(pois::registerSeatingMarker);
+                    logInit("Initialized seating markers from {}", tag);
+                    return true;
+                };
+        Consumer<TownFlagBlockEntity> onPlace = t ->
+                logInit("Initialized seating markers for new flag");
         return new InitPair(fromTag, onPlace);
     }
 
@@ -311,7 +331,10 @@ public class TownFlagTileData {
     ) {
         write(t, NBT_QUEST_BATCHES, MCQuestBatches.SERIALIZER.serializeNBT(flag.getQuestBatches()));
         write(t, NBT_MORNING_REWARDS, flag.getMorningRewards().serializeNbt());
-        write(t, NBT_WELCOME_MATS, WelcomeMatsSerializer.INSTANCE.serializeNBT(flag.getPOIs().getWelcomeMats(), "mats"));
+        write(t, NBT_WELCOME_MATS, BlockPosListSerializer.INSTANCE.serializeNBT(
+                flag.getPOIs().getWelcomeMats(), "mats"
+        ));
+        write(t, NBT_SEATING_MARKERS, seatingMarkersTag(flag));
         write(t, NBT_ROOMS, TownRoomsMapSerializer.INSTANCE.serializeNBT(flag.getRoomsHandle().getRegisteredRooms()));
         write(t, NBT_JOBS, TownWorkHandleSerializer.INSTANCE.serializeNBT(flag.getWorkHandle()));
         write(t, NBT_KNOWLEDGE, TownKnowledgeStoreSerializer.INSTANCE.serializeNBT(flag.getKnowledge()));
@@ -326,6 +349,14 @@ public class TownFlagTileData {
         write(t, NBT_VILLAGERS_TAB_SEEN, flag.serializeVillagersTabSeen());
         write(t, NBT_QUESTS_SEEN, flag.serializeQuestsSeen());
         write(t, NBT_BOP_WITHDRAWN, flag.serializeBopWithdrawn());
+    }
+
+    private static CompoundTag seatingMarkersTag(
+            TownFlagInitialization flag
+    ) {
+        return BlockPosListSerializer.INSTANCE.serializeNBT(
+                flag.getPOIs().getSeatingMarkers(), SEATING_MARKERS_LIST
+        );
     }
 
     private static void write(
