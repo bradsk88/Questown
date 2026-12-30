@@ -43,6 +43,8 @@ public class MenuTypesInit {
         Loader.registerMenu("flag_crafting", FlagCraftingMenu::ForClientSide);
     public static final Holder<MenuType<FlagSettingsMenu>> FLAG_SETTINGS =
         Loader.registerMenu("flag_settings", FlagSettingsMenu::ForClientSide);
+    public static final Holder<MenuType<FlagGiftMenu>> FLAG_GIFT =
+        Loader.registerMenu("flag_gift", FlagGiftMenu::ForClientSide);
 
     public static void boot() {}
 }

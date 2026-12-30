@@ -57,32 +57,26 @@ class BopTabAttentionTest {
 
     @Test
     void bothTabsHaveDots_bopGetsInitialFocus() {
-        assertEquals(OpenFlagMenuMessage.BOP, FlagTabs.initialFlagTab(false, false, true, true, false));
+        assertEquals(OpenFlagMenuMessage.BOP,
+                FlagTabs.initialFlagTab(false, false, false, true, true));
     }
 
     @Test
     void onlyQuestsDot_questsGetsInitialFocus() {
-        assertEquals(OpenFlagMenuMessage.QUESTS, FlagTabs.initialFlagTab(false, false, false, true, false));
+        assertEquals(OpenFlagMenuMessage.QUESTS,
+                FlagTabs.initialFlagTab(false, false, false, false, true));
     }
 
     @Test
     void fullFlag_opensBop() {
-        assertEquals(OpenFlagMenuMessage.BOP, FlagTabs.initialFlagTab(true, true, false, true, false));
+        assertEquals(OpenFlagMenuMessage.BOP,
+                FlagTabs.initialFlagTab(false, true, true, false, true));
     }
 
     @Test
     void villagersDot_beatsBopAndQuests() {
-        assertEquals(OpenFlagMenuMessage.VILLAGERS, FlagTabs.initialFlagTab(false, true, true, true, true));
-    }
-
-    @Test
-    void onlyEconomicsDot_opensEconomics() {
-        assertEquals(OpenFlagMenuMessage.ECONOMICS, FlagTabs.initialFlagTab(false, false, false, false, true));
-    }
-
-    @Test
-    void questsDot_beatsEconomics() {
-        assertEquals(OpenFlagMenuMessage.QUESTS, FlagTabs.initialFlagTab(false, false, false, true, true));
+        assertEquals(OpenFlagMenuMessage.VILLAGERS,
+                FlagTabs.initialFlagTab(false, false, true, true, true));
     }
 
     @Test

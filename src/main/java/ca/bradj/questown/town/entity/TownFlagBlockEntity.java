@@ -51,6 +51,7 @@ import ca.bradj.questown.mc.Compat;
 import ca.bradj.questown.town.rewards.CampfireReadyReward;
 import ca.bradj.questown.mc.Util;
 import ca.bradj.questown.town.RoomShellPlan;
+import ca.bradj.questown.town.FreeGift;
 import ca.bradj.questown.town.TownContainers;
 import ca.bradj.questown.mobs.visitor.VisitorMobEntity;
 import ca.bradj.questown.town.*;
@@ -96,6 +97,9 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.storage.loot.LootContext;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -348,7 +352,7 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
         return new TownFlagBOPItemHandler(this);
     }
 
-    boolean givenBonusFood;
+    boolean freeGiftClaimed;
 
     // The board's auto-request setting, on by default.
     boolean boardAutoRequest = true;
@@ -2122,7 +2126,7 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
                 getBopCount() > 0,
                 questsTabAttention,
                 isBopFull(),
-                !givenBonusFood,
+                showVillagers && !freeGiftClaimed,
                 FlagTabsEmbedding.FlagInfo.villagersTabAttention(showVillagers, villagersTabSeen),
                 !bopWithdrawn
         );
@@ -2325,55 +2329,51 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
         this.firstHunterLootGuaranteeFired = v;
     }
 
-    public static final int BONUS_FOOD_COUNT = 20;
-
-    /** Puts the free food in the first container with room. Returns the carrots placed; 0 with no container. */
-    public int depositBonusCarrots() {
+    /** The free gift's stacks, rolled from its loot table. */
+    public ImmutableList<ItemStack> freeGiftContents() {
         ServerLevel sl = getServerLevel();
-        for (ContainerTarget<MCContainer, MCTownItem> target : TownContainers.getAllContainers(this, sl)) {
-            if (sl.getBlockEntity(target.getBlockPos()) instanceof Container c) {
-                ItemStack stack = new ItemStack(Items.CARROT, BONUS_FOOD_COUNT);
-                for (int i = 0; i < c.getContainerSize() && !stack.isEmpty(); i++) {
-                    if (c.getItem(i).isEmpty()) {
-                        c.setItem(i, stack.copy());
-                        stack.setCount(0);
-                    }
-                }
-                c.setChanged();
-                return BONUS_FOOD_COUNT;
-            }
-        }
-        return 0;
+        LootTable table = Compat.lootTable(sl, FreeGift.CONTENTS_TABLE);
+        LootContext ctx = new LootContext.Builder(sl)
+                .create(LootContextParamSets.EMPTY);
+        return ImmutableList.copyOf(table.getRandomItems(ctx));
     }
 
-    /** The economics tab's free food: into a container if there is one, else to the player. Counted as given only once placed. */
-    public boolean claimBonusFood(@Nullable ServerPlayer sp) {
-        if (givenBonusFood) {
-            if (sp != null) {
-                Compat.sendMessage(sp, Component.translatable("message.questown.bonus_food_only_once"));
+    /** What the gift tab shows: the gift's stacks while it is shown. */
+    public ImmutableList<ItemStack> giftTabContents() {
+        if (!getInfo().showGiftTab()) {
+            return ImmutableList.of();
+        }
+        return freeGiftContents();
+    }
+
+    /** Claims the town's free gift, once per town. */
+    public boolean claimFreeGift(@Nullable ServerPlayer sp) {
+        FreeGift.Outcome outcome = FreeGift.claim(
+                freeGiftClaimed, freeGiftContents(), registeredContainers(),
+                sp == null ? null : sp.getInventory()::placeItemBackInInventory
+        );
+        freeGiftClaimed = freeGiftClaimed || outcome.claimed();
+        setChanged();
+        String messageKey = outcome.messageKey();
+        if (sp != null && messageKey != null) {
+            Compat.sendMessage(sp, Component.translatable(messageKey));
+        }
+        QT.FLAG_LOGGER.info("Free gift claim at flag {}: {}",
+                getBlockPos(), outcome);
+        return outcome.claimed();
+    }
+
+    private ImmutableList<Container> registeredContainers() {
+        ServerLevel sl = getServerLevel();
+        ImmutableList.Builder<Container> b = ImmutableList.builder();
+        for (ContainerTarget<MCContainer, MCTownItem> target
+                : TownContainers.getAllContainers(this, sl)) {
+            BlockPos pos = target.getBlockPos();
+            if (sl.getBlockEntity(pos) instanceof Container c) {
+                b.add(c);
             }
-            return false;
         }
-        int deposited = depositBonusCarrots();
-        if (deposited > 0) {
-            givenBonusFood = true;
-            if (sp != null) {
-                Compat.sendMessage(sp, Component.translatable("message.questown.bonus_food.claimed_container"));
-            }
-            QT.FLAG_LOGGER.info("Bonus food claimed: {} carrots deposited into a registered container at flag {}",
-                    deposited, getBlockPos());
-            return true;
-        }
-        if (sp != null) {
-            sp.getInventory().add(new ItemStack(Items.CARROT, BONUS_FOOD_COUNT));
-            givenBonusFood = true;
-            Compat.sendMessage(sp, Component.translatable("message.questown.bonus_food.claimed_inventory"));
-            QT.FLAG_LOGGER.info("Bonus food claimed: {} carrots given to the player (no registered container yet) at flag {}",
-                    BONUS_FOOD_COUNT, getBlockPos());
-            return true;
-        }
-        QT.FLAG_LOGGER.warn("No registered container to deposit bonus food at flag {}", getBlockPos());
-        return false;
+        return b.build();
     }
 
     public void toggleDebugLog(String logId) {

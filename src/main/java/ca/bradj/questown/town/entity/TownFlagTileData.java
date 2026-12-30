@@ -142,11 +142,11 @@ public class TownFlagTileData {
     private static InitPair initBonusGiven() {
         return new InitPair(
                 (tag, flag) -> {
-                    flag.givenBonusFood = tag.getBoolean("value");
+                    flag.freeGiftClaimed = tag.getBoolean("value");
                     return true;
                 },
                 flag -> {
-                    flag.givenBonusFood = false;
+                    flag.freeGiftClaimed = false;
                 }
         );
     }

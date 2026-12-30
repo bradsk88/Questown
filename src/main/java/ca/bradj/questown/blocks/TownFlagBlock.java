@@ -190,6 +190,23 @@ public class TownFlagBlock extends BaseEntityBlock {
         });
     }
 
+    /** Opens the flag menu on the tab a flag click opens. */
+    public static void showFlagMenu(
+            TownFlagBlockEntity entity,
+            ServerPlayer player
+    ) {
+        FlagTabsEmbedding.FlagInfo info = entity.getInfo();
+        String tab = FlagTabs.initialFlagTab(
+                info.showGiftTab(),
+                entity.isBopFull(),
+                info.villagersTabAttention(),
+                info.bopTabAttention()
+                        && shouldPreSelectBopTab(entity, player),
+                info.questsTabAttention()
+        );
+        entity.menus.showUI(player, tab, info, entity.getBlocksOfProgress());
+    }
+
     @Nullable
     private static boolean shouldPreSelectBopTab(TownFlagBlockEntity entity, ServerPlayer player) {
         if (entity.getBlocksOfProgress() <= 0) {
@@ -439,15 +456,7 @@ public class TownFlagBlock extends BaseEntityBlock {
         }
 
         if (entity.isInitialized()) {
-            FlagTabsEmbedding.FlagInfo info = entity.getInfo();
-            String tab = FlagTabs.initialFlagTab(
-                    entity.isBopFull(),
-                    info.villagersTabAttention(),
-                    info.bopTabAttention() && shouldPreSelectBopTab(entity, (ServerPlayer) player),
-                    info.questsTabAttention(),
-                    info.showEconTab() && info.bonusFoodAvailable()
-            );
-            entity.menus.showUI((ServerPlayer) player, tab, info, entity.getBlocksOfProgress());
+            showFlagMenu(entity, (ServerPlayer) player);
         } else {
             if (!entity.isInitializing()) {
                 entity.initializeFreshFlag(true);

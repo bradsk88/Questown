@@ -1,5 +1,6 @@
 package ca.bradj.questown;
 
+import ca.bradj.questown.gui.FlagGiftScreen;
 import ca.bradj.questown.blocks.entity.renderer.AxeRackBlockEntityRenderer;
 import ca.bradj.questown.blocks.entity.renderer.FoodDisplayEntityRenderer;
 import ca.bradj.questown.blocks.entity.renderer.HospitalBedEntityRenderer;
@@ -64,5 +65,9 @@ public final class QuestownClient {
         Loader.registerScreen(MenuTypesInit.TOWN_BLOCKS_OF_PROGRESS.get(), (menu, inv, title) -> new TownBlockofProgressScreen(menu, inv, title));
         Loader.registerScreen(MenuTypesInit.FLAG_CRAFTING.get(), (menu, inv, title) -> new ca.bradj.questown.gui.FlagCraftingScreen(menu, inv, title));
         Loader.registerScreen(MenuTypesInit.FLAG_SETTINGS.get(), (menu, inv, title) -> new ca.bradj.questown.gui.FlagSettingsScreen(menu, inv, title));
+        Loader.registerScreen(
+                MenuTypesInit.FLAG_GIFT.get(),
+                (menu, inv, title) -> new FlagGiftScreen(menu, inv, title)
+        );
     }
 }

@@ -32,6 +32,7 @@ import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ItemStack;
 import org.apache.commons.lang3.function.TriFunction;
 import org.jetbrains.annotations.NotNull;
 
@@ -94,6 +95,15 @@ public class TownFlagMenus {
         @SuppressWarnings("rawtypes") Collection entities = flag.getVillagerHandle().entities();
 
         @SuppressWarnings("unchecked") ImmutableMap<String, Runnable> showers = ImmutableMap.of(
+                OpenFlagMenuMessage.GIFT,
+                () -> openMenu(
+                        sender, (windowId, inv, p) -> new FlagGiftMenu(
+                                windowId, realFlagInfo
+                        ), uiQuests, realFlagInfo, entities,
+                        flagEntity.depositedBopRootJobs(),
+                        flagEntity::hasVillagerArrivingInMorning,
+                        summary, listBehaviour
+                ),
                 OpenFlagMenuMessage.QUESTS,
                 () -> {
                     triggerAdvancementForAnyFarms(
@@ -254,17 +264,20 @@ public class TownFlagMenus {
                     Map<UUID, String> displayNames = Map.of();
                     boolean pastOnboarding = false;
                     boolean notificationsOn = true;
+                    ImmutableList<ItemStack> giftContents = ImmutableList.of();
                     if (sender.getLevel().getBlockEntity(flagPos.flagPos())
                             instanceof TownFlagBlockEntity flag) {
                         displayNames = flag.getVillagerHandle().displayNamesForAll();
                         pastOnboarding = flag.pastOnboarding();
                         notificationsOn = flag.hasNotificationsOn(sender);
+                        giftContents = flag.giftTabContents();
                     }
                     FlagMenus.writeAndLink(
                             data, quests, flagPos, sender, entities, bopRootJobs, morningSpawnPending,
                             summary, displayNames, pastOnboarding,
                             notificationsOn,
-                            listBehaviour
+                            listBehaviour,
+                            giftContents
                     );
                 }
         );
