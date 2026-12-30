@@ -11,17 +11,19 @@ import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
-/** Which bed blocks the town removes as lone halves. */
+/** Which bed blocks WholeBeds treats as lone halves, and where feet are. */
 class WholeBedsTest {
 
     private static final BlockPos FOOT = new BlockPos(0, 64, 0);
@@ -84,15 +86,82 @@ class WholeBedsTest {
         Assertions.assertEquals(c.lone, WholeBeds.isLoneHalf(c.checked, world));
     }
 
-    @Test
-    void aLoneHeadsFoot_isOneBlockBehindItsFacing_soPlaceBedRebuildsIt() {
-        BlockState head = half(Blocks.RED_BED, Direction.SOUTH, BedPart.HEAD);
-        BlockPos at = new BlockPos(5, 64, 5);
+    private record FootCase(
+            String why,
+            BlockState half,
+            BlockPos at,
+            BlockPos expectedFoot
+    ) {
+        @Override
+        public String toString() {
+            return why;
+        }
+    }
 
+    static Stream<Arguments> footCases() {
+        BlockPos at = new BlockPos(5, 64, 5);
+        return Stream.of(
+                new FootCase("a foot is already its own foot",
+                        half(Blocks.RED_BED, Direction.SOUTH, BedPart.FOOT),
+                        at, at),
+                new FootCase("a south-facing head's foot is one block north",
+                        half(Blocks.RED_BED, Direction.SOUTH, BedPart.HEAD),
+                        at, new BlockPos(5, 64, 4)),
+                new FootCase("an east-facing head's foot is one block west",
+                        half(Blocks.RED_BED, Direction.EAST, BedPart.HEAD),
+                        at, new BlockPos(4, 64, 5))
+        ).map(Arguments::of);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("footCases")
+    void footPos_namesTheFootPlaceBedRebuildsFrom(FootCase c) {
         Assertions.assertEquals(
-                new BlockPos(5, 64, 4),
-                WholeBeds.footPos(at, head)
+                c.expectedFoot,
+                WholeBeds.footPos(c.at, c.half)
         );
+    }
+
+    private record RemovalCase(
+            String why,
+            BlockState atFoot,
+            BlockState atHead,
+            Collection<BlockPos> candidates,
+            List<BlockPos> expectedRemoved
+    ) {
+        @Override
+        public String toString() {
+            return why;
+        }
+    }
+
+    static Stream<Arguments> removalCases() {
+        BlockState foot = half(Blocks.RED_BED, Direction.EAST, BedPart.FOOT);
+        BlockState head = half(Blocks.RED_BED, Direction.EAST, BedPart.HEAD);
+        BlockState air = Blocks.AIR.defaultBlockState();
+        return Stream.of(
+                new RemovalCase("no candidates means nothing to remove",
+                        foot, air, List.of(), List.of()),
+                new RemovalCase("a whole bed is left in place",
+                        foot, head, List.of(FOOT, HEAD), List.of()),
+                new RemovalCase("only the lone half is removed",
+                        foot, air, List.of(FOOT, HEAD), List.of(FOOT))
+        ).map(Arguments::of);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("removalCases")
+    void removeLoneHalves_removesOnlyLoneHalvesAndSaysWhetherItDid(
+            RemovalCase c
+    ) {
+        List<BlockPos> removed = new ArrayList<>();
+
+        boolean removedAny = WholeBeds.removeLoneHalves(
+                c.candidates, world(c.atFoot, c.atHead), removed::add
+        );
+
+        Assertions.assertEquals(c.expectedRemoved, removed);
+        Assertions.assertEquals(!c.expectedRemoved.isEmpty(), removedAny);
     }
 
     private static Function<BlockPos, BlockState> world(

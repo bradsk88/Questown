@@ -10,6 +10,7 @@ import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 import java.util.Collection;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
@@ -17,6 +18,8 @@ import java.util.function.Function;
  * block toward that facing. A block with only one of the two is a lone half.
  */
 public class WholeBeds {
+
+    private WholeBeds() {}
 
     public static void place(
             ServerLevel level,
@@ -32,7 +35,35 @@ public class WholeBeds {
         );
     }
 
-    public static boolean isLoneHalf(
+    /** Returns whether any block was removed. */
+    public static boolean removeLoneHalves(
+            ServerLevel level,
+            Collection<BlockPos> candidates
+    ) {
+        return removeLoneHalves(
+                candidates,
+                level::getBlockState,
+                pos -> removeLoneHalf(level, pos)
+        );
+    }
+
+    /** Returns whether any block was removed. */
+    static boolean removeLoneHalves(
+            Collection<BlockPos> candidates,
+            Function<BlockPos, BlockState> stateAt,
+            Consumer<BlockPos> removeHalf
+    ) {
+        boolean removedAny = false;
+        for (BlockPos pos : candidates) {
+            if (isLoneHalf(pos, stateAt)) {
+                removeHalf.accept(pos);
+                removedAny = true;
+            }
+        }
+        return removedAny;
+    }
+
+    static boolean isLoneHalf(
             BlockPos pos,
             Function<BlockPos, BlockState> stateAt
     ) {
@@ -44,7 +75,7 @@ public class WholeBeds {
         return !isOtherHalfOf(half, other);
     }
 
-    public static BlockPos footPos(
+    static BlockPos footPos(
             BlockPos pos,
             BlockState half
     ) {
@@ -52,25 +83,6 @@ public class WholeBeds {
             return pos;
         }
         return otherHalfPos(pos, half);
-    }
-
-    public static Direction facingOf(BlockState half) {
-        return half.getValue(BlockStateProperties.HORIZONTAL_FACING);
-    }
-
-    /** Server-side only. Returns whether any block was removed. */
-    public static boolean removeLoneHalves(
-            ServerLevel level,
-            Collection<BlockPos> candidates
-    ) {
-        boolean removedAny = false;
-        for (BlockPos pos : candidates) {
-            if (isLoneHalf(pos, level::getBlockState)) {
-                removeLoneHalf(level, pos);
-                removedAny = true;
-            }
-        }
-        return removedAny;
     }
 
     private static void removeLoneHalf(
@@ -81,7 +93,8 @@ public class WholeBeds {
         BlockPos foot = footPos(pos, half);
         level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
         QT.FLAG_LOGGER.warn(
-                "[whole-beds] removed a lone bed {} at {} {} {}; "
+                "[whole-beds] removed a lone bed {} at {} {} {} "
+                        + "(rooms count only whole beds); "
                         + "use /_qtdev place_bed {} {} {} {} "
                         + "to place a whole bed",
                 partOf(half).getSerializedName(),
@@ -114,6 +127,10 @@ public class WholeBeds {
             return pos.relative(facing);
         }
         return pos.relative(facing.getOpposite());
+    }
+
+    private static Direction facingOf(BlockState half) {
+        return half.getValue(BlockStateProperties.HORIZONTAL_FACING);
     }
 
     private static BedPart partOf(BlockState half) {

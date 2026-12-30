@@ -3,6 +3,7 @@ package ca.bradj.questown.commands;
 import ca.bradj.questown.QT;
 import ca.bradj.questown.blocks.WholeBeds;
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -19,24 +20,20 @@ public class PlaceBedCommand {
                 Commands.argument("foot", BlockPosArgument.blockPos());
         for (Direction facing : Direction.Plane.HORIZONTAL) {
             footArg.then(Commands.literal(facing.getName())
-                    .executes(css -> run(
+                    .executes(css -> placeWholeBed(
                             css.getSource(),
                             BlockPosArgument.getLoadedBlockPos(css, "foot"),
                             facing
                     )));
         }
-        // @formatter:off
-        src.register(
-            Commands.literal("_qtdev").then(
+        LiteralArgumentBuilder<CommandSourceStack> placeBed =
                 Commands.literal("place_bed")
-                    .requires(AddExperienceCommand::isCreative)
-                    .then(footArg)
-            )
-        );
-        // @formatter:on
+                        .requires(AddExperienceCommand::isCreative)
+                        .then(footArg);
+        src.register(Commands.literal("_qtdev").then(placeBed));
     }
 
-    private static int run(
+    private static int placeWholeBed(
             CommandSourceStack source,
             BlockPos foot,
             Direction facing

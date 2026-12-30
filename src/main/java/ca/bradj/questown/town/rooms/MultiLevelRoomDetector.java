@@ -114,7 +114,7 @@ public class MultiLevelRoomDetector {
         if (!roomsToScan.isEmpty()) {
             RoomWithlevel room = roomsToScan.remove();
             Optional<RoomRecipeMatches<MCRoom>> recipe =
-                    detectRecipesWithWholeBedsOnly(room.room);
+                    removeLoneBedHalvesThenDetectRecipes(room.room);
             ActiveRecipes<MCRoom, RoomRecipeMatch<MCRoom>> rs = recipes.apply(room.scanLevel);
             rs.update(
                     room.room,
@@ -127,9 +127,8 @@ public class MultiLevelRoomDetector {
         return false;
     }
 
-    private Optional<RoomRecipeMatches<MCRoom>> detectRecipesWithWholeBedsOnly(
-            MCRoom room
-    ) {
+    private Optional<RoomRecipeMatches<MCRoom>>
+    removeLoneBedHalvesThenDetectRecipes(MCRoom room) {
         Optional<RoomRecipeMatches<MCRoom>> recipe = detectRecipes(room);
         if (recipe.isEmpty()) {
             return recipe;
