@@ -61,7 +61,7 @@
   "menu.flag_settings.notifications_desc": "Chat lines, pop-ups and advancements from this town. They go to the last %s players to use this flag, wherever they are.",
   "menu.flag_settings.seating_markers.shown": "Seating markers: Shown",
   "menu.flag_settings.seating_markers.hidden": "Seating markers: Hidden",
-  "menu.flag_settings.seating_markers_desc": "Show or hide seating markers for you, in every town. Other players still see them, villagers still sit on them, and looking at one still shows its outline.",
+  "menu.flag_settings.seating_markers_desc": "Show or hide seating markers for you, in every town.",
   "tooltips.settings": "Settings",
   "menu.flag_crafting.craft": "Craft",
   "menu.flag_crafting.begin_moving": "Begin moving this town",
