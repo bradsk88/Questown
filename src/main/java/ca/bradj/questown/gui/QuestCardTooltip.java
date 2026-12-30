@@ -4,6 +4,7 @@ import com.google.common.collect.ImmutableList;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.function.Supplier;
 
 final class QuestCardTooltip {
 
@@ -23,8 +24,29 @@ final class QuestCardTooltip {
         return lines.build();
     }
 
-    static boolean hasFlavorText(UIQuest quest) {
+    /**
+     * A quest's own flavor text replaces the text its kind gives the card.
+     * The grey click hint stays under either.
+     */
+    static <T> @Nullable List<T> cardLines(
+            List<T> flavorLines,
+            Supplier<@Nullable List<T>> kindLines,
+            @Nullable T clickHint
+    ) {
+        List<T> text = flavorLines.isEmpty() ? kindLines.get() : flavorLines;
+        if (text == null) {
+            return null;
+        }
+        if (clickHint == null) {
+            return text;
+        }
+        return ImmutableList.<T>builder().addAll(text).add(clickHint).build();
+    }
+
+    /** A locked card keeps its flavor text hidden until it unlocks. */
+    static boolean showsFlavorText(UIQuest quest) {
         String text = quest.getFlavorText();
-        return text != null && !text.isEmpty();
+        boolean hasText = text != null && !text.isEmpty();
+        return hasText && quest.getLockedUntilLevel() == null;
     }
 }
