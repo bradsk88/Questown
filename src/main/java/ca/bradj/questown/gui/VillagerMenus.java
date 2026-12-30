@@ -8,10 +8,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.crafting.Ingredient;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 public class VillagerMenus {
@@ -87,7 +89,8 @@ public class VillagerMenus {
                 p.showInventoryTab,
                 p.promisedRoot,
                 new JobChangeConfirmMenu.FlagBop(p.flagBops),
-                p.changeRootTab
+                p.changeRootTab,
+                p.rootIcons
         );
         return menus;
     }
@@ -109,7 +112,8 @@ public class VillagerMenus {
             String promisedRoot,
             boolean showChangeRootTab,
             ChangeRootTabBehaviour changeRootTab,
-            JobChangeConfirmMenu.FlagBop flagBop
+            JobChangeConfirmMenu.FlagBop flagBop,
+            Map<String, Ingredient> rootIcons
     ) {
         new VillagerMenusPayload(
                 e.getId(),
@@ -130,7 +134,8 @@ public class VillagerMenus {
                 promisedRoot,
                 showChangeRootTab,
                 changeRootTab,
-                flagBop.count()
+                flagBop.count(),
+                rootIcons
         ).write(data);
     }
 

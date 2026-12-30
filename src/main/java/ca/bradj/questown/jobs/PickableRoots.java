@@ -3,6 +3,7 @@ package ca.bradj.questown.jobs;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * The roots a player may pick when changing a villager's profession. A job
@@ -25,6 +26,17 @@ public final class PickableRoots {
     /** The roots on offer: the promised one alone, else all of them. */
     public static List<String> offered(Optional<String> promisedRoot) {
         return promisedRoot.map(List::of).orElse(ROOTS);
+    }
+
+    /**
+     * Every root a change-profession button can show: the offered roots and
+     * the promised one a school's button stands for.
+     */
+    public static List<String> shownOnButtons(Optional<String> promisedRoot) {
+        if (promisedRoot.isEmpty() || ROOTS.contains(promisedRoot.get())) {
+            return ROOTS;
+        }
+        return Stream.concat(ROOTS.stream(), promisedRoot.stream()).toList();
     }
 
     /** A villager can take an offered root, unless it already has it. */

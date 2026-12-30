@@ -493,7 +493,8 @@ public class TownVillagerUIs {
                                 d.showInventoryTab(),
                                 promisedRoot(d.sender(), d.entity()),
                                 JobChangeConfirmMenu.FlagBop.NONE,
-                                d.changeRootTab()
+                                d.changeRootTab(),
+                                Map.of()
                         ),
                         d.quests(),
                         d.entity(),
@@ -618,6 +619,21 @@ public class TownVillagerUIs {
         return flag.promisedJobChange(e.getUUID()).map(JobID::rootId).orElse("");
     }
 
+    private static Map<String, Ingredient> rootIcons(
+            ServerPlayer sender,
+            VisitorMobEntity e
+    ) {
+        String promised = promisedRoot(sender, e);
+        return TownRootIcons.forRoots(
+                PickableRoots.shownOnButtons(
+                        promised.isEmpty()
+                                ? Optional.empty()
+                                : Optional.of(promised)
+                ),
+                UIQuest.cardRooms(sender.getLevel())
+        );
+    }
+
     private static void openMenu(
             ServerPlayer sender,
             TriFunction<Integer, Inventory, Player, AbstractContainerMenu> shower,
@@ -662,7 +678,10 @@ public class TownVillagerUIs {
                         promisedRoot(sender, e),
                         !hidesJobChange(sender, e),
                         changeRootTab,
-                        showInventoryTab ? JobChangeConfirmMenu.FlagBop.NONE : flagBop(sender, e)
+                        showInventoryTab
+                                ? JobChangeConfirmMenu.FlagBop.NONE
+                                : flagBop(sender, e),
+                        rootIcons(sender, e)
                 )
         );
     }

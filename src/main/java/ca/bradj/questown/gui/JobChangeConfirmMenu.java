@@ -10,10 +10,12 @@ import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.DataSlot;
+import net.minecraft.world.item.crafting.Ingredient;
 
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -48,6 +50,8 @@ public class JobChangeConfirmMenu extends AbstractTabbedVillagerMenu
 
     public final ChangeRootTabBehaviour changeRootTab;
 
+    private final Map<String, Ingredient> rootIcons;
+
     public <S extends IStatus<S>> JobChangeConfirmMenu(
             int windowId,
             Container gathererInv,
@@ -60,12 +64,14 @@ public class JobChangeConfirmMenu extends AbstractTabbedVillagerMenu
             boolean showInventoryTab,
             String promisedRoot,
             FlagBop flagBop,
-            ChangeRootTabBehaviour changeRootTab
+            ChangeRootTabBehaviour changeRootTab,
+            Map<String, Ingredient> rootIcons
     ) {
         super(MenuTypesInit.CONFIRM_JOB_CHANGE.get(), gathererInv, inv, windowId, flagPos, villagerUUID);
         this.promisedRoot = promisedRoot;
         this.flagBop = flagBop;
         this.changeRootTab = changeRootTab;
+        this.rootIcons = rootIcons;
         gathererInventoryYOffset = 8;
         this.jobId = jobId;
         this.showSkillsTab = showSkillsTab;
@@ -118,6 +124,11 @@ public class JobChangeConfirmMenu extends AbstractTabbedVillagerMenu
     /** The job an open onboarding job-change quest promises, if any. */
     public Optional<String> getPromisedRoot() {
         return promisedRoot.isEmpty() ? Optional.empty() : Optional.of(promisedRoot);
+    }
+
+    /** The picture the server sent for a root's button, if any. */
+    public Optional<Ingredient> rootIcon(String root) {
+        return Optional.ofNullable(rootIcons.get(root));
     }
 
     /** The root of the villager's job when the menu opened. */

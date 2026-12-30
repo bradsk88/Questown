@@ -5,9 +5,15 @@ import ca.bradj.questown.town.VillagerStatsData;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.SharedConstants;
+import net.minecraft.server.Bootstrap;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Ingredient;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -17,6 +23,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class VillagerMenusPayloadTest {
 
     private static final UUID VILLAGER = UUID.fromString("0e5f0a3c-8a18-4f2e-9d41-1b6c0d12e5aa");
+
+    @BeforeAll
+    static void boot() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+    }
 
     private static VillagerMenusPayload sample() {
         return new VillagerMenusPayload(
@@ -38,7 +50,8 @@ class VillagerMenusPayloadTest {
                 "hunter",
                 false,
                 VillagerListBehaviour.CHANGE_ROOT.changeRootTab(),
-                3
+                3,
+                Map.of("hunter", Ingredient.of(Items.IRON_SWORD))
         );
     }
 
@@ -70,6 +83,11 @@ class VillagerMenusPayloadTest {
                 r.changeRootTab
         );
         assertEquals(3, r.flagBops);
+        assertEquals(
+                Items.IRON_SWORD,
+                r.rootIcons.get("hunter").getItems()[0].getItem(),
+                "the root buttons draw what the server sent"
+        );
         assertEquals(p.showBlockOfProgressTab, r.showBlockOfProgressTab);
         assertEquals(p.showSkillsTab, r.showSkillsTab);
         assertEquals(false, r.showInventoryTab);
