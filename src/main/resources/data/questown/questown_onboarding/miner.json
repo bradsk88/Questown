@@ -21,7 +21,7 @@
         },
         {
           "room_for_job": "miner/coal",
-          "flavor_text": "The miner needs a mineshaft to work in. Craft one at the town flag from stone stairs and place it near the flag."
+          "flavor_text": "Craft one and place it somewhere nearby"
         }
       ]
     }

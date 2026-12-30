@@ -205,9 +205,7 @@ class TownQuestsMinerOnboardingTest {
                         Quest.QuestType.ROOM,
                         MINE_ROOM,
                         1,
-                        "The miner needs a mineshaft to work in. Craft one at"
-                                + " the town flag from stone stairs and place"
-                                + " it near the flag."
+                        "Craft one and place it somewhere nearby"
                 )
         ), quests.questBatches.getAll().stream().map(Asked::of).toList());
     }
