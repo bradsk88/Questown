@@ -1470,7 +1470,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         MCQuestBatch.Inputs q = new MCQuestBatch.Inputs(batchUUID, null);
 
         MCQuest cookJobQuest = MCQuest.jobChange(batchUUID, null, ONBOARDING_COOK_JOB);
-        cookJobQuest.setFlavorText("Your town needs a cook. Teach a villager the cook job so raw food becomes a meal.");
+        cookJobQuest.setFlavorText("Your town needs a cook. Teach a villager the cook job.");
         q.addNewQuest(cookJobQuest);
 
         // The cooked food, the cook skill and villager 3's bed come in the follow-up batch.
