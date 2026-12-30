@@ -3,19 +3,14 @@ package ca.bradj.questown.gui;
 import ca.bradj.questown.mc.Compat;
 import net.minecraft.network.chat.Component;
 
-import java.util.List;
-
 /**
- * The work-request confirm screen's two lines saying how many known jobs
- * produce the requested item.
+ * How many known jobs produce a requested item, as two lines: the count line,
+ * then the "which produce it" line.
  */
-public final class KnownJobsText {
+record KnownJobsText(Component countLine, Component produceLine) {
 
-    private KnownJobsText() {
-    }
-
-    public static List<Component> lines(int jobCount) {
-        return List.of(
+    static KnownJobsText forJobCount(int jobCount) {
+        return new KnownJobsText(
                 Compat.translatable(
                         "menu.work_add_confirm.there_are_n_known_jobs",
                         jobCount

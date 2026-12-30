@@ -130,11 +130,11 @@ public class WorkRequestConfirmScreen extends CompatScreen {
         ctx.darkText(title, x, pageTopY);
         Ingredients.render(ctx, itemRequested, x, mainItemIconY);
         x += 24;
-        List<Component> knownJobs = KnownJobsText.lines(
+        KnownJobsText knownJobs = KnownJobsText.forJobCount(
                 iconsForJobsWhichProduceResult.size()
         );
-        ctx.darkText(knownJobs.get(0), x, mainItemTextY);
-        ctx.darkText(knownJobs.get(1), x, mainItemTextY2);
+        ctx.darkText(knownJobs.countLine(), x, mainItemTextY);
+        ctx.darkText(knownJobs.produceLine(), x, mainItemTextY2);
         renderJobIcons(ctx, mouseX, mouseY, xRef, jobIconsY);
         Component confTxt = Compat.translatable("menu.work_add_confirm.confirm_text");
         ctx.darkText(confTxt, xRef, confirmTextY);
