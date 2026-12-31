@@ -3,6 +3,7 @@ package ca.bradj.questown.town.entity;
 import ca.bradj.questown.core.advancements.TutorialTrigger;
 import ca.bradj.questown.jobs.JobID;
 import ca.bradj.questown.town.quests.MCReward;
+import ca.bradj.questown.town.quests.paths.BatchReward;
 import ca.bradj.questown.town.quests.paths.TownFacts;
 import net.minecraft.resources.ResourceLocation;
 
@@ -44,6 +45,9 @@ public interface TutorialTownView extends TownFacts {
     ResourceLocation getRoomForJob(JobID job);
 
     MCReward makeReward(String phaseName);
+
+    /** Every part of a path batch's {@code reward}, given together. */
+    MCReward makeReward(BatchReward reward);
 
     /** Adds the bed and storage quests a villager-bringing {@code reward} needs. */
     void provisionArrival(MCReward reward, Collection<ResourceLocation> wanted, Consumer<ResourceLocation> addRoomQuest);

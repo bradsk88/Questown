@@ -11,8 +11,10 @@ import ca.bradj.questown.jobs.JobID;
 import ca.bradj.questown.jobs.ServerJobsRegistry;
 import ca.bradj.questown.mc.Compat;
 import ca.bradj.questown.town.quests.*;
+import ca.bradj.questown.town.quests.paths.BatchReward;
 import ca.bradj.questown.town.quests.paths.QuestPath;
 import ca.bradj.questown.town.rewards.AddBatchOfQuestsForVisitorReward;
+import ca.bradj.questown.town.rewards.CampfireReadyReward;
 import ca.bradj.questown.town.rewards.GrantBlockOfProgressReward;
 import ca.bradj.questown.town.rewards.SpawnVisitorReward;
 import com.google.common.collect.ImmutableList;
@@ -20,7 +22,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Items;
 
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -117,6 +121,30 @@ class TownFlagTutorialAdapter implements TutorialTownView {
             case TutorialTownView.PHASE_NEW_JOB_ROOM -> new MCDelayedReward(flag, defaultQuestCompletionRewards(flag));
             default -> new AddBatchOfQuestsForVisitorReward(flag, null);
         };
+    }
+
+    @Override
+    public MCReward makeReward(BatchReward reward) {
+        List<MCReward> parts = new ArrayList<>();
+        if (reward.visitorNextMorning()) {
+            parts.add(new MCDelayedReward(
+                    flag, new SpawnVisitorReward(flag, VillagerUUID.random())
+            ));
+        }
+        if (reward.blocksOfProgress() > 0) {
+            parts.add(new MCInstantReward(flag, new GrantBlockOfProgressReward(
+                    flag, reward.blocksOfProgress()
+            )));
+        }
+        if (reward.campReadyToast()) {
+            parts.add(new MCInstantReward(flag, new CampfireReadyReward(flag)));
+        }
+        if (reward.proceduralBatch()) {
+            parts.add(new MCDelayedReward(
+                    flag, defaultQuestCompletionRewards(flag)
+            ));
+        }
+        return new MCRewardList(flag, parts);
     }
 
     @Override

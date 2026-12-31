@@ -153,6 +153,13 @@ class TownQuestsHunterGathererOnboardingTest {
             }
 
             @Override
+            public MCReward makeReward(
+                    ca.bradj.questown.town.quests.paths.BatchReward reward
+            ) {
+                return new NoOpReward();
+            }
+
+            @Override
             public MCReward makeReward(String phaseName) {
                 return new NoOpReward();
             }

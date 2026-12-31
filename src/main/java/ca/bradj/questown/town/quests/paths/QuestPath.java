@@ -9,13 +9,16 @@ public record QuestPath(String id, ImmutableList<Batch> batches) {
 
     /**
      * A batch posts once the batches it opens after are done and its
-     * {@code when} holds.
+     * {@code when} holds. With no {@code reward}, completing it gives the
+     * curated paths' default.
      */
     public record Batch(
             String id,
             ImmutableList<String> opensAfter,
             boolean arrival,
             PathConditions when,
+            Optional<BatchReward> reward,
+            OnPost onPost,
             ImmutableList<Step> quests
     ) {
         public boolean isStarter() {

@@ -7,6 +7,8 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 
 /**
  * Reads one path file. Each quest names exactly one {@link QuestPath.Kind}
@@ -41,23 +43,36 @@ public final class QuestPathParser {
 
     private static QuestPath.Batch batch(String pathId, JsonObject json) {
         String id = string(json, "id");
+        String where = pathId + "/" + id;
+        return new QuestPath.Batch(
+                id,
+                opensAfter(json),
+                isTrue(json, "arrival"),
+                PathConditionsParser.whenOf(pathId, where, json),
+                BatchOutcomesParser.rewardOf(where, json),
+                BatchOutcomesParser.onPostOf(where, json),
+                quests(pathId, where, json)
+        );
+    }
+
+    private static ImmutableList<String> opensAfter(JsonObject json) {
         ImmutableList.Builder<String> opensAfter = ImmutableList.builder();
         if (json.has("opens_after")) {
             array(json, "opens_after").forEach(e -> opensAfter.add(e.getAsString()));
         }
-        boolean arrival = json.has("arrival") && json.get("arrival").getAsBoolean();
-        String where = pathId + "/" + id;
+        return opensAfter.build();
+    }
+
+    private static ImmutableList<QuestPath.Step> quests(
+            String pathId,
+            String where,
+            JsonObject json
+    ) {
         ImmutableList.Builder<QuestPath.Step> quests = ImmutableList.builder();
         for (JsonElement e : array(json, "quests")) {
             quests.add(step(pathId, where, e.getAsJsonObject()));
         }
-        return new QuestPath.Batch(
-                id,
-                opensAfter.build(),
-                arrival,
-                PathConditionsParser.whenOf(pathId, where, json),
-                quests.build()
-        );
+        return quests.build();
     }
 
     private static QuestPath.Step step(
@@ -139,6 +154,36 @@ public final class QuestPathParser {
             throw new IllegalArgumentException("missing array \"" + key + "\" in " + json);
         }
         return json.getAsJsonArray(key);
+    }
+
+    static Optional<String> optionalString(JsonObject json, String key) {
+        if (!json.has(key)) {
+            return Optional.empty();
+        }
+        return Optional.of(string(json, key));
+    }
+
+    static boolean isTrue(JsonObject json, String key) {
+        return json.has(key) && json.get(key).getAsBoolean();
+    }
+
+    static int countOrZero(JsonObject json, String key) {
+        return json.has(key) ? json.get(key).getAsInt() : 0;
+    }
+
+    /** Fails on a key {@code known} lacks, so a misspelt key is not lost. */
+    static void rejectUnknownKeys(
+            String where,
+            String name,
+            JsonObject json,
+            Set<String> known
+    ) {
+        for (String key : json.keySet()) {
+            if (!known.contains(key)) {
+                throw new IllegalArgumentException(where + ": unknown \""
+                        + name + "\" key " + key + "; known: " + known);
+            }
+        }
     }
 
     static JsonObject object(JsonObject json, String key) {

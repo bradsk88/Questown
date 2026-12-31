@@ -1,5 +1,7 @@
 package ca.bradj.questown.town.quests.paths;
 
+import ca.bradj.questown.core.advancements.TutorialTrigger;
+
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -54,6 +56,48 @@ public final class QuestPathValidator {
         }
         for (QuestPath.Batch b : path.batches()) {
             errors.addAll(batchConditionErrors(path.batchTag(b), b, byId));
+            errors.addAll(outcomeErrors(path.batchTag(b), b));
+        }
+        return errors;
+    }
+
+    private static List<String> outcomeErrors(
+            String where,
+            QuestPath.Batch batch
+    ) {
+        List<String> errors = new ArrayList<>(
+                rewardErrors(where, batch)
+        );
+        OnPost onPost = batch.onPost();
+        if (onPost.blocksOfProgress() < 0) {
+            errors.add(where + ": on_post grant_bop is below 0");
+        }
+        onPost.triggers().stream()
+                .filter(id -> TutorialTrigger.Triggers.fromId(id).isEmpty())
+                .forEach(id -> errors.add(where + ": unknown trigger " + id));
+        onPost.message().filter(String::isBlank)
+                .ifPresent(m -> errors.add(where + ": blank on_post message"));
+        onPost.pathToast().filter(t -> !t.icon().contains(":"))
+                .ifPresent(t -> errors.add(where + ": path_toast icon wants"
+                        + " a namespaced item id, got " + t.icon()));
+        return errors;
+    }
+
+    /** An arrival's own reward must bring the villager it provisions. */
+    private static List<String> rewardErrors(
+            String where,
+            QuestPath.Batch batch
+    ) {
+        if (batch.reward().isEmpty()) {
+            return List.of();
+        }
+        BatchReward reward = batch.reward().get();
+        List<String> errors = new ArrayList<>();
+        if (reward.blocksOfProgress() < 0) {
+            errors.add(where + ": reward grant_bop is below 0");
+        }
+        if (batch.arrival() && !reward.visitorNextMorning()) {
+            errors.add(where + ": an arrival's reward needs a visitor");
         }
         return errors;
     }

@@ -966,12 +966,16 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         return minerBeat.isComplete();
     }
 
-    /** Posts every path batch that is due: starters at the fork, then each batch whose prerequisites are done. Runs every tick. */
+    /**
+     * Posts every path batch that is due: starters at the fork, then each
+     * batch whose prerequisites are done. Runs every tick. A batch with its
+     * own message says that instead of the new-quests notice.
+     */
     void postPathBatchesIfDue(TutorialTownView view) {
         if (!atTheFork()) {
             return;
         }
-        boolean postedAny = false;
+        boolean noticeDue = false;
         boolean postedStarter = false;
         for (QuestPath path : curatedPaths.get()) {
             Set<String> posted = pathBatchIds(path, false);
@@ -984,14 +988,14 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
                     postedStarter = true;
                 }
                 addPathBatch(view, path, b);
-                postedAny = true;
+                noticeDue |= b.onPost().message().isEmpty();
             }
             announceIfFinished(view, path, posted, done);
         }
         if (postedStarter) {
             announceCosmeticUnlock(view);
         }
-        if (postedAny) {
+        if (noticeDue) {
             notifyNewQuests(view);
         }
     }
@@ -1068,9 +1072,10 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         MCQuestBatch qq = onboardingBatch(
                 view,
                 batch,
-                PathBatches.curatedRewardPhase(path, batch)
+                PathBatches.reward(view, path, batch)
         );
         PathBatches.revealSkills(view, batch);
+        PathBatches.runOnPost(view, batch.onPost());
         String tag = path.batchTag(batch);
         qq.getAll().forEach(quest -> quest.setPathBatch(tag));
         questBatches.add(qq);
@@ -1094,12 +1099,12 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
     private MCQuestBatch onboardingBatch(
             TutorialTownView view,
             QuestPath.Batch batch,
-            String rewardPhase
+            MCReward reward
     ) {
         MCQuestBatch qq = PathBatches.build(
                 view,
                 batch,
-                rewardPhase,
+                reward,
                 schoolQuestPosted()
         );
         if (batch.arrival()) {
@@ -1132,7 +1137,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         MCQuestBatch qq = onboardingBatch(
                 view,
                 batch,
-                TutorialTownView.PHASE_MINER
+                view.makeReward(TutorialTownView.PHASE_MINER)
         );
         PathBatches.revealSkills(view, batch);
         questBatches.add(qq);
