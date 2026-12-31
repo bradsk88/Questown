@@ -2,10 +2,11 @@
 
 ## An insert that its rule can't place (2026-12-05)
 
-An insert step takes the ingredient from the villager first and runs the step's post-insert rules
-after. A rule that can't place the item (`insert_into_slot_N` with no container, or a taken slot;
-`add_item_to_container` with no free slot) refuses the insert instead of dropping it on the floor or
-losing it.
+An insert step takes the ingredient from the villager first and runs the
+step's post-insert rules after. A rule that can't place the item
+(`insert_into_slot_N` with no container, or a taken slot;
+`add_item_to_container` with no free slot) refuses the insert instead of
+dropping it on the floor or losing it.
 
 ```mermaid
 flowchart TD
@@ -33,9 +34,10 @@ flowchart TD
 - A taken slot logs a warning; a missing container (normal in warp, whose work spots have no
   containers) logs at debug.
 - Autotest `cook/fuel [fuel_slot_taken]` covers the realtime case in game.
-- `add_item_to_container` also narrows the job-block check: a container with no free slot (full,
-  or a block with no item storage such as an ender chest, which `#forge:chests` holds) is not a
-  job block, so the stock jobs don't walk back to it after a refused insert.
+- `add_item_to_container` also narrows the job-block check: a container
+  with no free slot (full, or a block with no item storage such as an
+  ender chest, which `#forge:chests` holds) is not a job block, so the
+  stock jobs don't walk back to it after a refused insert.
 
 ## Downtime: sit on a seating marker (2026-12-23)
 

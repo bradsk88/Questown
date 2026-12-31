@@ -43,7 +43,8 @@ public class AddItemToContainerSpecialRule extends
             return ctxOut;
         }
         QT.JOB_LOGGER.warn(
-                "No free slot at {}; {} goes back to the villager",
+                "Container at {} filled after it was chosen; {} goes back"
+                        + " to the villager",
                 Util.getTinyString(ws),
                 event.inserted()
         );

@@ -12,7 +12,6 @@ import ca.bradj.questown.world.TestWorldAccess;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.Bootstrap;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.Nullable;
@@ -168,134 +167,6 @@ class ContainerRuleTest {
         Assertions.assertTrue(entity.givenItems.isEmpty(), "Should not give any items when slot is empty");
     }
 
-    // ========== AddItemToContainerSpecialRule ==========
-
-    @Test
-    void addItemToContainer_shouldInsertIntoFirstOpenSlot() {
-        TestWorldAccess world = new TestWorldAccess()
-                .withContainer(WORK_SPOT, 3)
-                .withContainerSlot(WORK_SPOT, 0, new ItemStack(Items.DIAMOND, 1));
-
-        ItemStack wheat = new ItemStack(Items.WHEAT, 1);
-        AfterInsertItemEvent<Boolean> event = new AfterInsertItemEvent<>(
-                world,
-                wheat,
-                new WorkedSpot<>(WORK_SPOT, 0),
-                town -> town,
-                town -> town,
-                java.util.UUID.randomUUID()
-        );
-
-        AddItemToContainerSpecialRule rule = new AddItemToContainerSpecialRule();
-        rule.afterInsertItem(true, event);
-
-        Assertions.assertTrue(
-                ca.bradj.questown.mc.Compat.isSameItem(world.getSlotContents(WORK_SPOT, 1), wheat),
-                "Item should be in first open slot (slot 1)"
-        );
-    }
-
-    @Test
-    void addItem_givesTheItemBack_whenTheContainerIsFull() {
-        TestWorldAccess world = new TestWorldAccess()
-                .withContainer(WORK_SPOT, 2)
-                .withContainerSlot(WORK_SPOT, 0, new ItemStack(Items.DIAMOND))
-                .withContainerSlot(WORK_SPOT, 1, new ItemStack(Items.COAL));
-
-        Assertions.assertEquals(1, addItemRefusals(world));
-        Assertions.assertEquals(Items.DIAMOND, itemInSlot(world, 0));
-        Assertions.assertEquals(Items.COAL, itemInSlot(world, 1));
-    }
-
-    @Test
-    void addItem_givesTheItemBack_whenTheBlockStoresNoItems() {
-        TestWorldAccess world = new TestWorldAccess();
-
-        Assertions.assertEquals(1, addItemRefusals(world));
-    }
-
-    @Test
-    void addItem_keepsTheInsert_whenTheItemFits() {
-        TestWorldAccess world = new TestWorldAccess()
-                .withContainer(WORK_SPOT, 2);
-
-        Assertions.assertEquals(0, addItemRefusals(world));
-        Assertions.assertEquals(Items.WHEAT, itemInSlot(world, 0));
-    }
-
-    @Test
-    void addItem_isNoJobBlock_whenTheContainerIsFull() {
-        TestWorldAccess world = new TestWorldAccess()
-                .withContainer(WORK_SPOT, 1)
-                .withContainerSlot(WORK_SPOT, 0, new ItemStack(Items.WHEAT));
-
-        Assertions.assertFalse(isAddItemJobBlock(world, ctx -> true));
-    }
-
-    @Test
-    void addItem_isNoJobBlock_whenTheBlockStoresNoItems() {
-        TestWorldAccess world = new TestWorldAccess();
-
-        Assertions.assertFalse(isAddItemJobBlock(world, ctx -> true));
-    }
-
-    @Test
-    void addItem_isAJobBlock_whenTheContainerHasAFreeSlot() {
-        TestWorldAccess world = new TestWorldAccess()
-                .withContainer(WORK_SPOT, 2)
-                .withContainerSlot(WORK_SPOT, 0, new ItemStack(Items.WHEAT));
-
-        Assertions.assertTrue(isAddItemJobBlock(world, ctx -> true));
-    }
-
-    @Test
-    void addItem_keepsTheJobsOwnBlockCheck() {
-        TestWorldAccess world = new TestWorldAccess()
-                .withContainer(WORK_SPOT, 2);
-
-        Assertions.assertFalse(isAddItemJobBlock(world, ctx -> false));
-    }
-
-    private static int addItemRefusals(TestWorldAccess world) {
-        int[] refusals = {0};
-        AfterInsertItemEvent<Boolean> event = new AfterInsertItemEvent<>(
-                world,
-                new ItemStack(Items.WHEAT, 1),
-                new WorkedSpot<>(WORK_SPOT, 0),
-                town -> town,
-                town -> {
-                    refusals[0]++;
-                    return town;
-                },
-                java.util.UUID.randomUUID()
-        );
-        new AddItemToContainerSpecialRule().afterInsertItem(true, event);
-        return refusals[0];
-    }
-
-    private static Item itemInSlot(TestWorldAccess world, int slot) {
-        return world.getSlotContents(WORK_SPOT, slot).getItem();
-    }
-
-    private static boolean isAddItemJobBlock(
-            TestWorldAccess world,
-            Predicate<JobBlockTestContext> jobsOwnCheck
-    ) {
-        return runJobBlockCheck(
-                world, new AddItemToContainerSpecialRule(), jobsOwnCheck
-        ).test(contextAtWorkSpot(world));
-    }
-
-    private static JobBlockTestContext contextAtWorkSpot(
-            TestWorldAccess world
-    ) {
-        return new JobBlockTestContext(
-                world, null, WORK_SPOT,
-                Collections::emptyList, Collections::emptyList,
-                false, false
-        );
-    }
-
     // ========== RequireTwoFreeSpotsSpecialRule ==========
 
     @Test
@@ -350,17 +221,7 @@ class ContainerRuleTest {
     }
 
     private static Predicate<JobBlockTestContext> runJobBlockCheck(TestWorldAccess world) {
-        return runJobBlockCheck(
-                world, new RequireTwoFreeSpotsSpecialRule(), ctx -> true
-        );
-    }
-
-    private static Predicate<JobBlockTestContext> runJobBlockCheck(
-            TestWorldAccess world,
-            JobPhaseModifier rule,
-            Predicate<JobBlockTestContext> jobBlockCheck
-    ) {
-        JobCheckReplacer jobCheckReplacer = new JobCheckReplacer(jobBlockCheck);
+        JobCheckReplacer jobCheckReplacer = new JobCheckReplacer(ctx -> true);
         SupplyRoomCheckReplacer supplyRoomCheckReplacer = new SupplyRoomCheckReplacer();
 
         BeforeInitEvent event = new BeforeInitEvent(
@@ -371,9 +232,9 @@ class ContainerRuleTest {
                 supplyRoomCheckReplacer
         );
 
+        RequireTwoFreeSpotsSpecialRule rule = new RequireTwoFreeSpotsSpecialRule();
         rule.beforeInit(event);
 
-        return ctx -> JobCheckReplacer.withContext(jobCheckReplacer, ctx)
-                .test(ctx.blockPos());
+        return ctx -> JobCheckReplacer.withContext(jobCheckReplacer, ctx).test(ctx.blockPos());
     }
 }

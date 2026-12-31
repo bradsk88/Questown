@@ -206,8 +206,8 @@ public final class ForgeLoader implements LoaderApi {
     }
 
     /**
-     * The item handler of {@code o}. A block entity without one (an ender
-     * chest) is a normal answer and is not logged.
+     * A block entity without an item handler (an ender chest) is a normal
+     * answer and is not logged.
      */
     @Nullable
     private IItemHandler handler(Object o) {
