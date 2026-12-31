@@ -44,9 +44,10 @@ class JobExperienceFieldTest {
 
     @Test
     void v2Job_declaredExperienceReplacesTheFormula() {
-        Work cook = load("cook_fish", readJson("cook_fish.json")).get(new JobID("cook", "fish"));
+        JsonObject json = readJson("baker_bread.json");
+        Work bread = load("baker_bread", json).get(new JobID("baker", "bread"));
 
-        Assertions.assertEquals(200, cook.experienceEarned(1));
+        Assertions.assertEquals(200, bread.experienceEarned(1));
     }
 
     @Test
@@ -86,7 +87,7 @@ class JobExperienceFieldTest {
                 declared.put(name, job.get("experience"));
             }
         }
-        Assertions.assertEquals(11, declared.size(), "cook and baker job files");
+        Assertions.assertEquals(10, declared.size(), "cook and baker job files");
         declared.forEach((name, xp) -> {
             int want = COOK_SUPPORT_STEPS.contains(name) ? 0 : 200;
             Assertions.assertTrue(xp != null && xp.getAsInt() == want, name + " declares experience " + want + ", got " + xp);
