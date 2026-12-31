@@ -1,4 +1,6 @@
-# Loot guarantees — first-delivery prepends
+# Declarative jobs
+
+## Loot guarantees — first-delivery prepends
 
 The mod gives certain one-time items to the player **through the first delivery** of a
 job, not a recipe. The pattern is:
@@ -20,7 +22,7 @@ The chicken-arc instance (the original) is documented in ADR 0014
 (`docs/adr/0014-worldly-seeds-from-the-gatherer.md`). The hunter instance is
 documented below.
 
-## Guarantees table
+### Guarantees table
 
 The helper chicken's Worldly Seeds guarantee is out of this line with the chicken (its implementation: #409–#412).
 
@@ -28,7 +30,7 @@ The helper chicken's Worldly Seeds guarantee is out of this line with the chicke
 |---|---|---|---|---|
 | `FirstHunterRawFoodRule` (`first_hunter_raw_food`) | `firstHunterLootGuaranteeFired` | `minecraft:mutton` | bit unset + the job lists the rule + raw-food LOOT quest ACTIVE | `LootDeliveries` listener: a raw-food item delivered to the open quest |
 
-## Guarantees flow (shared shape)
+### Guarantees flow (shared shape)
 
 ```mermaid
 flowchart TD
@@ -44,7 +46,7 @@ flowchart TD
     Guard2 -- bit now unset -> false --> Base2["normal result set, no prepend"]
 ```
 
-## The hunter guarantee (2026-07)
+### The hunter guarantee (2026-07)
 
 `FirstHunterRawFoodRule` closes the raw-food LOOT quest (`villager_simple_furnace_food_raw`)
 on the first hunter delivery. This is the **unblock** for the
@@ -56,21 +58,19 @@ guarantees the first mutton reaches the LOOT quest regardless of whether the
 townie actually runs the 2000-tick `sword` — the once-only bit caps the effect to
 one mutton per town.
 
-The guard reads:
+The guard (`FirstHunterRawFoodRule.shouldPrepend`) reads:
 - `!flag.isFirstHunterLootGuaranteeFired()` (the once-only bit).
-- `jobId.rootId().equals("hunter")` (job-agnostic within hunter's own work), and
-  `!MetaJobs.isMeta(jobId)`: not one of the root's upkeep jobs (the three diners, downtime,
-  resting, seeking_work, bop_depositing). Since 2026-10-23 (agent playtest r10 #7, dev ruling): a
-  starving hunter eating player-stocked raw beef had closed the raw-food quest on the meal. Check:
-  `MetaJobsTest`; self_sufficiency 3/3 cook unlocked (baseline 3/4), each closed by a hunted item.
-- `rawFoodLootQuestActive(flag)` — there is an ACTIVE `LOOT`-type quest whose
-  wanted item matches the raw-food tag (the same tag a matching item would
-  close).
+- `rawFoodLootQuestActive(flag)` — there is an open `LOOT`-type quest whose
+  wanted id is the raw-food tag.
+- Which jobs prepend is data since #443: only the three hunter sword jobs list the rule.
+  Upkeep jobs (the diners, downtime, resting) never list it, so a starving hunter eating
+  player-stocked raw beef can't close the raw-food quest on the meal (agent playtest r10 #7,
+  2026-10-23, which the old root-id guard handled with `MetaJobs.isMeta`).
 
-The flip reads:
-- `jobId.rootId().equals("hunter")` (only a hunter's extraction flips it).
-- `rawFoodLootWasActiveBeforeClose` (the LOOT quest was open at settle time).
-- `matchesFirstHunterItem(item)` (the item is in the raw-food tag).
+The flip (`beforeLootDelivered`, registered with `LootDeliveries` by `QuestownSpecialRules`) reads:
+- the bit is unset and the raw-food LOOT quest is still open;
+- the delivered item is in `#questown:villager_simple_furnace_food_raw`. Any raw food reaching
+  the open quest uses up the guarantee, whoever brought it.
 
 **Caveat:** the guarantee is a *symptom-level* fix that removes the
 `canFitInDay` flakiness from the raw-food chain. A deeper fix would address the
@@ -208,8 +208,6 @@ Two gates kept a villager who leveled up at night from depositing (dev playtest 
 depositor found no state-0 spot. Both are fixed; the write-ups are `town/entity/COMPLEX.md`
 "At any hour" and `jobs/COMPLEX.md` "Foreign work-state records read as fresh".
 
-# Declarative jobs
-
 ## An insert that its rule can't place (2026-12-05)
 
 An insert step takes the ingredient from the villager first and runs the step's post-insert rules
@@ -268,10 +266,10 @@ flowchart TD
     F -->|yes| G[standUp: back to where it sat down from, claim cleared]
 ```
 
-- 1.19.2 has no sitting `Pose`: the villager stays `STANDING`, a synced
-  `seated` flag makes `VisitorModel` draw vanilla's riding pose, and the
-  entity is pinned with `noPhysics` at the marker's top face, facing its
-  `FACING`.
+- Ported from 1.19.2, which has no sitting `Pose`: the villager stays
+  `STANDING`, a synced `seated` flag makes `VisitorModel` draw vanilla's
+  riding pose, and `VisitorSeating.sitOn` pins the entity with `noPhysics`
+  at the marker's top face, facing its `FACING`.
 - A seat is not saved: `addAdditionalSaveData` writes a sitter's position
   as its standing spot, so a reload never leaves a villager inside its
   seat.

@@ -659,16 +659,13 @@ empty multi-status overview.
   tooltips only to container slots, so `renderRecipeRow` now calls
   `showTooltip(Compat.getItemName(stack))` when the cursor is inside the 16x16 input
   (`x + MARGIN`) or output (`x + 50`) icon box.
-- **Campfire sleep: the bed lands on the player's side.** Vanilla's
-  `ServerPlayer.startSleepInBed` → `bedInRange` → `isReachableBedBlock` rejects a bed
-  >3 blocks (x/z) / >2 (y) from the player (`TOO_FAR_AWAY`); the old
-  `findSafeSleepPosition` picked the first safe direction in
-  `Direction.Plane.HORIZONTAL` order (always NORTH), so a player on the opposite
-  side of the fire saw the bed 4-6 blocks away and every attempt failed. Now it
-  scores all safe candidates by `playerPos.distanceToSqr(head)` and takes the closest;
-  the 2-arg overload (test seam `placeTempBedForTest`) delegates with the campfire
-  centre → first-safe-side, preserving the autotest scenario. `CampfireSleepSideTest`
-  pins the side choice on a mocked open-air level.
+- **Campfire sleep: the spot lands on the player's side.** `findSafeSleepPosition`
+  used to take the first safe direction in `Direction.Plane.HORIZONTAL` order (always
+  NORTH), which put the old temporary bed 4-6 blocks from a player on the far side of
+  the fire, past vanilla's `bedInRange` reach, so every attempt failed. It now scores
+  all safe lanes by `playerPos.distanceToSqr(head)` and takes the closest; the 2-arg
+  overload uses the campfire centre. Since #548 no bed is placed (`items/COMPLEX.md`).
+  `CampfireSleepSideTest` pins the side choice on a mocked open-air level.
 - **The empty-room card shows an oak door (2026-10-13 night, user call).**
   `empty_room` has zero ingredients, so `renderRecipeCardIcons` drew an empty
   strip. When the strip is empty and the wanted id is `SpecialQuests.EMPTY_ROOM`,
@@ -842,8 +839,11 @@ loot quest should be entitled Raw Food ... but the second loot quest (which asks
 should be titled 'Food'"). `UIQuest.lootNameKey(wantedId)` picks by the quest's wanted
 tag: `questown:villager_simple_furnace_food_raw` (the hunter's 1x quest) →
 `menu.quests.raw_food` "Raw Food"; anything else (the cook's 8x `#questown:villager_food`)
-→ `menu.quests.food` "Food". The card and `TownMessages.questCompleted/questLost` use it.
-Pinned by `UIQuestLootCardNameTest.raw_food_loot_card_name_is_raw_food_key`.
+→ `menu.quests.food` "Food".
+
+**Superseded by #498:** `UIQuest.lootName(wantedId)` names a LOOT card by its wanted item, or a
+tag by its icon name (`Ingredients.tagName`), so the raw-food keys are gone. Pinned by
+`UIQuestLootCardNameTest`.
 
 ## Card progress suffix spacing: " (" not "(" (2026-10-15)
 
@@ -1085,9 +1085,9 @@ calls the (now protected) wrapping helper.
   (`PendingJobChangeMark`) and a hover tooltip "This villager will change profession in the
   morning" (`menu.unlock_root.already_pending`). The wire field is not unit-pinned: a
   `RegistryFriendlyByteBuf` test trips the strangler gate (1.20+ type outside the seam).
-- **Crafting tab.** Rows come from `core/network/FlagCraftRecipes.ALL` (wand, welcome mat, job
-  board, mineshaft, fishing station); flow layout grows the panel per row. Five rows not yet
-  checked in a client (gui-lint / pagination still open).
+- **Crafting tab.** Rows come from the `questown:town_crafting` recipes
+  (`TownCraftingRecipe.all`, sorted by `order`; `core/network/COMPLEX.md`); the layout grows the
+  panel per row from the wrapped text heights.
 Not yet seen in a client: the gui-lint pass for these screens is pending a client run.
 
 ## Skills pane hover was drawn behind the pane (2026-10-19)
@@ -1442,9 +1442,9 @@ button requested the job's first result, whatever it was. `ProducedMatchesTest`.
 
 With five recipe rows plus the moving section (shown once a villager has joined), the panel was
 ~257 GUI px, taller than a 240-px GUI (1280x720 at scale 3): the title and the button were cut
-off. The 4-line description moved from the layout into the move button's hover tooltip
-(`isOverMoveButton`, wrapped to `TOOLTIP_WIDTH`), which saves ~60 px. Hiding the mineshaft and
-fishing station rows until their quests (r17 finding #1) will save more.
+off. The 4-line description moved from the layout into the move button's hover tooltip, which
+saved ~60 px. The move button has since moved to the Settings tab (`FlagSettingsScreen.moveDesc`,
+"Settings tab" below), and the mineshaft and fishing station rows wait for their quests.
 
 ## BOP tab: bottom-aligned Take button that keeps the tab open (r17 #3, #11, 2026-10-25)
 
@@ -1465,16 +1465,14 @@ from the UI. Tab positions after it shift left by one (playtest skill click posi
 ## Flag crafting rows wait for their quest (r17 #1, dev 2026-10-25)
 
 "The mineshaft and fishing station crafting recipes should be hidden until the relevant quests have
-been opened." `FlagCraftRecipes` carries `unlockedByQuest` (the mineshaft row:
+been opened." Each `town_crafting` recipe may name `unlocked_by_quest` (the mineshaft row:
 `questown:block_room/block.questown.mineshaft`, the miner beat's room quest via
 `getRoomForJob(miner/coal)`; the fishing station row: `questown:block_room/block.questown.fishing_station`,
 the fisher's room). The flag menus payload already carries the town's quests, so
 `FlagMenus.fromNetwork` hands their wanted ids to `FlagCraftingMenu`, and `FlagCraftingScreen` lays
-out only rows `FlagCraftGates.visible` accepts, each button keeping its index in `ALL`.
+out only rows whose `TownCraftingRecipe.shows` accepts (`FlagCraftGates.visible` for this gate).
 `FlagCraftMessage` re-checks against the flag's own quests. Posted = open or completed, so a row
-stays once seen. `FlagCraftRecipes.craft` itself is ungated (the growth driver calls it directly).
-Since #531 the rows and their gates are `questown:town_crafting` recipe data; see
-`core/network/COMPLEX.md`.
+stays once seen. `TownCraftingRecipe.craft` itself is ungated (the growth driver calls it directly).
 `FlagCraftGatesTest`.
 
 ## Skills tree: frame columns are vanilla's (r17 #22, dev 2026-10-25)
@@ -1502,9 +1500,9 @@ Verify with a shot of 2+ cards (`QtDiagClient.shot`), not a one-card bank.
 
 Dev: "The 'mineshaft' quest should have a hint for looking at the crafting tab, like the job board
 and welcome mat quests do." `QuestsScreen.opensCrafting(wantedId)` (welcome mat, empty room, job
-board, `FlagCraftRecipes.MINESHAFT_QUEST`) drives both the two-line tooltip (`menu.quests.roomblock.mineshaft`
+board, `TownCraftingRecipe.MINESHAFT_QUEST`) drives both the two-line tooltip (`menu.quests.roomblock.mineshaft`
 + grey `click_crafting`) and the click deep link to the crafting tab. The fishing station
-(`FISHING_STATION_QUEST`, also a flag crafting row) is not included; nobody asked.
+(also a flag crafting row) is not included; nobody asked.
 
 ## Blank skill cards (Outfitter #20, dev 2026-10-26)
 
@@ -1581,17 +1579,14 @@ skills lit, BOP).
 
 "Economics should probably have 'in last 1000 ticks' view too, that would be more actionable" +
 ruling "Toggle: recent / all time". The flag's economics tab now receives both aggregates
-(`EconomicsUpdate.recent`, from `NoMCEconomics.getRecentItems(now)` = `aggregateSince(records, now -
-RECENT_WINDOW_TICKS)`, `NoMCEconomicsRecentTest`); `TownEconomicsScreen` draws "View: all time" /
-"View: last 1000 ticks" at the panel's bottom-left (tooltip: click to switch) and swaps
-`cardsData` on click, client-side. Caveat: the records are first-enter events (a townie becoming
-blocked on an item, `TownPossibleWork`), so "last 1000 ticks" counts needs that started in the
-window, not ongoing ones. The villager economics pane keeps all-time only. Seen in game
+(`EconomicsUpdate.recent`). Since #479 `TownFlagMenus` sends `NoMCEconomics.getAllTimeItems()` and
+`getPastDayItems(now)`, both from `town/econ/EconomicsPeriods` (all time, and the past in-game day
+kept in 24 slots of 1000 ticks, all villagers, most needed first), because `NoMCEconomics`' record
+queue drops old entries and so could count neither (`EconomicsPeriodsTest`). `TownEconomicsScreen` draws "View: all
+time" / "View: past day" and swaps the cards on click, client-side. Caveat: the records are
+first-enter events (a townie becoming blocked on an item, `TownPossibleWork`), so "past day" counts
+needs that started in the window, not ongoing ones. The villager economics pane keeps all-time only. Seen in game
 (`overnight-shots/econ-recent.png`); gui-lint OK.
-
-Since #479 the two views are "View: all time" and "View: past day": `TownFlagMenus` sends
-`NoMCEconomics.getAllTimeItems()` and `getPastDayItems(now)` (both from its `periods` counts, all
-villagers, most needed first), so the window is one in-game day instead of 1000 ticks.
 
 ## "Switch after this trip" says so (dev 2026-10-30)
 
@@ -1690,14 +1685,15 @@ Dev: "add pagination to the crafting screen. We should add lines for armory and 
 Clicking craft on those ones should say 'this costs 4 bops' and it should use up 4 bops when
 crafted. it should only craft if the BOPs are available" / "This is just to make sure players can
 have a familiar place to craft. But the crafting table recipe can stay".
-- `FlagCraftRecipes` gains `bopCost` (0 = an item recipe, via the old 6-arg constructor).
-  `forBops` builds the armorer's- and blacksmith's-table rows: the input icon is 4 BOPs and
-  there's no input item. `craft` takes the BOPs from the flag (`TownFlagBlockEntity.takeBops`,
-  all or none) or tells the player "The flag needs 4 Blocks of Progress for that."
+- A recipe with `blocks_of_progress` costs that many BOPs; since #531 the armorer's- and
+  blacksmith's-table rows cost a crafting table plus 3. `TownCraftingRecipe.craft` takes the BOPs
+  from the flag (`TownFlagBlockEntity.takeBops`, all or none) or tells the player "The flag needs 3
+  Blocks of Progress for that." (`message.flag_crafting.not_enough_bops`).
 - `FlagCraftingMenu.getFlagBops` (the payload's `bopRootJobs` size): a BOP row's Craft button is
-  active only with enough, and its tooltip reads "Blocks of Progress on the flag: N (costs 4)".
-  The first click arms the button ("4 BOPs?"; the first wording, "Costs 4 BOPs: craft", overflowed the 60-px button), the second crafts, as "Begin moving"
-  does (docs/ui-principles.md 10).
+  active only with enough, and its tooltip reads "Blocks of Progress on the flag: N (costs 3)".
+  The first click arms the button ("3 BOP?", `menu.flag_crafting.craft_bops_confirm`; the first
+  wording, "Costs 4 BOPs: craft", overflowed the 60-px button), the second crafts, as "Begin
+  moving" does (docs/ui-principles.md 10).
 - Pages: `ROWS_PER_PAGE` 5. With more unlocked rows, a page selector strip (shared
   `PagedCardScreen.drawSelectorStrip`) sits under the title, and the arrows `rebuildWidgets()`.
 Seen (r24 world, 5 unlocked rows, so one page): both table rows, buttons greyed with 3 BOPs on the

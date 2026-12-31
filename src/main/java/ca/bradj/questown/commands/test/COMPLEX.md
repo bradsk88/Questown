@@ -821,8 +821,8 @@ changes: need surfacing and the work picker only count unlocked works.
 
 A `block_room/...` quest (the mineshaft, after item-on-flag conversion was removed) is not a
 recipe room, so `furnishNextRoomQuest` hands it to `craftAndPlaceRoomBlock`: find the
-`FlagCraftRecipes` entry whose output is that `RoomBlock`, give the player one input item, call
-`recipe.craft(player, flagPos)`, then place the stamped block three west of the flag via
+`town_crafting` recipe whose result is that `RoomBlock` (`townRecipeMakingRoomBlock`), give the
+player one input item, call `recipe.craft(player, flagPos)`, then place the stamped block three west of the flag via
 `useItemOn` (`RoomBlock.getStateForPlacement` registers the room). With the cook fixes, this took
 village/growth from roster 2 to 5/5 (43/43 checks) for the first time.
 
