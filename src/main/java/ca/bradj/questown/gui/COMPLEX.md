@@ -1411,6 +1411,9 @@ so with no open quests it drew a blank "Page 1 / 1". When there are no cards and
 
 ## Item jobs screen: no known producer (r17 crash, 2026-10-25)
 
+Since #569 the list is `ItemProducers.toShow`: the known producers, then any skill a villager in
+the town has (`TownSkills.ofVillagers`) whose details list the item, even if not unlocked yet.
+
 Clicking a quest's item icon opens `ItemJobsScreen` with the producers
 `ServerJobsRegistry.getJobsKnownToProduce` returns. Loot jobs count only for drops the town has
 already seen, so on day 1 the raw-food quest's icon got an empty list, and `getFirst`
