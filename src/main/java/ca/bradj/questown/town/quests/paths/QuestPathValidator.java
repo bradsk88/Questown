@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 /** The structural rules a path file must pass before it loads. */
@@ -13,9 +14,11 @@ public final class QuestPathValidator {
 
     private static final Set<QuestPath.Kind> NAMES_A_JOB = EnumSet.of(
             QuestPath.Kind.JOB_CHANGE,
-            QuestPath.Kind.ROOM_FOR_JOB,
-            QuestPath.Kind.SKILL
+            QuestPath.Kind.ROOM_FOR_JOB
     );
+
+    /** The one work request onboarding asks for: the town's first. */
+    private static final String FIRST_WORK_REQUEST = "first";
 
     private QuestPathValidator() {
     }
@@ -57,16 +60,46 @@ public final class QuestPathValidator {
         if (s.count() < 1) {
             errors.add(where + ": count must be at least 1 for " + s.id());
         }
-        if (NAMES_A_JOB.contains(s.kind()) && s.id().split("/").length != 2) {
-            errors.add(where + ": " + s.kind() + " wants a root/job id, got " + s.id());
-        }
-        if (s.kind() == QuestPath.Kind.LEVEL && s.id().contains("/")) {
-            errors.add(where + ": LEVEL wants a job root, got " + s.id());
-        }
+        jobIdError(s).ifPresent(e -> errors.add(where + ": " + e));
+        fromError(s).ifPresent(e -> errors.add(where + ": " + e));
         if (s.flavorText().filter(String::isBlank).isPresent()) {
             errors.add(where + ": blank flavor_text for " + s.id());
         }
         return errors;
+    }
+
+    private static Optional<String> jobIdError(QuestPath.Step s) {
+        int parts = s.id().split("/").length;
+        if (NAMES_A_JOB.contains(s.kind()) && parts != 2) {
+            return Optional.of(s.kind() + " wants a root/job id, got "
+                    + s.id());
+        }
+        if (s.kind() == QuestPath.Kind.SKILL && parts > 2) {
+            return Optional.of("SKILL wants a root or root/job id, got "
+                    + s.id());
+        }
+        if (s.kind() == QuestPath.Kind.LEVEL && parts != 1) {
+            return Optional.of("LEVEL wants a job root, got " + s.id());
+        }
+        if (s.kind() == QuestPath.Kind.WORK_REQUEST
+                && !FIRST_WORK_REQUEST.equals(s.id())) {
+            return Optional.of("work_request wants \"" + FIRST_WORK_REQUEST
+                    + "\", got " + s.id());
+        }
+        return Optional.empty();
+    }
+
+    /** Only an upgrade names the room it is built up from. */
+    private static Optional<String> fromError(QuestPath.Step s) {
+        boolean upgrade = s.kind() == QuestPath.Kind.UPGRADE;
+        if (upgrade && s.from().isEmpty()) {
+            return Optional.of("upgrade " + s.id() + " needs \"from\"");
+        }
+        if (!upgrade && s.from().isPresent()) {
+            return Optional.of("\"from\" is only for an upgrade, on "
+                    + s.id());
+        }
+        return Optional.empty();
     }
 
     private static boolean reachesItself(String start, String at, Map<String, QuestPath.Batch> byId, Set<String> seen) {

@@ -15,15 +15,17 @@ import java.util.List;
 public final class QuestPathParser {
 
     private static final ImmutableMap<String, QuestPath.Kind> KIND_BY_KEY =
-            ImmutableMap.of(
-                    "room", QuestPath.Kind.ROOM,
-                    "room_for_job", QuestPath.Kind.ROOM_FOR_JOB,
-                    "job_change", QuestPath.Kind.JOB_CHANGE,
-                    "skill", QuestPath.Kind.SKILL,
-                    "item", QuestPath.Kind.ITEM,
-                    "loot", QuestPath.Kind.LOOT,
-                    "level", QuestPath.Kind.LEVEL
-            );
+            ImmutableMap.<String, QuestPath.Kind>builder()
+                    .put("room", QuestPath.Kind.ROOM)
+                    .put("room_for_job", QuestPath.Kind.ROOM_FOR_JOB)
+                    .put("upgrade", QuestPath.Kind.UPGRADE)
+                    .put("job_change", QuestPath.Kind.JOB_CHANGE)
+                    .put("skill", QuestPath.Kind.SKILL)
+                    .put("item", QuestPath.Kind.ITEM)
+                    .put("loot", QuestPath.Kind.LOOT)
+                    .put("level", QuestPath.Kind.LEVEL)
+                    .put("work_request", QuestPath.Kind.WORK_REQUEST)
+                    .build();
 
     private QuestPathParser() {
     }
@@ -53,6 +55,9 @@ public final class QuestPathParser {
 
     private static QuestPath.Step step(String where, JsonObject json) {
         QuestPath.Step step = stepWithDefaultFlavorText(where, json);
+        if (json.has("from")) {
+            step = step.withFrom(string(json, "from"));
+        }
         if (!json.has("flavor_text")) {
             return step;
         }
@@ -90,7 +95,8 @@ public final class QuestPathParser {
                     ? json.get("count").getAsInt()
                     : 1;
             case LEVEL -> levelToReach(where, json);
-            case ROOM, ROOM_FOR_JOB, JOB_CHANGE, SKILL -> 1;
+            case ROOM, ROOM_FOR_JOB, UPGRADE, JOB_CHANGE, SKILL,
+                    WORK_REQUEST -> 1;
         };
     }
 
