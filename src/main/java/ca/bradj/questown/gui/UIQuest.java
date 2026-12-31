@@ -236,7 +236,11 @@ public class UIQuest implements Comparable<UIQuest> {
                     jobRecipientUUID,
                     job,
                     v.getFlavorText(),
-                    QuestCardProgress.shown(v.getType(), v.getStatus(), v.getCountNeeded(), questProgress.get(v.getWantedId())),
+                    QuestCardProgress.shown(
+                            v.getType(),
+                            v.getStatus(),
+                            questProgress.get(v.getWantedId())
+                    ),
                     v.isComplete() ? null : lockedSkillLevels.get(v.getWantedId()),
                     ordinals.containsKey(v) ? ordinals.get(v) : 1
             );
