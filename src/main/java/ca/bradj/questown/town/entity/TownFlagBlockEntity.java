@@ -22,6 +22,7 @@ import ca.bradj.questown.core.init.AdvancementsInit;
 import ca.bradj.questown.core.init.BlocksInit;
 import ca.bradj.questown.core.init.TilesInit;
 import ca.bradj.questown.core.init.items.ItemsInit;
+import ca.bradj.questown.gui.FlagTabs;
 import ca.bradj.questown.gui.FlagTabsEmbedding;
 import ca.bradj.questown.gui.Ingredients;
 import ca.bradj.questown.integration.minecraft.MCContainer;
@@ -2136,6 +2137,29 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
             return;
         }
         level.setBlock(getBlockPos(), getBlockState().setValue(TownFlagBlock.BOP_FULL, value), Block.UPDATE_ALL);
+    }
+
+    /** The tab the flag's screen opens on for this player. */
+    public String initialFlagTabFor(ServerPlayer player) {
+        return FlagTabs.initialFlagTab(
+                getInfo(),
+                shouldPreSelectBopTab(player)
+        );
+    }
+
+    /** True while the flag holds blocks the player has not viewed yet. */
+    public boolean shouldPreSelectBopTab(ServerPlayer player) {
+        if (getBlocksOfProgress() <= 0) {
+            return false;
+        }
+        ResourceLocation advId =
+                new ResourceLocation(Questown.MODID, "first_bop_view");
+        net.minecraft.advancements.AdvancementHolder adv =
+                player.getServer().getAdvancements().get(advId);
+        if (adv == null) {
+            return true;
+        }
+        return !player.getAdvancements().getOrStartProgress(adv).isDone();
     }
 
     public void ejectBlockOfProgress(ServerPlayer sender) {
