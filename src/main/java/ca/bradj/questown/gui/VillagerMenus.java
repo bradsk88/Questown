@@ -85,7 +85,7 @@ public class VillagerMenus {
                 p.jobChangeAlreadyPending,
                 p.showSkillsTab,
                 p.showInventoryTab,
-                p.promisedRoot,
+                p.rootOffers,
                 new JobChangeConfirmMenu.FlagBop(p.flagBops),
                 p.changeRootTab
         );
@@ -106,7 +106,7 @@ public class VillagerMenus {
             boolean jobChangeAlreadyPending,
             String villagerDisplayName,
             boolean changeRootAttention,
-            String promisedRoot,
+            RootOffers rootOffers,
             boolean showChangeRootTab,
             ChangeRootTabBehaviour changeRootTab,
             JobChangeConfirmMenu.FlagBop flagBop
@@ -127,7 +127,7 @@ public class VillagerMenus {
                 e.getSlotLocks(),
                 villagerDisplayName == null ? "" : villagerDisplayName,
                 changeRootAttention,
-                promisedRoot,
+                rootOffers,
                 showChangeRootTab,
                 changeRootTab,
                 flagBop.count()

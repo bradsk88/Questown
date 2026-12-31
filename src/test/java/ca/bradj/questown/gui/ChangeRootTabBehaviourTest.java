@@ -14,15 +14,15 @@ class ChangeRootTabBehaviourTest {
 
     private static final BlockPos OWN_FLAG = new BlockPos(10, 64, -20);
     private static final BlockPos OTHER_FLAG = new BlockPos(500, 70, 300);
-    private static final ChangeRootTabBehaviour PROMISED_OR_RANDOM =
+    private static final ChangeRootTabBehaviour DISCOVERED_OR_RANDOM =
             VillagerListBehaviour.CHANGE_ROOT.changeRootTab();
 
     static Stream<Arguments> behaviours() {
         return Stream.of(
                 Arguments.of(ChangeRootTabBehaviour.DEFAULT),
-                Arguments.of(PROMISED_OR_RANDOM),
+                Arguments.of(DISCOVERED_OR_RANDOM),
                 Arguments.of(new ChangeRootTabBehaviour(
-                        true, RootChoices.PROMISED_OR_RANDOM
+                        true, RootChoices.DISCOVERED_OR_RANDOM
                 )),
                 Arguments.of(new ChangeRootTabBehaviour(
                         false, RootChoices.STARTERS
@@ -44,13 +44,15 @@ class ChangeRootTabBehaviourTest {
 
     static Stream<Arguments> villagerFlags() {
         return Stream.of(
-                Arguments.of(PROMISED_OR_RANDOM, OWN_FLAG, PROMISED_OR_RANDOM),
                 Arguments.of(
-                        PROMISED_OR_RANDOM, OTHER_FLAG,
+                        DISCOVERED_OR_RANDOM, OWN_FLAG, DISCOVERED_OR_RANDOM
+                ),
+                Arguments.of(
+                        DISCOVERED_OR_RANDOM, OTHER_FLAG,
                         ChangeRootTabBehaviour.DEFAULT
                 ),
                 Arguments.of(
-                        PROMISED_OR_RANDOM, null,
+                        DISCOVERED_OR_RANDOM, null,
                         ChangeRootTabBehaviour.DEFAULT
                 ),
                 Arguments.of(

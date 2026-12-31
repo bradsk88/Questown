@@ -1997,21 +1997,28 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         }
     }
 
-    /** While an onboarding job-change quest is open, a Block of Progress spend promises its job. The oldest one for this villager wins. */
-    public Optional<JobID> onboardingJobChangeGuarantee(VillagerUUID target) {
-        for (MCQuestBatch batch : questBatches.getAllBatches()) {
-            for (MCQuest q : batch.getAll()) {
-                if (q.getType() != Quest.QuestType.JOB_CHANGE || !q.isOnboarding() || q.isComplete()) {
-                    continue;
-                }
-                VillagerUUID owner = q.getOwner();
-                if (owner != null && !owner.equals(target)) {
-                    continue;
-                }
-                return Optional.of(JobID.fromRL(q.getWantedId()));
-            }
-        }
-        return Optional.empty();
+    /**
+     * The jobs of the open onboarding job-change quests this villager may
+     * complete (unowned ones and its own), oldest first.
+     */
+    public ImmutableList<JobID> openOnboardingJobChanges(
+            VillagerUUID villager
+    ) {
+        return questBatches.getAll().stream()
+                .filter(q -> q.getType() == Quest.QuestType.JOB_CHANGE)
+                .filter(q -> q.isOnboarding() && !q.isComplete())
+                .filter(q -> q.getOwner() == null
+                        || q.getOwner().equals(villager))
+                .map(q -> JobID.fromRL(q.getWantedId()))
+                .collect(ImmutableList.toImmutableList());
+    }
+
+    /** The roots the town's job-change quests want, complete or not. */
+    public ImmutableSet<String> jobChangeWantedRoots() {
+        return questBatches.getAll().stream()
+                .filter(q -> q.getType() == Quest.QuestType.JOB_CHANGE)
+                .map(q -> JobID.fromRL(q.getWantedId()).rootId())
+                .collect(ImmutableSet.toImmutableSet());
     }
 
     /** Completes the villager's job-change quest at the spend, if its job matches the decided one and it isn't another villager's. */

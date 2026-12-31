@@ -7,6 +7,8 @@ import ca.bradj.questown.town.quests.MCQuestBatch;
 import ca.bradj.questown.town.quests.QuestBatch;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -140,70 +142,90 @@ class TownQuestsJobChangeSpendTest {
     }
 
     @Test
-    void onboarding_openQuest_isTheGuaranteeForAnyTownie() {
+    void onboarding_openQuest_isOpenForAnyVillager() {
         TownQuests quests = withBatches(onboardingJobChangeBatch(new JobID("cook", "cook"), null));
         VillagerUUID villager = VillagerUUID.random();
 
-        assertEquals(new JobID("cook", "cook"), quests.onboardingJobChangeGuarantee(villager)
-                                                       .orElseThrow(),
-                "an unowned open onboarding quest guarantees its root for any townie");
+        assertEquals(
+                List.of(new JobID("cook", "cook")),
+                quests.openOnboardingJobChanges(villager),
+                "an unowned open onboarding quest is open to any villager"
+        );
     }
 
     @Test
-    void onboarding_ownedQuest_guaranteesOnlyForTheOwner() {
+    void onboarding_ownedQuest_isOpenOnlyForTheOwner() {
         VillagerUUID owner = VillagerUUID.random();
         VillagerUUID other = VillagerUUID.random();
         TownQuests quests = withBatches(onboardingJobChangeBatch(new JobID("cook", "cook"), owner));
 
-        assertEquals(new JobID("cook", "cook"), quests.onboardingJobChangeGuarantee(owner)
-                                                       .orElseThrow());
-        assertTrue(quests.onboardingJobChangeGuarantee(other).isEmpty(),
-                "a quest owned by another townie is not this townie's promise");
+        assertEquals(
+                List.of(new JobID("cook", "cook")),
+                quests.openOnboardingJobChanges(owner)
+        );
+        assertTrue(quests.openOnboardingJobChanges(other).isEmpty(),
+                "a quest owned by another villager is not this villager's");
     }
 
     @Test
-    void onboarding_completedQuest_noLongerGuarantees() {
+    void onboarding_completedQuest_isNoLongerOpen() {
         VillagerUUID villager = VillagerUUID.random();
         MCQuestBatch batch = onboardingJobChangeBatch(new JobID("hunter", "hunter"), null);
         TownQuests quests = withBatches(batch);
 
         batch.markRecipeAsComplete(null, batch.getAll().get(0).getWantedId());
 
-        assertTrue(quests.onboardingJobChangeGuarantee(villager).isEmpty(),
-                "once the onboarding job change is done, spends fall back to blessing/pre-roll");
+        assertTrue(quests.openOnboardingJobChanges(villager).isEmpty());
     }
 
     @Test
-    void onboarding_nonOnboardingQuest_doesNotGuarantee() {
+    void onboarding_nonOnboardingQuest_isNotListed() {
         VillagerUUID villager = VillagerUUID.random();
-        // Outside onboarding, an open quest doesn't decide the job.
         TownQuests quests = withBatches(jobChangeBatch(new JobID("cook", "cook"), null));
 
-        assertTrue(quests.onboardingJobChangeGuarantee(villager).isEmpty());
+        assertTrue(quests.openOnboardingJobChanges(villager).isEmpty());
     }
 
     @Test
-    void onboarding_oldestOpenQuestWins() {
+    void onboarding_openQuests_areListedOldestFirst() {
         VillagerUUID villager = VillagerUUID.random();
         TownQuests quests = withBatches(
                 onboardingJobChangeBatch(new JobID("hunter", "hunter"), null),
                 onboardingJobChangeBatch(new JobID("cook", "cook"), null)
         );
 
-        assertEquals(new JobID("hunter", "hunter"), quests.onboardingJobChangeGuarantee(villager)
-                                                           .orElseThrow(),
-                "posted order: the hunter batch precedes the cook phase, so hunter is promised first");
+        assertEquals(
+                List.of(
+                        new JobID("hunter", "hunter"),
+                        new JobID("cook", "cook")
+                ),
+                quests.openOnboardingJobChanges(villager)
+        );
     }
 
     @Test
-    void onboarding_guaranteedRoot_completesTheQuestAtSpend() {
+    void onboarding_pickedJob_completesTheQuestAtSpend() {
         VillagerUUID villager = VillagerUUID.random();
         TownQuests quests = withBatches(onboardingJobChangeBatch(new JobID("cook", "cook"), null));
 
         boolean completed = quests.markJobChangeCompleteAtSpend(
-                villager, quests.onboardingJobChangeGuarantee(villager).orElseThrow());
+                villager, quests.openOnboardingJobChanges(villager).get(0));
 
-        assertTrue(completed, "the onboarding spend resolves the promised job, not a pre-roll");
+        assertTrue(completed);
         assertEquals(villager, quests.questBatches.getAllBatches().get(0).getOwner());
+    }
+
+    @Test
+    void wantedRoots_includeCompleteAndOpenJobChangeQuests() {
+        MCQuestBatch done = jobChangeBatch(new JobID("miner", "coal"), null);
+        TownQuests quests = withBatches(
+                done,
+                onboardingJobChangeBatch(new JobID("baker", "bread"), null)
+        );
+
+        done.markRecipeAsComplete(null, done.getAll().get(0).getWantedId());
+
+        assertEquals(Set.of("miner", "baker"), quests.jobChangeWantedRoots(),
+                "a done job-change quest still counts as discovered");
     }
 }

@@ -39,7 +39,7 @@ public record VillagerListBehaviour(
                     false,
                     Cards.CHANGE_ROOT,
                     new ChangeRootTabBehaviour(
-                            false, RootChoices.PROMISED_OR_RANDOM
+                            false, RootChoices.DISCOVERED_OR_RANDOM
                     )
             );
 

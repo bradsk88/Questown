@@ -1,51 +1,59 @@
 package ca.bradj.questown.gui;
 
 import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
+import java.util.List;
 import java.util.Optional;
 
-/** The change-job panel's line: what to do next, and when the change happens. */
 class JobChangeTextTest {
 
-    @Test
-    void empty_slot_asks_for_a_block_of_progress() {
-        JobChangeText t = JobChangeText.of(false, false, Optional.empty());
-        Assertions.assertEquals("menu.unlock_root.insert_bop", t.key());
-        Assertions.assertEquals("menu.unlock_root.when_morning", t.whenKey());
+    private static final List<String> MINER_STARTS_NOW = List.of("miner");
+
+    @ParameterizedTest
+    @CsvSource({
+            "false, menu.unlock_root.insert_bop",
+            "true, menu.unlock_root.click_unlock",
+    })
+    void prompt_asksForABlockOfProgressThenAPick(
+            boolean inserted,
+            String expectedKey
+    ) {
+        Assertions.assertEquals(expectedKey, JobChangeText.promptKey(inserted));
     }
 
-    @Test
-    void inserted_says_click_unlock() {
-        Assertions.assertEquals("menu.unlock_root.click_unlock",
-                JobChangeText.of(true, false, Optional.empty()).key());
-        JobChangeText promised = JobChangeText.of(true, false, Optional.of("hunter"));
-        Assertions.assertEquals("menu.unlock_root.click_unlock_promised", promised.key());
-        Assertions.assertEquals(Optional.of("hunter"), promised.root());
-    }
+    @ParameterizedTest
+    @CsvSource({
+            "miner, false, menu.unlock_root.pick_root, miner, "
+                    + "menu.unlock_root.when_now",
+            "baker, false, menu.unlock_root.pick_root, baker, "
+                    + "menu.unlock_root.when_morning",
+            "baker, true, menu.unlock_root.pick_root, baker, "
+                    + "menu.unlock_root.when_now",
+            "random, false, menu.unlock_root.pick_random, '', "
+                    + "menu.unlock_root.when_morning",
+            "random, true, menu.unlock_root.pick_random, '', "
+                    + "menu.unlock_root.when_now",
+    })
+    void pick_namesTheJobAndWhenTheChangeHappens(
+            String root,
+            boolean creative,
+            String expectedKey,
+            String expectedRoot,
+            String expectedWhen
+    ) {
+        JobChangeText t = JobChangeText.forPick(
+                root, creative, MINER_STARTS_NOW
+        );
 
-    @Test
-    void promised_before_insertion_names_the_job() {
-        JobChangeText t = JobChangeText.of(false, false, Optional.of("hunter"));
-        Assertions.assertEquals("menu.unlock_root.insert_bop_promised", t.key());
-        Assertions.assertEquals(Optional.of("hunter"), t.root());
-    }
-
-
-    @Test
-    void creative_is_now() {
-        Assertions.assertEquals("menu.unlock_root.when_now",
-                JobChangeText.of(false, true, Optional.empty()).whenKey());
-        Assertions.assertEquals("menu.unlock_root.when_now",
-                JobChangeText.of(true, true, Optional.of("hunter")).whenKey());
-    }
-
-    /** A quest-promised change happens at the spend, in survival too. */
-    @Test
-    void promised_is_now_in_survival() {
-        Assertions.assertEquals("menu.unlock_root.when_now",
-                JobChangeText.of(false, false, Optional.of("hunter")).whenKey());
-        Assertions.assertEquals("menu.unlock_root.when_now",
-                JobChangeText.of(true, false, Optional.of("hunter")).whenKey());
+        Assertions.assertEquals(expectedKey, t.key());
+        Assertions.assertEquals(
+                expectedRoot.isEmpty()
+                        ? Optional.empty()
+                        : Optional.of(expectedRoot),
+                t.root()
+        );
+        Assertions.assertEquals(expectedWhen, t.whenKey());
     }
 }

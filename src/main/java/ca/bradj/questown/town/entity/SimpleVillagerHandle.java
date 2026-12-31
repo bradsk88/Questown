@@ -724,7 +724,10 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
         return scheduleJobRootChange(villagerUUID, currentTick, instant, Optional.empty());
     }
 
-    /** Schedules a job change and returns the job: a quest's promised one, else a random pick. Empty when there is no candidate. */
+    /**
+     * Schedules a job change and returns the job: the given one, else a
+     * random pick. Empty when there is no candidate.
+     */
     public Optional<JobID> scheduleJobRootChange(
             UUID villagerUUID,
             long currentTick,
@@ -746,8 +749,7 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
                     "Villager {} will change to a new job NOW (creative mode or onboarding)",
                     UtilClean.truncateMiddle(villagerUUID)
             );
-            changeJobRootNow(e, currentTick);
-            return guaranteedRoot;
+            return changeJobRootNow(e, currentTick);
         }
         // Decide the job now, at the spend; the morning applies it.
         JobID preRoll = rollPendingRoot(delegator.getJobId(e)).orElse(null);
@@ -804,7 +806,8 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
         });
     }
 
-    private void changeJobRootNow(
+    /** Applies the villager's job change and returns the job it took. */
+    private Optional<JobID> changeJobRootNow(
             ENTITY v,
             long currentTick
     ) {
@@ -813,21 +816,21 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
         if (guaranteed.isPresent()) {
             QT.FLAG_LOGGER.info("Job-change quest dictates job root change to: {}", guaranteed.get());
             unlockAndChange(v, guaranteed.get(), currentTick);
-            return;
+            return guaranteed;
         }
 
         Optional<JobID> override = delegator.getOvernightJobOverride();
         if (override.isPresent()) {
             QT.FLAG_LOGGER.info("Overriding random job root change in favor of: {}", override.get());
             unlockAndChange(v, override.get(), currentTick);
-            return;
+            return override;
         }
 
         JobID preRoll = preRolls.remove(delegator.getUUID(v));
         if (preRoll != null) {
             QT.FLAG_LOGGER.info("Applying pre-rolled job root change to: {}", preRoll);
             unlockAndChange(v, preRoll, currentTick);
-            return;
+            return Optional.of(preRoll);
         }
 
         ImmutableSet<JobID> allOtherJobs = rootCandidates(delegator.getJobId(v));
@@ -839,7 +842,7 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
         if (allOtherJobs.isEmpty()) {
             QT.FLAG_LOGGER.error("Only one job root detected in town? This is likely a poorly configured data pack.");
             jobChangesPending.put(delegator.getUUID(v), false);
-            return;
+            return Optional.empty();
         }
         ImmutableList<JobID> shuffled = delegator.shuffle(allOtherJobs);
         JobID newJob = shuffled.get(0);
@@ -847,6 +850,7 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
             QT.logBug("Root change resulted in same root. From {} to {}.", delegator.getJobId(v), newJob);
         }
         unlockAndChange(v, newJob, currentTick);
+        return Optional.of(newJob);
     }
 
     /** Makes this villager a {@code job} worker now, as a spent Block of Progress does at dawn: unlocks it and its root's starting jobs, sets it, and posts the starter requests. */

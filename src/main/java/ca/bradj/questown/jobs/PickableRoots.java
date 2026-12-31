@@ -1,12 +1,17 @@
 package ca.bradj.questown.jobs;
 
+import com.google.common.collect.ImmutableList;
+
 import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /**
- * The roots a player may pick when changing a villager's profession. A job
- * a job-change quest promises is the only root on offer while it stands.
+ * The roots a player may pick when changing a villager's profession: the
+ * starter roots on the change-profession tab, and the town's discovered
+ * roots or a random new one at a school's lectern.
  */
 public final class PickableRoots {
 
@@ -14,51 +19,70 @@ public final class PickableRoots {
             List.of("hunter", "gatherer", "cook");
 
     /**
-     * Sent from a school's lectern: the villager takes the promised root,
-     * else a random new one.
+     * Sent from a school's lectern: the villager takes a random new root, one
+     * no villager holds.
      */
-    public static final String SCHOOL = "school";
+    public static final String RANDOM = "random";
 
     private PickableRoots() {
     }
 
-    /** The roots on offer: the promised one alone, else all of them. */
-    public static List<String> offered(Optional<String> promisedRoot) {
-        return promisedRoot.map(List::of).orElse(ROOTS);
+    /** The starter roots, except the villager's current one. */
+    public static List<String> starters(String currentRoot) {
+        return ROOTS.stream()
+                .filter(r -> !r.equals(currentRoot))
+                .collect(ImmutableList.toImmutableList());
     }
 
-    /** A villager can take an offered root, unless it already has it. */
-    public static boolean canPick(
+    public static boolean canPickStarter(
             String root,
-            Optional<String> promisedRoot,
             String currentRoot
     ) {
-        if (promisedRoot.isPresent()) {
-            return promisedRoot.get().equals(root);
-        }
-        return ROOTS.contains(root) && !root.equals(currentRoot);
+        return starters(currentRoot).contains(root);
     }
 
     /**
-     * A menu opened at a school's lectern takes only the school pick, so a
-     * lectern never hands out a starter root; and only while the school
+     * The discovered roots a school offers this villager, in discovery order:
+     * registered roots only, never a starter root nor the villager's own.
+     */
+    public static List<String> discoveredAtSchool(
+            Collection<String> discovered,
+            Collection<String> registeredRoots,
+            String currentRoot
+    ) {
+        Set<String> unique = new LinkedHashSet<>(discovered);
+        return unique.stream()
+                .filter(registeredRoots::contains)
+                .filter(r -> !ROOTS.contains(r))
+                .filter(r -> !r.equals(currentRoot))
+                .collect(ImmutableList.toImmutableList());
+    }
+
+    /** A school's buttons: each discovered root, then the random one. */
+    public static List<String> atSchool(List<String> discoveredAtSchool) {
+        return ImmutableList.<String>builder()
+                .addAll(discoveredAtSchool)
+                .add(RANDOM)
+                .build();
+    }
+
+    /**
+     * A lectern menu takes a school button's root, and only while the school
      * stands, since a lectern menu can outlive its room.
      */
     public static boolean canPickAtSchool(
             String root,
+            List<String> discoveredAtSchool,
             boolean townHasSchool
     ) {
-        return SCHOOL.equals(root) && townHasSchool;
+        return townHasSchool && atSchool(discoveredAtSchool).contains(root);
     }
 
-    /** The registered root job with this id, if it is one of {@link #ROOTS}. */
+    /** The registered root job with this id, if there is one. */
     public static Optional<JobID> find(
             String root,
             Collection<JobID> rootJobs
     ) {
-        if (!ROOTS.contains(root)) {
-            return Optional.empty();
-        }
         return rootJobs.stream()
                 .filter(j -> j.rootId().equals(root))
                 .findFirst();

@@ -1,25 +1,46 @@
 package ca.bradj.questown.gui;
 
+import ca.bradj.questown.jobs.PickableRoots;
+
+import java.util.Collection;
 import java.util.Optional;
 
 /**
- * The change-job panel's line: what to do next (insert a Block of Progress, or pick a root) and
- * when the change happens (the next morning, or at once in creative or for a promised job).
+ * A root button's tooltip on the change-job panel: the job it gives and when
+ * the change happens.
+ *
+ * @param root the job's root; empty for {@link PickableRoots#RANDOM}
  */
 public record JobChangeText(String key, Optional<String> root, String whenKey) {
 
-    public static JobChangeText of(
-            boolean inserted,
-            boolean creative,
-            Optional<String> promisedRoot
-    ) {
-        boolean now = creative || promisedRoot.isPresent();
-        String when = now ? "menu.unlock_root.when_now" : "menu.unlock_root.when_morning";
-        if (promisedRoot.isPresent()) {
-            String key = inserted ? "menu.unlock_root.click_unlock_promised" : "menu.unlock_root.insert_bop_promised";
-            return new JobChangeText(key, promisedRoot, when);
+    /** The panel's line: insert a Block of Progress, or pick a root. */
+    public static String promptKey(boolean inserted) {
+        if (inserted) {
+            return "menu.unlock_root.click_unlock";
         }
-        String key = inserted ? "menu.unlock_root.click_unlock" : "menu.unlock_root.insert_bop";
-        return new JobChangeText(key, Optional.empty(), when);
+        return "menu.unlock_root.insert_bop";
+    }
+
+    /**
+     * @param startingNow the roots whose pick applies at the spend; in
+     *                    creative every pick does
+     */
+    public static JobChangeText forPick(
+            String root,
+            boolean creative,
+            Collection<String> startingNow
+    ) {
+        boolean now = creative || startingNow.contains(root);
+        String when = now
+                ? "menu.unlock_root.when_now"
+                : "menu.unlock_root.when_morning";
+        if (PickableRoots.RANDOM.equals(root)) {
+            return new JobChangeText(
+                    "menu.unlock_root.pick_random", Optional.empty(), when
+            );
+        }
+        return new JobChangeText(
+                "menu.unlock_root.pick_root", Optional.of(root), when
+        );
     }
 }

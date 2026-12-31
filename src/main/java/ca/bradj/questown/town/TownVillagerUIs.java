@@ -491,7 +491,7 @@ public class TownVillagerUIs {
                                 d.jobChangePending(),
                                 !d.unlockableJobs().isEmpty(),
                                 d.showInventoryTab(),
-                                promisedRoot(d.sender(), d.entity()),
+                                rootOffers(d.sender(), d.entity()),
                                 JobChangeConfirmMenu.FlagBop.NONE,
                                 d.changeRootTab()
                         ),
@@ -607,15 +607,23 @@ public class TownVillagerUIs {
         return flag != null && flag.hidesJobChangeFrom(e.getJobId());
     }
 
-    private static String promisedRoot(ServerPlayer sender, VisitorMobEntity e) {
+    private static RootOffers rootOffers(
+            ServerPlayer sender,
+            VisitorMobEntity e
+    ) {
         if (e.getFlagPos() == null) {
-            return "";
+            return RootOffers.NONE;
         }
-        TownFlagBlockEntity flag = TownFlagBlockEntity.getFromPos(sender.getLevel(), e.getFlagPos());
+        TownFlagBlockEntity flag = TownFlagBlockEntity.getFromPos(
+                sender.getLevel(), e.getFlagPos()
+        );
         if (flag == null) {
-            return "";
+            return RootOffers.NONE;
         }
-        return flag.promisedJobChange(e.getUUID()).map(JobID::rootId).orElse("");
+        return new RootOffers(
+                flag.discoveredAtSchool(e.getJobId().rootId()),
+                flag.rootsStartingNow(e.getUUID())
+        );
     }
 
     private static void openMenu(
@@ -659,7 +667,7 @@ public class TownVillagerUIs {
                         isJobChangePending,
                         villagerDisplayName,
                         wantsJobChange(sender, e),
-                        promisedRoot(sender, e),
+                        rootOffers(sender, e),
                         !hidesJobChange(sender, e),
                         changeRootTab,
                         showInventoryTab ? JobChangeConfirmMenu.FlagBop.NONE : flagBop(sender, e)

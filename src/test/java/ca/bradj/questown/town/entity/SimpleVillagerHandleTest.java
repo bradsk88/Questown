@@ -708,6 +708,22 @@ class SimpleVillagerHandleTest {
     }
 
     @Test
+    public void scheduleJobRootChange_instantWithoutPick_returnsTheJobItTook() {
+        TestDelegator t = new TestDelegator();
+        t.overnightOverride = new JobID("gatherer", "gatherer");
+        SimpleVillagerHandle<String, UUID> handle = newHandle(t);
+        UUID v = UUID.randomUUID();
+        handle.register(v);
+
+        Optional<JobID> taken = handle.scheduleJobRootChange(
+                v, 0, true, Optional.empty()
+        );
+
+        Assertions.assertEquals(Optional.of(t.overnightOverride), taken);
+        Assertions.assertEquals(List.of(t.overnightOverride), t.jobChanges);
+    }
+
+    @Test
     public void register_replacesACopyThatLeftTheWorld() {
         // A reloaded villager is a new object with the same UUID; the old copy isn't kept.
         TestDelegator t = new TestDelegator();
