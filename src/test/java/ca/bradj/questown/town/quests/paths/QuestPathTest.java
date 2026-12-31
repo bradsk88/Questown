@@ -162,6 +162,24 @@ class QuestPathTest {
         Assertions.assertTrue(QuestPathProgress.finished(p, all, all));
     }
 
+    @Test
+    void progress_holdsABatchUntilItsWhenHolds_withoutFinishingThePath() {
+        QuestPath p = parse("""
+                {"id": "x", "batches": [
+                  {"id": "a", "quests": [{"room": "questown:farm"}]},
+                  {"id": "b", "opens_after": ["a"],
+                   "when": {"villagers_at_least": 3},
+                   "quests": [{"room": "questown:bedroom"}]}]}""");
+        Set<String> aDone = Set.of("a");
+
+        Assertions.assertEquals(List.of(), ids(QuestPathProgress.toPost(
+                p, aDone, aDone, TestTownFacts.withVillagers(2))));
+        Assertions.assertEquals(List.of("b"), ids(QuestPathProgress.toPost(
+                p, aDone, aDone, TestTownFacts.withVillagers(3))));
+        Assertions.assertFalse(QuestPathProgress.finished(p, aDone, aDone),
+                "b still waits for its villagers");
+    }
+
     private static List<String> ids(List<QuestPath.Batch> batches) {
         return batches.stream().map(QuestPath.Batch::id).toList();
     }

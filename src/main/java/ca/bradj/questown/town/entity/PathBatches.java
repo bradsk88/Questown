@@ -7,6 +7,7 @@ import ca.bradj.questown.town.quests.MCQuestBatch;
 import ca.bradj.questown.town.quests.paths.QuestPath;
 import net.minecraft.resources.ResourceLocation;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -32,7 +33,7 @@ final class PathBatches {
     ) {
         UUID batchUUID = UUID.randomUUID();
         MCQuestBatch.Inputs q = new MCQuestBatch.Inputs(batchUUID, null);
-        for (QuestPath.Step s : batch.quests()) {
+        for (QuestPath.Step s : questsToPost(view, batch)) {
             if (s.kind() == QuestPath.Kind.JOB_CHANGE) {
                 SchoolQuests.schoolFirst(batchUUID, job(s), schoolQuestPosted)
                         .ifPresent(q::addNewQuest);
@@ -40,6 +41,43 @@ final class PathBatches {
             q.addNewQuest(quest(view, batchUUID, s));
         }
         return q.withRewardUponCompletion(view.makeReward(rewardPhase));
+    }
+
+    private static List<QuestPath.Step> questsToPost(
+            TutorialTownView view,
+            QuestPath.Batch batch
+    ) {
+        return batch.quests().stream()
+                .filter(s -> s.when().metBy(view))
+                .toList();
+    }
+
+    /**
+     * Whether {@code quests} hold {@code ref}'s quest, complete, in the
+     * batch it names.
+     */
+    static boolean isDone(
+            TutorialTownView view,
+            Collection<MCQuest> quests,
+            QuestPath.QuestRef ref
+    ) {
+        return quests.stream()
+                .filter(q -> q.pathBatch().filter(ref.batchTag()::equals)
+                        .isPresent())
+                .filter(MCQuest::isComplete)
+                .anyMatch(q -> asks(view, ref.quest(), q));
+    }
+
+    private static boolean asks(
+            TutorialTownView view,
+            QuestPath.Step s,
+            MCQuest quest
+    ) {
+        MCQuest asked = questWithDefaultFlavorText(
+                view, quest.getBatchUUID(), s
+        );
+        return asked.getType() == quest.getType()
+                && asked.getWantedId().equals(quest.getWantedId());
     }
 
     /**

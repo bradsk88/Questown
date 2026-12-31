@@ -46,15 +46,27 @@ public final class QuestPathParser {
             array(json, "opens_after").forEach(e -> opensAfter.add(e.getAsString()));
         }
         boolean arrival = json.has("arrival") && json.get("arrival").getAsBoolean();
+        String where = pathId + "/" + id;
         ImmutableList.Builder<QuestPath.Step> quests = ImmutableList.builder();
         for (JsonElement e : array(json, "quests")) {
-            quests.add(step(pathId + "/" + id, e.getAsJsonObject()));
+            quests.add(step(pathId, where, e.getAsJsonObject()));
         }
-        return new QuestPath.Batch(id, opensAfter.build(), arrival, quests.build());
+        return new QuestPath.Batch(
+                id,
+                opensAfter.build(),
+                arrival,
+                PathConditionsParser.whenOf(pathId, where, json),
+                quests.build()
+        );
     }
 
-    private static QuestPath.Step step(String where, JsonObject json) {
-        QuestPath.Step step = stepWithDefaultFlavorText(where, json);
+    private static QuestPath.Step step(
+            String pathId,
+            String where,
+            JsonObject json
+    ) {
+        QuestPath.Step step = stepWithDefaultFlavorText(where, json)
+                .withWhen(PathConditionsParser.whenOf(pathId, where, json));
         if (json.has("from")) {
             step = step.withFrom(string(json, "from"));
         }
@@ -64,7 +76,7 @@ public final class QuestPathParser {
         return step.withFlavorText(string(json, "flavor_text"));
     }
 
-    private static QuestPath.Step stepWithDefaultFlavorText(
+    static QuestPath.Step stepWithDefaultFlavorText(
             String where,
             JsonObject json
     ) {
@@ -109,7 +121,7 @@ public final class QuestPathParser {
         return json.get("at").getAsInt();
     }
 
-    private static String string(JsonObject json, String key) {
+    static String string(JsonObject json, String key) {
         if (!json.has(key)) {
             throw new IllegalArgumentException("missing \"" + key + "\" in " + json);
         }
@@ -122,10 +134,19 @@ public final class QuestPathParser {
         return json.get(key).getAsString();
     }
 
-    private static JsonArray array(JsonObject json, String key) {
+    static JsonArray array(JsonObject json, String key) {
         if (!json.has(key) || !json.get(key).isJsonArray()) {
             throw new IllegalArgumentException("missing array \"" + key + "\" in " + json);
         }
         return json.getAsJsonArray(key);
+    }
+
+    static JsonObject object(JsonObject json, String key) {
+        if (!json.get(key).isJsonObject()) {
+            throw new IllegalArgumentException(
+                    "\"" + key + "\" is not an object in " + json
+            );
+        }
+        return json.getAsJsonObject(key);
     }
 }

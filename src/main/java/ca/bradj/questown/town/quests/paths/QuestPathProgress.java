@@ -10,10 +10,30 @@ public final class QuestPathProgress {
     private QuestPathProgress() {
     }
 
+    /**
+     * The batches whose turn has come: not posted, and every batch they
+     * open after is done. Their {@code when} is not read, so a batch
+     * still waiting on one keeps the path unfinished.
+     */
     public static ImmutableList<QuestPath.Batch> toPost(QuestPath path, Set<String> posted, Set<String> complete) {
         return path.batches().stream()
                 .filter(b -> !posted.contains(b.id()))
                 .filter(b -> complete.containsAll(b.opensAfter()))
+                .collect(ImmutableList.toImmutableList());
+    }
+
+    /**
+     * The batches to post now: their turn has come and their {@code when}
+     * holds.
+     */
+    public static ImmutableList<QuestPath.Batch> toPost(
+            QuestPath path,
+            Set<String> posted,
+            Set<String> complete,
+            TownFacts town
+    ) {
+        return toPost(path, posted, complete).stream()
+                .filter(b -> b.when().metBy(town))
                 .collect(ImmutableList.toImmutableList());
     }
 

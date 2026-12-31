@@ -106,6 +106,13 @@ class TownQuestsHunterGathererOnboardingTest {
             }
 
             @Override
+            public boolean questDone(
+                    ca.bradj.questown.town.quests.paths.QuestPath.QuestRef ref
+            ) {
+                return false;
+            }
+
+            @Override
             public boolean anyVillagerOnRoot(String rootId) {
                 return false;
             }

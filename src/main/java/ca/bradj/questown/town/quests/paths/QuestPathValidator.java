@@ -52,7 +52,80 @@ public final class QuestPathValidator {
                 errors.add(path.batchTag(b) + ": opens_after cycle");
             }
         }
+        for (QuestPath.Batch b : path.batches()) {
+            errors.addAll(batchConditionErrors(path.batchTag(b), b, byId));
+        }
         return errors;
+    }
+
+    private static List<String> batchConditionErrors(
+            String where,
+            QuestPath.Batch batch,
+            Map<String, QuestPath.Batch> byId
+    ) {
+        List<String> errors = new ArrayList<>(
+                conditionErrors(where, batch, batch.when(), byId)
+        );
+        for (QuestPath.Step s : batch.quests()) {
+            errors.addAll(conditionErrors(where, batch, s.when(), byId));
+        }
+        boolean everyQuestConditional = batch.quests().stream()
+                .noneMatch(s -> PathConditions.ALWAYS.equals(s.when()));
+        if (!batch.quests().isEmpty() && everyQuestConditional) {
+            errors.add(where + ": every quest has a \"when\", so the"
+                    + " batch could post with no quests");
+        }
+        return errors;
+    }
+
+    private static List<String> conditionErrors(
+            String where,
+            QuestPath.Batch own,
+            PathConditions when,
+            Map<String, QuestPath.Batch> byId
+    ) {
+        List<String> errors = new ArrayList<>();
+        if (when.villagersAtLeast() < 0 || when.bedsShortAtLeast() < 0) {
+            errors.add(where + ": a \"when\" count is below 0");
+        }
+        when.villagerOnRoot()
+                .filter(r -> r.isBlank() || r.contains("/"))
+                .ifPresent(r -> errors.add(where + ": villager_on_root"
+                        + " wants a job root, got " + r));
+        for (QuestPath.QuestRef ref : when.questsDone()) {
+            questRefError(own, ref, byId)
+                    .ifPresent(e -> errors.add(where + ": " + e));
+        }
+        return errors;
+    }
+
+    /**
+     * A quest waited on must be in another batch of the path, or the
+     * wait could never end.
+     */
+    private static Optional<String> questRefError(
+            QuestPath.Batch own,
+            QuestPath.QuestRef ref,
+            Map<String, QuestPath.Batch> byId
+    ) {
+        if (own.id().equals(ref.batch())) {
+            return Optional.of("quests_done names its own batch");
+        }
+        QuestPath.Batch named = byId.get(ref.batch());
+        if (named == null) {
+            return Optional.of("quests_done names unknown batch "
+                    + ref.batch());
+        }
+        if (named.quests().stream().noneMatch(s -> sameQuest(s, ref))) {
+            return Optional.of("quests_done: batch " + ref.batch()
+                    + " has no " + ref.quest().kind() + " "
+                    + ref.quest().id());
+        }
+        return Optional.empty();
+    }
+
+    private static boolean sameQuest(QuestPath.Step s, QuestPath.QuestRef r) {
+        return s.kind() == r.quest().kind() && s.id().equals(r.quest().id());
     }
 
     private static List<String> stepErrors(String where, QuestPath.Step s) {

@@ -17,13 +17,16 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PathBatchesTest {
@@ -219,5 +222,80 @@ class PathBatchesTest {
                 {"skill": "cook"}"""));
 
         assertEquals(List.of(), view.getRevealedSkills());
+    }
+
+    @ParameterizedTest(name = "{0} bed(s) short -> {1} quest(s)")
+    @CsvSource({
+            "0, 1", // no bed is short, so the bedroom quest is left out
+            "1, 2"
+    })
+    void aQuestsWhen_decidesAtPostTimeWhetherItJoinsTheBatch(
+            int bedsShort,
+            int expectedQuests
+    ) {
+        TestTutorialTownView view = TestTutorialTownView.builder()
+                .bedroomQuestsNeeded(bedsShort)
+                .build();
+        QuestPath.Batch batch = batch("""
+                {"room": "questown:farm"},
+                {"room": "questown:bedroom",
+                 "when": {"beds_short_at_least": 1}}""");
+
+        MCQuestBatch built = PathBatches.build(
+                view, batch, TutorialTownView.PHASE_PATH, false
+        );
+
+        assertEquals(expectedQuests, built.getAll().size());
+    }
+
+    private static final QuestPath.QuestRef COOK_CHANGE_IN_X_COOK =
+            new QuestPath.QuestRef("x", "cook", batch("""
+                    {"job_change": "cook/extract"}""").quests().get(0));
+
+    private static MCQuest cookChange(String tag, boolean complete) {
+        MCQuest q = MCQuest.jobChange(
+                UUID.randomUUID(), null, new JobID("cook", "extract")
+        );
+        q.setPathBatch(tag);
+        return complete ? q.completed(null) : q;
+    }
+
+    static Stream<Arguments> questsAgainstTheCookRef() {
+        return Stream.of(
+                Arguments.of("the complete quest in its batch is done",
+                        cookChange("x/cook", true), true),
+                Arguments.of("an open quest is not done yet",
+                        cookChange("x/cook", false), false),
+                Arguments.of("the same quest in another batch is not it",
+                        cookChange("x/miner", true), false)
+        );
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("questsAgainstTheCookRef")
+    void isDone_matchesTheQuestByKindIdAndBatchTag(
+            String reason,
+            MCQuest quest,
+            boolean expected
+    ) {
+        assertEquals(expected, PathBatches.isDone(
+                TestTutorialTownView.builder().build(),
+                List.of(quest),
+                COOK_CHANGE_IN_X_COOK
+        ), reason);
+    }
+
+    @Test
+    void isDone_ignoresADifferentJobInTheBatch() {
+        MCQuest miner = MCQuest.jobChange(
+                UUID.randomUUID(), null, new JobID("miner", "coal")
+        );
+        miner.setPathBatch("x/cook");
+
+        assertFalse(PathBatches.isDone(
+                TestTutorialTownView.builder().build(),
+                List.of(miner.completed(null)),
+                COOK_CHANGE_IN_X_COOK
+        ));
     }
 }
