@@ -167,13 +167,12 @@ public class TownEconomicsScreen extends AbstractPagedCardScreen<TownEconomicsMe
                 if (timesNeeded > 0) {
                     lines.add(timesNeededLine(itemName, timesNeeded));
                 }
-                if (isNeededForQuest(card.data())) {
-                    lines.add(neededForQuestLabel());
-                }
                 if (bonusFoodAvailable() && isFoodCard(card)) {
                     lines.add(Compat.translatable("questown.menu.free_food_card.tooltip"));
                 }
-                renderTooltipWithDynamicWrapping(ctx, mouseX, mouseY, lines);
+                if (!lines.isEmpty()) {
+                    renderTooltipWithDynamicWrapping(ctx, mouseX, mouseY, lines);
+                }
             }
         }
     }
