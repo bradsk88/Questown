@@ -120,6 +120,7 @@
   "messages.bop.earned": "A Block of Progress was deposited at the town flag!\nRight-click the flag to collect it.",
   "messages.quest.procedural_flavor": "Your village needs a %s. Build one to keep production flowing.",
   "tooltips.villagers": "Villagers",
+  "tooltips.school": "School",
   "tooltips.quests": "Quests",
   "tooltips.stats": "Stats",
   "tooltips.inventory": "Inventory",

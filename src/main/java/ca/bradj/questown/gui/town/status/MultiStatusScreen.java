@@ -30,7 +30,7 @@ public class MultiStatusScreen extends AbstractPagedCardScreen<MultiStatusMenu, 
     private static final UUID MORNING_ARRIVAL_SENTINEL = new UUID(0, 0);
 
     private final StatusSmoother statusSmoother = new StatusSmoother();
-    private final FlagTabs tabs;
+    private final Tabs tabs;
 
     /**
      * @param pendingJobChange villagers whose job changes next morning
@@ -61,7 +61,7 @@ public class MultiStatusScreen extends AbstractPagedCardScreen<MultiStatusMenu, 
                     }
                 }, Compat.literal("")
         );
-        this.tabs = FlagTabs.forMenu(menu, "tooltips.villagers");
+        this.tabs = tabsFor(menu);
     }
 
     @Override
@@ -73,9 +73,14 @@ public class MultiStatusScreen extends AbstractPagedCardScreen<MultiStatusMenu, 
     ) {
         int bgX = (this.width - backgroundWidth) / 2;
         int bgY = (this.height - super.backgroundHeight()) / 2;
-        if (menu.listBehaviour.showsFlagTabs()) {
-            tabs.draw(ctx, bgX, bgY);
-        }
+        tabs.draw(ctx, bgX, bgY);
+    }
+
+    private static Tabs tabsFor(MultiStatusMenu menu) {
+        return switch (menu.listBehaviour.tabStrip()) {
+            case FLAG -> FlagTabs.forMenu(menu, "tooltips.villagers");
+            case SCHOOL -> new Tabs(FlagTabs.schoolTabs());
+        };
     }
 
     @Override
@@ -265,7 +270,7 @@ public class MultiStatusScreen extends AbstractPagedCardScreen<MultiStatusMenu, 
         int bgX = (this.width - backgroundWidth) / 2;
         int bgY = (this.height - backgroundHeight()) / 2;
 
-        if (menu.listBehaviour.showsFlagTabs() && this.tabs.renderTooltip(
+        if (this.tabs.renderTooltip(
                 bgX,
                 bgY,
                 mouseX,
@@ -318,9 +323,7 @@ public class MultiStatusScreen extends AbstractPagedCardScreen<MultiStatusMenu, 
     ) {
         int bgX = (this.width - backgroundWidth) / 2;
         int bgY = (this.height - backgroundHeight()) / 2;
-        if (menu.listBehaviour.showsFlagTabs()) {
-            tabs.mouseClicked(bgX, bgY, p_97748_, p_97749_);
-        }
+        tabs.mouseClicked(bgX, bgY, p_97748_, p_97749_);
 
         for (Card<UUID> v : cards()) {
             if (MORNING_ARRIVAL_SENTINEL.equals(v.data())) continue;

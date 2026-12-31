@@ -3,17 +3,28 @@ package ca.bradj.questown.gui;
 import net.minecraft.network.FriendlyByteBuf;
 
 /**
- * How the villager list ({@link MultiStatusMenu}) behaves: whether it draws
- * the {@link FlagTabsEmbedding} tabs, what its cards show and open, and how
+ * How the villager list ({@link MultiStatusMenu}) behaves: which tabs it
+ * draws above it, what its cards show and open, and how
  * the change-root tab of a villager opened from it behaves. The fields are
  * separate inputs so a caller can combine them freely; the presets are
  * {@link #DEFAULT} and {@link #CHANGE_ROOT}.
  */
 public record VillagerListBehaviour(
-        boolean showsFlagTabs,
+        TabStrip tabStrip,
         Cards cards,
         ChangeRootTabBehaviour changeRootTab
 ) {
+
+    /** Which tabs the list draws above it. */
+    public enum TabStrip {
+        /** The flag menus' tabs ({@link FlagTabsEmbedding}). */
+        FLAG,
+        /**
+         * One tab with a lectern icon. It is the screen's only tab, so a
+         * click on it does nothing.
+         */
+        SCHOOL
+    }
 
     /** What each villager's card shows, and what a click on it opens. */
     public enum Cards {
@@ -31,12 +42,12 @@ public record VillagerListBehaviour(
 
     public static final VillagerListBehaviour DEFAULT =
             new VillagerListBehaviour(
-                    true, Cards.STATUS, ChangeRootTabBehaviour.DEFAULT
+                    TabStrip.FLAG, Cards.STATUS, ChangeRootTabBehaviour.DEFAULT
             );
 
     public static final VillagerListBehaviour CHANGE_ROOT =
             new VillagerListBehaviour(
-                    false,
+                    TabStrip.SCHOOL,
                     Cards.CHANGE_ROOT,
                     new ChangeRootTabBehaviour(
                             false, RootChoices.DISCOVERED_OR_RANDOM
@@ -44,14 +55,14 @@ public record VillagerListBehaviour(
             );
 
     void write(FriendlyByteBuf buf) {
-        buf.writeBoolean(showsFlagTabs);
+        buf.writeEnum(tabStrip);
         buf.writeEnum(cards);
         changeRootTab.write(buf);
     }
 
     static VillagerListBehaviour read(FriendlyByteBuf buf) {
         return new VillagerListBehaviour(
-                buf.readBoolean(),
+                buf.readEnum(TabStrip.class),
                 buf.readEnum(Cards.class),
                 ChangeRootTabBehaviour.read(buf)
         );

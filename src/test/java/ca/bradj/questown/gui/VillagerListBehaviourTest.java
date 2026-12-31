@@ -16,8 +16,13 @@ class VillagerListBehaviourTest {
                 Arguments.of(VillagerListBehaviour.DEFAULT),
                 Arguments.of(VillagerListBehaviour.CHANGE_ROOT),
                 Arguments.of(new VillagerListBehaviour(
-                        true,
+                        VillagerListBehaviour.TabStrip.FLAG,
                         VillagerListBehaviour.Cards.CHANGE_ROOT,
+                        ChangeRootTabBehaviour.DEFAULT
+                )),
+                Arguments.of(new VillagerListBehaviour(
+                        VillagerListBehaviour.TabStrip.SCHOOL,
+                        VillagerListBehaviour.Cards.STATUS,
                         ChangeRootTabBehaviour.DEFAULT
                 ))
         );

@@ -108,6 +108,24 @@ public class FlagTabs extends Tabs implements SubUI {
         return b.build();
     }
 
+    /**
+     * A school's villager list: one lectern tab, open and the screen's only
+     * one, so a click on it does nothing.
+     */
+    public static ImmutableList<Tab> schoolTabs() {
+        return ImmutableList.of(new Tab(
+                (rc, x, y) -> Compat.renderItemAndDecorations(
+                        rc.gui(), Items.LECTERN.getDefaultInstance(),
+                        x + 10, y + 7
+                ),
+                () -> {
+                },
+                "tooltips.school",
+                true,
+                false
+        ));
+    }
+
     private static Runnable setScreen(Runnable s) {
         if (s == null) {
             return () -> {
