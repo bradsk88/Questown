@@ -267,15 +267,20 @@ public class Config {
                 "The number of ticks that a villager will avoid being re-distracted by the same entity"
         ).defineInRange("VillagerDistractCooldownV0.1", 200L, 1L, 24000L);
         BASE_FULLNESS = BUILDER.comment(
-                "The amount of fullness that a typical villager starts with. Fullness ticks down throughout the day. " +
-                        "When it reaches zero, the villager will seek out food."
+                "The amount of fullness that a typical villager starts " +
+                        "with. Fullness ticks down throughout the day. At " +
+                        "or below HungryFullness, the villager will seek " +
+                        "out food."
         ).defineInRange("BaseFullnessV3", 5000, 1, 24000);
         HUNGRY_FULLNESS = BUILDER.comment(
                 "Villagers at or below this fullness go to eat the next " +
                         "time they choose a job. At zero they are starving."
         ).defineInRange("HungryFullness", 1000, 0, 24000);
         HUNGER_ENABLED = BUILDER.comment(
-                "Enables a hunger system. Villagers will get more hungry throughout the day and, upon reaching zero, will switch their job to \"dining\" and seek out a dining room to eat in."
+                "Enables a hunger system. Villagers will get more hungry " +
+                        "throughout the day and, at or below " +
+                        "HungryFullness, will switch their job to " +
+                        "\"dining\" and seek out a dining room to eat in."
         ).define("HungerEnabledV3", true);
         MAX_TICKS_WITHOUT_DINING_TABLE = BUILDER.comment(
                 "The maximum number of ticks that a hungry villager will spend trying to find a dinner plate to eat at. " +

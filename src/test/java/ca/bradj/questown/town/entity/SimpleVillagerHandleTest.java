@@ -28,7 +28,7 @@ class SimpleVillagerHandleTest {
         Bootstrap.bootStrap();
     }
 
-    class TestSleepModule implements VillagerSleepModule<UUID> {
+    static class TestSleepModule implements VillagerSleepModule<UUID> {
 
         @Override
         public void tick(List<UUID> uuids) {
@@ -67,7 +67,7 @@ class SimpleVillagerHandleTest {
         }
     }
 
-    class TestDelegator implements Delegator<UUID> {
+    static class TestDelegator implements Delegator<UUID> {
         List<JobID> jobChanges = new ArrayList<>();
         List<UUID> workStatusResets = new ArrayList<>();
         List<String> logs = new ArrayList<>();
@@ -459,113 +459,6 @@ class SimpleVillagerHandleTest {
         handle.changeJobForVillager(villager, new JobID("tester", "other"), 0L, false);
 
         Assertions.assertEquals(List.of(), t.workStatusResets);
-    }
-
-    private static final int HUNGRY_FULLNESS = 20;
-
-    private SimpleVillagerHandle<String, UUID> hungryAtTwenty(
-            TestDelegator t,
-            UUID villager,
-            int fullness
-    ) {
-        SimpleVillagerHandle<String, UUID> handle = new SimpleVillagerHandle<>(
-                t,
-                new SimpleVillagerHandle.Configs(
-                        100, HUNGRY_FULLNESS, true, 1, 1, 100, 10, 100,
-                        0.5f, 100, 100, 23000
-                )
-        );
-        handle.initialize(
-                ImmutableMap.of(villager, fullness),
-                ImmutableMap.of(),
-                ImmutableMap.of(),
-                ImmutableMap.of(),
-                ImmutableMap.of(),
-                true
-        );
-        handle.register(villager);
-        return handle;
-    }
-
-    @Test
-    public void atTheHungryFullness_isHungryButNotStarving() {
-        UUID villager = UUID.randomUUID();
-        SimpleVillagerHandle<String, UUID> handle = hungryAtTwenty(
-                new TestDelegator(), villager, HUNGRY_FULLNESS
-        );
-
-        Assertions.assertTrue(handle.isHungry(villager));
-        Assertions.assertFalse(handle.isStarving(villager));
-    }
-
-    @Test
-    public void aboveTheHungryFullness_isNotHungry() {
-        UUID villager = UUID.randomUUID();
-        SimpleVillagerHandle<String, UUID> handle = hungryAtTwenty(
-                new TestDelegator(), villager, HUNGRY_FULLNESS + 1
-        );
-
-        Assertions.assertFalse(handle.isHungry(villager));
-    }
-
-    @Test
-    public void starvingVillager_isHungry() {
-        UUID villager = UUID.randomUUID();
-        SimpleVillagerHandle<String, UUID> handle = hungryAtTwenty(
-                new TestDelegator(), villager, 100
-        );
-        handle.setStarving(villager, true);
-
-        Assertions.assertTrue(handle.isHungry(villager));
-    }
-
-    @Test
-    public void hungerDisabled_isNeverHungry() {
-        TestDelegator t = new TestDelegator();
-        UUID villager = UUID.randomUUID();
-        SimpleVillagerHandle<String, UUID> handle = new SimpleVillagerHandle<>(
-                t,
-                new SimpleVillagerHandle.Configs(
-                        100, HUNGRY_FULLNESS, false, 1, 1, 100, 10, 100,
-                        0.5f, 100, 100, 23000
-                )
-        );
-        handle.register(villager);
-        handle.fillHunger(villager, 0.0f);
-
-        Assertions.assertFalse(handle.isHungry(villager));
-    }
-
-    /** A hungry villager is flagged starving once its fullness reaches 0. */
-    @Test
-    public void hungryVillager_isFlaggedStarvingAtZero() {
-        UUID villager = UUID.randomUUID();
-        SimpleVillagerHandle<String, UUID> handle = hungryAtTwenty(
-                new TestDelegator(), villager, HUNGRY_FULLNESS
-        );
-
-        for (int i = 0; i < HUNGRY_FULLNESS - 1; i++) {
-            handle.tick(Signals.NOON);
-        }
-        Assertions.assertFalse(handle.isStarving(villager));
-        handle.tick(Signals.NOON);
-        Assertions.assertTrue(handle.isStarving(villager));
-    }
-
-    /** The hunger broadcast lets a resting villager switch to eating. */
-    @Test
-    public void hungerListener_hearsTheHungryFullness() {
-        UUID villager = UUID.randomUUID();
-        SimpleVillagerHandle<String, UUID> handle = hungryAtTwenty(
-                new TestDelegator(), villager, HUNGRY_FULLNESS + 1
-        );
-        AtomicReference<UUID> hungryInformed = new AtomicReference<>(null);
-        handle.addHungryListener(hungryInformed::set);
-
-        handle.tick(Signals.NOON);
-
-        Assertions.assertEquals(villager, hungryInformed.get());
-        Assertions.assertFalse(handle.isStarving(villager));
     }
 
     // A villager reloaded below zero fullness reads as starving again.

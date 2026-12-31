@@ -1242,10 +1242,9 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
             return true;
         }
 
+        boolean hungry = villagerHandle.isHungry(ownerVUID);
         if (villagerHandle.isReadyForDowntime(ownerVUID, tick) && !DowntimeWork.matches(currentJob)
-                && DiningStages.downtimeMayInterrupt(
-                        currentJob, villagerHandle.isHungry(ownerVUID)
-                )) {
+                && DiningStages.downtimeMayInterrupt(currentJob, hungry)) {
             changeJob.accept("ready-for-downtime", DowntimeWork.getIdForRoot(currentJob.rootId()));
             return true;
         }
@@ -1255,16 +1254,15 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
             return true;
         }
 
-        boolean hungry = villagerHandle.isHungry(ownerVUID);
-        if (hungry && !villagerHandle.gaveUpDiningRecently(ownerVUID)) {
-            String rid = currentJob.rootId();
-            ResourceLocation diningRoom = DinerWork.asWork(rid).baseRoom;
-            boolean hasDiningRoom = !roomsHandle.getRoomsMatching(diningRoom).isEmpty();
-            JobID diner = DiningStages.next(currentJob, hasDiningRoom);
-            if (diner != null) {
-                changeJob.accept("hungry-diner-stage", diner);
-                return true;
-            }
+        JobID diner = DiningStages.nextIfHungry(
+                currentJob,
+                hungry,
+                villagerHandle.gaveUpDiningRecently(ownerVUID),
+                () -> hasDiningRoom(currentJob)
+        );
+        if (diner != null) {
+            changeJob.accept("hungry-diner-stage", diner);
+            return true;
         }
 
         // The player's "after this trip" switch, applied at the next job pick.
@@ -1306,9 +1304,7 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
             changeJob.accept("idle-escape", DowntimeWork.getIdForRoot(currentJob.rootId()));
             return true;
         }
-        // A diner that has eaten and has no work relaxes.
-        boolean ate = !villagerHandle.isHungry(ownerVUID);
-        if (DiningStages.isDiner(currentJob) && ate) {
+        if (DiningStages.finishedEating(currentJob, hungry)) {
             changeJob.accept("diner-ate", DowntimeWork.getIdForRoot(currentJob.rootId()));
             return true;
         }
@@ -1320,6 +1316,11 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
                 "[board] {} {} stays: no branch applied", ownerVUID, currentJob
         );
         return false;
+    }
+
+    private boolean hasDiningRoom(JobID job) {
+        ResourceLocation diningRoom = DinerWork.asWork(job.rootId()).baseRoom;
+        return !roomsHandle.getRoomsMatching(diningRoom).isEmpty();
     }
 
     private static boolean carriesBlockOfProgress(VisitorMobEntity villager) {

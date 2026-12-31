@@ -296,9 +296,8 @@ class JobLogicTest {
         Assertions.assertFalse(changedJob.get(), "the watchdog re-created the job mid-timer");
     }
 
-    /** A deposit is when a hungry villager re-decides. */
     @Test
-    void tick_hungryTownieAsksTheBoard_afterADeposit() {
+    void tick_hungryVillagerAsksTheBoard_afterADeposit() {
         AtomicBoolean handedOff = new AtomicBoolean();
         TestLogicWorld world = droppingWorld(handedOff);
         world.hungry = true;
@@ -322,7 +321,7 @@ class JobLogicTest {
     }
 
     @Test
-    void tick_hungryDinerCarriesOn_afterADeposit() {
+    void tick_hungryDinerKeepsEating_afterADeposit_becauseItIsAlreadyADiner() {
         AtomicBoolean handedOff = new AtomicBoolean();
         TestLogicWorld world = droppingWorld(handedOff);
         world.hungry = true;

@@ -219,6 +219,7 @@ public interface VillagerHolder {
 
     boolean isStarving(@Nullable VillagerUUID vuid);
 
+    /** Wants a meal: starving, or at or below the hungry fullness. */
     boolean isHungry(@Nullable VillagerUUID vuid);
 
     void setStarving(

@@ -126,6 +126,10 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
             long maxTicksBeforeDowntime,
             long sleeplessEffectDuration
     ) {
+        /** Keeps the hungry fullness below the base, so a meal ends hunger. */
+        public Configs {
+            hungryFullness = Math.min(hungryFullness, baseFullness - 1);
+        }
     }
 
     public SimpleVillagerHandle(
@@ -135,13 +139,20 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
         this.delegator = del;
         this.configs = config;
         this.hungerEnabled = config.hungerEnabled;
-        // Registered here, not in initialize: a newly placed flag never calls initialize.
-        addHungryListener(e -> {
-            // At or below zero: a villager reloaded below zero must be flagged again.
-            if (UtilClean.getOrDefault(this.fullness, delegator.getUUID(e), configs.baseFullness) <= 0) {
-                starving.put(delegator.getUUID(e), true);
-            }
-        });
+        addHungryListener(this::flagStarvingAtZero);
+    }
+
+    /**
+     * Hungry listeners hear every villager at or below the hungry fullness;
+     * only one at or below zero is flagged starving, including one reloaded
+     * below zero. Registered by the constructor, because a newly placed flag
+     * never calls initialize.
+     */
+    private void flagStarvingAtZero(ENTITY e) {
+        UUID uuid = delegator.getUUID(e);
+        if (UtilClean.getOrDefault(fullness, uuid, configs.baseFullness) <= 0) {
+            starving.put(uuid, true);
+        }
     }
 
     public void initialize(
@@ -219,6 +230,10 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
         }
     }
 
+    /**
+     * Fullness has no floor, so a starving villager keeps being broadcast to
+     * the hungry listeners until it eats.
+     */
     private void tickHunger() {
         if (!this.hungerEnabled) {
             entities.forEach(e -> {
@@ -233,12 +248,18 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
         BiConsumer<Integer, ENTITY> then = (newVal, e) -> {
             logHunger("Updating hunger level to {} for {}", newVal, UtilClean.truncateMiddle(delegator.getUUID(e)));
             if (newVal <= configs.hungryFullness && newVal % 10 == 0) {
-                logHunger("Broadcasting starving status for {}", UtilClean.truncateMiddle(delegator.getUUID(e)));
+                logHunger(
+                        "Broadcasting hungry status (fullness {}) for {}",
+                        newVal, UtilClean.truncateMiddle(delegator.getUUID(e))
+                );
                 hungryListeners.forEach(l -> l.accept(e));
             }
         };
-        int min = -Integer.MAX_VALUE; // Hunger keeps ticking below zero to trigger dining
-        tickThing(map, base, e -> Math.toIntExact(configs.flagTickInterval), min, then);
+        int noFullnessFloor = -Integer.MAX_VALUE;
+        tickThing(
+                map, base, e -> Math.toIntExact(configs.flagTickInterval),
+                noFullnessFloor, then
+        );
     }
 
     private void logHunger(
