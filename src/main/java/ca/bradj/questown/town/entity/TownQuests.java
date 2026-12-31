@@ -1520,7 +1520,11 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
 
     /** Five meals at 200 XP each reach level 1, so the quest ends on a Block of Progress. */
     static final int COOKED_FOOD_COUNT = 5;
-    static final int COOK_COAL_COUNT = 4;
+    /**
+     * One coal per meal: the cook puts a single coal in an empty furnace,
+     * and it burns out before the next meal starts.
+     */
+    static final int COOK_COAL_COUNT = COOKED_FOOD_COUNT;
 
     private void addCookFollowUpBatch(TutorialTownView view) {
         UUID batchUUID = UUID.randomUUID();
@@ -1537,7 +1541,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         q.addNewQuest(MCQuest.skillUnlock(batchUUID, null, ONBOARDING_COOK_JOB.rootId()));
 
         MCQuest coalQuest = MCQuest.item(batchUUID, null, Compat.getItemId(Items.COAL), COOK_COAL_COUNT);
-        coalQuest.setFlavorText("The cook's furnace needs fuel. Place 4 coal in your store room chest.");
+        coalQuest.setFlavorText(cookCoalFlavorText());
         q.addNewQuest(coalQuest);
 
         // This batch brings villager 3, so the bedroom becomes a big bedroom.
@@ -1547,6 +1551,11 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         markOnboarding(qq);
         questBatches.add(qq);
         QT.QUESTS_LOGGER.info("Cook follow-up batch posted (cooked food + cook skill + coal) on cook unlock");
+    }
+
+    private static String cookCoalFlavorText() {
+        return "The cook's furnace needs fuel. Place " + COOK_COAL_COUNT
+                + " coal in your store room chest.";
     }
 
     private void addQuestForNewJobRoom(
