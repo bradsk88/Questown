@@ -533,7 +533,7 @@ public class TownVillagerUIs {
                                 promisedRoot(d.sender(), d.entity()),
                                 JobChangeConfirmMenu.FlagBop.NONE,
                                 d.changeRootTab(),
-                                offersSchoolPick(d.sender(), d.entity())
+                                canChooseJobAtSchool(d.sender(), d.entity())
                         ),
                         d.quests(),
                         d.entity(),
@@ -647,7 +647,7 @@ public class TownVillagerUIs {
         return flag != null && flag.hidesJobChangeFrom(e.getJobId());
     }
 
-    private static boolean offersSchoolPick(
+    private static boolean canChooseJobAtSchool(
             ServerPlayer sender,
             VisitorMobEntity e
     ) {
@@ -720,7 +720,7 @@ public class TownVillagerUIs {
                         showInventoryTab
                                 ? JobChangeConfirmMenu.FlagBop.NONE
                                 : flagBop(sender, e),
-                        offersSchoolPick(sender, e)
+                        canChooseJobAtSchool(sender, e)
                 )
         );
     }

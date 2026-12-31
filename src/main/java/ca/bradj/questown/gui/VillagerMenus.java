@@ -88,7 +88,7 @@ public class VillagerMenus {
                 p.promisedRoot,
                 new JobChangeConfirmMenu.FlagBop(p.flagBops),
                 p.changeRootTab,
-                p.offersSchoolPick
+                p.canChooseJobAtSchool
         );
         return menus;
     }
@@ -111,7 +111,7 @@ public class VillagerMenus {
             boolean showChangeRootTab,
             ChangeRootTabBehaviour changeRootTab,
             JobChangeConfirmMenu.FlagBop flagBop,
-            boolean offersSchoolPick
+            boolean canChooseJobAtSchool
     ) {
         new VillagerMenusPayload(
                 e.getId(),
@@ -133,7 +133,7 @@ public class VillagerMenus {
                 showChangeRootTab,
                 changeRootTab,
                 flagBop.count(),
-                offersSchoolPick
+                canChooseJobAtSchool
         ).write(data);
     }
 

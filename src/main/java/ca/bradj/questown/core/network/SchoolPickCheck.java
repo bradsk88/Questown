@@ -14,10 +14,10 @@ enum SchoolPickCheck {
     NO_SCHOOL;
 
     /**
-     * The school pick opens from the villager's change-root tab while that
-     * tab offers it, only for a villager of the town whose flag is at
-     * {@code flagPos}, while that town shows the villager job changes and
-     * has a school.
+     * The school pick opens from the villager's change-root tab when the
+     * villager can choose a job at the school: only for a villager of the
+     * town whose flag is at {@code flagPos}, while that town shows the
+     * villager job changes and has a school.
      */
     static SchoolPickCheck of(
             boolean changeTabOffersIt,

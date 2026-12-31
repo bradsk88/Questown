@@ -83,7 +83,7 @@ class ChangeRootTabBehaviourTest {
                         ChangeRootTabBehaviour.DEFAULT, false, false
                 ),
                 Arguments.of(
-                        "the school pick never offers itself again",
+                        "the school pick never shows its own button",
                         ChangeRootTabBehaviour.PROMISED_OR_RANDOM,
                         true, false
                 ),
@@ -102,11 +102,11 @@ class ChangeRootTabBehaviourTest {
     void showsSchoolButton_onlyWhereItOpensSomethingNew(
             String why,
             ChangeRootTabBehaviour tab,
-            boolean townOffersSchoolPick,
+            boolean canChooseJobAtSchool,
             boolean expected
     ) {
         Assertions.assertEquals(
-                expected, tab.showsSchoolButton(townOffersSchoolPick), why
+                expected, tab.showsSchoolButton(canChooseJobAtSchool), why
         );
     }
 }

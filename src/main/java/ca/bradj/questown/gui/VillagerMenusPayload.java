@@ -40,10 +40,10 @@ public final class VillagerMenusPayload {
     /** Opened from the flag: the flag's Block of Progress count, spent instead of the player's. Zero otherwise. */
     public final int flagBops;
     /**
-     * The town offers this villager the school pick from its
+     * This villager can choose a job at the school from its
      * {@link JobChangeConfirmMenu}.
      */
-    public final boolean offersSchoolPick;
+    public final boolean canChooseJobAtSchool;
 
     public VillagerMenusPayload(
             int entityId,
@@ -65,7 +65,7 @@ public final class VillagerMenusPayload {
             boolean showChangeRootTab,
             ChangeRootTabBehaviour changeRootTab,
             int flagBops,
-            boolean offersSchoolPick
+            boolean canChooseJobAtSchool
     ) {
         this.entityId = entityId;
         this.villager = villager;
@@ -86,7 +86,7 @@ public final class VillagerMenusPayload {
         this.showChangeRootTab = showChangeRootTab;
         this.changeRootTab = changeRootTab;
         this.flagBops = flagBops;
-        this.offersSchoolPick = offersSchoolPick;
+        this.canChooseJobAtSchool = canChooseJobAtSchool;
     }
 
     public void write(FriendlyByteBuf buf) {
@@ -123,7 +123,7 @@ public final class VillagerMenusPayload {
         buf.writeBoolean(showChangeRootTab);
         changeRootTab.write(buf);
         buf.writeInt(flagBops);
-        buf.writeBoolean(offersSchoolPick);
+        buf.writeBoolean(canChooseJobAtSchool);
     }
 
     public static VillagerMenusPayload read(FriendlyByteBuf buf) {
@@ -163,7 +163,7 @@ public final class VillagerMenusPayload {
         boolean showChangeRootTab = buf.readBoolean();
         ChangeRootTabBehaviour changeRootTab = ChangeRootTabBehaviour.read(buf);
         int flagBops = buf.readInt();
-        boolean offersSchoolPick = buf.readBoolean();
+        boolean canChooseJobAtSchool = buf.readBoolean();
         return new VillagerMenusPayload(
                 entityId,
                 villager,
@@ -184,7 +184,7 @@ public final class VillagerMenusPayload {
                 showChangeRootTab,
                 changeRootTab,
                 flagBops,
-                offersSchoolPick
+                canChooseJobAtSchool
         );
     }
 }

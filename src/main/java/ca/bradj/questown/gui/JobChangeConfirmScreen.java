@@ -96,7 +96,8 @@ public class JobChangeConfirmScreen extends CompatContainerScreen<JobChangeConfi
             int rowX,
             int y
     ) {
-        if (!menu.changeRootTab.showsSchoolButton(menu.offersSchoolPick())) {
+        boolean canChooseJobAtSchool = menu.canChooseJobAtSchool();
+        if (!menu.changeRootTab.showsSchoolButton(canChooseJobAtSchool)) {
             return Optional.empty();
         }
         int x = rowX + rootButtons.size() * (ROOT_BUTTON_SIZE + 2);

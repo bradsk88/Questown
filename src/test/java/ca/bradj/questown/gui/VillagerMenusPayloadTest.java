@@ -22,7 +22,7 @@ class VillagerMenusPayloadTest {
         return sample(true);
     }
 
-    private static VillagerMenusPayload sample(boolean offersSchoolPick) {
+    private static VillagerMenusPayload sample(boolean canChooseJobAtSchool) {
         return new VillagerMenusPayload(
                 1234,
                 VILLAGER,
@@ -43,7 +43,7 @@ class VillagerMenusPayloadTest {
                 false,
                 VillagerListBehaviour.CHANGE_ROOT.changeRootTab(),
                 3,
-                offersSchoolPick
+                canChooseJobAtSchool
         );
     }
 
@@ -76,7 +76,7 @@ class VillagerMenusPayloadTest {
         );
         assertEquals(3, r.flagBops);
         assertTrue(
-                r.offersSchoolPick,
+                r.canChooseJobAtSchool,
                 "the change-job tab's school button survives the wire"
         );
         assertEquals(p.showBlockOfProgressTab, r.showBlockOfProgressTab);
@@ -96,7 +96,7 @@ class VillagerMenusPayloadTest {
 
         VillagerMenusPayload r = VillagerMenusPayload.read(buf);
 
-        assertEquals(false, r.offersSchoolPick);
+        assertEquals(false, r.canChooseJobAtSchool);
         assertEquals(0, buf.readableBytes());
     }
 }

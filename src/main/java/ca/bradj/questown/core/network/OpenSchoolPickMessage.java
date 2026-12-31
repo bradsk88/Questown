@@ -95,7 +95,7 @@ public record OpenSchoolPickMessage(
         }
         boolean sameFlag = menu.getFlagPos().equals(flagPos);
         boolean sameVillager = menu.getVillagerUUID().equals(villagerUUID);
-        if (!sameFlag || !sameVillager || !menu.offersSchoolPick()) {
+        if (!sameFlag || !sameVillager || !menu.canChooseJobAtSchool()) {
             return Optional.empty();
         }
         return Optional.of(menu);

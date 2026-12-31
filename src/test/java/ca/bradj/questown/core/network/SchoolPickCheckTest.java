@@ -43,7 +43,7 @@ class SchoolPickCheckTest {
                         SchoolPickCheck.JOB_CHANGE_HIDDEN
                 ),
                 Arguments.of(
-                        "a town without a school offers no school pick",
+                        "a town without a school has no school pick",
                         true, OWN, false, false, SchoolPickCheck.NO_SCHOOL
                 )
         );

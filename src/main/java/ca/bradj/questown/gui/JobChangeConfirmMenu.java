@@ -48,7 +48,7 @@ public class JobChangeConfirmMenu extends AbstractTabbedVillagerMenu
 
     public final ChangeRootTabBehaviour changeRootTab;
 
-    private final boolean offersSchoolPick;
+    private final boolean canChooseJobAtSchool;
 
     public <S extends IStatus<S>> JobChangeConfirmMenu(
             int windowId,
@@ -63,13 +63,13 @@ public class JobChangeConfirmMenu extends AbstractTabbedVillagerMenu
             String promisedRoot,
             FlagBop flagBop,
             ChangeRootTabBehaviour changeRootTab,
-            boolean offersSchoolPick
+            boolean canChooseJobAtSchool
     ) {
         super(MenuTypesInit.CONFIRM_JOB_CHANGE.get(), gathererInv, inv, windowId, flagPos, villagerUUID);
         this.promisedRoot = promisedRoot;
         this.flagBop = flagBop;
         this.changeRootTab = changeRootTab;
-        this.offersSchoolPick = offersSchoolPick;
+        this.canChooseJobAtSchool = canChooseJobAtSchool;
         gathererInventoryYOffset = 8;
         this.jobId = jobId;
         this.showSkillsTab = showSkillsTab;
@@ -142,7 +142,7 @@ public class JobChangeConfirmMenu extends AbstractTabbedVillagerMenu
         return flagBop.count();
     }
 
-    public boolean offersSchoolPick() {
-        return offersSchoolPick;
+    public boolean canChooseJobAtSchool() {
+        return canChooseJobAtSchool;
     }
 }
