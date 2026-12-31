@@ -131,7 +131,8 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         UUID gateUUID = UUID.randomUUID();
         MCQuestBatch.Inputs gate = new MCQuestBatch.Inputs(gateUUID, null);
         MCQuest gateQuest = MCQuest.standalone(gateUUID, null, SpecialQuests.TOWN_GATE);
-        gateQuest.setFlavorText("Craft a welcome mat and place it at your town's gate.");
+        gateQuest.setFlavorText(
+                "Craft a welcome mat and place it at your town's gate.");
         gate.addNewQuest(gateQuest);
         MCRewardList gateReward = new MCRewardList(
                 town,

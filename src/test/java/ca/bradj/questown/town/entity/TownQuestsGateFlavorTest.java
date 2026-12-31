@@ -9,7 +9,11 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/** The town gate card's flavor text replaces its fixed hint, so it stays as short as the hint. */
+/**
+ * QuestCardTooltip shows a quest's flavor text in place of its
+ * Quest.QuestType text, so the gate card's flavor text is one short
+ * sentence.
+ */
 class TownQuestsGateFlavorTest {
 
     @BeforeAll
@@ -19,7 +23,7 @@ class TownQuestsGateFlavorTest {
     }
 
     @Test
-    void newlyPlacedFlag_gateQuestAsksForAWelcomeMatAtTheGate() {
+    void newlyPlacedFlag_gateFlavorIsOneSentence_becauseItReplacesTypeText() {
         TownQuests quests = new TownQuests();
 
         TownQuests.setUpQuestsForNewlyPlacedFlag(null, quests);
