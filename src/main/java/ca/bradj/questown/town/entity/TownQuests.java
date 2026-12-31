@@ -1344,7 +1344,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         q.addNewQuest(concurrentQuest);
 
         MCQuest kitchenQuest = MCQuest.standalone(batchUUID, null, KITCHEN_SMALL);
-        kitchenQuest.setFlavorText("Your baker needs a kitchen. Place a furnace in a room and register the door.");
+        kitchenQuest.setFlavorText("Your baker needs a kitchen. Place a furnace in a room of its own and register the door.");
         q.addNewQuest(kitchenQuest);
 
         MCQuestBatch qq = q.withRewardUponCompletion(view.makeReward(TutorialTownView.PHASE_5));
@@ -1476,7 +1476,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         // The cooked food, the cook skill and villager 3's bed come in the follow-up batch.
 
         MCQuest kitchenQuest = MCQuest.standalone(batchUUID, null, KITCHEN_SMALL);
-        kitchenQuest.setFlavorText("The cook needs a kitchen. Place a furnace in a room and register the door.");
+        kitchenQuest.setFlavorText("The cook needs a kitchen. Place a furnace in a room of its own and register the door.");
         q.addNewQuest(kitchenQuest);
 
         // The first storeroom upgrade comes here, as storage starts to fill.

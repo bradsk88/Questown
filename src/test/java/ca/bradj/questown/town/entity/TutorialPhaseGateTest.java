@@ -475,6 +475,27 @@ class TutorialPhaseGateTest {
     }
 
     @Test
+    void cookBatchKitchenQuest_asksForARoomOfItsOwn() {
+        TownQuests quests = questsAtPhase2_5();
+        TestTutorialTownView view = TestTutorialTownView.builder()
+                .villagerCount(3)
+                .build();
+
+        quests.addTutorialBatches(view);
+
+        ResourceLocation kitchenSmall = new ResourceLocation("questown", "kitchen_small");
+        MCQuest kitchen = quests.questBatches.getAll().stream()
+                .filter(q -> q.getType() == Quest.QuestType.ROOM
+                        && kitchenSmall.equals(q.getWantedId()))
+                .findFirst()
+                .orElseThrow();
+        assertEquals(
+                "The cook needs a kitchen. Place a furnace in a room of its own and register the door.",
+                kitchen.getFlavorText()
+        );
+    }
+
+    @Test
     void whenHunterDoneAndThreeVillagers_jobChangeAndFoodAdded() {
         TownQuests quests = questsAtPhase2_5();
 
