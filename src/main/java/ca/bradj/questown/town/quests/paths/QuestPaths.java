@@ -18,4 +18,12 @@ public final class QuestPaths {
     public static ImmutableList<QuestPath> all() {
         return loaded;
     }
+
+    /**
+     * Whether a quest's path tag names a loaded curated path's batch,
+     * rather than another path's, such as onboarding's.
+     */
+    public static boolean isCurated(String batchTag) {
+        return loaded.stream().anyMatch(p -> p.tags(batchTag));
+    }
 }

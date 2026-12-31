@@ -100,6 +100,11 @@ public record QuestPath(String id, ImmutableList<Batch> batches) {
         return tag(id, batch.id());
     }
 
+    /** Whether {@code batchTag} names one of this path's batches. */
+    public boolean tags(String batchTag) {
+        return batchTag.startsWith(id + "/");
+    }
+
     private static String tag(String pathId, String batchId) {
         return pathId + "/" + batchId;
     }
