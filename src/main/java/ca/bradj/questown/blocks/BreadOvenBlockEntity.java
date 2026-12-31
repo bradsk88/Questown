@@ -7,7 +7,6 @@ import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -156,12 +155,7 @@ public class BreadOvenBlockEntity extends BaseContainerBlockEntity {
 
     @Override
     public boolean canPlaceItem(int index, @NotNull ItemStack stack) {
-        return switch (index) {
-            case BreadOvenBake.SLOT_WHEAT -> BreadOvenBake.isWheat(stack);
-            case BreadOvenBake.SLOT_COAL -> BreadOvenBake.isCoal(stack);
-            case BreadOvenBake.SLOT_BREAD -> Items.BREAD == stack.getItem();
-            default -> false;
-        };
+        return BreadOvenBake.canPlace(index, stack);
     }
 
     @Override

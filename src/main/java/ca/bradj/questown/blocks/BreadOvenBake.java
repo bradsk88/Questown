@@ -98,6 +98,16 @@ public final class BreadOvenBake {
         return ca.bradj.questown.mc.Compat.copyWithCount(bread, take);
     }
 
+    /** Whether the item belongs in that slot: wheat, coal or bread. */
+    public static boolean canPlace(int slot, ItemStack stack) {
+        return switch (slot) {
+            case SLOT_WHEAT -> isWheat(stack);
+            case SLOT_COAL -> isCoal(stack);
+            case SLOT_BREAD -> Items.BREAD == stack.getItem();
+            default -> false;
+        };
+    }
+
     public static boolean isWheat(ItemStack stack) {
         return stack.getItem() == Items.WHEAT;
     }

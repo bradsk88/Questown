@@ -1,6 +1,5 @@
 package ca.bradj.questown.world;
 
-import ca.bradj.questown.blocks.BreadOvenBake;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -61,22 +60,15 @@ public interface QTWorldAccess {
     // Processing block advancement (furnaces, etc.)
     void advanceProcessing(BlockPos pos, int ticks);
 
-    /** The slot furnaces and the bread oven take the item they work on in. */
-    int PROCESSING_INPUT_SLOT = 0;
-
     boolean hasSmeltingRecipe(ItemStack item);
 
     /**
-     * False only for an item in a processing block's input slot that no
-     * smelting recipe takes and the bread oven doesn't bake: it would stay
-     * there forever.
+     * Whether the block at pos works on the item in that slot. False when its
+     * container refuses the item there, or when it is a furnace's input and
+     * no smelting recipe takes it, so it would stay in the slot for good.
+     * True where there is no container.
      */
-    default boolean canBeProcessedInSlot(int slot, ItemStack item) {
-        if (slot != PROCESSING_INPUT_SLOT) {
-            return true;
-        }
-        return BreadOvenBake.isWheat(item) || hasSmeltingRecipe(item);
-    }
+    boolean canProcessInSlot(BlockPos pos, int slot, ItemStack item);
 
     /**
      * Escape hatch for rules that cannot yet be expressed through QTWorldAccess methods.

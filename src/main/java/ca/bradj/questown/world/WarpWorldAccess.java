@@ -9,7 +9,9 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeType;
+import ca.bradj.questown.blocks.BreadOvenBlock;
+import ca.bradj.questown.mc.RecipeRef;
+import net.minecraft.world.level.block.AbstractFurnaceBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
@@ -64,8 +66,8 @@ public class WarpWorldAccess implements QTWorldAccess {
 
     public WarpWorldAccess(ServerLevel level, Collection<BlockPos> positions) {
         this.level = level;
-        this.recipeResolver = ingredient -> level.getRecipeManager()
-                .getRecipeFor(RecipeType.SMELTING, new net.minecraft.world.SimpleContainer(ingredient), level)
+        this.recipeResolver = ingredient -> RecipeRef
+                .smeltingRecipeFor(level, ingredient)
                 .map(r -> new SmeltResult(r.getResultItem().copy(), r.getCookingTime()));
         this.fuelTimeProvider = fuel -> AbstractFurnaceBlockEntity.getFuel().getOrDefault(fuel.getItem(), 0);
         for (BlockPos pos : positions) {
@@ -532,6 +534,20 @@ public class WarpWorldAccess implements QTWorldAccess {
     @Override
     public boolean hasSmeltingRecipe(ItemStack item) {
         return recipeResolver.apply(item).isPresent();
+    }
+
+    @Override
+    public boolean canProcessInSlot(BlockPos pos, int slot, ItemStack item) {
+        BlockState state = blockStates.get(pos);
+        if (state == null) {
+            return true;
+        }
+        if (state.getBlock() instanceof BreadOvenBlock) {
+            return BreadOvenBake.canPlace(slot, item);
+        }
+        boolean furnaceInput = state.getBlock() instanceof AbstractFurnaceBlock
+                && slot == FurnaceSlots.INPUT;
+        return !furnaceInput || hasSmeltingRecipe(item);
     }
 
     /** Bakes in the oven's in-memory slots during a warp, with the same {@link BreadOvenBake} as real time. */

@@ -4,6 +4,7 @@ import ca.bradj.questown.integration.minecraft.MCHeldItem;
 import ca.bradj.questown.logic.IPredicateCollection;
 import ca.bradj.questown.logic.PredicateCollection;
 import com.google.common.collect.ImmutableMap;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
 import java.util.Map;
@@ -11,11 +12,16 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
-public class ItemCheckReplacer<ITEM> {
+public class ItemCheckReplacer<ITEM> implements ReplacesItemChecks<ITEM> {
     @SuppressWarnings("rawtypes")
     private static final ItemCheckReplacer DO_NOT_REPLACE = new ItemCheckReplacer<>(null) {
         @Override
         public void replace(Function<ItemCheck<Object>, ItemCheck<Object>> replace) {
+        }
+
+        @Override
+        public @Nullable ItemCheck<Object> current() {
+            return null;
         }
     };
     private ItemCheck<ITEM> inner;
@@ -47,18 +53,11 @@ public class ItemCheckReplacer<ITEM> {
         return DO_NOT_REPLACE;
     }
 
-    /** Applies each replacement to every one of the given checks. */
-    public static <ITEM> ItemCheckReplacer<ITEM> allOf(
-            Collection<ItemCheckReplacer<ITEM>> replacers
+    /** Forwards each replacement to every one of the given replacers. */
+    public static <ITEM> ReplacesItemChecks<ITEM> replacingEach(
+            Collection<? extends ReplacesItemChecks<ITEM>> replacers
     ) {
-        return new ItemCheckReplacer<>(null) {
-            @Override
-            public void replace(
-                    Function<ItemCheck<ITEM>, ItemCheck<ITEM>> replace
-            ) {
-                replacers.forEach(r -> r.replace(replace));
-            }
-        };
+        return replace -> replacers.forEach(r -> r.replace(replace));
     }
 
     public static <ITEM> Map<Integer, PredicateCollection<ITEM, ITEM>> withItems(
@@ -89,7 +88,13 @@ public class ItemCheckReplacer<ITEM> {
         }, IPredicateCollection::isEmpty, Predicate::test, "wrapped with items supplier");
     }
 
+    @Override
     public void replace(Function<ItemCheck<ITEM>, ItemCheck<ITEM>> replace) {
         this.inner = replace.apply(inner);
+    }
+
+    /** The check as replaced so far; null for {@link #doNotReplace()}. */
+    public @Nullable ItemCheck<ITEM> current() {
+        return inner;
     }
 }

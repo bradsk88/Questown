@@ -5,9 +5,11 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.SmeltingRecipe;
 import net.minecraft.world.level.Level;
 
 /**
@@ -60,6 +62,16 @@ public final class RecipeRef {
         return rm.getRecipeFor(type, ingredients, level)
                  .map(r -> r.assemble(ingredients))
                  .orElse(ItemStack.EMPTY);
+    }
+
+    /** The furnace recipe that smelts the item, or empty. */
+    public static Optional<SmeltingRecipe> smeltingRecipeFor(
+            Level level,
+            ItemStack input
+    ) {
+        return level.getRecipeManager().getRecipeFor(
+                RecipeType.SMELTING, new SimpleContainer(input), level
+        );
     }
 
     /** The (id, value) pair whose holder-id matches, or empty. */

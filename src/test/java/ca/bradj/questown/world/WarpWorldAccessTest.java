@@ -476,4 +476,48 @@ class WarpWorldAccessTest {
         );
         assertNull(world.asServerLevel());
     }
+
+    @Test
+    void canProcessInSlot_refusesAFurnaceInputNoRecipeCooks() {
+        WarpWorldAccess world = blockWorld(Blocks.FURNACE.defaultBlockState());
+
+        ItemStack fish = new ItemStack(Items.TROPICAL_FISH);
+        assertFalse(world.canProcessInSlot(FURNACE, 0, fish));
+    }
+
+    @Test
+    void canProcessInSlot_acceptsAFurnaceInputARecipeCooks() {
+        WarpWorldAccess world = blockWorld(Blocks.FURNACE.defaultBlockState());
+
+        ItemStack beef = new ItemStack(Items.BEEF);
+        assertTrue(world.canProcessInSlot(FURNACE, 0, beef));
+    }
+
+    @Test
+    void canProcessInSlot_leavesTheFurnaceFuelSlotToTheFuelCheck() {
+        WarpWorldAccess world = blockWorld(Blocks.FURNACE.defaultBlockState());
+
+        ItemStack fish = new ItemStack(Items.TROPICAL_FISH);
+        assertTrue(world.canProcessInSlot(FURNACE, 1, fish));
+    }
+
+    @Test
+    void canProcessInSlot_acceptsAnythingAtAPlainBlock() {
+        WarpWorldAccess world = blockWorld(Blocks.STONE.defaultBlockState());
+
+        ItemStack fish = new ItemStack(Items.TROPICAL_FISH);
+        assertTrue(world.canProcessInSlot(FURNACE, 0, fish));
+    }
+
+    private static WarpWorldAccess blockWorld(BlockState state) {
+        return new WarpWorldAccess(
+                Map.of(FURNACE, state),
+                new HashMap<>(),
+                item -> item.is(Items.BEEF)
+                        ? Optional.of(new WarpWorldAccess.SmeltResult(
+                                new ItemStack(Items.COOKED_BEEF), 200))
+                        : Optional.empty(),
+                item -> 0
+        );
+    }
 }

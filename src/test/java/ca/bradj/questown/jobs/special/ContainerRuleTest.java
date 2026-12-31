@@ -109,7 +109,7 @@ class ContainerRuleTest {
     }
 
     @Test
-    void insertIntoSlot_refusesAnInput_thatNoRecipeTakes() {
+    void insertIntoSlot_refusesAnInputNoRecipeTakes_soItCantJamTheSlot() {
         TestWorldAccess world = new TestWorldAccess()
                 .withContainer(WORK_SPOT, 3);
 
@@ -120,7 +120,7 @@ class ContainerRuleTest {
     }
 
     @Test
-    void insertIntoSlot_putsAnInputInTheSlot_whenARecipeTakesIt() {
+    void insertIntoSlot_putsAnInputInTheSlot_whenARecipeCooksIt() {
         TestWorldAccess world = new TestWorldAccess()
                 .withContainer(WORK_SPOT, 3)
                 .withSmeltRecipe(Items.COD, Items.COOKED_COD);
@@ -134,74 +134,48 @@ class ContainerRuleTest {
     }
 
     @Test
-    void insertIntoSlot_ingredientCheck_refusesAnInputNoRecipeTakes() {
-        Predicate<MCHeldItem> ingredient = initedRawFishChecks().ingredient();
-
-        Assertions.assertFalse(ingredient.test(held(Items.TROPICAL_FISH)));
-    }
-
-    @Test
-    void insertIntoSlot_ingredientCheck_acceptsAnInputARecipeTakes() {
-        Predicate<MCHeldItem> ingredient = initedRawFishChecks().ingredient();
-
-        Assertions.assertTrue(ingredient.test(held(Items.COD)));
-    }
-
-    @Test
-    void insertIntoSlot_toolCheck_refusesAnInputNoRecipeTakes() {
-        Predicate<MCTownItem> tool = initedRawFishChecks().tool();
-
-        Assertions.assertFalse(tool.test(town(Items.TROPICAL_FISH)));
-        Assertions.assertTrue(tool.test(town(Items.COD)));
-    }
-
-    @Test
-    void insertIntoSlot_toolCheck_keepsToolsThatAreNotTheInput() {
-        Predicate<MCTownItem> tool = initedRawFishChecks().tool();
-
-        Assertions.assertTrue(tool.test(town(Items.IRON_SWORD)));
-    }
-
-    @Test
-    void insertIntoSlot_ingredientCheck_acceptsAnyItem_outsideTheInputSlot() {
-        RawFishChecks checks = initedRawFishChecks(1);
-
-        Assertions.assertTrue(checks.ingredient().test(held(Items.TROPICAL_FISH)));
-    }
-
-    private record RawFishChecks(
-            Predicate<MCHeldItem> ingredient,
-            Predicate<MCTownItem> tool
-    ) {
-    }
-
-    private static RawFishChecks initedRawFishChecks() {
-        return initedRawFishChecks(0);
-    }
-
-    private static RawFishChecks initedRawFishChecks(int slot) {
+    void insertIntoSlot_beforeInit_leavesUnsmeltableFishInStorage() {
         TestWorldAccess world = new TestWorldAccess()
                 .withSmeltRecipe(Items.COD, Items.COOKED_COD);
         ItemCheckReplacer<MCHeldItem> ingredient = new ItemCheckReplacer<>(
                 checkOf(i -> isRawFish(i.toItem().get()))
         );
         ItemCheckReplacer<MCTownItem> tool = new ItemCheckReplacer<>(
-                checkOf(i -> isRawFish(i.get()) || i.get() == Items.IRON_SWORD)
+                checkOf(i -> isRawFish(i.get()))
         );
-        BeforeInitEvent event = new BeforeInitEvent(
+
+        new InsertIntoSlotSpecialRule(0).beforeInit(
+                initEvent(world, ingredient, tool)
+        );
+
+        Predicate<MCHeldItem> ingredients = firstCheck(ingredient);
+        Predicate<MCTownItem> tools = firstCheck(tool);
+        Assertions.assertFalse(ingredients.test(held(Items.TROPICAL_FISH)));
+        Assertions.assertFalse(tools.test(town(Items.TROPICAL_FISH)));
+        Assertions.assertTrue(ingredients.test(held(Items.COD)));
+        Assertions.assertTrue(tools.test(town(Items.COD)));
+    }
+
+    private static BeforeInitEvent initEvent(
+            TestWorldAccess world,
+            ItemCheckReplacer<MCHeldItem> ingredient,
+            ItemCheckReplacer<MCTownItem> tool
+    ) {
+        return new BeforeInitEvent(
                 () -> world,
                 ingredient,
                 ItemCheckReplacer.doNotReplace(),
-                ItemCheckReplacer.allOf(List.of(tool)),
+                ItemCheckReplacer.replacingEach(List.of(tool)),
                 new JobCheckReplacer(ctx -> true),
                 new SupplyRoomCheckReplacer()
         );
-        new InsertIntoSlotSpecialRule(slot).beforeInit(event);
-        return new RawFishChecks(
-                ItemCheckReplacer.withItems(Map.of(0, ingredient), List::of)
-                                 .get(0),
-                ItemCheckReplacer.withItems(Map.of(0, tool), List::of).get(0)
-        );
+    }
+
+    private static <ITEM> Predicate<ITEM> firstCheck(
+            ItemCheckReplacer<ITEM> replacer
+    ) {
+        return ItemCheckReplacer.withItems(Map.of(0, replacer), List::of)
+                                .get(0);
     }
 
     private static boolean isRawFish(Item item) {

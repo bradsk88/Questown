@@ -19,7 +19,7 @@ public class PreInitHook {
             Supplier<QTWorldAccess> world,
             ItemCheckReplacer<MCHeldItem> ingrReplacer,
             ItemCheckReplacer<MCTownItem> toolReplacer,
-            ItemCheckReplacer<MCTownItem> everyStateToolReplacer,
+            ReplacesItemChecks<MCTownItem> everyStateToolReplacer,
             JobCheckReplacer jobBlockCheckReplacer,
             SupplyRoomCheckReplacer supplyRoomCheckReplacer
     ) {

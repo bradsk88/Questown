@@ -130,4 +130,22 @@ class BreadOvenBakeTest {
                 "an interrupted bake must not complete");
         Assertions.assertEquals(0, b.progress(), "partial progress is discarded on interruption");
     }
+
+    @Test
+    void canPlace_takesWheatInTheWheatSlot() {
+        ItemStack wheat = new ItemStack(Items.WHEAT);
+
+        Assertions.assertTrue(
+                BreadOvenBake.canPlace(BreadOvenBake.SLOT_WHEAT, wheat)
+        );
+    }
+
+    @Test
+    void canPlace_refusesAnythingElseInTheWheatSlot_soItCantJamTheOven() {
+        ItemStack fish = new ItemStack(Items.TROPICAL_FISH);
+
+        Assertions.assertFalse(
+                BreadOvenBake.canPlace(BreadOvenBake.SLOT_WHEAT, fish)
+        );
+    }
 }

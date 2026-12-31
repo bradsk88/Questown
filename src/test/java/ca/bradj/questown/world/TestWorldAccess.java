@@ -77,6 +77,12 @@ public class TestWorldAccess implements QTWorldAccess {
         return smeltRecipes.containsKey(item.getItem());
     }
 
+    /** Every test container is laid out like a furnace. */
+    @Override
+    public boolean canProcessInSlot(BlockPos pos, int slot, ItemStack item) {
+        return slot != FurnaceSlots.INPUT || hasSmeltingRecipe(item);
+    }
+
     public TestWorldAccess withSmeltRecipe(net.minecraft.world.item.Item input, net.minecraft.world.item.Item output) {
         smeltRecipes.put(input, output);
         return this;

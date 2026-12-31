@@ -2,6 +2,7 @@ package ca.bradj.questown.world;
 
 import ca.bradj.questown.QT;
 import ca.bradj.questown.mc.Compat;
+import ca.bradj.questown.mc.RecipeRef;
 import ca.bradj.questown.integration.minecraft.DisplaySlots;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -20,8 +21,6 @@ import net.minecraft.world.level.block.AbstractFurnaceBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.SaplingBlock;
-import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -364,9 +363,21 @@ public class MinecraftWorldAccess implements QTWorldAccess {
 
     @Override
     public boolean hasSmeltingRecipe(ItemStack item) {
-        return level.getRecipeManager().getRecipeFor(
-                RecipeType.SMELTING, new SimpleContainer(item), level
-        ).isPresent();
+        return RecipeRef.smeltingRecipeFor(level, item).isPresent();
+    }
+
+    @Override
+    public boolean canProcessInSlot(BlockPos pos, int slot, ItemStack item) {
+        Container c = resolveContainer(pos);
+        if (c == null) {
+            return true;
+        }
+        if (!c.canPlaceItem(slot, item)) {
+            return false;
+        }
+        boolean furnaceInput = c instanceof AbstractFurnaceBlockEntity
+                && slot == FurnaceSlots.INPUT;
+        return !furnaceInput || hasSmeltingRecipe(item);
     }
 
     private boolean noSmeltingPossible(AbstractFurnaceBlockEntity furnace, BlockPos pos) {

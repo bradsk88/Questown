@@ -14,6 +14,7 @@ import ca.bradj.questown.core.VillagerUUID;
 import ca.bradj.questown.gui.Ingredients;
 import ca.bradj.questown.integration.jobs.ItemCheckReplacer;
 import ca.bradj.questown.integration.jobs.JobCheckReplacer;
+import ca.bradj.questown.integration.jobs.ReplacesItemChecks;
 import ca.bradj.questown.integration.jobs.SupplyRoomCheckReplacer;
 import ca.bradj.questown.integration.jobs.UnsafeVillagerData;
 import ca.bradj.questown.integration.minecraft.MCContainer;
@@ -213,8 +214,8 @@ public class DeclarativeJob extends
         SupplyRoomCheckReplacer globalSRCR = new SupplyRoomCheckReplacer();
 
         DeclarativeJob self = this;
-        ItemCheckReplacer<MCTownItem> everyStateTool =
-                ItemCheckReplacer.allOf(tool.values());
+        ReplacesItemChecks<MCTownItem> everyStateTool =
+                ItemCheckReplacer.replacingEach(tool.values());
 
         for (int i = 0; i <= maxState; i++) {
             ProductionStatus ss = ProductionStatus.fromJobBlockStatus(i);
