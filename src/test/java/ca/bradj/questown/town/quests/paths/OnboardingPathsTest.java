@@ -6,8 +6,13 @@ import com.google.gson.JsonObject;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
+import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /** Onboarding beats are looked up by id, one batch per file. */
 class OnboardingPathsTest {
@@ -24,41 +29,42 @@ class OnboardingPathsTest {
         OnboardingPaths.index(ImmutableList.of());
     }
 
-    @Test
-    void get_findsALoadedBeatById() {
+    static Stream<Arguments> lookups() {
         QuestPath miner = beat("questown:miner", "questown:farm");
-
-        OnboardingPaths.index(ImmutableList.of(miner));
-
-        Assertions.assertEquals(
-                Optional.of(miner),
-                OnboardingPaths.get("questown:miner")
+        QuestPath sameId = beat("questown:miner", "questown:bakery");
+        return Stream.of(
+                Arguments.of(
+                        "a loaded beat is found by its id",
+                        List.of(miner),
+                        "questown:miner",
+                        Optional.of(miner)
+                ),
+                Arguments.of(
+                        "an id no file holds finds nothing, so its gate waits",
+                        List.of(miner),
+                        "questown:cook",
+                        Optional.empty()
+                ),
+                Arguments.of(
+                        "a second file with a kept id is dropped and logged",
+                        List.of(miner, sameId),
+                        "questown:miner",
+                        Optional.of(miner)
+                )
         );
     }
 
-    @Test
-    void get_isEmptyForAnIdNoFileHolds() {
-        OnboardingPaths.index(ImmutableList.of(
-                beat("questown:miner", "questown:farm")
-        ));
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("lookups")
+    void get_returnsTheBeatTheIndexKept(
+            String why,
+            List<QuestPath> loaded,
+            String id,
+            Optional<QuestPath> expected
+    ) {
+        OnboardingPaths.index(ImmutableList.copyOf(loaded));
 
-        Assertions.assertEquals(
-                Optional.empty(),
-                OnboardingPaths.get("questown:cook")
-        );
-    }
-
-    @Test
-    void index_keepsTheFirstOfTwoBeatsWithOneId_andDropsTheSecond() {
-        QuestPath first = beat("questown:miner", "questown:farm");
-        QuestPath second = beat("questown:miner", "questown:bakery");
-
-        OnboardingPaths.index(ImmutableList.of(first, second));
-
-        Assertions.assertEquals(
-                Optional.of(first),
-                OnboardingPaths.get("questown:miner")
-        );
+        Assertions.assertEquals(expected, OnboardingPaths.get(id), why);
     }
 
     @Test

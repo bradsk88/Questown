@@ -13,9 +13,12 @@ public record QuestPath(String id, ImmutableList<Batch> batches) {
         }
     }
 
-    /** {@code JOB_ROOM} asks for the room a job ({@code root/job}) works in. */
+    /**
+     * {@code ROOM_FOR_JOB} asks for the room a job ({@code root/job})
+     * works in.
+     */
     public enum Kind {
-        ROOM, JOB_ROOM, JOB_CHANGE, ITEM, LOOT, SKILL, LEVEL
+        ROOM, ROOM_FOR_JOB, JOB_CHANGE, ITEM, LOOT, SKILL, LEVEL
     }
 
     /**

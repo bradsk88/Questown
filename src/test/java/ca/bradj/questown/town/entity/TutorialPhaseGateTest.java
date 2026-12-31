@@ -579,9 +579,7 @@ class TutorialPhaseGateTest {
 
     @Test
     void withNoMinerFileLoaded_theMinerPhaseWaits_andPostsNothing() {
-        TownQuests quests = questsAtPhase2_5(
-                new TownQuests(id -> Optional.empty())
-        );
+        TownQuests quests = questsAtPhase2_5(id -> Optional.empty());
         TestTutorialTownView view = TestTutorialTownView.builder()
                 .villagerCount(3)
                 .build();
