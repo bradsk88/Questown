@@ -1,13 +1,17 @@
 package ca.bradj.questown.town.entity;
 
+import ca.bradj.questown.RootsCsv;
 import ca.bradj.questown.core.VillagerUUID;
 import ca.bradj.questown.jobs.JobID;
+import ca.bradj.questown.town.SchoolRooms;
 import ca.bradj.questown.town.quests.MCQuest;
 import ca.bradj.questown.town.quests.MCQuestBatch;
 import ca.bradj.questown.town.quests.QuestBatch;
+import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
-import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -141,65 +145,100 @@ class TownQuestsJobChangeSpendTest {
         assertFalse(second, "an already-complete quest does not complete twice");
     }
 
-    @Test
-    void onboarding_openQuest_isOpenForAnyVillager() {
-        TownQuests quests = withBatches(onboardingJobChangeBatch(new JobID("cook", "cook"), null));
-        VillagerUUID villager = VillagerUUID.random();
+    private static final VillagerUUID ASKER = VillagerUUID.random();
+
+    /**
+     * A batch from a {@code kind:root/job:owner:state} cell: kind is
+     * onboarding, plain or room; owner is asker, other or none; state is
+     * open or done.
+     */
+    private static MCQuestBatch batch(String spec) {
+        String[] parts = spec.split(":");
+        VillagerUUID owner = switch (parts[2]) {
+            case "asker" -> ASKER;
+            case "other" -> VillagerUUID.random();
+            default -> null;
+        };
+        MCQuestBatch batch = switch (parts[0]) {
+            case "onboarding" -> onboardingJobChangeBatch(
+                    RootsCsv.job(parts[1]).orElseThrow(), owner
+            );
+            case "plain" -> jobChangeBatch(
+                    RootsCsv.job(parts[1]).orElseThrow(), owner
+            );
+            default -> roomBatch();
+        };
+        if (parts[3].equals("done")) {
+            ResourceLocation wanted = batch.getAll().get(0).getWantedId();
+            batch.markRecipeAsComplete(null, wanted);
+        }
+        return batch;
+    }
+
+    private static MCQuestBatch roomBatch() {
+        UUID batchUUID = UUID.randomUUID();
+        MCQuestBatch.Inputs inputs = new MCQuestBatch.Inputs(batchUUID, null);
+        inputs.addNewQuest(MCQuest.standalone(
+                batchUUID, null, SchoolRooms.SCHOOL
+        ));
+        return inputs.withRewardUponCompletion(new NoOpReward());
+    }
+
+    private static TownQuests withSpecs(String specs) {
+        return withBatches(RootsCsv.roots(specs).stream()
+                .map(TownQuestsJobChangeSpendTest::batch)
+                .toArray(MCQuestBatch[]::new));
+    }
+
+    @ParameterizedTest(name = "{0}: {2}")
+    @CsvSource({
+            "onboarding:cook/cook:none:open, cook/cook, "
+                    + "an unowned quest is open to any villager",
+            "onboarding:cook/cook:asker:open, cook/cook, its owner's quest",
+            "onboarding:cook/cook:other:open, '', another villager's quest",
+            "onboarding:hunter/hunter:none:done, '', "
+                    + "a done quest no longer starts a pick now",
+            "plain:cook/cook:none:open, '', "
+                    + "only onboarding changes start now",
+            "onboarding:hunter/hunter:none:open "
+                    + "onboarding:cook/cook:none:open, "
+                    + "hunter/hunter cook/cook, oldest first",
+            "room:x:none:open, '', not a job change",
+    })
+    void openOnboardingJobChanges_areTheAskersStartNowJobs(
+            String specs,
+            String expected,
+            String reason
+    ) {
+        TownQuests quests = withSpecs(specs);
 
         assertEquals(
-                List.of(new JobID("cook", "cook")),
-                quests.openOnboardingJobChanges(villager),
-                "an unowned open onboarding quest is open to any villager"
+                RootsCsv.jobs(expected),
+                quests.openOnboardingJobChanges(ASKER),
+                reason
         );
     }
 
-    @Test
-    void onboarding_ownedQuest_isOpenOnlyForTheOwner() {
-        VillagerUUID owner = VillagerUUID.random();
-        VillagerUUID other = VillagerUUID.random();
-        TownQuests quests = withBatches(onboardingJobChangeBatch(new JobID("cook", "cook"), owner));
+    @ParameterizedTest(name = "{0}: {2}")
+    @CsvSource({
+            "plain:miner/coal:none:done onboarding:baker/bread:none:open, "
+                    + "miner baker, done and open quests both count",
+            "plain:miner/coal:none:open plain:miner/stone:none:open, "
+                    + "miner, a root wanted twice counts once",
+            "room:x:none:open, '', not a job change",
+            "'', '', no quests",
+    })
+    void jobChangeWantedRoots_areEveryJobChangeQuestsRoot(
+            String specs,
+            String expected,
+            String reason
+    ) {
+        TownQuests quests = withSpecs(specs);
 
         assertEquals(
-                List.of(new JobID("cook", "cook")),
-                quests.openOnboardingJobChanges(owner)
-        );
-        assertTrue(quests.openOnboardingJobChanges(other).isEmpty(),
-                "a quest owned by another villager is not this villager's");
-    }
-
-    @Test
-    void onboarding_completedQuest_isNoLongerOpen() {
-        VillagerUUID villager = VillagerUUID.random();
-        MCQuestBatch batch = onboardingJobChangeBatch(new JobID("hunter", "hunter"), null);
-        TownQuests quests = withBatches(batch);
-
-        batch.markRecipeAsComplete(null, batch.getAll().get(0).getWantedId());
-
-        assertTrue(quests.openOnboardingJobChanges(villager).isEmpty());
-    }
-
-    @Test
-    void onboarding_nonOnboardingQuest_isNotListed() {
-        VillagerUUID villager = VillagerUUID.random();
-        TownQuests quests = withBatches(jobChangeBatch(new JobID("cook", "cook"), null));
-
-        assertTrue(quests.openOnboardingJobChanges(villager).isEmpty());
-    }
-
-    @Test
-    void onboarding_openQuests_areListedOldestFirst() {
-        VillagerUUID villager = VillagerUUID.random();
-        TownQuests quests = withBatches(
-                onboardingJobChangeBatch(new JobID("hunter", "hunter"), null),
-                onboardingJobChangeBatch(new JobID("cook", "cook"), null)
-        );
-
-        assertEquals(
-                List.of(
-                        new JobID("hunter", "hunter"),
-                        new JobID("cook", "cook")
-                ),
-                quests.openOnboardingJobChanges(villager)
+                Set.copyOf(RootsCsv.roots(expected)),
+                quests.jobChangeWantedRoots(),
+                reason
         );
     }
 
@@ -213,19 +252,5 @@ class TownQuestsJobChangeSpendTest {
 
         assertTrue(completed);
         assertEquals(villager, quests.questBatches.getAllBatches().get(0).getOwner());
-    }
-
-    @Test
-    void wantedRoots_includeCompleteAndOpenJobChangeQuests() {
-        MCQuestBatch done = jobChangeBatch(new JobID("miner", "coal"), null);
-        TownQuests quests = withBatches(
-                done,
-                onboardingJobChangeBatch(new JobID("baker", "bread"), null)
-        );
-
-        done.markRecipeAsComplete(null, done.getAll().get(0).getWantedId());
-
-        assertEquals(Set.of("miner", "baker"), quests.jobChangeWantedRoots(),
-                "a done job-change quest still counts as discovered");
     }
 }

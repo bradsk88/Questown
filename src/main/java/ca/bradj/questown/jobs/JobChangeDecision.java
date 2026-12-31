@@ -1,5 +1,7 @@
 package ca.bradj.questown.jobs;
 
+import com.google.common.collect.ImmutableList;
+
 import java.util.List;
 import java.util.Optional;
 
@@ -32,5 +34,16 @@ public record JobChangeDecision(Optional<JobID> job, boolean startsNow) {
                 questJob.or(() -> picked),
                 creative || questJob.isPresent()
         );
+    }
+
+    /**
+     * The roots whose pick starts now outside creative: those of the open
+     * onboarding job-change quests the villager may complete.
+     */
+    public static List<String> startingNow(List<JobID> onboardingJobs) {
+        return onboardingJobs.stream()
+                .map(JobID::rootId)
+                .distinct()
+                .collect(ImmutableList.toImmutableList());
     }
 }

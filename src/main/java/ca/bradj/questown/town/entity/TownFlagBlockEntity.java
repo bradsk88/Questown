@@ -36,7 +36,6 @@ import ca.bradj.questown.jobs.Works;
 import ca.bradj.questown.jobs.DiningStages;
 import ca.bradj.questown.jobs.JobChangeDecision;
 import ca.bradj.questown.jobs.JobID;
-import ca.bradj.questown.jobs.PickableRoots;
 import ca.bradj.questown.jobs.ServerJobsRegistry;
 import ca.bradj.questown.jobs.WorksBehaviour;
 import ca.bradj.questown.jobs.declarative.BOPDepositorWork;
@@ -357,7 +356,7 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
     // Whether a player has opened the villagers tab; until then it has a red dot. True for towns saved before it existed.
     boolean villagersTabSeen = true;
     final SeenQuests seenQuests = new SeenQuests();
-    private final RolledRoots rolledRoots = new RolledRoots();
+    private final SchoolRoots schoolRoots = new SchoolRoots();
     // Whether a player has ever taken a Block of Progress out; until then that tab has a red dot.
     boolean bopWithdrawn = false;
     /** Saved: true once the first hunter's raw meat has closed the raw-food quest. */
@@ -421,41 +420,34 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
         REQUESTED, NO_BOP, NO_VILLAGER
     }
 
-    /**
-     * The roots whose pick applies at the spend for this villager: those an
-     * open onboarding job-change quest it may complete wants.
-     */
-    public ImmutableList<String> rootsStartingNow(UUID villagerUUID) {
-        return quests.openOnboardingJobChanges(VillagerUUID.from(villagerUUID))
-                .stream()
-                .map(JobID::rootId)
-                .distinct()
-                .collect(ImmutableList.toImmutableList());
+    /** See {@link JobChangeDecision#startingNow}. */
+    public List<String> startingNow(UUID villagerUUID) {
+        return JobChangeDecision.startingNow(
+                quests.openOnboardingJobChanges(VillagerUUID.from(villagerUUID))
+        );
     }
 
-    /**
-     * The discovered roots this town's school offers a villager of this
-     * root: those its job-change quests want and those its villagers rolled.
-     */
+    /** The discovered roots this town's school offers a villager. */
     public List<String> discoveredAtSchool(String currentRoot) {
-        Set<String> discovered = new LinkedHashSet<>(
-                quests.jobChangeWantedRoots()
-        );
-        discovered.addAll(rolledRoots.roots());
         Set<String> registered = ServerJobsRegistry.getAllRootJobs().stream()
                 .map(JobID::rootId)
                 .collect(Collectors.toSet());
-        return PickableRoots.discoveredAtSchool(
-                discovered, registered, currentRoot
+        return schoolRoots.offeredTo(
+                currentRoot, quests.jobChangeWantedRoots(), registered
         );
     }
 
     ImmutableSet<String> rolledRoots() {
-        return rolledRoots.roots();
+        return schoolRoots.rolled();
     }
 
     void restoreRolledRoots(Collection<String> saved) {
-        rolledRoots.restore(saved);
+        schoolRoots.restoreRolled(saved);
+    }
+
+    public boolean hasVillager(UUID villagerUUID) {
+        return getVillagerHandle().entities().stream()
+                .anyMatch(e -> e.getUUID().equals(villagerUUID));
     }
 
     /**
@@ -474,28 +466,21 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
         JobChangeDecision decision = JobChangeDecision.of(
                 picked, quests.openOnboardingJobChanges(villager), creative
         );
-        Optional<JobID> pending = getVillagerHandle().scheduleJobRootChange(
+        Optional<JobID> taken = getVillagerHandle().scheduleJobRootChange(
                 villagerUUID, decision.startsNow(), decision.job()
         );
-        if (picked.isEmpty()) {
-            pending.ifPresent(root -> addRolledRoot(root.rootId()));
+        if (schoolRoots.recordRoll(picked, taken)) {
+            setChanged();
         }
-        pending.ifPresent(root ->
+        taken.ifPresent(root ->
                 quests.markJobChangeCompleteAtSpend(villager, root)
         );
-        return pending;
-    }
-
-    private void addRolledRoot(String root) {
-        rolledRoots.add(root);
-        setChanged();
+        return taken;
     }
 
     /** Dev-only: the change-job tab's spend, with the flag's oldest Block of Progress. */
     public JobChangeResult spendBopToRequestJobChange(UUID villagerUUID) {
-        boolean inTown = getVillagerHandle().entities().stream()
-                .anyMatch(e -> e.getUUID().equals(villagerUUID));
-        if (!inTown) {
+        if (!hasVillager(villagerUUID)) {
             return JobChangeResult.NO_VILLAGER;
         }
         Optional<net.minecraft.world.item.ItemStack> consumed = takeOldestBop();

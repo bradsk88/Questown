@@ -1,6 +1,7 @@
 package ca.bradj.questown.town.entity;
 
 import ca.bradj.questown.QT;
+import ca.bradj.questown.RootsCsv;
 import ca.bradj.questown.core.UtilClean;
 import ca.bradj.questown.jobs.JobID;
 import ca.bradj.questown.jobs.Signals;
@@ -14,6 +15,8 @@ import net.minecraft.server.Bootstrap;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
@@ -707,20 +710,33 @@ class SimpleVillagerHandleTest {
         Assertions.assertTrue(handle.getGuaranteedRoots().isEmpty(), "the guarantee is consumed");
     }
 
-    @Test
-    public void scheduleJobRootChange_instantWithoutPick_returnsTheJobItTook() {
+    @ParameterizedTest(name = "picked {0}, override {1}: {3}")
+    @CsvSource({
+            "'', gatherer/gatherer, gatherer/gatherer, the override is taken",
+            "cook/cook, gatherer/gatherer, cook/cook, "
+                    + "a pick beats the override",
+            "'', '', '', no candidate takes nothing",
+    })
+    public void scheduleJobRootChange_startingNow_returnsTheJobItTook(
+            String picked,
+            String override,
+            String expected,
+            String reason
+    ) {
         TestDelegator t = new TestDelegator();
-        t.overnightOverride = new JobID("gatherer", "gatherer");
+        t.overnightOverride = RootsCsv.job(override).orElse(null);
         SimpleVillagerHandle<String, UUID> handle = newHandle(t);
         UUID v = UUID.randomUUID();
         handle.register(v);
 
         Optional<JobID> taken = handle.scheduleJobRootChange(
-                v, 0, true, Optional.empty()
+                v, 0, true, RootsCsv.job(picked)
         );
 
-        Assertions.assertEquals(Optional.of(t.overnightOverride), taken);
-        Assertions.assertEquals(List.of(t.overnightOverride), t.jobChanges);
+        Assertions.assertEquals(RootsCsv.job(expected), taken, reason);
+        Assertions.assertEquals(
+                RootsCsv.job(expected).stream().toList(), t.jobChanges, reason
+        );
     }
 
     @Test

@@ -175,14 +175,14 @@ public interface VillagerHolder {
      */
     Optional<JobID> scheduleJobRootChange(
             UUID villagerUUID,
-            boolean instant
+            boolean startsNow
     );
 
     /** As above, with a picked job that is used instead of a random one. */
     Optional<JobID> scheduleJobRootChange(
             UUID villagerUUID,
-            boolean instant,
-            Optional<JobID> guaranteedRoot
+            boolean startsNow,
+            Optional<JobID> picked
     );
 
     boolean isUnlocked(JobID jobID);

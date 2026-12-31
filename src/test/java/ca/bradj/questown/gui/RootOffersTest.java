@@ -3,42 +3,47 @@ package ca.bradj.questown.gui;
 import io.netty.buffer.Unpooled;
 import net.minecraft.network.FriendlyByteBuf;
 import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
-import java.util.Arrays;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 
 class RootOffersTest {
 
-    private static final RootOffers MINER_DISCOVERED = new RootOffers(
-            List.of("miner", "baker"), List.of("miner")
-    );
+    static Stream<Arguments> offers() {
+        return Stream.of(
+                Arguments.of(RootOffers.NONE),
+                Arguments.of(new RootOffers(
+                        List.of("miner", "baker"), List.of("miner")
+                )),
+                Arguments.of(new RootOffers(List.of("miner"), List.of()))
+        );
+    }
 
-    @Test
-    void readsBackWhatWasWritten() {
+    @ParameterizedTest
+    @MethodSource("offers")
+    void readsBackWhatWasWritten(RootOffers written) {
         FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
-        MINER_DISCOVERED.write(buf);
+        written.write(buf);
 
-        Assertions.assertEquals(MINER_DISCOVERED, RootOffers.read(buf));
+        Assertions.assertEquals(written, RootOffers.read(buf));
         Assertions.assertEquals(0, buf.readableBytes());
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "STARTERS, gatherer, hunter cook",
-            "STARTERS, miner, hunter gatherer cook",
-            "DISCOVERED_OR_RANDOM, gatherer, miner baker random",
-    })
-    void offered_isTheStartersOrTheSchoolButtons(
-            RootChoices choices,
-            String current,
-            String expected
-    ) {
+    @MethodSource("offers")
+    void keepsItsOwnCopyOfTheRoots(RootOffers original) {
+        List<String> discovered =
+                new ArrayList<>(original.discoveredAtSchool());
+        RootOffers offers = new RootOffers(discovered, List.of());
+
+        discovered.add("crafter");
+
         Assertions.assertEquals(
-                Arrays.asList(expected.split(" ")),
-                MINER_DISCOVERED.offered(choices, current)
+                original.discoveredAtSchool(), offers.discoveredAtSchool()
         );
     }
 }

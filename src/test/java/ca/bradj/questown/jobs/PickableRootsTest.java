@@ -4,9 +4,11 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+
+import static ca.bradj.questown.RootsCsv.job;
+import static ca.bradj.questown.RootsCsv.roots;
 
 class PickableRootsTest {
 
@@ -16,36 +18,26 @@ class PickableRootsTest {
             new JobID("baker", "bread")
     );
 
-    private static final List<String> REGISTERED_ROOTS = List.of(
-            "hunter", "gatherer", "cook", "baker", "miner", "crafter"
-    );
-
-    private static List<String> roots(String spaced) {
-        if (spaced.isEmpty()) {
-            return List.of();
-        }
-        return Arrays.asList(spaced.split(" "));
-    }
-
-    @ParameterizedTest
+    @ParameterizedTest(name = "{0}: {3}")
     @CsvSource({
-            "hunter, hunter",
-            "gatherer, gatherer",
-            "baker, baker",
-            "cook, ''",
-            "'', ''",
-            "Hunter, ''",
+            "hunter, true, hunter/hunter, a registered starter",
+            "baker, true, baker/bread, a registered school root",
+            "random, true, '', the random button picks no job",
+            "cook, false, '', an unregistered root",
+            "'', false, '', an empty root",
+            "Hunter, false, '', ids are case-sensitive",
     })
-    void find_resolvesAnyRegisteredRoot(
+    void resolve_acceptsRandomOrARegisteredRoot(
             String root,
-            String expectedRoot
+            boolean expectedAccepted,
+            String expectedJob,
+            String reason
     ) {
-        Optional<JobID> found = PickableRoots.find(root, REGISTERED);
+        Optional<PickableRoots.Pick> pick =
+                PickableRoots.resolve(root, REGISTERED);
 
-        Assertions.assertEquals(
-                expectedRoot,
-                found.map(JobID::rootId).orElse("")
-        );
+        Assertions.assertEquals(expectedAccepted, pick.isPresent(), reason);
+        pick.ifPresent(p -> Assertions.assertEquals(job(expectedJob), p.job()));
     }
 
     @ParameterizedTest
@@ -64,50 +56,77 @@ class PickableRootsTest {
         );
     }
 
-    @ParameterizedTest
+    @ParameterizedTest(name = "{0} at school={1}: {6}")
     @CsvSource({
-            "cook, gatherer, true",
-            "hunter, gatherer, true",
-            "gatherer, gatherer, false",
-            "baker, gatherer, false",
-            "random, gatherer, false",
+            "cook, false, gatherer, '', false, true, a starter",
+            "gatherer, false, gatherer, '', false, false, the current root",
+            "baker, false, gatherer, baker, true, false, "
+                    + "a school root on the starter tab",
+            "random, false, gatherer, '', true, false, "
+                    + "random on the starter tab",
+            "random, true, gatherer, '', true, true, "
+                    + "random while the school stands",
+            "random, true, gatherer, miner, false, false, "
+                    + "the school is gone",
+            "miner, true, gatherer, miner, true, true, a discovered root",
+            "baker, true, gatherer, miner, true, false, "
+                    + "an undiscovered root",
+            "hunter, true, gatherer, miner, true, false, "
+                    + "a starter at the school",
+            "school, true, gatherer, miner, true, false, "
+                    + "the old school token",
     })
-    void canPickStarter_takesABaseRootOtherThanTheCurrentOne(
+    void isOffered_checksTheTabThePickCameFrom(
             String root,
+            boolean atSchool,
             String current,
-            boolean expected
+            String discovered,
+            boolean townHasSchool,
+            boolean expected,
+            String reason
     ) {
         Assertions.assertEquals(
                 expected,
-                PickableRoots.canPickStarter(root, current)
+                PickableRoots.isOffered(
+                        root, atSchool, current, roots(discovered),
+                        townHasSchool
+                ),
+                reason
         );
     }
 
-    @ParameterizedTest
+    @ParameterizedTest(name = "{0} with current {1}: {3}")
     @CsvSource({
-            "miner baker, gatherer, miner baker",
-            "miner hunter cook, gatherer, miner",
-            "miner baker, miner, baker",
-            "miner fisher, gatherer, miner",
-            "baker miner baker, gatherer, baker miner",
-            "'', gatherer, ''",
+            "miner baker, gatherer, miner baker, kept in discovery order",
+            "miner hunter cook, gatherer, miner, starters are left out",
+            "miner baker, miner, baker, the current root is left out",
+            "miner fisher, gatherer, miner, unregistered roots are left out",
+            "baker miner baker, gatherer, baker miner, each root once",
+            "'', gatherer, '', nothing discovered",
     })
-    void discoveredAtSchool_keepsRegisteredNonStarterRootsInOrder(
+    void discoveredAtSchool_keepsRegisteredNonStarterRoots(
             String discovered,
             String current,
-            String expected
+            String expected,
+            String reason
     ) {
+        List<String> registered = List.of(
+                "hunter", "gatherer", "cook", "baker", "miner", "crafter"
+        );
+
         Assertions.assertEquals(
                 roots(expected),
                 PickableRoots.discoveredAtSchool(
-                        roots(discovered), REGISTERED_ROOTS, current
-                )
+                        roots(discovered), registered, current
+                ),
+                reason
         );
     }
 
     @ParameterizedTest
     @CsvSource({
             "miner baker, miner baker random",
+            "miner, miner random",
             "'', random",
     })
     void atSchool_isEachDiscoveredRootThenRandom(
@@ -117,30 +136,6 @@ class PickableRootsTest {
         Assertions.assertEquals(
                 roots(expected),
                 PickableRoots.atSchool(roots(discovered))
-        );
-    }
-
-    @ParameterizedTest
-    @CsvSource({
-            "random, '', true, true",
-            "random, miner, false, false",
-            "miner, miner, true, true",
-            "miner, miner, false, false",
-            "baker, miner, true, false",
-            "hunter, miner, true, false",
-            "school, miner, true, false",
-    })
-    void canPickAtSchool_takesASchoolButtonWhileTheSchoolStands(
-            String root,
-            String discovered,
-            boolean townHasSchool,
-            boolean expected
-    ) {
-        Assertions.assertEquals(
-                expected,
-                PickableRoots.canPickAtSchool(
-                        root, roots(discovered), townHasSchool
-                )
         );
     }
 }

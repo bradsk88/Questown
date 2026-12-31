@@ -20,18 +20,11 @@ public record RootOffers(
         List<String> startingNow
 ) {
 
-    public static final RootOffers NONE =
-            new RootOffers(List.of(), List.of());
+    public static final RootOffers NONE = new RootOffers(List.of(), List.of());
 
-    /** The roots this tab offers a villager of {@code currentRoot}. */
-    public List<String> offered(
-            RootChoices choices,
-            String currentRoot
-    ) {
-        if (choices == RootChoices.DISCOVERED_OR_RANDOM) {
-            return PickableRoots.atSchool(discoveredAtSchool);
-        }
-        return PickableRoots.starters(currentRoot);
+    public RootOffers {
+        discoveredAtSchool = ImmutableList.copyOf(discoveredAtSchool);
+        startingNow = ImmutableList.copyOf(startingNow);
     }
 
     void write(FriendlyByteBuf buf) {
@@ -46,9 +39,6 @@ public record RootOffers(
     }
 
     private static List<String> readRoots(FriendlyByteBuf buf) {
-        List<String> roots = buf.readCollection(
-                ArrayList::new, FriendlyByteBuf::readUtf
-        );
-        return ImmutableList.copyOf(roots);
+        return buf.readCollection(ArrayList::new, FriendlyByteBuf::readUtf);
     }
 }

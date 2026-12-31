@@ -14,8 +14,8 @@ import java.util.Optional;
 public record JobChangeText(String key, Optional<String> root, String whenKey) {
 
     /** The panel's line: insert a Block of Progress, or pick a root. */
-    public static String promptKey(boolean inserted) {
-        if (inserted) {
+    static String promptKey(boolean hasBlockOfProgress) {
+        if (hasBlockOfProgress) {
             return "menu.unlock_root.click_unlock";
         }
         return "menu.unlock_root.insert_bop";
@@ -25,7 +25,7 @@ public record JobChangeText(String key, Optional<String> root, String whenKey) {
      * @param startingNow the roots whose pick applies at the spend; in
      *                    creative every pick does
      */
-    public static JobChangeText forPick(
+    static JobChangeText forPick(
             String root,
             boolean creative,
             Collection<String> startingNow

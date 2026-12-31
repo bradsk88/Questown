@@ -89,7 +89,7 @@ public class JobChangeConfirmScreen extends CompatContainerScreen<JobChangeConfi
 
     private void requestRootChange(String root) {
         QuestownNetwork.sendToServer(new JobRootChangeMessage(
-                menu.flagPos, menu.villagerUUID, menu.flagBopCount() > 0, root
+                menu.flagPos, menu.villagerUUID, menu.bopSource(), root
         ));
         Minecraft.getInstance().setScreen(null);
     }
@@ -122,14 +122,21 @@ public class JobChangeConfirmScreen extends CompatContainerScreen<JobChangeConfi
         boolean overSlot = UtilClean.isCoordInBox(
                 mouseX, mouseY, bgX + bopSlot.x, bgY + bopSlot.y, 16, 16
         );
-        if (overSlot && source == BopSource.FLAG) {
-            this.showTooltip(Compat.translatable(
+        if (overSlot) {
+            bopSlotTooltip(source).ifPresent(this::showTooltip);
+        }
+    }
+
+    private Optional<Component> bopSlotTooltip(BopSource source) {
+        return switch (source) {
+            case FLAG -> Optional.of(Compat.translatable(
                     "gui.flag_bop.tooltip", menu.flagBopCount()
             ));
-        }
-        if (overSlot && source == BopSource.HAND) {
-            this.showTooltip(Compat.translatable("gui.hand_bop.tooltip"));
-        }
+            case HAND -> Optional.of(
+                    Compat.translatable("gui.hand_bop.tooltip")
+            );
+            case SLOT, NONE -> Optional.empty();
+        };
     }
 
     /** The Block of Progress an empty slot shows: the flag's or the hand's. */
@@ -155,7 +162,7 @@ public class JobChangeConfirmScreen extends CompatContainerScreen<JobChangeConfi
     private void renderRootButtons(RenderContext ctx) {
         rootButtons.forEach((root, b) -> {
             JobChangeText text = JobChangeText.forPick(
-                    root, isCreative(), menu.startingNowRoots()
+                    root, isCreative(), menu.startingNow()
             );
             text.root().ifPresent(r -> ctx.renderItemAndDecorations(
                     VillagerAdvancements.rootIcon(r), b.x + 2, b.y + 2

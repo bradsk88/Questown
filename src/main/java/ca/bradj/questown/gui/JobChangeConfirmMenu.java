@@ -5,6 +5,7 @@ import ca.bradj.questown.core.init.items.ItemsInit;
 import ca.bradj.questown.core.network.OpenVillagerMenuMessage;
 import ca.bradj.questown.jobs.IStatus;
 import ca.bradj.questown.jobs.JobID;
+import ca.bradj.questown.jobs.PickableRoots;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.Container;
@@ -117,58 +118,47 @@ public class JobChangeConfirmMenu extends AbstractTabbedVillagerMenu
         return false;
     }
 
-    /** The roots this menu's change-root tab offers. */
-    public List<String> offeredRoots() {
-        return rootOffers.offered(
-                changeRootTab.rootChoices(), currentRoot()
-        );
+    List<String> offeredRoots() {
+        if (changeRootTab.rootChoices() == RootChoices.DISCOVERED_OR_RANDOM) {
+            return PickableRoots.atSchool(rootOffers.discoveredAtSchool());
+        }
+        return PickableRoots.starters(currentRoot());
     }
 
     /** The roots whose pick changes the job at the spend. */
-    public List<String> startingNowRoots() {
+    List<String> startingNow() {
         return rootOffers.startingNow();
     }
 
-    /** The root of the villager's job when the menu opened. */
+    /** The villager's job when the menu opened. */
+    public JobID currentJob() {
+        return jobId;
+    }
+
     public String currentRoot() {
         return jobId.rootId();
     }
 
-    /**
-     * Where a pick takes its Block of Progress from; see
-     * {@link BopSource#choose}. A school's lectern spends the player's hand
-     * before the flag's pool.
-     *
-     * @param flagOffered true when this panel may spend the flag's pool
-     */
-    public BopSource bopSource(boolean flagOffered) {
+    /** Where a pick takes its Block of Progress from. */
+    public BopSource bopSource() {
         return BopSource.choose(
                 tx.hasBlockOfProgress(),
-                changeRootTab.rootChoices() == RootChoices.DISCOVERED_OR_RANDOM,
-                handHoldsBop(),
-                flagOffered
+                BopSource.spendsHandFirst(changeRootTab.rootChoices()),
+                handBopCount() > 0,
+                flagBop.count() > 0
         );
-    }
-
-    /** The client's view: the flag's pool is on offer when it has any. */
-    public BopSource bopSource() {
-        return bopSource(flagBop.count() > 0);
     }
 
     /** Takes one Block of Progress from the player's main hand. */
     public boolean takeHandBop() {
-        if (!handHoldsBop()) {
+        if (handBopCount() == 0) {
             return false;
         }
         playerInventory.getSelected().shrink(1);
         return true;
     }
 
-    private boolean handHoldsBop() {
-        return handBopCount() > 0;
-    }
-
-    public int handBopCount() {
+    int handBopCount() {
         if (playerInventory == null) {
             return 0;
         }

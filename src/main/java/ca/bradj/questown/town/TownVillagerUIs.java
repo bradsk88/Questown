@@ -492,7 +492,10 @@ public class TownVillagerUIs {
                                 !d.unlockableJobs().isEmpty(),
                                 d.showInventoryTab(),
                                 rootOffers(d.sender(), d.entity()),
-                                JobChangeConfirmMenu.FlagBop.NONE,
+                                flagBopUnlessInventoryShown(
+                                        d.sender(), d.entity(),
+                                        d.showInventoryTab()
+                                ),
                                 d.changeRootTab()
                         ),
                         d.quests(),
@@ -575,7 +578,21 @@ public class TownVillagerUIs {
         return flag != null && flag.wantsJobChangeFrom(e.getJobId());
     }
 
-    /** The flag's Blocks of Progress, for a panel opened from the flag. */
+    /**
+     * The flag's Blocks of Progress for a panel opened from the flag, which
+     * hides the inventory tab; none for a panel opened on the villager.
+     */
+    private static JobChangeConfirmMenu.FlagBop flagBopUnlessInventoryShown(
+            ServerPlayer sender,
+            VisitorMobEntity e,
+            boolean showInventoryTab
+    ) {
+        if (showInventoryTab) {
+            return JobChangeConfirmMenu.FlagBop.NONE;
+        }
+        return flagBop(sender, e);
+    }
+
     private static JobChangeConfirmMenu.FlagBop flagBop(ServerPlayer sender, VisitorMobEntity e) {
         TownFlagBlockEntity flag = e.getFlagPos() == null ? null : TownFlagBlockEntity.getFromPos(sender.getLevel(), e.getFlagPos());
         if (flag == null) {
@@ -622,7 +639,7 @@ public class TownVillagerUIs {
         }
         return new RootOffers(
                 flag.discoveredAtSchool(e.getJobId().rootId()),
-                flag.rootsStartingNow(e.getUUID())
+                flag.startingNow(e.getUUID())
         );
     }
 
@@ -670,7 +687,9 @@ public class TownVillagerUIs {
                         rootOffers(sender, e),
                         !hidesJobChange(sender, e),
                         changeRootTab,
-                        showInventoryTab ? JobChangeConfirmMenu.FlagBop.NONE : flagBop(sender, e)
+                        flagBopUnlessInventoryShown(
+                                sender, e, showInventoryTab
+                        )
                 )
         );
     }

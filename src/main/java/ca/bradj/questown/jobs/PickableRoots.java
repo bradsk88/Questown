@@ -19,10 +19,18 @@ public final class PickableRoots {
             List.of("hunter", "gatherer", "cook");
 
     /**
-     * Sent from a school's lectern: the villager takes a random new root, one
+     * A pick for a random root other than the villager's own, preferring one
      * no villager holds.
      */
     public static final String RANDOM = "random";
+
+    /**
+     * A pick the server accepts.
+     *
+     * @param job the picked root's job; empty for {@link #RANDOM}
+     */
+    public record Pick(Optional<JobID> job) {
+    }
 
     private PickableRoots() {
     }
@@ -34,7 +42,7 @@ public final class PickableRoots {
                 .collect(ImmutableList.toImmutableList());
     }
 
-    public static boolean canPickStarter(
+    private static boolean canPickStarter(
             String root,
             String currentRoot
     ) {
@@ -70,7 +78,7 @@ public final class PickableRoots {
      * A lectern menu takes a school button's root, and only while the school
      * stands, since a lectern menu can outlive its room.
      */
-    public static boolean canPickAtSchool(
+    private static boolean canPickAtSchool(
             String root,
             List<String> discoveredAtSchool,
             boolean townHasSchool
@@ -78,13 +86,37 @@ public final class PickableRoots {
         return townHasSchool && atSchool(discoveredAtSchool).contains(root);
     }
 
-    /** The registered root job with this id, if there is one. */
-    public static Optional<JobID> find(
+    /**
+     * True when a change-root tab offers this root: a school's buttons while
+     * the school stands, else the starters.
+     */
+    public static boolean isOffered(
+            String root,
+            boolean atSchool,
+            String currentRoot,
+            List<String> discoveredAtSchool,
+            boolean townHasSchool
+    ) {
+        if (atSchool) {
+            return canPickAtSchool(root, discoveredAtSchool, townHasSchool);
+        }
+        return canPickStarter(root, currentRoot);
+    }
+
+    /**
+     * The pick for this root: {@link #RANDOM}, or a registered root job.
+     * Empty for any other root.
+     */
+    public static Optional<Pick> resolve(
             String root,
             Collection<JobID> rootJobs
     ) {
+        if (RANDOM.equals(root)) {
+            return Optional.of(new Pick(Optional.empty()));
+        }
         return rootJobs.stream()
                 .filter(j -> j.rootId().equals(root))
-                .findFirst();
+                .findFirst()
+                .map(j -> new Pick(Optional.of(j)));
     }
 }

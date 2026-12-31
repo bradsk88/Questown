@@ -8,7 +8,7 @@ package ca.bradj.questown.gui;
 final class RootButtonGrid {
 
     static final int SIZE = 20;
-    static final int PER_ROW = 7;
+    private static final int PER_ROW = 7;
     private static final int STEP = SIZE + 2;
 
     private RootButtonGrid() {

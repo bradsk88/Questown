@@ -5,11 +5,10 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.List;
-import java.util.Optional;
+
+import static ca.bradj.questown.RootsCsv.root;
 
 class JobChangeTextTest {
-
-    private static final List<String> MINER_STARTS_NOW = List.of("miner");
 
     @ParameterizedTest
     @CsvSource({
@@ -17,43 +16,41 @@ class JobChangeTextTest {
             "true, menu.unlock_root.click_unlock",
     })
     void prompt_asksForABlockOfProgressThenAPick(
-            boolean inserted,
+            boolean hasBlockOfProgress,
             String expectedKey
     ) {
-        Assertions.assertEquals(expectedKey, JobChangeText.promptKey(inserted));
+        Assertions.assertEquals(
+                expectedKey, JobChangeText.promptKey(hasBlockOfProgress)
+        );
     }
 
-    @ParameterizedTest
+    @ParameterizedTest(name = "{0}, creative={1}: {5}")
     @CsvSource({
             "miner, false, menu.unlock_root.pick_root, miner, "
-                    + "menu.unlock_root.when_now",
+                    + "menu.unlock_root.when_now, a quest's root starts now",
             "baker, false, menu.unlock_root.pick_root, baker, "
-                    + "menu.unlock_root.when_morning",
+                    + "menu.unlock_root.when_morning, other roots wait",
             "baker, true, menu.unlock_root.pick_root, baker, "
-                    + "menu.unlock_root.when_now",
+                    + "menu.unlock_root.when_now, creative starts now",
             "random, false, menu.unlock_root.pick_random, '', "
-                    + "menu.unlock_root.when_morning",
+                    + "menu.unlock_root.when_morning, random waits",
             "random, true, menu.unlock_root.pick_random, '', "
-                    + "menu.unlock_root.when_now",
+                    + "menu.unlock_root.when_now, random in creative",
     })
     void pick_namesTheJobAndWhenTheChangeHappens(
             String root,
             boolean creative,
             String expectedKey,
             String expectedRoot,
-            String expectedWhen
+            String expectedWhen,
+            String reason
     ) {
         JobChangeText t = JobChangeText.forPick(
-                root, creative, MINER_STARTS_NOW
+                root, creative, List.of("miner")
         );
 
-        Assertions.assertEquals(expectedKey, t.key());
-        Assertions.assertEquals(
-                expectedRoot.isEmpty()
-                        ? Optional.empty()
-                        : Optional.of(expectedRoot),
-                t.root()
-        );
-        Assertions.assertEquals(expectedWhen, t.whenKey());
+        Assertions.assertEquals(expectedKey, t.key(), reason);
+        Assertions.assertEquals(root(expectedRoot), t.root(), reason);
+        Assertions.assertEquals(expectedWhen, t.whenKey(), reason);
     }
 }

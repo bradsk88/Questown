@@ -1064,7 +1064,6 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         }
         // Tag after adding the arrival's quests, so they count toward the batch.
         qq.getAll().forEach(quest -> quest.setPathBatch(path.batchTag(batch)));
-        // A path's job change gets the promised job and applies at the spend.
         markOnboarding(qq);
         questBatches.add(qq);
         QT.QUESTS_LOGGER.info("Quest path batch posted: {}", path.batchTag(batch));
@@ -1134,7 +1133,6 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
 
         MCQuestBatch qq = q.withRewardUponCompletion(view.makeReward(TutorialTownView.PHASE_MINER));
         provisionArrival(view, qq);
-        // Onboarding-flagged, so the job change gets the promised job.
         markOnboarding(qq);
         questBatches.add(qq);
         QT.QUESTS_LOGGER.debug("Tutorial batch #2.5 (miner) was added to town: {}", qq.toNiceString());
@@ -1287,7 +1285,11 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         view.broadcastMessage("New quests are available! Right-click the town flag to see them.");
     }
 
-    /** Marks a batch's quests as onboarding: they complete on any room that contains the wanted recipe. */
+    /**
+     * Marks a batch's quests as onboarding: they complete on any room that
+     * contains the wanted recipe, and picking a job-change quest's root
+     * starts that job at the spend.
+     */
     private static void markOnboarding(MCQuestBatch batch) {
         for (MCQuest q : batch.getAll()) {
             q.setOnboarding(true);
@@ -1450,7 +1452,6 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         }
 
         MCQuestBatch qq = q.withRewardUponCompletion(view.makeReward(TutorialTownView.PHASE_HUNTER_GATHERER));
-        // Onboarding-flagged, so the job change gets the promised job.
         markOnboarding(qq);
         questBatches.add(qq);
         QT.QUESTS_LOGGER.debug("Tutorial batch #1.5 was added to town: {}", qq.toNiceString());
@@ -2001,7 +2002,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
      * The jobs of the open onboarding job-change quests this villager may
      * complete (unowned ones and its own), oldest first.
      */
-    public ImmutableList<JobID> openOnboardingJobChanges(
+    ImmutableList<JobID> openOnboardingJobChanges(
             VillagerUUID villager
     ) {
         return questBatches.getAll().stream()
@@ -2014,7 +2015,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
     }
 
     /** The roots the town's job-change quests want, complete or not. */
-    public ImmutableSet<String> jobChangeWantedRoots() {
+    ImmutableSet<String> jobChangeWantedRoots() {
         return questBatches.getAll().stream()
                 .filter(q -> q.getType() == Quest.QuestType.JOB_CHANGE)
                 .map(q -> JobID.fromRL(q.getWantedId()).rootId())
