@@ -12,12 +12,12 @@
         {
           "item": "minecraft:wooden_pickaxe",
           "count": 4,
-          "flavor_text": "Craft 4 wooden pickaxes and place them in your store room chest. Each miner carries one."
+          "flavor_text": "Craft 4 wooden pickaxes and place them in your store room chest."
         },
         {
           "loot": "minecraft:coal",
           "count": 3,
-          "flavor_text": "Your miner will dig coal so the furnaces keep running. This completes once they have mined 3."
+          "flavor_text": "Your miner will bring back coal from its trips."
         },
         {
           "room_for_job": "miner/coal",
