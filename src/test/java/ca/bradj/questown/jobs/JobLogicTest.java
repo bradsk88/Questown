@@ -166,11 +166,11 @@ class JobLogicTest {
             return holdsWorkOutput;
         }
 
-        boolean starving = false;
+        boolean hungry = false;
 
         @Override
-        public boolean isStarving() {
-            return starving;
+        public boolean isHungry() {
+            return hungry;
         }
 
         @Override
@@ -296,17 +296,19 @@ class JobLogicTest {
         Assertions.assertFalse(changedJob.get(), "the watchdog re-created the job mid-timer");
     }
 
-    /** A deposit is when a starving villager re-decides. */
+    /** A deposit is when a hungry villager re-decides. */
     @Test
-    void tick_starvingTownieAsksTheBoard_afterADeposit() {
+    void tick_hungryTownieAsksTheBoard_afterADeposit() {
         AtomicBoolean handedOff = new AtomicBoolean();
         TestLogicWorld world = droppingWorld(handedOff);
-        world.starving = true;
+        world.hungry = true;
         TestJobLogic logic = new TestJobLogic(world, DEFINITION);
 
         logic.tickDropping(new JobID("hunter", "sword"));
 
-        Assertions.assertTrue(handedOff.get(), "a starving townie should re-decide after a deposit");
+        Assertions.assertTrue(
+                handedOff.get(), "a hungry townie re-decides after a deposit"
+        );
     }
 
     @Test
@@ -320,10 +322,10 @@ class JobLogicTest {
     }
 
     @Test
-    void tick_starvingDinerCarriesOn_afterADeposit() {
+    void tick_hungryDinerCarriesOn_afterADeposit() {
         AtomicBoolean handedOff = new AtomicBoolean();
         TestLogicWorld world = droppingWorld(handedOff);
-        world.starving = true;
+        world.hungry = true;
         TestJobLogic logic = new TestJobLogic(world, DEFINITION);
 
         logic.tickDropping(new JobID("hunter", "dining"));

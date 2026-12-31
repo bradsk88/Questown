@@ -368,6 +368,11 @@ public class TownVillagerHandles {
             }
 
             @Override
+            public boolean isHungry(@Nullable VillagerUUID vuid) {
+                return villagerHandle.delegate.isHungry(getUUID(vuid));
+            }
+
+            @Override
             public void setStarving(
                     @Nullable VillagerUUID vuid,
                     boolean b

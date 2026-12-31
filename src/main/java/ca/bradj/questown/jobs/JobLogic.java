@@ -50,7 +50,7 @@ public class JobLogic<EXTRA, TOWN, POS> {
         /** The villager holds work output, which it takes to storage before the job hands off. */
         boolean holdsWorkOutput();
 
-        boolean isStarving();
+        boolean isHungry();
 
         void tryGetSupplies();
 
@@ -147,7 +147,7 @@ public class JobLogic<EXTRA, TOWN, POS> {
 
         if (status.isDroppingLoot() && worldBeforeTick.tryDropLoot()) {
             this.workSpot = null;
-            redecideIfStarving(worldBeforeTick, entityCurrentJob);
+            redecideIfHungry(worldBeforeTick, entityCurrentJob);
             return;
         }
 
@@ -260,7 +260,7 @@ public class JobLogic<EXTRA, TOWN, POS> {
 
         if (status.isDroppingLoot() && worldBeforeTick.tryDropLoot()) {
             this.workSpot = null;
-            redecideIfStarving(worldBeforeTick, entityCurrentJob);
+            redecideIfHungry(worldBeforeTick, entityCurrentJob);
             return;
         }
 
@@ -340,12 +340,15 @@ public class JobLogic<EXTRA, TOWN, POS> {
         return WithReason.unformatted(wrappingUp, "If worked");
     }
 
-    /** A deposit is when a starving villager re-decides, so it goes to eat. A diner is already eating. */
-    private void redecideIfStarving(
+    /**
+     * A deposit is when a hungry villager re-decides, so it goes to eat. A
+     * diner is already eating.
+     */
+    private void redecideIfHungry(
             JLWorld<EXTRA, TOWN, POS> world,
             JobID currentJob
     ) {
-        if (!world.isStarving() || DiningStages.isDiner(currentJob)) {
+        if (!world.isHungry() || DiningStages.isDiner(currentJob)) {
             return;
         }
         world.changeToNextJob();

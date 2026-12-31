@@ -1243,7 +1243,9 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
         }
 
         if (villagerHandle.isReadyForDowntime(ownerVUID, tick) && !DowntimeWork.matches(currentJob)
-                && DiningStages.downtimeMayInterrupt(currentJob, villagerHandle.isStarving(ownerVUID))) {
+                && DiningStages.downtimeMayInterrupt(
+                        currentJob, villagerHandle.isHungry(ownerVUID)
+                )) {
             changeJob.accept("ready-for-downtime", DowntimeWork.getIdForRoot(currentJob.rootId()));
             return true;
         }
@@ -1253,15 +1255,14 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
             return true;
         }
 
-        // A starving villager that hasn't just given up on dining starts the diner chain.
-        if (villagerHandle.isStarving(ownerVUID) && !villagerHandle.gaveUpDiningRecently(ownerVUID)) {
+        boolean hungry = villagerHandle.isHungry(ownerVUID);
+        if (hungry && !villagerHandle.gaveUpDiningRecently(ownerVUID)) {
             String rid = currentJob.rootId();
             ResourceLocation diningRoom = DinerWork.asWork(rid).baseRoom;
             boolean hasDiningRoom = !roomsHandle.getRoomsMatching(diningRoom).isEmpty();
-            // Still starving on the way out of a diner: try the next one.
             JobID diner = DiningStages.next(currentJob, hasDiningRoom);
             if (diner != null) {
-                changeJob.accept("starving-diner-stage", diner);
+                changeJob.accept("hungry-diner-stage", diner);
                 return true;
             }
         }
@@ -1306,7 +1307,8 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
             return true;
         }
         // A diner that has eaten and has no work relaxes.
-        if (DiningStages.isDiner(currentJob) && !villagerHandle.isStarving(ownerVUID)) {
+        boolean ate = !villagerHandle.isHungry(ownerVUID);
+        if (DiningStages.isDiner(currentJob) && ate) {
             changeJob.accept("diner-ate", DowntimeWork.getIdForRoot(currentJob.rootId()));
             return true;
         }

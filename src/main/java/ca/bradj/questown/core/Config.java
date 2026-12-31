@@ -81,6 +81,7 @@ public class Config {
     public static final ConfigValue<Long> MAX_TICKS_WITHOUT_SUPPLIES;
     public static final ConfigValue<Long> MAX_STICK_TICKS_WITH_TARGET;
     public static final ConfigValue<Integer> BASE_FULLNESS;
+    public static final ConfigValue<Integer> HUNGRY_FULLNESS;
     public static final ConfigValue<Boolean> HUNGER_ENABLED;
     public static final ConfigValue<Long> BLOCK_CLAIMS_TICK_LIMIT;
     public static final ConfigValue<Long> MAX_TICKS_WITHOUT_DINING_TABLE;
@@ -269,6 +270,10 @@ public class Config {
                 "The amount of fullness that a typical villager starts with. Fullness ticks down throughout the day. " +
                         "When it reaches zero, the villager will seek out food."
         ).defineInRange("BaseFullnessV3", 5000, 1, 24000);
+        HUNGRY_FULLNESS = BUILDER.comment(
+                "Villagers at or below this fullness go to eat the next " +
+                        "time they choose a job. At zero they are starving."
+        ).defineInRange("HungryFullness", 1000, 0, 24000);
         HUNGER_ENABLED = BUILDER.comment(
                 "Enables a hunger system. Villagers will get more hungry throughout the day and, upon reaching zero, will switch their job to \"dining\" and seek out a dining room to eat in."
         ).define("HungerEnabledV3", true);

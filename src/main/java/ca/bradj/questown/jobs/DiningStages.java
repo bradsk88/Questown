@@ -5,7 +5,10 @@ import ca.bradj.questown.jobs.declarative.DinerWork;
 import ca.bradj.questown.jobs.declarative.meta.DinerRawFoodWork;
 import org.jetbrains.annotations.Nullable;
 
-/** Which diner a starving villager starts next: one that left a diner still hungry moves down a stage (table, no table, raw food). */
+/**
+ * Which diner a hungry villager starts next: one that left a diner still
+ * hungry moves down a stage (table, no table, raw food).
+ */
 public final class DiningStages {
 
     private DiningStages() {
@@ -25,9 +28,12 @@ public final class DiningStages {
         };
     }
 
-    /** Whether the board may send this villager to downtime. A starving diner moves down a stage instead. */
-    public static boolean downtimeMayInterrupt(JobID current, boolean starving) {
-        return !(starving && isDiner(current));
+    /**
+     * Whether the board may send this villager to downtime. A hungry diner
+     * moves down a stage instead.
+     */
+    public static boolean downtimeMayInterrupt(JobID current, boolean hungry) {
+        return !(hungry && isDiner(current));
     }
 
     public static boolean isDiner(JobID job) {

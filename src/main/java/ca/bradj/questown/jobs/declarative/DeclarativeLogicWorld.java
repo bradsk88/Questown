@@ -35,7 +35,7 @@ public class DeclarativeLogicWorld<POS, HELD_ITEM, ROOM extends Room> implements
         // Owner info
         UUID getOwnerUUID();
 
-        boolean isOwnerStarving();
+        boolean isOwnerHungry();
         JobID getJobId();
 
         // Special rules
@@ -140,8 +140,8 @@ public class DeclarativeLogicWorld<POS, HELD_ITEM, ROOM extends Room> implements
     }
 
     @Override
-    public boolean isStarving() {
-        return deps.isOwnerStarving();
+    public boolean isHungry() {
+        return deps.isOwnerHungry();
     }
 
     @Override

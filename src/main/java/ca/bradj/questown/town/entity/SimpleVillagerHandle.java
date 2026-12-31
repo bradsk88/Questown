@@ -96,6 +96,7 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
     public void toggleHunger() {
         configs = new Configs(
                 configs.baseFullness,
+                configs.hungryFullness,
                 !configs.hungerEnabled,
                 configs.flagTickInterval,
                 configs.normalBedHealMultiplier,
@@ -113,6 +114,7 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
 
     public record Configs(
             int baseFullness,
+            int hungryFullness,
             boolean hungerEnabled,
             long flagTickInterval,
             double normalBedHealMultiplier,
@@ -230,7 +232,7 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
         int base = configs.baseFullness;
         BiConsumer<Integer, ENTITY> then = (newVal, e) -> {
             logHunger("Updating hunger level to {} for {}", newVal, UtilClean.truncateMiddle(delegator.getUUID(e)));
-            if (newVal <= 0 && Math.abs(newVal) % 10 == 0) {
+            if (newVal <= configs.hungryFullness && newVal % 10 == 0) {
                 logHunger("Broadcasting starving status for {}", UtilClean.truncateMiddle(delegator.getUUID(e)));
                 hungryListeners.forEach(l -> l.accept(e));
             }
@@ -602,6 +604,15 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
             return false;
         }
         return UtilClean.getOrDefault(starving, vuid, false);
+    }
+
+    /** Wants a meal: starving, or at or below the hungry fullness. */
+    public boolean isHungry(@Nullable UUID vuid) {
+        if (!configs.hungerEnabled) {
+            return false;
+        }
+        int now = UtilClean.getOrDefault(fullness, vuid, configs.baseFullness);
+        return isStarving(vuid) || now <= configs.hungryFullness;
     }
 
     public void setStarving(

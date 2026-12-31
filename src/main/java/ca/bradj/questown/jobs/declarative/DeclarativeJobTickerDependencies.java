@@ -520,8 +520,9 @@ public class DeclarativeJobTickerDependencies implements
             }
 
             @Override
-            public boolean isOwnerStarving() {
-                return town.getVillagerHandle().isStarving(VillagerUUID.from(job.getOwnerUUID()));
+            public boolean isOwnerHungry() {
+                VillagerUUID owner = VillagerUUID.from(job.getOwnerUUID());
+                return town.getVillagerHandle().isHungry(owner);
             }
 
             @Override

@@ -50,6 +50,7 @@ public final class TownVillagerHandle {
     TownVillagerHandle() {
         SimpleVillagerHandle.Configs config = new SimpleVillagerHandle.Configs(
                 Compat.configGet(Config.BASE_FULLNESS).get(),
+                Compat.configGet(Config.HUNGRY_FULLNESS).get(),
                 Compat.configGet(Config.HUNGER_ENABLED).get(),
                 Compat.configGet(Config.FLAG_TICK_INTERVAL).get(),
                 Compat.configGet(Config.NORMAL_BED_HEAL_MULTIPLIER).get(),
@@ -617,6 +618,10 @@ public final class TownVillagerHandle {
 
     public boolean isStarving(@Nullable VillagerUUID vuid) {
         return delegate.isStarving(getUuid(vuid));
+    }
+
+    public boolean isHungry(@Nullable VillagerUUID vuid) {
+        return delegate.isHungry(getUuid(vuid));
     }
 
     public boolean gaveUpDiningRecently(@Nullable VillagerUUID vuid) {

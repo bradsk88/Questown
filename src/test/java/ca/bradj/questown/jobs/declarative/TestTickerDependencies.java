@@ -504,7 +504,7 @@ public class TestTickerDependencies implements
             }
 
             @Override
-            public boolean isOwnerStarving() {
+            public boolean isOwnerHungry() {
                 return false;
             }
 

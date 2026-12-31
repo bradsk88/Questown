@@ -215,7 +215,7 @@ public class IntegrationTestWorld implements JobLogic.JLWorld<Void, Boolean, Pos
     }
 
     @Override
-    public boolean isStarving() {
+    public boolean isHungry() {
         return false;
     }
 
