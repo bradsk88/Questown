@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import static ca.bradj.questown.town.quests.Quest.QuestStatus.ACTIVE;
+import static ca.bradj.questown.town.quests.Quest.QuestStatus.COMPLETED;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class QuestOrdinalsTest {
@@ -42,5 +44,39 @@ class QuestOrdinalsTest {
         TestQuest done = TestQuest.standalone(VillagerUUID.from(UUID.randomUUID()), 1, Quest.QuestStatus.COMPLETED);
         TestQuest open = room(1);
         assertEquals(2, QuestOrdinals.of(List.of(done, open)).get(open));
+    }
+
+    @Test
+    void completedUpgradeKeepsItsOldRoomsNumberSoTheNextOneIsNumberTwo() {
+        VillagerUUID owner = VillagerUUID.from(UUID.randomUUID());
+        TestQuest upgraded = TestQuest.upgrade(owner, 2, 1, COMPLETED);
+        TestQuest open = room(1);
+        Map<TestQuest, Integer> ordinals =
+                QuestOrdinals.of(List.of(upgraded, open));
+        assertEquals(2, ordinals.get(open));
+        assertEquals(1, ordinals.get(upgraded));
+    }
+
+    @Test
+    void roomPostedBeforeTheUpgradeStaysNumberTwoBecauseItsOldRoomCameFirst() {
+        VillagerUUID owner = VillagerUUID.from(UUID.randomUUID());
+        TestQuest open = room(1);
+        TestQuest upgraded = TestQuest.upgrade(owner, 2, 1, COMPLETED);
+        TestQuest later = room(1);
+        Map<TestQuest, Integer> ordinals =
+                QuestOrdinals.of(List.of(open, upgraded, later));
+        assertEquals(2, ordinals.get(open));
+        assertEquals(3, ordinals.get(later));
+    }
+
+    @Test
+    void openUpgradeTakesNoNumberBecauseItsOldRoomQuestStillStands() {
+        VillagerUUID owner = VillagerUUID.from(UUID.randomUUID());
+        TestQuest done = TestQuest.standalone(owner, 1, COMPLETED);
+        TestQuest upgrade = TestQuest.upgrade(owner, 2, 1, ACTIVE);
+        TestQuest open = room(1);
+        Map<TestQuest, Integer> ordinals =
+                QuestOrdinals.of(List.of(done, upgrade, open));
+        assertEquals(2, ordinals.get(open));
     }
 }
