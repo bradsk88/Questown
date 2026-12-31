@@ -1581,13 +1581,17 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         questBatches.markRecipeAsComplete(room, q);
     }
 
-    /** Whether {@code room} is already used for a quest wanting {@code q}: a room completes only one quest per recipe. */
+    /**
+     * Whether {@code room} is already used for a quest wanting {@code q}, or
+     * for an upgrade converted from one: a room completes only one quest per
+     * recipe.
+     */
     boolean isClaimedFor(MCRoom room, ResourceLocation q) {
         if (SpecialQuests.EMPTY_ROOM.equals(q)) {
             return isClaimedByACompletedQuest(room);
         }
         return questBatches.getAll().stream()
-                .filter(done -> q.equals(done.getWantedId()))
+                .filter(done -> done.standsFor(q))
                 .map(Quest::completedOn)
                 .anyMatch(r -> r != null && r.yCoord == room.yCoord && r.doorPos.equals(room.doorPos));
     }
