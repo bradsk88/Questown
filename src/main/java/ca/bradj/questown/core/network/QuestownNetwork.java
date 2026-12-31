@@ -23,7 +23,7 @@ public final class QuestownNetwork {
 
     @Nullable
     private static Channel channel;
-    private static int registeredTypes;
+    private static int registeredCount;
 
     private QuestownNetwork() {
     }
@@ -82,6 +82,13 @@ public final class QuestownNetwork {
         // New packets go last: ids follow registration order, so inserting one renumbers the rest.
         register(Channel.Direction.TO_CLIENT, OpenPathsComingSoonMessage.class, OpenPathsComingSoonMessage::encode, OpenPathsComingSoonMessage::decode, OpenPathsComingSoonMessage::handle);
         register(
+                Channel.Direction.TO_CLIENT,
+                SyncBopDepositsMessage.class,
+                SyncBopDepositsMessage::encode,
+                SyncBopDepositsMessage::decode,
+                SyncBopDepositsMessage::handle
+        );
+        register(
                 Channel.Direction.TO_SERVER,
                 OpenSchoolPickMessage.class,
                 OpenSchoolPickMessage::encode,
@@ -90,7 +97,7 @@ public final class QuestownNetwork {
         );
         QT.LOGGER.info(
                 "[questown] network ready: {} message types registered",
-                registeredTypes
+                registeredCount
         );
     }
 
@@ -105,7 +112,7 @@ public final class QuestownNetwork {
                 .encoder(encoder)
                 .decoder(decoder)
                 .handler(handler);
-        registeredTypes++;
+        registeredCount++;
     }
 
     public static Channel channel() {
