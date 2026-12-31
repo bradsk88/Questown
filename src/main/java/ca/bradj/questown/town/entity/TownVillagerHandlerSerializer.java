@@ -101,11 +101,15 @@ public class TownVillagerHandlerSerializer {
                 fullness, moodEffects, damage, unlockedJobs, knownJobs, experience, level, pending,
                 guaranteedRoots, preRolls, displayNumbers, highestDisplayNumber
         );
-        villagerHandle.restoreBlockOfProgress(readBlockOfProgressLatches(compound));
+        villagerHandle.restoreBlockOfProgress(
+                deserializeBlockOfProgressLatches(compound)
+        );
     }
 
-    /** Saves with no latches (older saves too) read as no villager holding one. */
-    ImmutableMap<UUID, Boolean> readBlockOfProgressLatches(CompoundTag compound) {
+    /** A save with no latches reads as no villager holding one. */
+    ImmutableMap<UUID, Boolean> deserializeBlockOfProgressLatches(
+            CompoundTag compound
+    ) {
         return deserializeMap(
                 compound,
                 NBT_BOP_LATCHES,
@@ -113,7 +117,7 @@ public class TownVillagerHandlerSerializer {
         );
     }
 
-    void writeBlockOfProgressLatches(
+    void serializeBlockOfProgressLatches(
             CompoundTag compound,
             Map<UUID, Boolean> latches
     ) {
@@ -227,7 +231,7 @@ public class TownVillagerHandlerSerializer {
                 compound, NBT_PRE_ROLL_ROOTS, villagerHandle.getPreRolls(),
                 (CompoundTag t, JobID j) -> t.put(NBT_VALUE, JobID.toTag(j))
         );
-        writeBlockOfProgressLatches(
+        serializeBlockOfProgressLatches(
                 compound,
                 villagerHandle.getBlockOfProgressLatches()
         );
