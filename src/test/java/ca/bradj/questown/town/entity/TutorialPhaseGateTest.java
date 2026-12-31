@@ -19,10 +19,15 @@ import net.minecraft.server.Bootstrap;
 import net.minecraft.world.item.Items;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -474,25 +479,50 @@ class TutorialPhaseGateTest {
         return quests;
     }
 
-    @Test
-    void cookBatchKitchenQuest_asksForARoomOfItsOwn() {
-        TownQuests quests = questsAtPhase2_5();
+    private static Stream<Arguments> kitchenQuestBatches() {
+        return Stream.of(
+                Arguments.of(
+                        "cook batch",
+                        (Function<TutorialPhaseGateTest, TownQuests>)
+                                TutorialPhaseGateTest::questsAtPhase2_5,
+                        "The cook needs a kitchen. Place a furnace in a room "
+                                + "of its own and register the door."
+                ),
+                Arguments.of(
+                        "baker batch",
+                        (Function<TutorialPhaseGateTest, TownQuests>)
+                                TutorialPhaseGateTest::questsWithCrafterDone,
+                        "Your baker needs a kitchen. Place a furnace in a room "
+                                + "of its own and register the door."
+                )
+        );
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("kitchenQuestBatches")
+    void kitchenQuest_asksForARoomOfItsOwn_becauseARoomAnotherQuestClaimsCannotCompleteIt(
+            String batchName,
+            Function<TutorialPhaseGateTest, TownQuests> questsBeforeBatch,
+            String expectedFlavorText
+    ) {
+        TownQuests quests = questsBeforeBatch.apply(this);
         TestTutorialTownView view = TestTutorialTownView.builder()
                 .villagerCount(3)
                 .build();
 
         quests.addTutorialBatches(view);
 
-        ResourceLocation kitchenSmall = new ResourceLocation("questown", "kitchen_small");
-        MCQuest kitchen = quests.questBatches.getAll().stream()
+        MCQuest kitchen = newestRoomQuestFor(quests, "kitchen_small");
+        assertEquals(expectedFlavorText, kitchen.getFlavorText());
+    }
+
+    private static MCQuest newestRoomQuestFor(TownQuests quests, String roomId) {
+        ResourceLocation room = new ResourceLocation("questown", roomId);
+        return quests.questBatches.getAll().stream()
                 .filter(q -> q.getType() == Quest.QuestType.ROOM
-                        && kitchenSmall.equals(q.getWantedId()))
-                .findFirst()
+                        && room.equals(q.getWantedId()))
+                .reduce((older, newer) -> newer)
                 .orElseThrow();
-        assertEquals(
-                "The cook needs a kitchen. Place a furnace in a room of its own and register the door.",
-                kitchen.getFlavorText()
-        );
     }
 
     @Test
