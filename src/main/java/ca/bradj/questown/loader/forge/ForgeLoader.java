@@ -205,15 +205,21 @@ public final class ForgeLoader implements LoaderApi {
         return new ForgeItemHandler(new InvWrapper(inv));
     }
 
+    /**
+     * The item handler of {@code o}. A block entity without one (an ender
+     * chest) is a normal answer and is not logged.
+     */
     @Nullable
     private IItemHandler handler(Object o) {
         if (o instanceof IItemHandler ih) {
             return ih;
         }
-        IItemHandler h = null;
         if (o instanceof BlockEntity be) {
-            h = be.getCapability(ForgeCapabilities.ITEM_HANDLER).resolve().orElse(null);
-        } else if (o instanceof Entity e) {
+            return be.getCapability(ForgeCapabilities.ITEM_HANDLER)
+                    .resolve().orElse(null);
+        }
+        IItemHandler h = null;
+        if (o instanceof Entity e) {
             h = e.getCapability(ForgeCapabilities.ITEM_HANDLER).resolve().orElse(null);
         }
         if (h == null) {
