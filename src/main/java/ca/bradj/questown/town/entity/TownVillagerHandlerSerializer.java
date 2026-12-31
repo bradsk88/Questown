@@ -101,6 +101,28 @@ public class TownVillagerHandlerSerializer {
                 fullness, moodEffects, damage, unlockedJobs, knownJobs, experience, level, pending,
                 guaranteedRoots, preRolls, displayNumbers, highestDisplayNumber
         );
+        villagerHandle.restoreBlockOfProgress(readBlockOfProgressLatches(compound));
+    }
+
+    /** Saves with no latches (older saves too) read as no villager holding one. */
+    ImmutableMap<UUID, Boolean> readBlockOfProgressLatches(CompoundTag compound) {
+        return deserializeMap(
+                compound,
+                NBT_BOP_LATCHES,
+                t -> ((CompoundTag) t).getBoolean(NBT_VALUE)
+        );
+    }
+
+    void writeBlockOfProgressLatches(
+            CompoundTag compound,
+            Map<UUID, Boolean> latches
+    ) {
+        serializeMap(
+                compound,
+                NBT_BOP_LATCHES,
+                latches,
+                (t, latched) -> t.putBoolean(NBT_VALUE, latched)
+        );
     }
 
     private <X> ImmutableMap<UUID, X> deserializeMap(
@@ -205,7 +227,10 @@ public class TownVillagerHandlerSerializer {
                 compound, NBT_PRE_ROLL_ROOTS, villagerHandle.getPreRolls(),
                 (CompoundTag t, JobID j) -> t.put(NBT_VALUE, JobID.toTag(j))
         );
-        serializeMap(compound, NBT_BOP_LATCHES, villagerHandle.getBlockOfProgressLatches(), simpleBool);
+        writeBlockOfProgressLatches(
+                compound,
+                villagerHandle.getBlockOfProgressLatches()
+        );
         serializeMap(compound, NBT_DISPLAY_NUMBERS, villagerHandle.getDisplayNumbers(), simpleInt);
         compound.putInt(NBT_DISPLAY_HIGHEST, villagerHandle.getHighestDisplayNumber());
         return compound;

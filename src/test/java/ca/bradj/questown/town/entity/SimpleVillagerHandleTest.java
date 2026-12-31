@@ -10,11 +10,16 @@ import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
 import net.minecraft.SharedConstants;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtIo;
 import net.minecraft.server.Bootstrap;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiConsumer;
@@ -311,19 +316,56 @@ class SimpleVillagerHandleTest {
         Assertions.assertTrue(line.endsWith(", 2]"), line);
     }
 
-    // The earned Block of Progress latch survives a save and load.
+    // The earned Block of Progress latch survives a save to disk and a load.
     @Test
-    public void blockOfProgressLatch_survivesSaveAndLoad() {
-        TestDelegator t = new TestDelegator();
+    public void blockOfProgressLatch_survivesSaveAndLoad() throws IOException {
         UUID villager = UUID.randomUUID();
-        SimpleVillagerHandle<String, UUID> before = handleFor(t, villager);
+        SimpleVillagerHandle<String, UUID> before = handleFor(
+                new TestDelegator(), villager
+        );
         before.addExperience(villager, 1_000_000);
         Assertions.assertTrue(before.hasBlockOfProgress(villager));
+        TownVillagerHandlerSerializer serializer =
+                new TownVillagerHandlerSerializer();
+        CompoundTag saved = new CompoundTag();
+        serializer.writeBlockOfProgressLatches(
+                saved, before.getBlockOfProgressLatches()
+        );
 
-        SimpleVillagerHandle<String, UUID> after = handleFor(new TestDelegator(), villager);
-        after.restoreBlockOfProgress(before.getBlockOfProgressLatches());
+        CompoundTag loaded = writtenToDiskAndReadBack(saved);
+        SimpleVillagerHandle<String, UUID> after = handleFor(
+                new TestDelegator(), villager
+        );
+        after.restoreBlockOfProgress(
+                serializer.readBlockOfProgressLatches(loaded)
+        );
 
         Assertions.assertTrue(after.hasBlockOfProgress(villager));
+    }
+
+    // A save made before latches were saved loads with no latch held.
+    @Test
+    public void blockOfProgressLatch_saveWithoutLatches_loadsNoneHeld() {
+        UUID villager = UUID.randomUUID();
+        SimpleVillagerHandle<String, UUID> handle = handleFor(
+                new TestDelegator(), villager
+        );
+
+        handle.restoreBlockOfProgress(
+                new TownVillagerHandlerSerializer()
+                        .readBlockOfProgressLatches(new CompoundTag())
+        );
+
+        Assertions.assertFalse(handle.hasBlockOfProgress(villager));
+    }
+
+    private static CompoundTag writtenToDiskAndReadBack(CompoundTag tag)
+            throws IOException {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        NbtIo.writeCompressed(tag, bytes);
+        return NbtIo.readCompressed(
+                new ByteArrayInputStream(bytes.toByteArray())
+        );
     }
 
     // A level-up marks the flag changed, so it saves.
