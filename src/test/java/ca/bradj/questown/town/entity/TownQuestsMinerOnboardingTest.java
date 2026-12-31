@@ -211,8 +211,8 @@ class TownQuestsMinerOnboardingTest {
     }
 
     /**
-     * A path tag would make VillageGrowthExecutor's pathStarterPosted
-     * check, which ends a Goal.FORK run, fire at the miner beat.
+     * The miner beat is onboarding, not a curated path, so none of its
+     * quests may carry a path tag.
      */
     @Test
     void minerBatch_paysTheMinersOwnReward_andCarriesNoPathTag() {
@@ -231,7 +231,10 @@ class TownQuestsMinerOnboardingTest {
                 .allMatch(q -> q.pathBatch().isEmpty()));
     }
 
-    /** The gate finds a posted beat by its job change's job. */
+    /**
+     * TownQuests.minerBeatPosted finds a posted beat by its job change's
+     * job.
+     */
     @Test
     void theMinerFile_namesTheJobTheGateLooksFor() {
         QuestPath.Batch batch = OnboardingFilesOnDisk.file(
@@ -242,7 +245,7 @@ class TownQuestsMinerOnboardingTest {
                 List.of(rootSlashJob(TownQuests.ONBOARDING_MINER_JOB)),
                 batch.quests().stream()
                         .filter(s -> s.kind() == QuestPath.Kind.JOB_CHANGE
-                                || s.kind() == QuestPath.Kind.JOB_ROOM)
+                                || s.kind() == QuestPath.Kind.ROOM_FOR_JOB)
                         .map(QuestPath.Step::id)
                         .distinct()
                         .toList()
@@ -255,9 +258,7 @@ class TownQuestsMinerOnboardingTest {
 
     @Test
     void theMinerFile_isAnArrivalBatch_soTheNewVillagerIsProvisionedFor() {
-        QuestPath beat = OnboardingFilesOnDisk.file(
-                OnboardingPaths.MINER_ID
-        );
+        QuestPath beat = OnboardingFilesOnDisk.file(OnboardingPaths.MINER_ID);
 
         assertTrue(beat.batches().get(0).arrival());
     }

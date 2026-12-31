@@ -37,7 +37,7 @@ final class OnboardingFilesOnDisk {
         return get(id).orElseThrow();
     }
 
-    private static Optional<QuestPath> get(String id) {
+    static Optional<QuestPath> get(String id) {
         return all().stream().filter(p -> p.id().equals(id)).findFirst();
     }
 

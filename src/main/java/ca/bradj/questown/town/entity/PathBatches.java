@@ -20,9 +20,7 @@ final class PathBatches {
 
     /**
      * The batch's quests in file order, each job change led by its school
-     * quest unless the town already has one, then an arrival batch's room
-     * quests. Every quest is onboarding-flagged, so a job change gets the
-     * promised job when a Block of Progress is spent on the villager.
+     * quest unless the town already has one.
      */
     static MCQuestBatch build(
             TutorialTownView view,
@@ -39,14 +37,7 @@ final class PathBatches {
             }
             q.addNewQuest(quest(view, batchUUID, s));
         }
-        MCQuestBatch qq = q.withRewardUponCompletion(
-                view.makeReward(rewardPhase)
-        );
-        if (batch.arrival()) {
-            TownQuests.provisionArrival(view, qq);
-        }
-        TownQuests.markOnboarding(qq);
-        return qq;
+        return q.withRewardUponCompletion(view.makeReward(rewardPhase));
     }
 
     static void revealSkills(TutorialTownView view, QuestPath.Batch batch) {
@@ -86,7 +77,7 @@ final class PathBatches {
     ) {
         return switch (s.kind()) {
             case ROOM -> MCQuest.standalone(batchUUID, null, location(s));
-            case JOB_ROOM -> jobRoom(view, batchUUID, job(s));
+            case ROOM_FOR_JOB -> roomForJob(view, batchUUID, job(s));
             case JOB_CHANGE -> jobChange(batchUUID, job(s));
             case ITEM -> MCQuest.item(batchUUID, null, location(s), s.count());
             case LOOT -> MCQuest.loot(batchUUID, null, location(s), s.count());
@@ -97,7 +88,7 @@ final class PathBatches {
         };
     }
 
-    private static MCQuest jobRoom(
+    private static MCQuest roomForJob(
             TutorialTownView view,
             UUID batchUUID,
             JobID job
