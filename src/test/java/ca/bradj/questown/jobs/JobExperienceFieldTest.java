@@ -87,7 +87,9 @@ class JobExperienceFieldTest {
                 declared.put(name, job.get("experience"));
             }
         }
-        Assertions.assertEquals(10, declared.size(), "cook and baker job files");
+        Assertions.assertEquals(
+                10, declared.size(), "cook and baker job files"
+        );
         declared.forEach((name, xp) -> {
             int want = COOK_SUPPORT_STEPS.contains(name) ? 0 : 200;
             Assertions.assertTrue(xp != null && xp.getAsInt() == want, name + " declares experience " + want + ", got " + xp);

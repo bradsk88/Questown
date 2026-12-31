@@ -62,7 +62,6 @@ public class FirstHunterRawFoodRule extends JobPhaseModifier {
         return rawFoodLootQuestActive(flag);
     }
 
-    /** Any raw food in {@code #questown:villager_simple_furnace_food_raw} closes the raw-food quest. */
     private static boolean isRawFood(ItemStack stack) {
         return stack.is(TagsInit.Items.VILLAGER_SIMPLE_FURNACE_FOOD_RAW);
     }
