@@ -4,7 +4,6 @@ import ca.bradj.questown.core.UtilClean;
 import ca.bradj.questown.core.init.items.ItemsInit;
 import ca.bradj.questown.core.network.JobRootChangeMessage;
 import ca.bradj.questown.core.network.QuestownNetwork;
-import ca.bradj.questown.gui.villager.advancements.VillagerAdvancements;
 import ca.bradj.questown.jobs.PickableRoots;
 import ca.bradj.questown.mc.Compat;
 import net.minecraft.client.Minecraft;
@@ -164,9 +163,9 @@ public class JobChangeConfirmScreen extends CompatContainerScreen<JobChangeConfi
             JobChangeText text = JobChangeText.forPick(
                     root, isCreative(), menu.startingNow()
             );
-            text.root().ifPresent(r -> ctx.renderItemAndDecorations(
-                    VillagerAdvancements.rootIcon(r), b.x + 2, b.y + 2
-            ));
+            text.root().flatMap(menu::rootIcon).ifPresent(
+                    icon -> Ingredients.render(ctx, icon, b.x + 2, b.y + 1)
+            );
             if (b.isHoveredOrFocused()) {
                 this.showTooltip(pickTooltip(text));
             }

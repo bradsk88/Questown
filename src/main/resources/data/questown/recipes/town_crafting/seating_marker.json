@@ -5,5 +5,6 @@
     "item": "questown:seating_marker_block"
   },
   "past_onboarding_only": true,
+  "waits_for_a_room_that_needs_it": true,
   "hint": "menu.flag_crafting.seating_marker_hint"
 }

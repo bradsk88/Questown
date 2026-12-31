@@ -1,5 +1,6 @@
 package ca.bradj.questown.town.rooms;
 
+import ca.bradj.questown.blocks.WholeBeds;
 import ca.bradj.questown.core.Config;
 import ca.bradj.questown.town.WallDetection;
 import ca.bradj.questown.town.entity.TownRooms;
@@ -14,6 +15,7 @@ import ca.bradj.roomrecipes.recipes.ActiveRecipes;
 import ca.bradj.roomrecipes.recipes.RecipeDetection;
 import ca.bradj.roomrecipes.serialization.MCRoom;
 import com.google.common.collect.ImmutableMap;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -111,11 +113,8 @@ public class MultiLevelRoomDetector {
 
         if (!roomsToScan.isEmpty()) {
             RoomWithlevel room = roomsToScan.remove();
-            Optional<RoomRecipeMatches<MCRoom>> recipe = RecipeDetection.getActiveRecipes(
-                    level,
-                    room.room,
-                    false
-            );
+            Optional<RoomRecipeMatches<MCRoom>> recipe =
+                    removeLoneBedHalvesThenDetectRecipes(room.room);
             ActiveRecipes<MCRoom, RoomRecipeMatch<MCRoom>> rs = recipes.apply(room.scanLevel);
             rs.update(
                     room.room,
@@ -126,6 +125,25 @@ public class MultiLevelRoomDetector {
         }
 
         return false;
+    }
+
+    private Optional<RoomRecipeMatches<MCRoom>>
+    removeLoneBedHalvesThenDetectRecipes(MCRoom room) {
+        Optional<RoomRecipeMatches<MCRoom>> recipe = detectRecipes(room);
+        if (recipe.isEmpty()) {
+            return recipe;
+        }
+        Collection<BlockPos> roomBlocks = recipe.get()
+                                                .getContainedBlocks()
+                                                .keySet();
+        if (!WholeBeds.removeLoneHalves(level, roomBlocks)) {
+            return recipe;
+        }
+        return detectRecipes(room);
+    }
+
+    private Optional<RoomRecipeMatches<MCRoom>> detectRecipes(MCRoom room) {
+        return RecipeDetection.getActiveRecipes(level, room, false);
     }
 
     @NotNull

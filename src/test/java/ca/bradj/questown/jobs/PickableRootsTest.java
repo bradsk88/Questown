@@ -138,4 +138,21 @@ class PickableRootsTest {
                 PickableRoots.atSchool(roots(discovered))
         );
     }
+
+    @ParameterizedTest(name = "{2}")
+    @CsvSource({
+            "'', 'hunter gatherer cook', with no school only the starters",
+            "'miner baker', 'hunter gatherer cook miner baker',"
+                    + " a school's discovered roots come after the starters",
+    })
+    void buttonRoots_listsEachButtonRootOnce(
+            String discovered,
+            String expectedRoots,
+            String why
+    ) {
+        Assertions.assertEquals(
+                roots(expectedRoots),
+                PickableRoots.buttonRoots(roots(discovered))
+        );
+    }
 }

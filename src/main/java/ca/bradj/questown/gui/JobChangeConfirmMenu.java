@@ -6,6 +6,7 @@ import ca.bradj.questown.core.network.OpenVillagerMenuMessage;
 import ca.bradj.questown.jobs.IStatus;
 import ca.bradj.questown.jobs.JobID;
 import ca.bradj.questown.jobs.PickableRoots;
+import com.google.common.collect.ImmutableMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.Container;
@@ -13,11 +14,14 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Ingredient;
 
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 public class JobChangeConfirmMenu extends AbstractTabbedVillagerMenu
@@ -51,6 +55,8 @@ public class JobChangeConfirmMenu extends AbstractTabbedVillagerMenu
 
     public final ChangeRootTabBehaviour changeRootTab;
 
+    private final ImmutableMap<String, Ingredient> rootIcons;
+
     public <S extends IStatus<S>> JobChangeConfirmMenu(
             int windowId,
             Container gathererInv,
@@ -63,12 +69,14 @@ public class JobChangeConfirmMenu extends AbstractTabbedVillagerMenu
             boolean showInventoryTab,
             RootOffers rootOffers,
             FlagBop flagBop,
-            ChangeRootTabBehaviour changeRootTab
+            ChangeRootTabBehaviour changeRootTab,
+            Map<String, Ingredient> rootIcons
     ) {
         super(MenuTypesInit.CONFIRM_JOB_CHANGE.get(), gathererInv, inv, windowId, flagPos, villagerUUID);
         this.rootOffers = rootOffers;
         this.flagBop = flagBop;
         this.changeRootTab = changeRootTab;
+        this.rootIcons = ImmutableMap.copyOf(rootIcons);
         gathererInventoryYOffset = 8;
         this.jobId = jobId;
         this.showSkillsTab = showSkillsTab;
@@ -133,6 +141,11 @@ public class JobChangeConfirmMenu extends AbstractTabbedVillagerMenu
     /** The villager's job when the menu opened. */
     public JobID currentJob() {
         return jobId;
+    }
+
+    /** A root's button icon, or empty when it has none. */
+    Optional<Ingredient> rootIcon(String root) {
+        return Optional.ofNullable(rootIcons.get(root));
     }
 
     public String currentRoot() {

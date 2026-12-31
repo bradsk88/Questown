@@ -7,6 +7,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /**
  * The roots a player may pick when changing a villager's profession: the
@@ -40,6 +41,16 @@ public final class PickableRoots {
         return ROOTS.stream()
                 .filter(r -> !r.equals(currentRoot))
                 .collect(ImmutableList.toImmutableList());
+    }
+
+    /**
+     * The starter roots and a school's discovered roots, once each: every
+     * root a change-profession button can show.
+     */
+    public static List<String> buttonRoots(List<String> discoveredAtSchool) {
+        return Stream.concat(ROOTS.stream(), discoveredAtSchool.stream())
+                .distinct()
+                .toList();
     }
 
     private static boolean canPickStarter(
