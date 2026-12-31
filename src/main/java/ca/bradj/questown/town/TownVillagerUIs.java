@@ -11,6 +11,7 @@ import ca.bradj.questown.gui.*;
 import ca.bradj.questown.integration.minecraft.MCTownItem;
 import ca.bradj.questown.jobs.*;
 import ca.bradj.questown.jobs.declarative.DeclarativeJob;
+import ca.bradj.questown.logic.KnownRooms;
 import ca.bradj.questown.mc.Compat;
 import ca.bradj.questown.mobs.visitor.VisitorMobEntity;
 import ca.bradj.questown.town.econ.NoMCEconomics;
@@ -533,7 +534,8 @@ public class TownVillagerUIs {
                                 promisedRoot(d.sender(), d.entity()),
                                 JobChangeConfirmMenu.FlagBop.NONE,
                                 d.changeRootTab(),
-                                canChooseJobAtSchool(d.sender(), d.entity())
+                                canChooseJobAtSchool(d.sender(), d.entity()),
+                                Map.of()
                         ),
                         d.quests(),
                         d.entity(),
@@ -663,14 +665,33 @@ public class TownVillagerUIs {
     }
 
     private static String promisedRoot(ServerPlayer sender, VisitorMobEntity e) {
+        return promisedRootId(sender, e).orElse("");
+    }
+
+    private static Optional<String> promisedRootId(
+            ServerPlayer sender,
+            VisitorMobEntity e
+    ) {
         if (e.getFlagPos() == null) {
-            return "";
+            return Optional.empty();
         }
-        TownFlagBlockEntity flag = TownFlagBlockEntity.getFromPos(sender.getLevel(), e.getFlagPos());
+        TownFlagBlockEntity flag = TownFlagBlockEntity.getFromPos(
+                sender.getLevel(), e.getFlagPos()
+        );
         if (flag == null) {
-            return "";
+            return Optional.empty();
         }
-        return flag.promisedJobChange(e.getUUID()).map(JobID::rootId).orElse("");
+        return flag.promisedJobChange(e.getUUID()).map(JobID::rootId);
+    }
+
+    private static Map<String, Ingredient> rootIcons(
+            ServerPlayer sender,
+            VisitorMobEntity e
+    ) {
+        return TownRootIcons.forRoots(
+                PickableRoots.offeredAndPromised(promisedRootId(sender, e)),
+                KnownRooms.byId(sender.getLevel())
+        );
     }
 
     private static void openMenu(
@@ -720,7 +741,8 @@ public class TownVillagerUIs {
                         showInventoryTab
                                 ? JobChangeConfirmMenu.FlagBop.NONE
                                 : flagBop(sender, e),
-                        canChooseJobAtSchool(sender, e)
+                        canChooseJobAtSchool(sender, e),
+                        rootIcons(sender, e)
                 )
         );
     }

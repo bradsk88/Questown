@@ -5,7 +5,6 @@ import ca.bradj.questown.core.init.items.ItemsInit;
 import ca.bradj.questown.core.network.JobRootChangeMessage;
 import ca.bradj.questown.core.network.OpenSchoolPickMessage;
 import ca.bradj.questown.core.network.QuestownNetwork;
-import ca.bradj.questown.gui.villager.advancements.VillagerAdvancements;
 import ca.bradj.questown.jobs.PickableRoots;
 import ca.bradj.questown.mc.Compat;
 import net.minecraft.client.Minecraft;
@@ -202,9 +201,9 @@ public class JobChangeConfirmScreen extends CompatContainerScreen<JobChangeConfi
     private void renderRootButtons(RenderContext ctx) {
         rootButtons.forEach((root, b) -> {
             Optional<String> shown = shownRoot(root);
-            shown.ifPresent(r -> ctx.renderItemAndDecorations(
-                    VillagerAdvancements.rootIcon(r), b.x + 2, b.y + 2
-            ));
+            shown.flatMap(menu::rootIcon).ifPresent(
+                    icon -> Ingredients.render(ctx, icon, b.x + 2, b.y + 1)
+            );
             if (b.isHoveredOrFocused()) {
                 this.showTooltip(Compat.translatable(shown
                         .map(r -> "jobs." + r)
