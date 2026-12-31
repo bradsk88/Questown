@@ -542,8 +542,8 @@ class TutorialPhaseGateTest {
         assertTrue(all.stream().anyMatch(q ->
                 q.getType() == Quest.QuestType.LOOT
                         && q.getWantedId().equals(TagsInit.Items.VILLAGER_COOKED_FOOD.location())
-                        && q.getCountNeeded() == TownQuests.COOKED_FOOD_COUNT
-        ), "follow-up must carry Cooked Food x4");
+                        && q.getCountNeeded() == 5
+        ), "follow-up must carry Cooked Food x5");
         assertTrue(all.stream().anyMatch(q ->
                 q.getType() == Quest.QuestType.SKILL_UNLOCK
                         && "cook".equals(MCQuest.skillTreeRoot(q.getWantedId()))
@@ -551,8 +551,9 @@ class TutorialPhaseGateTest {
         assertTrue(all.stream().anyMatch(q ->
                 q.getType() == Quest.QuestType.ITEM
                         && q.getWantedId().equals(Compat.getItemId(Items.COAL))
-                        && q.getCountNeeded() == TownQuests.COOK_COAL_COUNT
-        ), "follow-up must carry the 4 coal item quest");
+                        && q.getCountNeeded() == 5
+                        && q.getFlavorText().contains("Place 5 coal")
+        ), "follow-up must carry Coal x5, one per meal");
         // The follow-up brings villager 3, so the bedroom becomes a big bedroom.
         ResourceLocation bedroom = new ResourceLocation("questown", "bedroom");
         ResourceLocation bigBedroom = new ResourceLocation("questown", "big_bedroom");
