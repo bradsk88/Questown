@@ -8,7 +8,7 @@ import org.jetbrains.annotations.Nullable;
  * How a villager's change-root tab ({@link JobChangeConfirmMenu}) behaves:
  * whether it draws the other villager tabs, and which roots it offers. The
  * fields are separate inputs so a caller can combine them freely; the presets
- * are {@link #DEFAULT} and {@link VillagerListBehaviour#CHANGE_ROOT}'s.
+ * are {@link #DEFAULT} and {@link #PROMISED_OR_RANDOM}.
  */
 public record ChangeRootTabBehaviour(
         boolean showsVillagerTabs,
@@ -17,6 +17,10 @@ public record ChangeRootTabBehaviour(
 
     public static final ChangeRootTabBehaviour DEFAULT =
             new ChangeRootTabBehaviour(true, RootChoices.STARTERS);
+
+    /** The school's pick: no villager tabs, one promised-or-random root. */
+    public static final ChangeRootTabBehaviour PROMISED_OR_RANDOM =
+            new ChangeRootTabBehaviour(false, RootChoices.PROMISED_OR_RANDOM);
 
     /**
      * This behaviour for a villager of the town whose flag is at
@@ -32,6 +36,16 @@ public record ChangeRootTabBehaviour(
             return DEFAULT;
         }
         return this;
+    }
+
+    /**
+     * True when this tab shows the button that opens the school pick: the
+     * villager can choose a job at the school, and this tab is not
+     * {@link RootChoices#PROMISED_OR_RANDOM} (the school pick itself).
+     */
+    public boolean showsSchoolButton(boolean canChooseJobAtSchool) {
+        return canChooseJobAtSchool
+                && rootChoices != RootChoices.PROMISED_OR_RANDOM;
     }
 
     void write(FriendlyByteBuf buf) {

@@ -1,5 +1,6 @@
 package ca.bradj.questown.town.entity;
 
+import ca.bradj.questown.gui.ChangeRootTabBehaviour;
 import ca.bradj.questown.jobs.JobID;
 import ca.bradj.questown.jobs.ServerJobsRegistry;
 import ca.bradj.questown.mobs.visitor.VisitorMobEntity;
@@ -51,6 +52,23 @@ public class TownVillagerUIsHandle {
                 villagers.getUnlockedJobs(),
                 unlockable,
                 showInventoryTab
+        );
+    }
+
+    public void showChangeRootTab(
+            ServerPlayer sender,
+            UUID villagerId,
+            boolean showInventoryTab,
+            ChangeRootTabBehaviour changeRootTab
+    ) {
+        TownVillagerUIs.showChangeRootTab(
+                sender,
+                villagers.entities(),
+                villagerId,
+                villagers.getUnlockedJobs(),
+                unlockableSkills(villagerId),
+                showInventoryTab,
+                changeRootTab
         );
     }
 

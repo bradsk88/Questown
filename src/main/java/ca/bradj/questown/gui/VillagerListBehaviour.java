@@ -38,9 +38,7 @@ public record VillagerListBehaviour(
             new VillagerListBehaviour(
                     false,
                     Cards.CHANGE_ROOT,
-                    new ChangeRootTabBehaviour(
-                            false, RootChoices.PROMISED_OR_RANDOM
-                    )
+                    ChangeRootTabBehaviour.PROMISED_OR_RANDOM
             );
 
     void write(FriendlyByteBuf buf) {

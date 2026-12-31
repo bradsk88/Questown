@@ -71,4 +71,42 @@ class ChangeRootTabBehaviourTest {
                 expected, own.forVillagerOf(OWN_FLAG, villagerFlag)
         );
     }
+
+    static Stream<Arguments> schoolButtons() {
+        return Stream.of(
+                Arguments.of(
+                        "a starters tab in a town with a school",
+                        ChangeRootTabBehaviour.DEFAULT, true, true
+                ),
+                Arguments.of(
+                        "a town without a school has nothing to open",
+                        ChangeRootTabBehaviour.DEFAULT, false, false
+                ),
+                Arguments.of(
+                        "the school pick never shows its own button",
+                        ChangeRootTabBehaviour.PROMISED_OR_RANDOM,
+                        true, false
+                ),
+                Arguments.of(
+                        "starters without villager tabs still offer it",
+                        new ChangeRootTabBehaviour(
+                                false, RootChoices.STARTERS
+                        ),
+                        true, true
+                )
+        );
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("schoolButtons")
+    void showsSchoolButton_onlyWhereItOpensSomethingNew(
+            String why,
+            ChangeRootTabBehaviour tab,
+            boolean canChooseJobAtSchool,
+            boolean expected
+    ) {
+        Assertions.assertEquals(
+                expected, tab.showsSchoolButton(canChooseJobAtSchool), why
+        );
+    }
 }

@@ -3,6 +3,7 @@ package ca.bradj.questown.gui;
 import ca.bradj.questown.core.UtilClean;
 import ca.bradj.questown.core.init.items.ItemsInit;
 import ca.bradj.questown.core.network.JobRootChangeMessage;
+import ca.bradj.questown.core.network.OpenSchoolPickMessage;
 import ca.bradj.questown.core.network.QuestownNetwork;
 import ca.bradj.questown.jobs.PickableRoots;
 import ca.bradj.questown.mc.Compat;
@@ -13,7 +14,9 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -31,6 +34,7 @@ public class JobChangeConfirmScreen extends CompatContainerScreen<JobChangeConfi
     private int gathererSlotY;
     private static final int ROOT_BUTTON_SIZE = 20;
     private final Map<String, Button> rootButtons = new LinkedHashMap<>();
+    private Optional<Button> schoolButton = Optional.empty();
 
     public JobChangeConfirmScreen(
             JobChangeConfirmMenu menu,
@@ -57,8 +61,9 @@ public class JobChangeConfirmScreen extends CompatContainerScreen<JobChangeConfi
         int maybeY = ((this.height - backgroundHeight) / 2) + 32 + 16 + 8;
 
         addRootButtons(maybeX, maybeY);
+        schoolButton = addSchoolButton(maybeX, maybeY);
         if (menu.alreadyPending.get() != 0) {
-            rootButtons.values().forEach(b -> {
+            allButtons().forEach(b -> {
                 b.visible = false;
                 b.active = false;
             });
@@ -84,6 +89,35 @@ public class JobChangeConfirmScreen extends CompatContainerScreen<JobChangeConfi
             ));
             rootButtons.put(root, b);
         }
+    }
+
+    private Optional<Button> addSchoolButton(
+            int rowX,
+            int y
+    ) {
+        boolean canChooseJobAtSchool = menu.canChooseJobAtSchool();
+        if (!menu.changeRootTab.showsSchoolButton(canChooseJobAtSchool)) {
+            return Optional.empty();
+        }
+        int x = rowX + rootButtons.size() * (ROOT_BUTTON_SIZE + 2);
+        return Optional.of(this.addRenderableWidget(Compat.button(
+                Compat.literal(""),
+                pressed -> openSchoolPick(),
+                x, y,
+                ROOT_BUTTON_SIZE, ROOT_BUTTON_SIZE
+        )));
+    }
+
+    private List<Button> allButtons() {
+        List<Button> all = new ArrayList<>(rootButtons.values());
+        schoolButton.ifPresent(all::add);
+        return all;
+    }
+
+    private void openSchoolPick() {
+        QuestownNetwork.sendToServer(new OpenSchoolPickMessage(
+                menu.flagPos, menu.villagerUUID
+        ));
     }
 
     private List<String> offeredRoots() {
@@ -130,6 +164,7 @@ public class JobChangeConfirmScreen extends CompatContainerScreen<JobChangeConfi
             ctx.renderItemAndDecorations(bop, bgX + bopSlot.x, bgY + bopSlot.y);
         }
         renderRootButtons(ctx);
+        schoolButton.ifPresent(b -> renderSchoolButton(ctx, b));
         renderChangeText(ctx, jobIconX, bgY + menu.gathererInventoryYOffset);
         if (showsVillagerTabs()) {
             this.tabs.renderTooltip(
@@ -175,6 +210,19 @@ public class JobChangeConfirmScreen extends CompatContainerScreen<JobChangeConfi
                         .orElse("menu.school.random_root")));
             }
         });
+    }
+
+    private void renderSchoolButton(
+            RenderContext ctx,
+            Button button
+    ) {
+        ctx.renderItemAndDecorations(
+                Items.LECTERN.getDefaultInstance(),
+                button.x + 2, button.y + 2
+        );
+        if (button.isHoveredOrFocused()) {
+            this.showTooltip(Compat.translatable("menu.school.open"));
+        }
     }
 
     private void renderChangeText(
