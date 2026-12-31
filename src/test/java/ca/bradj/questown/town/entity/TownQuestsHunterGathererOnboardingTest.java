@@ -8,6 +8,8 @@ import ca.bradj.questown.town.quests.MCQuest;
 import ca.bradj.questown.town.quests.MCQuestBatch;
 import ca.bradj.questown.town.quests.Quest;
 import ca.bradj.questown.town.special.SpecialQuests;
+import ca.bradj.questown.town.quests.paths.BatchReward;
+import ca.bradj.questown.town.quests.paths.QuestPath;
 import net.minecraft.SharedConstants;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.Bootstrap;
@@ -106,9 +108,7 @@ class TownQuestsHunterGathererOnboardingTest {
             }
 
             @Override
-            public boolean questDone(
-                    ca.bradj.questown.town.quests.paths.QuestPath.QuestRef ref
-            ) {
+            public boolean questDone(QuestPath.QuestRef ref) {
                 return false;
             }
 
@@ -153,9 +153,7 @@ class TownQuestsHunterGathererOnboardingTest {
             }
 
             @Override
-            public MCReward makeReward(
-                    ca.bradj.questown.town.quests.paths.BatchReward reward
-            ) {
+            public MCReward makeReward(BatchReward reward) {
                 return new NoOpReward();
             }
 

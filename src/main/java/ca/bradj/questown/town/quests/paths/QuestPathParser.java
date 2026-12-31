@@ -1,13 +1,11 @@
 package ca.bradj.questown.town.quests.paths;
 
+import com.google.common.collect.ImmutableBiMap;
 import com.google.common.collect.ImmutableList;
-import com.google.common.collect.ImmutableMap;
-import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -16,8 +14,8 @@ import java.util.Set;
  */
 public final class QuestPathParser {
 
-    private static final ImmutableMap<String, QuestPath.Kind> KIND_BY_KEY =
-            ImmutableMap.<String, QuestPath.Kind>builder()
+    private static final ImmutableBiMap<String, QuestPath.Kind> KIND_BY_KEY =
+            ImmutableBiMap.<String, QuestPath.Kind>builder()
                     .put("room", QuestPath.Kind.ROOM)
                     .put("room_for_job", QuestPath.Kind.ROOM_FOR_JOB)
                     .put("upgrade", QuestPath.Kind.UPGRADE)
@@ -33,21 +31,44 @@ public final class QuestPathParser {
     }
 
     public static QuestPath parse(JsonObject json) {
-        String id = string(json, "id");
-        ImmutableList.Builder<QuestPath.Batch> batches = ImmutableList.builder();
-        for (JsonElement e : array(json, "batches")) {
-            batches.add(batch(id, e.getAsJsonObject()));
+        String id = PathJson.string(json, "id");
+        ImmutableList.Builder<QuestPath.Batch> batches =
+                ImmutableList.builder();
+        for (JsonElement e : PathJson.array(json, "batches")) {
+            batches.add(batch(id, PathJson.objectIn(id, "batches", e)));
         }
         return new QuestPath(id, batches.build());
     }
 
+    /** The key a path file names {@code kind} by. */
+    static String keyOf(QuestPath.Kind kind) {
+        return KIND_BY_KEY.inverse().get(kind);
+    }
+
+    static Set<String> kindKeys() {
+        return KIND_BY_KEY.keySet();
+    }
+
+    /**
+     * A quest by what it asks for: its kind, id, count or level, and the
+     * room an upgrade starts from. Its flavor text and {@code when} are
+     * left out.
+     */
+    static QuestPath.Step questAskedFor(String where, JsonObject json) {
+        QuestPath.Step step = stepWithDefaultFlavorText(where, json);
+        if (!json.has("from")) {
+            return step;
+        }
+        return step.withFrom(PathJson.string(json, "from"));
+    }
+
     private static QuestPath.Batch batch(String pathId, JsonObject json) {
-        String id = string(json, "id");
-        String where = pathId + "/" + id;
+        String id = PathJson.string(json, "id");
+        String where = QuestPath.tag(pathId, id);
         return new QuestPath.Batch(
                 id,
-                opensAfter(json),
-                isTrue(json, "arrival"),
+                opensAfter(where, json),
+                PathJson.isTrue(json, "arrival"),
                 PathConditionsParser.whenOf(pathId, where, json),
                 BatchOutcomesParser.rewardOf(where, json),
                 BatchOutcomesParser.onPostOf(where, json),
@@ -55,10 +76,16 @@ public final class QuestPathParser {
         );
     }
 
-    private static ImmutableList<String> opensAfter(JsonObject json) {
+    private static ImmutableList<String> opensAfter(
+            String where,
+            JsonObject json
+    ) {
         ImmutableList.Builder<String> opensAfter = ImmutableList.builder();
-        if (json.has("opens_after")) {
-            array(json, "opens_after").forEach(e -> opensAfter.add(e.getAsString()));
+        if (!json.has("opens_after")) {
+            return opensAfter.build();
+        }
+        for (JsonElement e : PathJson.array(json, "opens_after")) {
+            opensAfter.add(PathJson.stringIn(where, "opens_after", e));
         }
         return opensAfter.build();
     }
@@ -69,8 +96,9 @@ public final class QuestPathParser {
             JsonObject json
     ) {
         ImmutableList.Builder<QuestPath.Step> quests = ImmutableList.builder();
-        for (JsonElement e : array(json, "quests")) {
-            quests.add(step(pathId, where, e.getAsJsonObject()));
+        for (JsonElement e : PathJson.array(json, "quests")) {
+            JsonObject quest = PathJson.objectIn(where, "quests", e);
+            quests.add(step(pathId, where, quest));
         }
         return quests.build();
     }
@@ -80,18 +108,15 @@ public final class QuestPathParser {
             String where,
             JsonObject json
     ) {
-        QuestPath.Step step = stepWithDefaultFlavorText(where, json)
+        QuestPath.Step step = questAskedFor(where, json)
                 .withWhen(PathConditionsParser.whenOf(pathId, where, json));
-        if (json.has("from")) {
-            step = step.withFrom(string(json, "from"));
-        }
         if (!json.has("flavor_text")) {
             return step;
         }
-        return step.withFlavorText(string(json, "flavor_text"));
+        return step.withFlavorText(PathJson.string(json, "flavor_text"));
     }
 
-    static QuestPath.Step stepWithDefaultFlavorText(
+    private static QuestPath.Step stepWithDefaultFlavorText(
             String where,
             JsonObject json
     ) {
@@ -107,7 +132,7 @@ public final class QuestPathParser {
         QuestPath.Kind kind = KIND_BY_KEY.get(key);
         return new QuestPath.Step(
                 kind,
-                string(json, key),
+                PathJson.string(json, key),
                 amount(where, kind, json)
         );
     }
@@ -134,64 +159,5 @@ public final class QuestPathParser {
             );
         }
         return json.get("at").getAsInt();
-    }
-
-    static String string(JsonObject json, String key) {
-        if (!json.has(key)) {
-            throw new IllegalArgumentException("missing \"" + key + "\" in " + json);
-        }
-        if (!json.get(key).isJsonPrimitive()
-                || !json.get(key).getAsJsonPrimitive().isString()) {
-            throw new IllegalArgumentException(
-                    "\"" + key + "\" is not a string in " + json
-            );
-        }
-        return json.get(key).getAsString();
-    }
-
-    static JsonArray array(JsonObject json, String key) {
-        if (!json.has(key) || !json.get(key).isJsonArray()) {
-            throw new IllegalArgumentException("missing array \"" + key + "\" in " + json);
-        }
-        return json.getAsJsonArray(key);
-    }
-
-    static Optional<String> optionalString(JsonObject json, String key) {
-        if (!json.has(key)) {
-            return Optional.empty();
-        }
-        return Optional.of(string(json, key));
-    }
-
-    static boolean isTrue(JsonObject json, String key) {
-        return json.has(key) && json.get(key).getAsBoolean();
-    }
-
-    static int countOrZero(JsonObject json, String key) {
-        return json.has(key) ? json.get(key).getAsInt() : 0;
-    }
-
-    /** Fails on a key {@code known} lacks, so a misspelt key is not lost. */
-    static void rejectUnknownKeys(
-            String where,
-            String name,
-            JsonObject json,
-            Set<String> known
-    ) {
-        for (String key : json.keySet()) {
-            if (!known.contains(key)) {
-                throw new IllegalArgumentException(where + ": unknown \""
-                        + name + "\" key " + key + "; known: " + known);
-            }
-        }
-    }
-
-    static JsonObject object(JsonObject json, String key) {
-        if (!json.get(key).isJsonObject()) {
-            throw new IllegalArgumentException(
-                    "\"" + key + "\" is not an object in " + json
-            );
-        }
-        return json.getAsJsonObject(key);
     }
 }

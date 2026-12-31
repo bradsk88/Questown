@@ -24,6 +24,6 @@ public final class QuestPaths {
      * rather than another path's, such as onboarding's.
      */
     public static boolean isCurated(String batchTag) {
-        return loaded.stream().anyMatch(p -> p.tags(batchTag));
+        return loaded.stream().anyMatch(p -> p.ownsBatchTag(batchTag));
     }
 }

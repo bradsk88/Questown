@@ -15,7 +15,11 @@ public final class QuestPathProgress {
      * open after is done. Their {@code when} is not read, so a batch
      * still waiting on one keeps the path unfinished.
      */
-    public static ImmutableList<QuestPath.Batch> toPost(QuestPath path, Set<String> posted, Set<String> complete) {
+    static ImmutableList<QuestPath.Batch> turnHasCome(
+            QuestPath path,
+            Set<String> posted,
+            Set<String> complete
+    ) {
         return path.batches().stream()
                 .filter(b -> !posted.contains(b.id()))
                 .filter(b -> complete.containsAll(b.opensAfter()))
@@ -32,7 +36,7 @@ public final class QuestPathProgress {
             Set<String> complete,
             TownFacts town
     ) {
-        return toPost(path, posted, complete).stream()
+        return turnHasCome(path, posted, complete).stream()
                 .filter(b -> b.when().metBy(town))
                 .collect(ImmutableList.toImmutableList());
     }
@@ -42,6 +46,7 @@ public final class QuestPathProgress {
     }
 
     public static boolean finished(QuestPath path, Set<String> posted, Set<String> complete) {
-        return toPost(path, posted, complete).isEmpty() && complete.containsAll(posted);
+        return turnHasCome(path, posted, complete).isEmpty()
+                && complete.containsAll(posted);
     }
 }

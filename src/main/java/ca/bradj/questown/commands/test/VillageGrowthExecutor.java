@@ -1410,7 +1410,9 @@ public final class VillageGrowthExecutor {
     private boolean requestPathLoot() {
         for (AbstractMap.SimpleEntry<MCQuest, ?> e : flag.getQuestHandle().getAllQuestsWithRewards()) {
             MCQuest q = e.getKey();
-            if (q.getType() != Quest.QuestType.LOOT || curatedBatch(q).isEmpty()) {
+            boolean curatedLoot = q.getType() == Quest.QuestType.LOOT
+                    && curatedBatch(q).isPresent();
+            if (!curatedLoot) {
                 continue;
             }
             if (q.isComplete()) {

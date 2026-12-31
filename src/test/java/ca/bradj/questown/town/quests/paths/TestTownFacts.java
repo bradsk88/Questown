@@ -10,6 +10,11 @@ record TestTownFacts(
         Set<QuestPath.QuestRef> done
 ) implements TownFacts {
 
+    TestTownFacts {
+        roots = Set.copyOf(roots);
+        done = Set.copyOf(done);
+    }
+
     static TestTownFacts withVillagers(int count) {
         return new TestTownFacts(count, Set.of(), 0, Set.of());
     }

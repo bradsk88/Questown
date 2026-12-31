@@ -115,10 +115,12 @@ class TownFlagTutorialAdapter implements TutorialTownView {
             case TutorialTownView.PHASE_PATH_ARRIVAL -> arrivalOnly();
             case TutorialTownView.PHASE_PATH -> new MCRewardList(flag);
             // A path's last batch: back to the procedural quests, which nothing else would ask for.
-            case TutorialTownView.PHASE_PATH_END -> new MCDelayedReward(flag, defaultQuestCompletionRewards(flag));
+            case TutorialTownView.PHASE_PATH_END ->
+                    proceduralBatchNextMorning();
             // The miner batch brings villager 4, the one a path's first job change uses.
             case TutorialTownView.PHASE_MINER -> arrivalOnly();
-            case TutorialTownView.PHASE_NEW_JOB_ROOM -> new MCDelayedReward(flag, defaultQuestCompletionRewards(flag));
+            case TutorialTownView.PHASE_NEW_JOB_ROOM ->
+                    proceduralBatchNextMorning();
             default -> new AddBatchOfQuestsForVisitorReward(flag, null);
         };
     }
@@ -127,9 +129,7 @@ class TownFlagTutorialAdapter implements TutorialTownView {
     public MCReward makeReward(BatchReward reward) {
         List<MCReward> parts = new ArrayList<>();
         if (reward.visitorNextMorning()) {
-            parts.add(new MCDelayedReward(
-                    flag, new SpawnVisitorReward(flag, VillagerUUID.random())
-            ));
+            parts.add(arrivalOnly());
         }
         if (reward.blocksOfProgress() > 0) {
             parts.add(new MCInstantReward(flag, new GrantBlockOfProgressReward(
@@ -140,9 +140,7 @@ class TownFlagTutorialAdapter implements TutorialTownView {
             parts.add(new MCInstantReward(flag, new CampfireReadyReward(flag)));
         }
         if (reward.proceduralBatch()) {
-            parts.add(new MCDelayedReward(
-                    flag, defaultQuestCompletionRewards(flag)
-            ));
+            parts.add(proceduralBatchNextMorning());
         }
         return new MCRewardList(flag, parts);
     }
@@ -179,6 +177,10 @@ class TownFlagTutorialAdapter implements TutorialTownView {
                 QuestownNetwork.sendToPlayer(p, new OpenPathsComingSoonMessage());
             }
         }
+    }
+
+    private MCReward proceduralBatchNextMorning() {
+        return new MCDelayedReward(flag, defaultQuestCompletionRewards(flag));
     }
 
     private MCReward arrivalOnly() {

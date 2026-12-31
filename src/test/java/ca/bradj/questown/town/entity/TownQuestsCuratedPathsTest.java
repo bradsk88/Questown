@@ -292,7 +292,7 @@ class TownQuestsCuratedPathsTest {
     }
 
     @Test
-    void aBatchWithNoMessage_stillGetsTheNewQuestsNotice() {
+    void aBatchWithNoMessage_getsTheNewQuestsNotice_soThePlayerHearsOfIt() {
         TownQuests quests = townWithMinerBeat(true);
         TestTutorialTownView view = view();
 

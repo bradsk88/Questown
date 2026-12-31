@@ -124,7 +124,7 @@ class TestTutorialTownView implements TutorialTownView {
     }
 
     List<BatchReward> getBatchRewards() {
-        return batchRewards;
+        return List.copyOf(batchRewards);
     }
 
     List<String> getMessagesSent() {

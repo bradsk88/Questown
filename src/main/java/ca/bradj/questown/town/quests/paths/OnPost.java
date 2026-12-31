@@ -6,8 +6,7 @@ import java.util.Optional;
 
 /**
  * A path file's {@code on_post}: what happens once, as the batch posts.
- * A batch's {@code message} replaces the "new quests are available"
- * notice.
+ * {@code message} is chat text broadcast to the town as it posts.
  */
 public record OnPost(
         ImmutableList<String> triggers,
@@ -16,7 +15,7 @@ public record OnPost(
         int blocksOfProgress
 ) {
 
-    public static final OnPost NOTHING = new OnPost(
+    static final OnPost NOTHING = new OnPost(
             ImmutableList.of(), Optional.empty(), Optional.empty(), 0
     );
 

@@ -9,8 +9,7 @@ public record QuestPath(String id, ImmutableList<Batch> batches) {
 
     /**
      * A batch posts once the batches it opens after are done and its
-     * {@code when} holds. With no {@code reward}, completing it gives the
-     * curated paths' default.
+     * {@code when} holds.
      */
     public record Batch(
             String id,
@@ -30,9 +29,9 @@ public record QuestPath(String id, ImmutableList<Batch> batches) {
      * One quest of a batch, by its kind and id, for a {@code when} that
      * waits on that quest rather than on the whole batch.
      */
-    public record QuestRef(String pathId, String batch, Step quest) {
+    public record QuestRef(String pathId, String batchId, Step quest) {
         public String batchTag() {
-            return tag(pathId, batch);
+            return tag(pathId, batchId);
         }
     }
 
@@ -101,11 +100,20 @@ public record QuestPath(String id, ImmutableList<Batch> batches) {
     }
 
     /** Whether {@code batchTag} names one of this path's batches. */
-    public boolean tags(String batchTag) {
-        return batchTag.startsWith(id + "/");
+    boolean ownsBatchTag(String batchTag) {
+        return batchIdIn(batchTag).isPresent();
     }
 
-    private static String tag(String pathId, String batchId) {
+    /** The id of this path's batch that {@code batchTag} names, if any. */
+    public Optional<String> batchIdIn(String batchTag) {
+        String prefix = tag(id, "");
+        if (!batchTag.startsWith(prefix)) {
+            return Optional.empty();
+        }
+        return Optional.of(batchTag.substring(prefix.length()));
+    }
+
+    static String tag(String pathId, String batchId) {
         return pathId + "/" + batchId;
     }
 }

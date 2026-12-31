@@ -7,7 +7,11 @@ import com.google.gson.JsonObject;
 import java.util.Optional;
 import java.util.Set;
 
-/** Reads a batch's {@code reward} and {@code on_post}. */
+/**
+ * Reads a batch's {@code reward} and {@code on_post}. A value the records
+ * can't hold, such as a visitor arriving at another time, fails here;
+ * {@link QuestPathValidator} checks the values they can.
+ */
 final class BatchOutcomesParser {
 
     private static final Set<String> REWARD_KEYS = Set.of(
@@ -26,15 +30,15 @@ final class BatchOutcomesParser {
         if (!json.has("reward")) {
             return Optional.empty();
         }
-        JsonObject reward = QuestPathParser.object(json, "reward");
-        QuestPathParser.rejectUnknownKeys(
+        JsonObject reward = PathJson.object(json, "reward");
+        PathJson.rejectUnknownKeys(
                 where, "reward", reward, REWARD_KEYS
         );
         return Optional.of(new BatchReward(
                 visitorNextMorning(where, reward),
-                QuestPathParser.countOrZero(reward, "grant_bop"),
-                QuestPathParser.isTrue(reward, "camp_ready_toast"),
-                QuestPathParser.isTrue(reward, "procedural_batch")
+                PathJson.countOrZero(reward, "grant_bop"),
+                PathJson.isTrue(reward, "camp_ready_toast"),
+                PathJson.isTrue(reward, "procedural_batch")
         ));
     }
 
@@ -42,15 +46,15 @@ final class BatchOutcomesParser {
         if (!json.has("on_post")) {
             return OnPost.NOTHING;
         }
-        JsonObject onPost = QuestPathParser.object(json, "on_post");
-        QuestPathParser.rejectUnknownKeys(
+        JsonObject onPost = PathJson.object(json, "on_post");
+        PathJson.rejectUnknownKeys(
                 where, "on_post", onPost, ON_POST_KEYS
         );
         return new OnPost(
-                triggers(onPost),
+                triggers(where, onPost),
                 pathToast(onPost),
-                QuestPathParser.optionalString(onPost, "message"),
-                QuestPathParser.countOrZero(onPost, "grant_bop")
+                PathJson.optionalString(onPost, "message"),
+                PathJson.countOrZero(onPost, "grant_bop")
         );
     }
 
@@ -61,7 +65,7 @@ final class BatchOutcomesParser {
         if (!reward.has("visitor")) {
             return false;
         }
-        String when = QuestPathParser.string(reward, "visitor");
+        String when = PathJson.string(reward, "visitor");
         if (!NEXT_MORNING.equals(when)) {
             throw new IllegalArgumentException(where + ": a visitor"
                     + " arrives \"" + NEXT_MORNING + "\", got " + when);
@@ -69,13 +73,16 @@ final class BatchOutcomesParser {
         return true;
     }
 
-    private static ImmutableList<String> triggers(JsonObject onPost) {
+    private static ImmutableList<String> triggers(
+            String where,
+            JsonObject onPost
+    ) {
         if (!onPost.has("triggers")) {
             return ImmutableList.of();
         }
         ImmutableList.Builder<String> ids = ImmutableList.builder();
-        for (JsonElement e : QuestPathParser.array(onPost, "triggers")) {
-            ids.add(e.getAsString());
+        for (JsonElement e : PathJson.array(onPost, "triggers")) {
+            ids.add(PathJson.stringIn(where, "triggers", e));
         }
         return ids.build();
     }
@@ -84,10 +91,10 @@ final class BatchOutcomesParser {
         if (!onPost.has("path_toast")) {
             return Optional.empty();
         }
-        JsonObject toast = QuestPathParser.object(onPost, "path_toast");
+        JsonObject toast = PathJson.object(onPost, "path_toast");
         return Optional.of(new OnPost.PathToast(
-                QuestPathParser.string(toast, "name"),
-                QuestPathParser.string(toast, "icon")
+                PathJson.string(toast, "name"),
+                PathJson.string(toast, "icon")
         ));
     }
 }

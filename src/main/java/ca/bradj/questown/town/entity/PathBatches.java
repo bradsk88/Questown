@@ -65,13 +65,12 @@ final class PathBatches {
             QuestPath.QuestRef ref
     ) {
         return quests.stream()
-                .filter(q -> q.pathBatch().filter(ref.batchTag()::equals)
-                        .isPresent())
+                .filter(q -> q.pathBatch().equals(Optional.of(ref.batchTag())))
                 .filter(MCQuest::isComplete)
-                .anyMatch(q -> asks(view, ref.quest(), q));
+                .anyMatch(q -> isQuestFor(view, ref.quest(), q));
     }
 
-    private static boolean asks(
+    private static boolean isQuestFor(
             TutorialTownView view,
             QuestPath.Step s,
             MCQuest quest
@@ -104,22 +103,32 @@ final class PathBatches {
                 .forEach(s -> view.revealSkill(job(s)));
     }
 
-    /** The batch's own {@code reward}, else the curated paths' default. */
+    /**
+     * The batch's own {@code reward}, else the reward of its place in a
+     * curated path ({@link #curatedRewardPhase}).
+     */
     static MCReward reward(
             TutorialTownView view,
             QuestPath path,
             QuestPath.Batch batch
     ) {
+        return ownRewardOr(view, batch, curatedRewardPhase(path, batch));
+    }
+
+    /** The batch's own {@code reward}, else {@code phaseName}'s. */
+    static MCReward ownRewardOr(
+            TutorialTownView view,
+            QuestPath.Batch batch,
+            String phaseName
+    ) {
         return batch.reward()
                 .map(view::makeReward)
-                .orElseGet(() -> view.makeReward(
-                        curatedRewardPhase(path, batch)
-                ));
+                .orElseGet(() -> view.makeReward(phaseName));
     }
 
     static void runOnPost(TutorialTownView view, OnPost onPost) {
         onPost.triggers().stream()
-                .flatMap(id -> TutorialTrigger.Triggers.fromId(id).stream())
+                .map(PathBatches::validatedTrigger)
                 .forEach(view::fireTutorialTrigger);
         onPost.pathToast().ifPresent(t -> view.broadcastPathStartedToast(
                 t.nameKey(), new ResourceLocation(t.icon())
@@ -128,6 +137,13 @@ final class PathBatches {
         if (onPost.blocksOfProgress() > 0) {
             view.grantBop(onPost.blocksOfProgress());
         }
+    }
+
+    /** A trigger id the path validator has already checked. */
+    private static TutorialTrigger.Triggers validatedTrigger(String id) {
+        return TutorialTrigger.Triggers.fromId(id).orElseThrow(
+                () -> new IllegalStateException("unvalidated trigger " + id)
+        );
     }
 
     /**

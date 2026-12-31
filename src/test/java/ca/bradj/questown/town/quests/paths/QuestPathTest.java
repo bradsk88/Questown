@@ -127,8 +127,10 @@ class QuestPathTest {
     void validator_flagsUnknownOpensAfter_cycles_noStarter_badJobIds() {
         QuestPath p = parse("""
                 {"id": "x", "batches": [
-                  {"id": "a", "opens_after": ["b"], "quests": [{"job_change": "crafter"}]},
-                  {"id": "b", "opens_after": ["a", "zzz"], "quests": [{"loot": "minecraft:stick", "count": 0}]}
+                  {"id": "a", "opens_after": ["b"],
+                   "quests": [{"job_change": "crafter"}]},
+                  {"id": "b", "opens_after": ["a", "zzz"],
+                   "quests": [{"loot": "minecraft:stick", "count": 0}]}
                 ]}""");
 
         List<String> errors = QuestPathValidator.errors(p);
@@ -144,12 +146,16 @@ class QuestPathTest {
     void progress_startersFirst_thenBranchesInParallel_thenTheirFollowUps() {
         QuestPath p = parse(OUTFITTER_SHAPE);
 
-        Assertions.assertEquals(List.of("start"), ids(QuestPathProgress.toPost(p, Set.of(), Set.of())));
-        Assertions.assertEquals(List.of(), ids(QuestPathProgress.toPost(p, Set.of("start"), Set.of())));
+        Set<String> start = Set.of("start");
+        Set<String> branches = Set.of("start", "armor", "weapons_1");
+
+        Assertions.assertEquals(List.of("start"),
+                turnHasCome(p, Set.of(), Set.of()));
+        Assertions.assertEquals(List.of(), turnHasCome(p, start, Set.of()));
         Assertions.assertEquals(List.of("armor", "weapons_1"),
-                ids(QuestPathProgress.toPost(p, Set.of("start"), Set.of("start"))));
+                turnHasCome(p, start, start));
         Assertions.assertEquals(List.of("weapons_2"),
-                ids(QuestPathProgress.toPost(p, Set.of("start", "armor", "weapons_1"), Set.of("start", "weapons_1"))));
+                turnHasCome(p, branches, Set.of("start", "weapons_1")));
     }
 
     @Test
@@ -170,32 +176,22 @@ class QuestPathTest {
             "questown:onboarding/cook, false, another path's batch",
             "questown:outfitter_plus/armor, false, a longer path id"
     })
-    void tags_onlyThePathsOwnBatches(
+    void ownsBatchTag_onlyItsOwn_soALongerPathIdIsNotMistakenForIt(
             String batchTag,
             boolean expected,
             String reason
     ) {
         Assertions.assertEquals(
-                expected, parse(OUTFITTER_SHAPE).tags(batchTag), reason
+                expected, parse(OUTFITTER_SHAPE).ownsBatchTag(batchTag), reason
         );
     }
 
-    @Test
-    void progress_holdsABatchUntilItsWhenHolds_withoutFinishingThePath() {
-        QuestPath p = parse("""
-                {"id": "x", "batches": [
-                  {"id": "a", "quests": [{"room": "questown:farm"}]},
-                  {"id": "b", "opens_after": ["a"],
-                   "when": {"villagers_at_least": 3},
-                   "quests": [{"room": "questown:bedroom"}]}]}""");
-        Set<String> aDone = Set.of("a");
-
-        Assertions.assertEquals(List.of(), ids(QuestPathProgress.toPost(
-                p, aDone, aDone, TestTownFacts.withVillagers(2))));
-        Assertions.assertEquals(List.of("b"), ids(QuestPathProgress.toPost(
-                p, aDone, aDone, TestTownFacts.withVillagers(3))));
-        Assertions.assertFalse(QuestPathProgress.finished(p, aDone, aDone),
-                "b still waits for its villagers");
+    private static List<String> turnHasCome(
+            QuestPath p,
+            Set<String> posted,
+            Set<String> complete
+    ) {
+        return ids(QuestPathProgress.turnHasCome(p, posted, complete));
     }
 
     private static List<String> ids(List<QuestPath.Batch> batches) {

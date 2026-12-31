@@ -12,6 +12,7 @@ import net.minecraft.advancements.critereon.SimpleCriterionTrigger;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 
+import java.util.Optional;
 import java.util.function.Predicate;
 
 public class TutorialTrigger extends SimpleCriterionTrigger<TutorialTrigger.Instance> {
@@ -72,9 +73,9 @@ public class TutorialTrigger extends SimpleCriterionTrigger<TutorialTrigger.Inst
             );
         }
 
-        /** The trigger a data file names by its id, if one has that id. */
-        public static java.util.Optional<Triggers> fromId(String id) {
-            return java.util.Optional.ofNullable(stringVals.inverse().get(id));
+        /** The trigger with this id, if any. */
+        public static Optional<Triggers> fromId(String id) {
+            return Optional.ofNullable(stringVals.inverse().get(id));
         }
 
         public String getID() {

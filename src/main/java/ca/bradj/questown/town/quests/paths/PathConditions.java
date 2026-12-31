@@ -16,7 +16,7 @@ public record PathConditions(
         int bedsShortAtLeast
 ) {
 
-    public static final PathConditions ALWAYS = new PathConditions(
+    static final PathConditions ALWAYS = new PathConditions(
             0, Optional.empty(), ImmutableList.of(), 0
     );
 
