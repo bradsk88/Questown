@@ -25,6 +25,15 @@ class SimpleVillagerHandleHungerTest {
         );
     }
 
+    private static final int LIVE_FLAG_TICK_INTERVAL = 10;
+
+    private static SimpleVillagerHandle.Configs liveDrainConfigs() {
+        return new SimpleVillagerHandle.Configs(
+                BASE_FULLNESS, HUNGRY_FULLNESS, true, LIVE_FLAG_TICK_INTERVAL,
+                1, 100, 10, 100, 0.5f, 100, 100, 23000
+        );
+    }
+
     private static SimpleVillagerHandle<String, UUID> handleAtFullness(
             SimpleVillagerHandle.Configs configs,
             UUID villager,
@@ -159,5 +168,26 @@ class SimpleVillagerHandleHungerTest {
         handle.tick(Signals.NOON);
 
         Assertions.assertNull(hungryInformed.get());
+    }
+
+    @ParameterizedTest(name = "{1}")
+    @CsvSource({
+            "1, the dawn reset to 1 drains to -9",
+            "25, a partial meal drains to 15"
+    })
+    void hungerListener_isToldOnTheFirstHungryTick_whenFullnessIsOffTheStepGrid(
+            int fullness,
+            String reason
+    ) {
+        UUID villager = UUID.randomUUID();
+        SimpleVillagerHandle<String, UUID> handle = handleAtFullness(
+                liveDrainConfigs(), villager, fullness
+        );
+        AtomicReference<UUID> hungryInformed = new AtomicReference<>(null);
+        handle.addHungryListener(hungryInformed::set);
+
+        handle.tick(Signals.NOON);
+
+        Assertions.assertEquals(villager, hungryInformed.get(), reason);
     }
 }
