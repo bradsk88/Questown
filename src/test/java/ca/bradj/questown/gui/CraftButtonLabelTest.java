@@ -11,6 +11,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -18,22 +19,25 @@ import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/** A recipe that spends Blocks of Progress names the cost on its button. */
 class CraftButtonLabelTest {
 
-    private static final Path LANG = Path.of(
-            "src/main/resources/assets/questown/lang/en_us.json"
-    );
     private static Language before;
 
     @BeforeAll
     static void loadEnglish() throws IOException {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
-        JsonObject lang = JsonParser.parseString(Files.readString(LANG))
-                .getAsJsonObject();
+        String english = Files.readString(Path.of(
+                "src/main/resources/assets/questown/lang/en_us.json"
+        ));
         before = Language.getInstance();
-        Language.inject(new Language() {
+        Language.inject(languageFrom(
+                JsonParser.parseString(english).getAsJsonObject()
+        ));
+    }
+
+    private static Language languageFrom(JsonObject lang) {
+        return new Language() {
             @Override
             public String getOrDefault(String key) {
                 return lang.has(key) ? lang.get(key).getAsString() : key;
@@ -53,7 +57,7 @@ class CraftButtonLabelTest {
             public FormattedCharSequence getVisualOrder(FormattedText text) {
                 return FormattedCharSequence.EMPTY;
             }
-        });
+        };
     }
 
     @AfterAll
@@ -61,13 +65,24 @@ class CraftButtonLabelTest {
         Language.inject(before);
     }
 
-    @ParameterizedTest
+    @ParameterizedTest(name = "{0} Blocks of Progress: nothing to name")
+    @ValueSource(ints = {0, -1})
+    void freeRecipe_keepsThePlainCraftLabel(int blocksOfProgress) {
+        assertEquals(
+                "Craft",
+                CraftButtonLabel.forBopCost(blocksOfProgress).getString()
+        );
+    }
+
+    @ParameterizedTest(name = "{0} Blocks of Progress shows ''{1}''")
     @CsvSource({
-            "0, Craft",
             "1, Craft (1 BOP)",
             "3, Craft (3 BOP)"
     })
-    void labelNamesTheBopCost(int blocksOfProgress, String expected) {
+    void costlyRecipe_namesItsBlocksOfProgressOnTheButton(
+            int blocksOfProgress,
+            String expected
+    ) {
         assertEquals(
                 expected,
                 CraftButtonLabel.forBopCost(blocksOfProgress).getString()
