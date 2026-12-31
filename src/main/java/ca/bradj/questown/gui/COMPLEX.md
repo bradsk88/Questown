@@ -682,6 +682,20 @@ empty multi-status overview.
   hence `translatableStyled` + `Style.EMPTY.applyFormat(ChatFormatting.GRAY)`
   (the FlagCraftingScreen grey-line pattern).
 
+## Taking a Block of Progress keeps the tab open (#556)
+
+```mermaid
+flowchart LR
+    Take["Take button\n(PendingBopTake: one take at a time)"] --> Msg["GiveBOPMessage\n(server: this flag's tab open?)"]
+    Msg --> Eject["flag.ejectBlockOfProgress"]
+    Eject --> Sync["SyncBopDepositsMessage\n(same encoding as TownBlockofProgressMenu.write)"]
+    Sync --> Screen["open tab updates its count\nand ends the wait"]
+```
+
+- The server refuses a take unless the sender has that flag's tab open.
+- The button is disabled while a take waits; `init` ends a wait with no answer, so a lost reply
+  can't lock it.
+
 ## Leaver-return progress bar (G3, 2026-10-12): the payload carries an absolute tick
 
 The villagers-menu leaver-return bar (`MultiStatusScreen.renderLeaverReturnBar`)

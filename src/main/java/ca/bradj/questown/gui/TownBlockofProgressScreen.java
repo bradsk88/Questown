@@ -9,6 +9,7 @@ import ca.bradj.questown.mc.Compat;
 import com.google.common.collect.ImmutableList;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.renderer.Rect2i;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.entity.player.Inventory;
@@ -23,11 +24,12 @@ public class TownBlockofProgressScreen extends CompatContainerScreen<TownBlockof
     private static final int backgroundHeight = 166;
     private static final int BUTTON_HEIGHT = 20;
     private static final int BUTTON_MARGIN = 6;
-    private final FlagTabs tabs;
+    private static final String TAB_KEY = "tooltips.blocks_of_progress";
+    private final PendingBopTake pendingTake = new PendingBopTake();
 
     public static EconomicsUpdate lastUpdate = new EconomicsUpdate(ImmutableList.of());
     private final NineSlice background;
-    private Button unlockButton;
+    private Button takeButton;
 
     IngredientRenderer ingredientRenderer = new IngredientRenderer();
     private int buttonY;
@@ -46,17 +48,44 @@ public class TownBlockofProgressScreen extends CompatContainerScreen<TownBlockof
         super.imageHeight = 220;
 
         this.background = GuiArt.getRecipeGuiBackground();
-        this.tabs = FlagTabs.forMenu(menu, "tooltips.blocks_of_progress");
+    }
+
+    /**
+     * Shows newer server data for this screen's flag without closing it.
+     * Data for another flag is ignored.
+     */
+    void syncDeposits(
+            FlagTabsEmbedding.FlagInfo flagInfo,
+            ImmutableList<String> bopRootJobs
+    ) {
+        BlockPos openFlag = menu.getFlagInfo().flagPos();
+        if (!pendingTake.acceptSync(openFlag, flagInfo.flagPos())) {
+            return;
+        }
+        menu.replaceOpenData(flagInfo, bopRootJobs);
+    }
+
+    private FlagTabs tabs() {
+        return FlagTabs.forMenu(menu, TAB_KEY);
     }
 
     @Override
     protected void init() {
         super.init();
-        this.unlockButton = this.addRenderableWidget(Compat.button(
-                Compat.translatable("menu.block_of_progress.take"), (p_96776_) -> {
-            p_96776_.active = false;
-            QuestownNetwork.sendToServer(new GiveBOPMessage(menu.getFlagInfo().flagPos()));
-        }, 0, 0, backgroundWidth - 8, BUTTON_HEIGHT));
+        pendingTake.cancelWait();
+        this.takeButton = this.addRenderableWidget(Compat.button(
+                Compat.translatable("menu.block_of_progress.take"),
+                button -> requestTake(),
+                0, 0, backgroundWidth - 8, BUTTON_HEIGHT
+        ));
+    }
+
+    private void requestTake() {
+        if (!pendingTake.tryStartTake(menu.getBlocksOfProgressCount())) {
+            return;
+        }
+        BlockPos flagPos = menu.getFlagInfo().flagPos();
+        QuestownNetwork.sendToServer(new GiveBOPMessage(flagPos));
     }
 
     @Override
@@ -74,9 +103,12 @@ public class TownBlockofProgressScreen extends CompatContainerScreen<TownBlockof
 
     @Override
     protected void renderPrologue(RenderContext ctx, int mouseX, int mouseY, float partialTicks) {
-        unlockButton.setX(buttonX + 4);
-        unlockButton.setY(buttonY);
-        unlockButton.visible = menu.blocksOfProgressCount > 0;
+        takeButton.setX(buttonX + 4);
+        takeButton.setY(buttonY);
+        takeButton.visible = PendingBopTake.isShownFor(
+                menu.getBlocksOfProgressCount()
+        );
+        takeButton.active = pendingTake.allowsAnotherTake();
     }
 
     @Override
@@ -84,7 +116,7 @@ public class TownBlockofProgressScreen extends CompatContainerScreen<TownBlockof
         int bgX = (this.width - backgroundWidth) / 2;
         int bgY = (this.height - backgroundHeight) / 2;
         bgY += 8;
-        int count = menu.blocksOfProgressCount;
+        int count = menu.getBlocksOfProgressCount();
         ItemStack bop = ItemsInit.BLOCK_OF_PROGRESS.get().getDefaultInstance();
         int ct = BopIconRow.icons(count);
         int iconsX = (width / 2) - (8 * ct);
@@ -112,12 +144,12 @@ public class TownBlockofProgressScreen extends CompatContainerScreen<TownBlockof
         int tWidth = backgroundWidth - 16;
         MutableComponent text = Compat.translatable(
                 "menu.block_of_progress.town_has",
-                menu.blocksOfProgressCount
+                menu.getBlocksOfProgressCount()
         );
-        if (menu.blocksOfProgressCount == 1) {
+        if (menu.getBlocksOfProgressCount() == 1) {
             text = Compat.translatable(
                     "menu.block_of_progress.town_has_1",
-                    menu.blocksOfProgressCount
+                    menu.getBlocksOfProgressCount()
             );
         }
         bgY += ctx.darkTextWrap(
@@ -127,7 +159,7 @@ public class TownBlockofProgressScreen extends CompatContainerScreen<TownBlockof
         );
         bgY += 8;
         // List the deposited Blocks of Progress by the job that earned them, quest rewards last.
-        Map<String, Integer> byRoot = BopEarnedBy.count(menu.bopRootJobs);
+        Map<String, Integer> byRoot = BopEarnedBy.count(menu.getBopRootJobs());
         if (!byRoot.isEmpty()) {
             String detail = byRoot.entrySet().stream()
                     .map(e -> net.minecraft.client.resources.language.I18n.get(
@@ -180,7 +212,7 @@ public class TownBlockofProgressScreen extends CompatContainerScreen<TownBlockof
         int bgX = (this.width - backgroundWidth) / 2;
         int bgY = (this.height - backgroundHeight) / 2;
         this.background.draw(ctx, bgX, bgY, backgroundWidth, panelHeight);
-        this.tabs.draw(ctx, bgX, bgY);
+        tabs().draw(ctx, bgX, bgY);
     }
 
     @Override
@@ -210,7 +242,7 @@ public class TownBlockofProgressScreen extends CompatContainerScreen<TownBlockof
     ) {
         int x = (this.width - backgroundWidth) / 2;
         int y = (this.height - backgroundHeight) / 2;
-        this.tabs.mouseClicked(x, y, mouseX, mouseY);
+        tabs().mouseClicked(x, y, mouseX, mouseY);
         return super.mouseClicked(mouseX, mouseY, p_97750_);
     }
 }
