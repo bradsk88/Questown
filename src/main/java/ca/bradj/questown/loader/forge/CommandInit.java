@@ -30,6 +30,7 @@ import ca.bradj.questown.commands.FlagShutdownCommand;
 import ca.bradj.questown.commands.FreezeCommand;
 import ca.bradj.questown.commands.LogDataCommand;
 import ca.bradj.questown.commands.LookRoomCommand;
+import ca.bradj.questown.commands.PlaceBedCommand;
 import ca.bradj.questown.commands.PrepareWorkCommand;
 import ca.bradj.questown.commands.QtDevClickCommand;
 import ca.bradj.questown.commands.QtDevInspectCommand;
@@ -93,5 +94,6 @@ public class CommandInit {
         UnlockSkillCommand.register(event.getDispatcher());
         NavProbeCommand.register(event.getDispatcher());
         FlagPlaceBlockCommand.register(event.getDispatcher());
+        PlaceBedCommand.register(event.getDispatcher());
     }
 }
