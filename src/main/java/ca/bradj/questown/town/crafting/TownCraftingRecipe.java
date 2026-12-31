@@ -153,13 +153,12 @@ public final class TownCraftingRecipe implements Recipe<Container> {
         if (!FlagCraftGates.visible(unlockedByQuest, postedQuests)) {
             return false;
         }
-        if (!FlagCraftGates.visiblePastOnboarding(
-                pastOnboardingOnly, pastOnboarding
-        )) {
-            return false;
-        }
-        return !waitsForARoomThatNeedsIt
-                || !roomsNeedingIt(postedRooms).isEmpty();
+        return FlagCraftGates.visibleForTownProgress(
+                pastOnboardingOnly,
+                pastOnboarding,
+                waitsForARoomThatNeedsIt,
+                !roomsNeedingIt(postedRooms).isEmpty()
+        );
     }
 
     public List<ResourceLocation> roomsNeedingIt(
