@@ -15,9 +15,8 @@ import java.util.Collection;
 
 public class TownBlockofProgressMenu extends AbstractContainerMenu implements FlagTabsEmbedding {
     private static final Collection<String> ENABLED_TABS = FlagTabs.allExcept(OpenFlagMenuMessage.BOP);
-    final int blocksOfProgressCount;
     /** The job that earned each deposited Block of Progress, in order; "" for none. */
-    final ImmutableList<String> bopRootJobs;
+    private ImmutableList<String> bopRootJobs;
     private FlagInfo flagInfo;
 
     public static TownBlockofProgressMenu ForClientSide(
@@ -36,9 +35,25 @@ public class TownBlockofProgressMenu extends AbstractContainerMenu implements Fl
             ImmutableList<String> bopRootJobs
     ) {
         super(MenuTypesInit.TOWN_BLOCKS_OF_PROGRESS.get(), windowId);
-        this.blocksOfProgressCount = bopRootJobs.size();
         this.bopRootJobs = bopRootJobs;
         this.flagInfo = flagInfo;
+    }
+
+    int getBlocksOfProgressCount() {
+        return bopRootJobs.size();
+    }
+
+    ImmutableList<String> getBopRootJobs() {
+        return bopRootJobs;
+    }
+
+    /** Replaces the flag info and deposits with newer server data. */
+    void replaceOpenData(
+            FlagInfo flagInfo,
+            ImmutableList<String> bopRootJobs
+    ) {
+        this.flagInfo = flagInfo;
+        this.bopRootJobs = bopRootJobs;
     }
 
     public static void write(
