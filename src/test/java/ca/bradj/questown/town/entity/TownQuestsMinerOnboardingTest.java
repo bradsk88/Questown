@@ -211,8 +211,8 @@ class TownQuestsMinerOnboardingTest {
     }
 
     /**
-     * A path tag would make VillageGrowthExecutor's pathStarterPosted
-     * check, which ends a Goal.FORK run, fire at the miner beat.
+     * The miner beat is onboarding, not a curated path, so none of its
+     * quests may carry a path tag.
      */
     @Test
     void minerBatch_paysTheMinersOwnReward_andCarriesNoPathTag() {
@@ -233,9 +233,7 @@ class TownQuestsMinerOnboardingTest {
 
     @Test
     void theMinerFile_isAnArrivalBatch_soTheNewVillagerIsProvisionedFor() {
-        QuestPath beat = OnboardingFilesOnDisk.file(
-                OnboardingPaths.MINER_ID
-        );
+        QuestPath beat = OnboardingFilesOnDisk.file(OnboardingPaths.MINER_ID);
 
         assertTrue(beat.batches().get(0).arrival());
     }

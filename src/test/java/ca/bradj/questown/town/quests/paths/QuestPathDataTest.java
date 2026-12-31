@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
@@ -72,18 +73,21 @@ class QuestPathDataTest {
         return problems;
     }
 
-    @Test
-    void aBlockRoom_existsWhenItsBlockDoes_sinceItHasNoRecipeFile() {
-        Assertions.assertTrue(roomExists(
-                "questown:block_room/block.questown.mineshaft"
-        ));
-    }
-
-    @Test
-    void aBlockRoom_forABlockTheModLacks_doesNotExist() {
-        Assertions.assertFalse(roomExists(
-                "questown:block_room/block.questown.no_such_block"
-        ));
+    @ParameterizedTest(name = "{0} exists: {1} ({2})")
+    @CsvSource({
+            "block.questown.mineshaft, true, a block room has no recipe file",
+            "block.questown.no_such_block, false, a typo fails the data test"
+    })
+    void aBlockRoom_existsExactlyWhenItsBlockDoes(
+            String block,
+            boolean exists,
+            String why
+    ) {
+        Assertions.assertEquals(
+                exists,
+                roomExists("questown:block_room/" + block),
+                why
+        );
     }
 
     @Test
@@ -260,7 +264,7 @@ class QuestPathDataTest {
 
     private static List<String> stepProblems(String where, QuestPath.Step s, Set<String> jobs) {
         return switch (s.kind()) {
-            case JOB_CHANGE, JOB_ROOM, SKILL -> jobs.contains(s.id())
+            case JOB_CHANGE, ROOM_FOR_JOB, SKILL -> jobs.contains(s.id())
                     ? List.of() : List.of(where + ": no job " + s.id());
             case ROOM -> roomExists(s.id()) ? List.of() : List.of(where + ": no room recipe " + s.id());
             case ITEM, LOOT -> s.id().contains(":") ? List.of() : List.of(where + ": " + s.kind() + " wants a namespaced id " + s.id());

@@ -366,7 +366,10 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         return ArrivalProvisions.bedQuestsOnArrival(town.missingBedsWithArrivals(coming + arrivals), openBedQuests);
     }
 
-    static void provisionArrival(TutorialTownView view, MCQuestBatch batch) {
+    private static void provisionArrival(
+            TutorialTownView view,
+            MCQuestBatch batch
+    ) {
         view.provisionArrival(
                 batch.getReward(),
                 batch.getAll().stream().map(Quest::getWantedId).toList(),
@@ -1059,11 +1062,10 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
             QuestPath path,
             QuestPath.Batch batch
     ) {
-        MCQuestBatch qq = PathBatches.build(
+        MCQuestBatch qq = onboardingBatch(
                 view,
                 batch,
-                PathBatches.curatedRewardPhase(path, batch),
-                schoolQuestPosted()
+                PathBatches.curatedRewardPhase(path, batch)
         );
         PathBatches.revealSkills(view, batch);
         String tag = path.batchTag(batch);
@@ -1081,6 +1083,29 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
                 .ifPresent(batch::addNewQuest);
     }
 
+    /**
+     * A path-format batch as onboarding quests, so a job change gets the
+     * promised job when a Block of Progress is spent on the villager. An
+     * arrival batch also gets the room quests its newcomer needs.
+     */
+    private MCQuestBatch onboardingBatch(
+            TutorialTownView view,
+            QuestPath.Batch batch,
+            String rewardPhase
+    ) {
+        MCQuestBatch qq = PathBatches.build(
+                view,
+                batch,
+                rewardPhase,
+                schoolQuestPosted()
+        );
+        if (batch.arrival()) {
+            provisionArrival(view, qq);
+        }
+        markOnboarding(qq);
+        return qq;
+    }
+
     private boolean schoolQuestPosted() {
         return questBatches.includes(SchoolQuests::isSchoolQuest);
     }
@@ -1091,8 +1116,8 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
 
     /**
      * Posts the miner beat from its onboarding file, with the miner's own
-     * reward and no path tag. False when the file did not load; the loader
-     * has logged why.
+     * reward and no path tag. False when the file did not load;
+     * {@link OnboardingPaths} has logged why.
      */
     boolean postMinerBeatIfLoaded(TutorialTownView view) {
         Optional<QuestPath> beat =
@@ -1101,11 +1126,10 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
             return false;
         }
         QuestPath.Batch batch = beat.get().batches().get(0);
-        MCQuestBatch qq = PathBatches.build(
+        MCQuestBatch qq = onboardingBatch(
                 view,
                 batch,
-                TutorialTownView.PHASE_MINER,
-                schoolQuestPosted()
+                TutorialTownView.PHASE_MINER
         );
         PathBatches.revealSkills(view, batch);
         questBatches.add(qq);
@@ -1264,7 +1288,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
     }
 
     /** Marks a batch's quests as onboarding: they complete on any room that contains the wanted recipe. */
-    static void markOnboarding(MCQuestBatch batch) {
+    private static void markOnboarding(MCQuestBatch batch) {
         for (MCQuest q : batch.getAll()) {
             q.setOnboarding(true);
         }

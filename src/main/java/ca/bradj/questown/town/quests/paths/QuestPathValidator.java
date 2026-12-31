@@ -8,16 +8,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * The rules a path file must follow: unique batch ids, {@code opens_after}
- * within the path, no cycles, a starter, no empty batches, positive counts,
- * valid job ids, no blank flavor text.
- */
+/** The structural rules a path file must pass before it loads. */
 public final class QuestPathValidator {
 
     private static final Set<QuestPath.Kind> NAMES_A_JOB = EnumSet.of(
             QuestPath.Kind.JOB_CHANGE,
-            QuestPath.Kind.JOB_ROOM,
+            QuestPath.Kind.ROOM_FOR_JOB,
             QuestPath.Kind.SKILL
     );
 
@@ -61,8 +57,7 @@ public final class QuestPathValidator {
         if (s.count() < 1) {
             errors.add(where + ": count must be at least 1 for " + s.id());
         }
-        boolean needsJobId = NAMES_A_JOB.contains(s.kind());
-        if (needsJobId && s.id().split("/").length != 2) {
+        if (NAMES_A_JOB.contains(s.kind()) && s.id().split("/").length != 2) {
             errors.add(where + ": " + s.kind() + " wants a root/job id, got " + s.id());
         }
         if (s.kind() == QuestPath.Kind.LEVEL && s.id().contains("/")) {

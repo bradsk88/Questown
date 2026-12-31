@@ -9,7 +9,8 @@ import org.junit.jupiter.api.Test;
 class QuestPathParserTest {
 
     private static QuestPath parse(String json) {
-        return QuestPathParser.parse(new Gson().fromJson(json, JsonObject.class));
+        JsonObject file = new Gson().fromJson(json, JsonObject.class);
+        return QuestPathParser.parse(file);
     }
 
     private static QuestPath.Step onlyStep(String questJson) {
@@ -41,23 +42,48 @@ class QuestPathParserTest {
 
     @Test
     void parse_rejectsANonStringFlavorText_soTheLoaderSkipsTheFile() {
-        Assertions.assertThrows(IllegalArgumentException.class, () -> onlyStep("""
-                {"loot": "minecraft:coal", "flavor_text": ["Dig."]}"""));
+        Assertions.assertThrows(
+                IllegalArgumentException.class,
+                () -> onlyStep("""
+                        {"loot": "minecraft:coal", "flavor_text": ["Dig."]}""")
+        );
     }
 
     @Test
-    void parse_readsARoomForJob_asTheJobsRoom() {
+    void parse_rejectsANumberAsFlavorText_soATypoIsNotShownAsText() {
+        Assertions.assertThrows(
+                IllegalArgumentException.class,
+                () -> onlyStep("""
+                        {"loot": "minecraft:coal", "flavor_text": 5}""")
+        );
+    }
+
+    @Test
+    void parse_rejectsAQuestWithTwoKinds_soNeitherIsSilentlyDropped() {
+        Assertions.assertThrows(
+                IllegalArgumentException.class,
+                () -> onlyStep("""
+                        {"room": "questown:farm", "skill": "miner/coal"}""")
+        );
+    }
+
+    @Test
+    void parse_readsARoomForJob_soADataPackThatMovesTheJobMovesTheQuest() {
         QuestPath.Step step = onlyStep("""
                 {"room_for_job": "miner/coal"}""");
 
         Assertions.assertEquals(
-                new QuestPath.Step(QuestPath.Kind.JOB_ROOM, "miner/coal", 1),
+                new QuestPath.Step(
+                        QuestPath.Kind.ROOM_FOR_JOB,
+                        "miner/coal",
+                        1
+                ),
                 step
         );
     }
 
     @Test
-    void validator_flagsARoomForJobThatNamesNoJob() {
+    void validator_flagsARoomForJobThatNamesNoJob_sinceItNeedsRootSlashJob() {
         QuestPath p = parse("""
                 {"id": "x", "batches": [{"id": "a", "quests": [
                   {"room_for_job": "miner"}]}]}""");

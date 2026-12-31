@@ -184,14 +184,23 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    Start["JobFileEvents<br/>(server start)"] --> L1["QuestPaths.LISTENER<br/>questown_paths/"]
-    Start --> L2["OnboardingPaths.LISTENER<br/>questown_onboarding/"]
-    L1 --> All["QuestPaths.all()<br/>(curated paths, the fork)"]
-    L2 --> ById["OnboardingPaths.get(id)<br/>(one batch per file)"]
-    Gate["TownQuests.tryPhase2_7_miner<br/>(Java gate)"] --> Post["postMinerBeatIfLoaded"]
+    Start["JobFileEvents<br/>(server start)"]
+    L1["QuestPaths.LISTENER<br/>questown_paths/"]
+    L2["OnboardingPaths.LISTENER<br/>questown_onboarding/"]
+    All["QuestPaths.all()<br/>(curated paths, the fork)"]
+    ById["OnboardingPaths.get(id)<br/>(one batch per file)"]
+    Gate["TownQuests.tryPhase2_7_miner<br/>(Java gate)"]
+    Post["postMinerBeatIfLoaded"]
+    Build["TownQuests.onboardingBatch<br/>(PathBatches.build)"]
+    Path["addPathBatch"]
+    Start --> L1
+    Start --> L2
+    L1 --> All
+    L2 --> ById
+    Gate --> Post
     ById --> Post
-    Post --> Build["PathBatches.build<br/>(PHASE_MINER, no path tag)"]
-    All --> Path["addPathBatch"] --> Build
+    Post --> Build
+    All --> Path --> Build
 ```
 
 - **The gate stays in Java; the quests and the miner's job are data.** When
@@ -206,10 +215,12 @@ flowchart LR
   no `pathBatch` tag and get the beat's own reward phase, not
   `PHASE_PATH_END`. A tag would make `VillageGrowthExecutor`'s
   `pathStarterPosted` see the fork at the miner beat.
-- **Both kinds build through `PathBatches.build`**, so the school quest
-  (#535) still comes ahead of the miner job change, flavor text comes from
-  `flavor_text`, and `room_for_job` asks for the job's own room through
-  `getRoomForJob`, as the Java beat did.
+- **Both kinds build through `TownQuests.onboardingBatch`**, which calls
+  `PathBatches.build` and then flags the quests as onboarding and adds an
+  arrival batch's room quests. So the school quest (#535) still comes
+  ahead of the miner job change, flavor text comes from `flavor_text`, and
+  `room_for_job` asks for the job's own room through `getRoomForJob`, as
+  the Java beat did.
 - **A beat that did not load waits.** The loader logs it once at load
   (missing, rejected, or a second file with the same id); the gate then
   returns `SKIPPED` and posts nothing, so onboarding stops at that beat.

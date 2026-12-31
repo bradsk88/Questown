@@ -41,7 +41,7 @@ public final class OnboardingPaths {
      * holds one batch, and the miner beat's batch holds exactly one job
      * change.
      */
-    public static List<String> errors(QuestPath path) {
+    static List<String> errors(QuestPath path) {
         if (path.batches().size() != 1) {
             return List.of(path.id() + ": an onboarding file holds one batch,"
                     + " got " + path.batches().size());
@@ -67,11 +67,7 @@ public final class OnboardingPaths {
                 .count();
     }
 
-    /**
-     * Keeps the first file for each id and logs every file it drops, then
-     * logs each beat the mod ships that did not load, since onboarding
-     * stops at that beat.
-     */
+    /** Keeps the first file for each id and logs every file it drops. */
     static void index(ImmutableList<QuestPath> paths) {
         Map<String, QuestPath> kept = new HashMap<>();
         for (QuestPath path : paths) {
@@ -82,12 +78,19 @@ public final class OnboardingPaths {
             }
             if (kept.putIfAbsent(path.id(), path) != null) {
                 QT.QUESTS_LOGGER.error(
-                        "Skipping a second onboarding beat with id {}",
+                        "Skipping a second onboarding beat with id {}: the"
+                                + " first loaded file is kept (check data"
+                                + " packs for a conflicting id)",
                         path.id()
                 );
             }
         }
         byId = ImmutableMap.copyOf(kept);
+        logShippedBeatsThatDidNotLoad();
+    }
+
+    /** Onboarding stops at a shipped beat that did not load. */
+    private static void logShippedBeatsThatDidNotLoad() {
         SHIPPED_IDS.stream()
                 .filter(id -> !byId.containsKey(id))
                 .forEach(OnboardingPaths::logMissing);

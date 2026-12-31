@@ -25,7 +25,6 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Building a quest batch from one path-format batch. */
 class PathBatchesTest {
 
     @BeforeAll
@@ -40,7 +39,10 @@ class PathBatchesTest {
                 .formatted(quests), JsonObject.class)).batches().get(0);
     }
 
-    private static MCQuest questOfType(MCQuestBatch batch, Quest.QuestType type) {
+    private static MCQuest questOfType(
+            MCQuestBatch batch,
+            Quest.QuestType type
+    ) {
         return batch.getAll().stream()
                 .filter(q -> q.getType() == type)
                 .filter(q -> !SchoolQuests.isSchoolQuest(q))
@@ -84,24 +86,32 @@ class PathBatchesTest {
         );
     }
 
-    @Test
-    void aStepsFlavorText_replacesTheQuestsText_andAnUnsetOneKeepsIt() {
-        QuestPath.Batch flavored = batch("""
-                {"job_change": "crafter/stick"},
-                {"loot": "minecraft:stick", "count": 8,
-                 "flavor_text": "Bring back sticks."}""");
-
-        MCQuestBatch built = PathBatches.build(
+    private static MCQuestBatch build(QuestPath.Batch batch) {
+        return PathBatches.build(
                 TestTutorialTownView.builder().build(),
-                flavored,
+                batch,
                 TutorialTownView.PHASE_PATH,
                 false
         );
+    }
+
+    @Test
+    void aStepsFlavorText_replacesTheQuestsText_soAFileCanRewordItsQuest() {
+        MCQuestBatch built = build(batch("""
+                {"loot": "minecraft:stick", "count": 8,
+                 "flavor_text": "Bring back sticks."}"""));
 
         assertEquals(
                 "Bring back sticks.",
                 questOfType(built, Quest.QuestType.LOOT).getFlavorText()
         );
+    }
+
+    @Test
+    void anUnsetFlavorText_keepsTheDefault_soUnchangedQuestsReadAsBefore() {
+        MCQuestBatch built = build(batch("""
+                {"job_change": "crafter/stick"}"""));
+
         assertEquals(
                 SchoolQuests.jobChangeFlavorText(new JobID("crafter", "stick")),
                 questOfType(built, Quest.QuestType.JOB_CHANGE).getFlavorText()
@@ -145,7 +155,7 @@ class PathBatchesTest {
     }
 
     @Test
-    void revealSkills_revealsOnlyTheNamedSkills() {
+    void revealSkills_revealsOnlySkillSteps_soOtherQuestsUnlockNothing() {
         TestTutorialTownView view = TestTutorialTownView.builder().build();
 
         PathBatches.revealSkills(view, batch("""

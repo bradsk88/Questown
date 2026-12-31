@@ -50,7 +50,7 @@ public class PathFileListener extends SimpleJsonResourceReloadListener {
                 .collect(ImmutableList.toImmutableList());
         onLoaded.accept(paths);
         QT.QUESTS_LOGGER.info(
-                "Loaded {} quest path(s) from {}: {}",
+                "Loaded {} file(s) from {}: {}",
                 paths.size(),
                 directory,
                 paths.stream().map(QuestPath::id).toList()
@@ -76,6 +76,6 @@ public class PathFileListener extends SimpleJsonResourceReloadListener {
     }
 
     private static void skip(ResourceLocation file, String why) {
-        QT.QUESTS_LOGGER.error("Skipping quest path {}: {}", file, why);
+        QT.QUESTS_LOGGER.error("Skipping file {}: {}", file, why);
     }
 }
