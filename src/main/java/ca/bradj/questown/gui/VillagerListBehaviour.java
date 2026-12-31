@@ -22,8 +22,7 @@ public record VillagerListBehaviour(
         /** A school's single tab; see {@link SchoolTabs}. */
         SCHOOL;
 
-        /** True when the strip's tabs open the flag menus. */
-        public boolean opensFlagMenus() {
+        boolean opensFlagMenus() {
             return this == FLAG;
         }
     }

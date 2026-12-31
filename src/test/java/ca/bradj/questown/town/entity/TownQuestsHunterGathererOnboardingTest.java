@@ -20,10 +20,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * The first-hunter batch is onboarding, so picking the hunter starts it at
- * the spend.
- */
 class TownQuestsHunterGathererOnboardingTest {
 
     @BeforeAll

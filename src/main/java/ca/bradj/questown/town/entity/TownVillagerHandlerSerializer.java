@@ -31,7 +31,7 @@ public class TownVillagerHandlerSerializer {
     private static final String NBT_DURATION = "duration";
     private static final String NBT_DAMAGE = "damage";
     private static final String NBT_PENDING_JOB_CHANGES = "pending_job_changes";
-    private static final String NBT_GUARANTEED_ROOTS = "guaranteed_roots";
+    private static final String NBT_PICKED_ROOTS = "guaranteed_roots";
     private static final String NBT_PRE_ROLL_ROOTS = "pre_roll_roots";
     private static final String NBT_BOP_LATCHES = "block_of_progress_latches";
     private static final String NBT_DISPLAY_NUMBERS = "display_numbers";
@@ -86,8 +86,11 @@ public class TownVillagerHandlerSerializer {
         ImmutableMap<UUID, Integer> experience = deserializeMap(compound, NBT_EXP, simpleInt);
         ImmutableMap<UUID, Integer> level = deserializeMap(compound, NBT_LEVELS, simpleInt);
         ImmutableMap<VillagerUUID, Boolean> pending = deserializeVMap(compound, NBT_PENDING_JOB_CHANGES, simpleBool);
-        ImmutableMap<UUID, JobID> guaranteedRoots = deserializeMap(
-                compound, NBT_GUARANTEED_ROOTS, t -> JobID.fromTag((CompoundTag) ((CompoundTag) t).getCompound(NBT_VALUE))
+        ImmutableMap<UUID, JobID> pickedRoots = deserializeMap(
+                compound, NBT_PICKED_ROOTS,
+                t -> JobID.fromTag(
+                        ((CompoundTag) t).getCompound(NBT_VALUE)
+                )
         );
         // Jobs rolled at a spend, saved so they survive a save and quit.
         ImmutableMap<UUID, JobID> preRolls = deserializeMap(
@@ -98,7 +101,7 @@ public class TownVillagerHandlerSerializer {
 
         villagerHandle.initialize(
                 fullness, moodEffects, damage, unlockedJobs, knownJobs, experience, level, pending,
-                guaranteedRoots, preRolls, displayNumbers, highestDisplayNumber
+                pickedRoots, preRolls, displayNumbers, highestDisplayNumber
         );
     }
 
@@ -197,7 +200,7 @@ public class TownVillagerHandlerSerializer {
         serializeMap(compound, NBT_JOBS_KNOWN_TO_EXIST, villagerHandle.getJobsKnownToExist(), bc);
         serializeVMap(compound, NBT_PENDING_JOB_CHANGES, villagerHandle.getJobChangesPending(), simpleBool);
         serializeMap(
-                compound, NBT_GUARANTEED_ROOTS, villagerHandle.getGuaranteedRoots(),
+                compound, NBT_PICKED_ROOTS, villagerHandle.getPickedRoots(),
                 (CompoundTag t, JobID j) -> t.put(NBT_VALUE, JobID.toTag(j))
         );
         serializeMap(

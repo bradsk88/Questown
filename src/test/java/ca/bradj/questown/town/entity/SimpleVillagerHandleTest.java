@@ -685,10 +685,10 @@ class SimpleVillagerHandleTest {
         );
         Assertions.assertEquals(
                 guarantee, t.jobChanges.get(0),
-                "the guaranteed root is applied with no root to roll"
+                "the picked root is applied with no root to roll"
         );
         Assertions.assertTrue(
-                handle.getGuaranteedRoots().isEmpty(),
+                handle.getPickedRoots().isEmpty(),
                 "the guarantee is consumed once applied"
         );
     }
@@ -707,7 +707,9 @@ class SimpleVillagerHandleTest {
         Assertions.assertEquals(Optional.of(cook), pending);
         Assertions.assertEquals(List.of(cook), t.jobChanges, "applied at the spend, not at morning");
         Assertions.assertFalse(handle.isJobChangePending(v));
-        Assertions.assertTrue(handle.getGuaranteedRoots().isEmpty(), "the guarantee is consumed");
+        Assertions.assertTrue(
+                handle.getPickedRoots().isEmpty(), "the pick is consumed"
+        );
     }
 
     @ParameterizedTest(name = "picked {0}, roots {1}: {3}")
@@ -832,7 +834,7 @@ class SimpleVillagerHandleTest {
     }
 
     @Test
-    public void scheduleJobRootChange_guaranteeBeatsTheRoll() {
+    public void scheduleJobRootChange_pickBeatsTheRoll() {
         TestDelegator t = new TestDelegator();
         t.rootJobs = ImmutableSet.of(new JobID("gatherer", "gatherer"));
         SimpleVillagerHandle<String, UUID> handle = newHandle(t);
@@ -878,10 +880,10 @@ class SimpleVillagerHandleTest {
         handle.register(v);
 
         handle.scheduleJobRootChange(v, 0, false, Optional.of(new JobID("hunter", "hunter")));
-        Assertions.assertFalse(handle.getGuaranteedRoots().isEmpty());
+        Assertions.assertFalse(handle.getPickedRoots().isEmpty());
         handle.scheduleJobRootChange(v, 0, false, Optional.empty());
         Assertions.assertTrue(
-                handle.getGuaranteedRoots().isEmpty(),
+                handle.getPickedRoots().isEmpty(),
                 "re-scheduling without a guarantee replaces the stale one"
         );
     }
@@ -900,7 +902,7 @@ class SimpleVillagerHandleTest {
 
         Assertions.assertEquals(
                 Optional.of(guarantee), pending,
-                "a blessed spend decides its guaranteed root at the spend moment"
+                "a blessed spend decides its picked root at the spend moment"
         );
     }
 

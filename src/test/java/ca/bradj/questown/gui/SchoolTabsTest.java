@@ -8,7 +8,7 @@ import java.util.List;
 class SchoolTabsTest {
 
     @Test
-    void oneOpenLecternTabWhoseClickOpensNothing() {
+    void oneOpenLecternTabWhoseClickDoesNotThrow() {
         List<Tab> tabs = SchoolTabs.tabs();
 
         Assertions.assertEquals(

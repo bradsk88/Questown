@@ -141,11 +141,7 @@ public class JobChangeConfirmScreen extends CompatContainerScreen<JobChangeConfi
 
         boolean canSpend = menu.hasBlockOfProgress();
         rootButtons.values().forEach(b -> b.active = canSpend);
-        BopSource source = menu.bopSource();
-        Slot bopSlot = menu.slots.get(menu.slots.size() - 1);
-        bopShownInSlot(source).ifPresent(bop -> ctx.renderItemAndDecorations(
-                bop, bgX + bopSlot.x, bgY + bopSlot.y
-        ));
+        renderBopSlot(ctx, bgX, bgY, mouseX, mouseY);
         renderRootButtons(ctx);
         schoolButton.ifPresent(b -> renderSchoolButton(ctx, b));
         renderChangeText(ctx, jobIconX, bgY + menu.gathererInventoryYOffset);
@@ -155,6 +151,20 @@ public class JobChangeConfirmScreen extends CompatContainerScreen<JobChangeConfi
                     key -> this.showTooltip(Compat.translatable(key))
             );
         }
+    }
+
+    private void renderBopSlot(
+            RenderContext ctx,
+            int bgX,
+            int bgY,
+            int mouseX,
+            int mouseY
+    ) {
+        BopSource source = menu.bopSource();
+        Slot bopSlot = menu.slots.get(menu.slots.size() - 1);
+        bopShownInSlot(source).ifPresent(bop -> ctx.renderItemAndDecorations(
+                bop, bgX + bopSlot.x, bgY + bopSlot.y
+        ));
         boolean overSlot = UtilClean.isCoordInBox(
                 mouseX, mouseY, bgX + bopSlot.x, bgY + bopSlot.y, 16, 16
         );

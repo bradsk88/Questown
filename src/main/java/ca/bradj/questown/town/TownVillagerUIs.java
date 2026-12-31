@@ -621,8 +621,9 @@ public class TownVillagerUIs {
     }
 
     /**
-     * The flag's Blocks of Progress for a panel opened from the flag, which
-     * hides the inventory tab; none for a panel opened on the villager.
+     * The flag's Blocks of Progress for a {@link JobChangeConfirmMenu} opened
+     * from the flag, which hides the inventory tab; none for one opened on
+     * the villager.
      */
     private static JobChangeConfirmMenu.FlagBop flagBopUnlessInventoryShown(
             ServerPlayer sender,

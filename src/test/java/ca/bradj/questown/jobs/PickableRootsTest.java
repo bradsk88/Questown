@@ -36,8 +36,12 @@ class PickableRootsTest {
         Optional<PickableRoots.Pick> pick =
                 PickableRoots.resolve(root, REGISTERED);
 
-        Assertions.assertEquals(expectedAccepted, pick.isPresent(), reason);
-        pick.ifPresent(p -> Assertions.assertEquals(job(expectedJob), p.job()));
+        Optional<Optional<JobID>> expected = expectedAccepted
+                ? Optional.of(job(expectedJob))
+                : Optional.empty();
+        Assertions.assertEquals(
+                expected, pick.map(PickableRoots.Pick::job), reason
+        );
     }
 
     @ParameterizedTest
@@ -56,30 +60,34 @@ class PickableRootsTest {
         );
     }
 
-    @ParameterizedTest(name = "{0} at school={1}: {6}")
+    @ParameterizedTest(name = "{0} with current {1}: {3}")
     @CsvSource({
-            "cook, false, gatherer, '', false, true, a starter",
-            "gatherer, false, gatherer, '', false, false, the current root",
-            "baker, false, gatherer, baker, true, false, "
-                    + "a school root on the starter tab",
-            "random, false, gatherer, '', true, false, "
-                    + "random on the starter tab",
-            "random, true, gatherer, '', true, true, "
-                    + "random while the school stands",
-            "random, true, gatherer, miner, false, false, "
-                    + "the school is gone",
-            "miner, true, gatherer, miner, true, true, a discovered root",
-            "baker, true, gatherer, miner, true, false, "
-                    + "an undiscovered root",
-            "hunter, true, gatherer, miner, true, false, "
-                    + "a starter at the school",
-            "school, true, gatherer, miner, true, false, "
-                    + "the old school token",
+            "hunter, gatherer, true, another starter",
+            "gatherer, gatherer, false, the current root",
+            "miner, gatherer, false, a school root",
+            "school, gatherer, false, 'school' is no longer a root",
     })
-    void isOffered_checksTheTabThePickCameFrom(
+    void canPickStarter_onlyAStarterOtherThanTheCurrentRoot(
             String root,
-            boolean atSchool,
             String current,
+            boolean expected,
+            String reason
+    ) {
+        Assertions.assertEquals(
+                expected, PickableRoots.canPickStarter(root, current), reason
+        );
+    }
+
+    @ParameterizedTest(name = "{0} with discovered {1}: {4}")
+    @CsvSource({
+            "miner, miner baker, true, true, a discovered root",
+            "random, '', true, true, the random button",
+            "miner, miner, false, false, the school was broken",
+            "hunter, miner, true, false, a starter is not a school root",
+            "school, miner, true, false, 'school' is no longer a root",
+    })
+    void canPickAtSchool_onlyItsButtonsWhileTheSchoolStands(
+            String root,
             String discovered,
             boolean townHasSchool,
             boolean expected,
@@ -87,9 +95,8 @@ class PickableRootsTest {
     ) {
         Assertions.assertEquals(
                 expected,
-                PickableRoots.isOffered(
-                        root, atSchool, current, roots(discovered),
-                        townHasSchool
+                PickableRoots.canPickAtSchool(
+                        root, roots(discovered), townHasSchool
                 ),
                 reason
         );
@@ -144,6 +151,8 @@ class PickableRootsTest {
             "'', 'hunter gatherer cook', with no school only the starters",
             "'miner baker', 'hunter gatherer cook miner baker',"
                     + " a school's discovered roots come after the starters",
+            "'cook miner', 'hunter gatherer cook miner',"
+                    + " a discovered starter is not repeated",
     })
     void buttonRoots_listsEachButtonRootOnce(
             String discovered,
@@ -152,7 +161,8 @@ class PickableRootsTest {
     ) {
         Assertions.assertEquals(
                 roots(expectedRoots),
-                PickableRoots.buttonRoots(roots(discovered))
+                PickableRoots.buttonRoots(roots(discovered)),
+                why
         );
     }
 }

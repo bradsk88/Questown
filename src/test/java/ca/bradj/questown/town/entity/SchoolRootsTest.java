@@ -31,7 +31,7 @@ class SchoolRootsTest {
     ) {
         SchoolRoots school = new SchoolRoots();
 
-        boolean added = school.recordRoll(job(picked), job(taken));
+        boolean added = school.recordRoll(job(picked).isEmpty(), job(taken));
 
         Assertions.assertEquals(expectedAdded, added, reason);
         Assertions.assertEquals(
@@ -47,7 +47,7 @@ class SchoolRootsTest {
             "'', '', gatherer, '', nothing discovered",
             "hunter, crafter, gatherer, crafter, a rolled starter is left out",
     })
-    void offeredTo_mergesQuestAndRolledRoots(
+    void discoveredAtSchool_mergesQuestAndRolledRoots(
             String rolled,
             String questRoots,
             String current,
@@ -59,7 +59,9 @@ class SchoolRootsTest {
 
         Assertions.assertEquals(
                 roots(expected),
-                school.offeredTo(current, roots(questRoots), REGISTERED),
+                school.discoveredAtSchool(
+                        current, roots(questRoots), REGISTERED
+                ),
                 reason
         );
     }
@@ -76,7 +78,7 @@ class SchoolRootsTest {
     ) {
         SchoolRoots school = new SchoolRoots();
 
-        roots(rolls).forEach(r -> school.recordRoll(job(""), job(r)));
+        roots(rolls).forEach(r -> school.recordRoll(true, job(r)));
 
         Assertions.assertEquals(roots(expected), school.rolled().asList());
     }

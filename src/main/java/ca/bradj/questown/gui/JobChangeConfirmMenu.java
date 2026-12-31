@@ -155,7 +155,6 @@ public class JobChangeConfirmMenu extends AbstractTabbedVillagerMenu
         return jobId.rootId();
     }
 
-    /** Where a pick takes its Block of Progress from. */
     public BopSource bopSource() {
         return BopSource.choose(
                 tx.hasBlockOfProgress(),
@@ -165,7 +164,7 @@ public class JobChangeConfirmMenu extends AbstractTabbedVillagerMenu
         );
     }
 
-    /** Takes one Block of Progress from the player's main hand. */
+    /** False when the player's main hand holds no Block of Progress. */
     public boolean takeHandBop() {
         if (handBopCount() == 0) {
             return false;

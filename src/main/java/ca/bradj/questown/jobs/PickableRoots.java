@@ -53,7 +53,8 @@ public final class PickableRoots {
                 .toList();
     }
 
-    private static boolean canPickStarter(
+    /** A starter tab takes a starter root other than the current one. */
+    public static boolean canPickStarter(
             String root,
             String currentRoot
     ) {
@@ -89,29 +90,12 @@ public final class PickableRoots {
      * A lectern menu takes a school button's root, and only while the school
      * stands, since a lectern menu can outlive its room.
      */
-    private static boolean canPickAtSchool(
+    public static boolean canPickAtSchool(
             String root,
             List<String> discoveredAtSchool,
             boolean townHasSchool
     ) {
         return townHasSchool && atSchool(discoveredAtSchool).contains(root);
-    }
-
-    /**
-     * True when a change-root tab offers this root: a school's buttons while
-     * the school stands, else the starters.
-     */
-    public static boolean isOffered(
-            String root,
-            boolean atSchool,
-            String currentRoot,
-            List<String> discoveredAtSchool,
-            boolean townHasSchool
-    ) {
-        if (atSchool) {
-            return canPickAtSchool(root, discoveredAtSchool, townHasSchool);
-        }
-        return canPickStarter(root, currentRoot);
     }
 
     /**

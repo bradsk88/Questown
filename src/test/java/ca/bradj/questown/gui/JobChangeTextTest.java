@@ -4,9 +4,8 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-import java.util.List;
-
 import static ca.bradj.questown.RootsCsv.root;
+import static ca.bradj.questown.RootsCsv.roots;
 
 class JobChangeTextTest {
 
@@ -24,29 +23,32 @@ class JobChangeTextTest {
         );
     }
 
-    @ParameterizedTest(name = "{0}, creative={1}: {5}")
+    @ParameterizedTest(name = "{0}, creative={1}, now={2}: {6}")
     @CsvSource({
-            "miner, false, menu.unlock_root.pick_root, miner, "
+            "miner, false, miner, menu.unlock_root.pick_root, miner, "
                     + "menu.unlock_root.when_now, a quest's root starts now",
-            "baker, false, menu.unlock_root.pick_root, baker, "
+            "baker, false, miner, menu.unlock_root.pick_root, baker, "
                     + "menu.unlock_root.when_morning, other roots wait",
-            "baker, true, menu.unlock_root.pick_root, baker, "
+            "baker, true, miner, menu.unlock_root.pick_root, baker, "
                     + "menu.unlock_root.when_now, creative starts now",
-            "random, false, menu.unlock_root.pick_random, '', "
+            "random, false, miner, menu.unlock_root.pick_random, '', "
                     + "menu.unlock_root.when_morning, random waits",
-            "random, true, menu.unlock_root.pick_random, '', "
+            "random, true, miner, menu.unlock_root.pick_random, '', "
                     + "menu.unlock_root.when_now, random in creative",
+            "miner, false, '', menu.unlock_root.pick_root, miner, "
+                    + "menu.unlock_root.when_morning, no quest: miner waits",
     })
     void pick_namesTheJobAndWhenTheChangeHappens(
             String root,
             boolean creative,
+            String startingNow,
             String expectedKey,
             String expectedRoot,
             String expectedWhen,
             String reason
     ) {
         JobChangeText t = JobChangeText.forPick(
-                root, creative, List.of("miner")
+                root, creative, roots(startingNow)
         );
 
         Assertions.assertEquals(expectedKey, t.key(), reason);

@@ -26,10 +26,10 @@ final class SchoolRoots {
      * @return true when the root is new to the saved rolls
      */
     boolean recordRoll(
-            Optional<JobID> picked,
+            boolean wasRandomRoll,
             Optional<JobID> taken
     ) {
-        if (picked.isPresent() || taken.isEmpty()) {
+        if (!wasRandomRoll || taken.isEmpty()) {
             return false;
         }
         return rolled.add(taken.get().rootId());
@@ -45,7 +45,7 @@ final class SchoolRoots {
     }
 
     /** See {@link PickableRoots#discoveredAtSchool}. */
-    List<String> offeredTo(
+    List<String> discoveredAtSchool(
             String currentRoot,
             Collection<String> questRoots,
             Collection<String> registeredRoots

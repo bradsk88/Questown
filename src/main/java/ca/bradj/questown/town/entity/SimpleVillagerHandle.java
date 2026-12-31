@@ -53,8 +53,8 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
 
     // Serialized
     private final Map<UUID, Boolean> jobChangesPending = new HashMap<>();
-    // The job picked at the spend, until the change applies.
-    private final Map<UUID, JobID> guaranteedRoots = new HashMap<>();
+    // Until the change applies.
+    private final Map<UUID, JobID> pickedRoots = new HashMap<>();
     // The job rolled at the spend for a change with no picked job;
     // applied in the morning. Saved.
     private final Map<UUID, JobID> preRolls = new HashMap<>();
@@ -74,8 +74,8 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
         return ImmutableMap.copyOf(jobChangesPending);
     }
 
-    public ImmutableMap<UUID, JobID> getGuaranteedRoots() {
-        return ImmutableMap.copyOf(guaranteedRoots);
+    public ImmutableMap<UUID, JobID> getPickedRoots() {
+        return ImmutableMap.copyOf(pickedRoots);
     }
 
     public ImmutableMap<UUID, JobID> getPreRolls() {
@@ -160,10 +160,12 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
             ImmutableMap<UUID, Integer> level,
             ImmutableMap<UUID, Boolean> jobChangesPending,
             boolean hungerEnabled,
-            ImmutableMap<UUID, JobID> guaranteedRoots
+            ImmutableMap<UUID, JobID> pickedRoots
     ) {
-        initialize(fullness, damage, experience, level, jobChangesPending, hungerEnabled, guaranteedRoots,
-                ImmutableMap.of());
+        initialize(
+                fullness, damage, experience, level, jobChangesPending,
+                hungerEnabled, pickedRoots, ImmutableMap.of()
+        );
     }
 
     public void initialize(
@@ -173,7 +175,7 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
             ImmutableMap<UUID, Integer> level,
             ImmutableMap<UUID, Boolean> jobChangesPending,
             boolean hungerEnabled,
-            ImmutableMap<UUID, JobID> guaranteedRoots,
+            ImmutableMap<UUID, JobID> pickedRoots,
             ImmutableMap<UUID, JobID> preRolls
     ) {
         if (!this.fullness.isEmpty()) {
@@ -184,7 +186,7 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
         this.experience.putAll(experience);
         this.levels.putAll(level);
         this.jobChangesPending.putAll(jobChangesPending);
-        this.guaranteedRoots.putAll(guaranteedRoots);
+        this.pickedRoots.putAll(pickedRoots);
         this.preRolls.putAll(preRolls);
         this.hungerEnabled = hungerEnabled;
     }
@@ -744,15 +746,15 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
         }
         UUID vuid = delegator.getUUID(e);
         picked.ifPresentOrElse(
-                root -> guaranteedRoots.put(vuid, root),
-                () -> guaranteedRoots.remove(vuid)
+                root -> pickedRoots.put(vuid, root),
+                () -> pickedRoots.remove(vuid)
         );
         if (startsNow) {
             QT.FLAG_LOGGER.info(
                     "Villager {} will change to a new job NOW (creative mode or onboarding)",
                     UtilClean.truncateMiddle(villagerUUID)
             );
-            return takeJobRootChangeNow(e, currentTick);
+            return applyJobRootChangeNow(e, currentTick);
         }
         JobID preRoll = rollPendingRoot(delegator.getJobId(e)).orElse(null);
         if (preRoll != null) {
@@ -804,7 +806,7 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
             if (!isJobChangePending(delegator.getUUID(v))) {
                 return;
             }
-            takeJobRootChangeNow(v, tick);
+            applyJobRootChangeNow(v, tick);
         });
     }
 
@@ -813,17 +815,19 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
      * picked job first, then the job rolled at the spend, then a random
      * roll.
      */
-    private Optional<JobID> takeJobRootChangeNow(
+    private Optional<JobID> applyJobRootChangeNow(
             ENTITY v,
             long currentTick
     ) {
-        Optional<JobID> guaranteed = Optional.ofNullable(guaranteedRoots.remove(delegator.getUUID(v)));
-        if (guaranteed.isPresent()) {
+        Optional<JobID> picked = Optional.ofNullable(
+                pickedRoots.remove(delegator.getUUID(v))
+        );
+        if (picked.isPresent()) {
             QT.FLAG_LOGGER.info(
-                    "Applying picked job root change to: {}", guaranteed.get()
+                    "Applying picked job root change to: {}", picked.get()
             );
-            unlockAndChange(v, guaranteed.get(), currentTick);
-            return guaranteed;
+            unlockAndChange(v, picked.get(), currentTick);
+            return picked;
         }
 
         JobID preRoll = preRolls.remove(delegator.getUUID(v));
@@ -832,7 +836,13 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
             unlockAndChange(v, preRoll, currentTick);
             return Optional.of(preRoll);
         }
+        return rollAndChange(v, currentTick);
+    }
 
+    private Optional<JobID> rollAndChange(
+            ENTITY v,
+            long currentTick
+    ) {
         ImmutableSet<JobID> allOtherJobs = rootCandidates(delegator.getJobId(v));
         QT.FLAG_LOGGER.info(
                 "Changing villager from {} to one of [{}]",

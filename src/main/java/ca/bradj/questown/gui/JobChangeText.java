@@ -13,7 +13,10 @@ import java.util.Optional;
  */
 public record JobChangeText(String key, Optional<String> root, String whenKey) {
 
-    /** The panel's line: insert a Block of Progress, or pick a root. */
+    /**
+     * The {@link JobChangeConfirmScreen}'s prompt line: insert a Block of
+     * Progress, or pick a root.
+     */
     static String promptKey(boolean hasBlockOfProgress) {
         if (hasBlockOfProgress) {
             return "menu.unlock_root.click_unlock";

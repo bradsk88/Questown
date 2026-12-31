@@ -3,6 +3,7 @@ package ca.bradj.questown.gui;
 import io.netty.buffer.Unpooled;
 import net.minecraft.network.FriendlyByteBuf;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -33,17 +34,16 @@ class RootOffersTest {
         Assertions.assertEquals(0, buf.readableBytes());
     }
 
-    @ParameterizedTest
-    @MethodSource("offers")
-    void keepsItsOwnCopyOfTheRoots(RootOffers original) {
-        List<String> discovered =
-                new ArrayList<>(original.discoveredAtSchool());
-        RootOffers offers = new RootOffers(discovered, List.of());
+    @Test
+    void keepsItsOwnCopyOfTheRoots() {
+        List<String> discovered = new ArrayList<>(List.of("miner"));
+        List<String> startingNow = new ArrayList<>(List.of("hunter"));
+        RootOffers offers = new RootOffers(discovered, startingNow);
 
         discovered.add("crafter");
+        startingNow.add("cook");
 
-        Assertions.assertEquals(
-                original.discoveredAtSchool(), offers.discoveredAtSchool()
-        );
+        Assertions.assertEquals(List.of("miner"), offers.discoveredAtSchool());
+        Assertions.assertEquals(List.of("hunter"), offers.startingNow());
     }
 }

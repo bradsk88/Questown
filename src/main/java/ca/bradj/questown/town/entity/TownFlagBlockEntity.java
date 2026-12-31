@@ -429,12 +429,15 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
         );
     }
 
-    /** The discovered roots this town's school offers a villager. */
+    /**
+     * See
+     * {@link ca.bradj.questown.jobs.PickableRoots#discoveredAtSchool}.
+     */
     public List<String> discoveredAtSchool(String currentRoot) {
         Set<String> registered = ServerJobsRegistry.getAllRootJobs().stream()
                 .map(JobID::rootId)
                 .collect(Collectors.toSet());
-        return schoolRoots.offeredTo(
+        return schoolRoots.discoveredAtSchool(
                 currentRoot, quests.jobChangeWantedRoots(), registered
         );
     }
@@ -471,7 +474,7 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
         Optional<JobID> taken = getVillagerHandle().scheduleJobRootChange(
                 villagerUUID, decision.startsNow(), decision.job()
         );
-        if (schoolRoots.recordRoll(picked, taken)) {
+        if (schoolRoots.recordRoll(picked.isEmpty(), taken)) {
             setChanged();
         }
         taken.ifPresent(root ->

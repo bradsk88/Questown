@@ -2,7 +2,7 @@ package ca.bradj.questown.gui;
 
 /** Where a job change's Block of Progress comes from. */
 public enum BopSource {
-    /** The change-job panel's slot. */
+    /** The {@link JobChangeConfirmMenu}'s Block of Progress slot. */
     SLOT,
     /** The stack in the player's main hand. */
     HAND,
@@ -16,8 +16,9 @@ public enum BopSource {
     }
 
     /**
-     * The panel's slot first, then the player's hand where it spends first,
-     * then the flag's pool where the panel offers it.
+     * The {@link JobChangeConfirmMenu}'s slot first, then the player's
+     * hand where it spends first, then the flag's pool where the menu
+     * offers it.
      */
     static BopSource choose(
             boolean slotHasBop,
