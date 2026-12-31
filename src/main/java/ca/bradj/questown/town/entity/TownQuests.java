@@ -777,16 +777,6 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         return roots;
     }
 
-    public boolean isWaitingForHunterGathererTutorial() {
-        // Past the first four batches, the overnight hunter override stops.
-        if (questBatches.getAllBatches().size() > 4) {
-            return false;
-        }
-        return questBatches.getAll().stream()
-                           .filter(v -> Quest.QuestType.JOB_CHANGE.equals(v.getType()))
-                           .anyMatch(v -> v.getWantedId().equals(JobID.toRL(new JobID("hunter", "sword"))));
-    }
-
     enum Tutorial {
         SKIPPED,
         APPLIED,

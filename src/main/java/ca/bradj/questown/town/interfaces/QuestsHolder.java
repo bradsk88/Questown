@@ -2,7 +2,6 @@ package ca.bradj.questown.town.interfaces;
 
 import ca.bradj.questown.core.VillagerUUID;
 import ca.bradj.questown.integration.minecraft.MCTownItem;
-import ca.bradj.questown.jobs.JobID;
 import ca.bradj.questown.town.quests.MCQuest;
 import ca.bradj.questown.town.quests.MCQuestBatch;
 import ca.bradj.questown.town.quests.MCReward;
@@ -67,6 +66,4 @@ public interface QuestsHolder {
 
     // Credits LOOT quests matching an item a villager just brought back.
     void processLootQuests(MCTownItem extracted);
-
-    Optional<JobID> overnightJobOverride();
 }

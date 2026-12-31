@@ -6,7 +6,6 @@ import ca.bradj.questown.core.UtilClean;
 import ca.bradj.questown.jobs.JobID;
 import ca.bradj.questown.jobs.Jobs;
 import ca.bradj.questown.jobs.RootRoll;
-import ca.bradj.questown.jobs.ServerJobsRegistry;
 import ca.bradj.questown.jobs.Signals;
 import ca.bradj.questown.jobs.declarative.DowntimeWork;
 import ca.bradj.questown.jobs.declarative.meta.DinerRawFoodWork;
@@ -779,7 +778,7 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
         Set<String> held = entities.stream()
                 .map(e -> delegator.getJobId(e).rootId())
                 .collect(Collectors.toSet());
-        return RootRoll.candidates(ServerJobsRegistry.getAllRootJobs(), currentJob, held);
+        return RootRoll.candidates(delegator.getRootJobs(), currentJob, held);
     }
 
     public void handleMorning(long tick) {
@@ -811,8 +810,8 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
 
     /**
      * Applies the villager's job change and returns the job it took: a
-     * picked job first, then the overnight override, then the pre-roll, then
-     * a random roll.
+     * picked job first, then the job rolled at the spend, then a random
+     * roll.
      */
     private Optional<JobID> takeJobRootChangeNow(
             ENTITY v,
@@ -825,13 +824,6 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
             );
             unlockAndChange(v, guaranteed.get(), currentTick);
             return guaranteed;
-        }
-
-        Optional<JobID> override = delegator.getOvernightJobOverride();
-        if (override.isPresent()) {
-            QT.FLAG_LOGGER.info("Overriding random job root change in favor of: {}", override.get());
-            unlockAndChange(v, override.get(), currentTick);
-            return override;
         }
 
         JobID preRoll = preRolls.remove(delegator.getUUID(v));
