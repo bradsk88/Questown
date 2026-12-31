@@ -7,7 +7,7 @@
       "item": "minecraft:furnace"
     },
     {
-      "tag": "forge:chests"
+      "tag": "forge:chests/wooden"
     }
   ]
 }

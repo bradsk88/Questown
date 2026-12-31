@@ -623,6 +623,7 @@
   "#questown:light_sources": "Light Source",
   "#questown:job_board_inputs": "Wooden Sign",
   "#forge:chests": "Chest",
+  "#forge:chests/wooden": "Chest",
   "#minecraft:signs": "Sign",
   "#questown:lanterns": "Lantern",
   "#questown:soup_pots": "Soup Pot",

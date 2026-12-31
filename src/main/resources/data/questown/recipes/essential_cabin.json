@@ -7,7 +7,7 @@
       "tag": "minecraft:beds"
     },
     {
-      "tag": "forge:chests"
+      "tag": "forge:chests/wooden"
     },
     {
       "item": "minecraft:crafting_table"
