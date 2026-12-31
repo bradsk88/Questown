@@ -213,16 +213,27 @@ public class DeclarativeJob extends
         SupplyRoomCheckReplacer globalSRCR = new SupplyRoomCheckReplacer();
 
         DeclarativeJob self = this;
+        ItemCheckReplacer<MCTownItem> everyStateTool =
+                ItemCheckReplacer.allOf(tool.values());
 
         for (int i = 0; i <= maxState; i++) {
             ProductionStatus ss = ProductionStatus.fromJobBlockStatus(i);
             List<String> stageRules = UtilClean.getOrDefaultCollection(specialRules, ss, ImmutableList.of());
-            PreInitHook.run(stageRules, () -> new MinecraftWorldAccess(level), ingr.get(i), tool.get(i), globalJCR, globalSRCR);
+            PreInitHook.run(
+                    stageRules,
+                    () -> new MinecraftWorldAccess(level),
+                    ingr.get(i),
+                    tool.get(i),
+                    everyStateTool,
+                    globalJCR,
+                    globalSRCR
+            );
         }
 
         PreInitHook.run(
                 specialGlobalRules,
                 () -> new MinecraftWorldAccess(level),
+                ItemCheckReplacer.doNotReplace(),
                 ItemCheckReplacer.doNotReplace(),
                 ItemCheckReplacer.doNotReplace(),
                 globalJCR,

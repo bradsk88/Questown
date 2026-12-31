@@ -72,6 +72,11 @@ public class TestWorldAccess implements QTWorldAccess {
         return choppedBlocks.contains(pos);
     }
 
+    @Override
+    public boolean hasSmeltingRecipe(ItemStack item) {
+        return smeltRecipes.containsKey(item.getItem());
+    }
+
     public TestWorldAccess withSmeltRecipe(net.minecraft.world.item.Item input, net.minecraft.world.item.Item output) {
         smeltRecipes.put(input, output);
         return this;

@@ -529,6 +529,11 @@ public class WarpWorldAccess implements QTWorldAccess {
         );
     }
 
+    @Override
+    public boolean hasSmeltingRecipe(ItemStack item) {
+        return recipeResolver.apply(item).isPresent();
+    }
+
     /** Bakes in the oven's in-memory slots during a warp, with the same {@link BreadOvenBake} as real time. */
     private void advanceBreadOven(BlockPos pos, List<ItemStack> slots, int ticks) {
         BreadOvenBake bake = ovenBakes.computeIfAbsent(pos, p -> new BreadOvenBake(slots));

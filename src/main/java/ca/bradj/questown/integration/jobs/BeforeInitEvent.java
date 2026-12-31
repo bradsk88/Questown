@@ -10,6 +10,7 @@ public record BeforeInitEvent(
         Supplier<QTWorldAccess> world,
         ItemCheckReplacer<MCHeldItem> replaceIngredients,
         ItemCheckReplacer<MCTownItem> replaceTools,
+        ItemCheckReplacer<MCTownItem> replaceToolsOfEveryState,
         JobCheckReplacer jobBlockCheckReplacer,
         SupplyRoomCheckReplacer supplyRoomCheckReplacer
 ) {

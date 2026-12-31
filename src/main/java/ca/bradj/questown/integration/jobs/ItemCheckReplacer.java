@@ -47,6 +47,20 @@ public class ItemCheckReplacer<ITEM> {
         return DO_NOT_REPLACE;
     }
 
+    /** Applies each replacement to every one of the given checks. */
+    public static <ITEM> ItemCheckReplacer<ITEM> allOf(
+            Collection<ItemCheckReplacer<ITEM>> replacers
+    ) {
+        return new ItemCheckReplacer<>(null) {
+            @Override
+            public void replace(
+                    Function<ItemCheck<ITEM>, ItemCheck<ITEM>> replace
+            ) {
+                replacers.forEach(r -> r.replace(replace));
+            }
+        };
+    }
+
     public static <ITEM> Map<Integer, PredicateCollection<ITEM, ITEM>> withItems(
             Map<Integer, ItemCheckReplacer<ITEM>> ingr,
             Supplier<? extends Collection<MCHeldItem>> items
