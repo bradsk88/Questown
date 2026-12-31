@@ -133,6 +133,10 @@ public class ItemJobsScreen extends CompatScreen {
     }
 
     private void act() {
+        if (skillVillager == null && currentJobIsLocked()) {
+            unlock();
+            return;
+        }
         if (skillVillager == null) {
             send();
             return;
@@ -156,6 +160,11 @@ public class ItemJobsScreen extends CompatScreen {
             return null;
         }
         return jobs.get(delegate.getCurrentPageIndex());
+    }
+
+    private boolean currentJobIsLocked() {
+        UIJob job = currentJob();
+        return job != null && job.isLocked();
     }
 
     private @Nullable UIJob.Face learner() {
@@ -283,12 +292,24 @@ public class ItemJobsScreen extends CompatScreen {
             int mouseY,
             float partialTicks
     ) {
-        this.addButton.visible = skillVillager != null || !getFirst().isEmpty();
-        if (this.unlockButton != null) {
-            this.unlockButton.visible = learner() != null;
-        }
+        updateActionButtons();
         this.producesEllipsesThisFrame.clear();
         this.faceBoxes.clear();
+    }
+
+    /** A locked card's main button is Unlock, so it has no Unlock by faces. */
+    private void updateActionButtons() {
+        boolean locked = skillVillager == null && currentJobIsLocked();
+        this.addButton.visible = skillVillager != null || locked
+                || !getFirst().isEmpty();
+        if (skillVillager == null) {
+            this.addButton.setMessage(Compat.translatable(locked
+                    ? "menu.skill_details.unlock"
+                    : "menu.item_jobs.add_to_work_requests"));
+        }
+        if (this.unlockButton != null) {
+            this.unlockButton.visible = learner() != null && !locked;
+        }
     }
 
     @Override
@@ -555,15 +576,20 @@ public class ItemJobsScreen extends CompatScreen {
 
     private void showUnlockTooltipIfHovered() {
         UIJob.Face learner = learner();
-        if (unlockButton == null || learner == null) {
-            return;
-        }
-        if (!unlockButton.visible || !unlockButton.isHoveredOrFocused()) {
+        if (learner == null || !isUnlockHovered()) {
             return;
         }
         this.showTooltip(Compat.translatable(
                 "menu.item_jobs.unlock_for", learner.name()
         ));
+    }
+
+    private boolean isUnlockHovered() {
+        if (skillVillager != null) {
+            return false;
+        }
+        Button unlock = currentJobIsLocked() ? addButton : unlockButton;
+        return unlock != null && unlock.visible && unlock.isHoveredOrFocused();
     }
 
     private boolean pickLearnerFromDimmedFaceAt(double x, double y) {
