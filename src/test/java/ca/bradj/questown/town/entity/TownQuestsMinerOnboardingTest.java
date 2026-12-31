@@ -191,15 +191,13 @@ class TownQuestsMinerOnboardingTest {
                         Compat.getItemId(Items.WOODEN_PICKAXE),
                         4,
                         "Craft 4 wooden pickaxes and place them in your store"
-                                + " room chest. Each miner carries one."
+                                + " room chest."
                 ),
                 new Asked(
                         Quest.QuestType.LOOT,
                         Compat.getItemId(Items.COAL),
                         3,
-                        "Your miner will dig coal so the furnaces keep"
-                                + " running. This completes once they have"
-                                + " mined 3."
+                        "Your miner will bring back coal from its trips."
                 ),
                 new Asked(
                         Quest.QuestType.ROOM,
