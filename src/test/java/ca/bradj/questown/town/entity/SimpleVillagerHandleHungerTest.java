@@ -8,6 +8,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 class SimpleVillagerHandleHungerTest {
@@ -19,17 +20,16 @@ class SimpleVillagerHandleHungerTest {
             int hungryFullness,
             boolean hungerEnabled
     ) {
-        return new SimpleVillagerHandle.Configs(
-                BASE_FULLNESS, hungryFullness, hungerEnabled, 1, 1, 100, 10,
-                100, 0.5f, 100, 100, 23000
-        );
+        return configs(hungryFullness, hungerEnabled, 1);
     }
 
-    private static final int LIVE_FLAG_TICK_INTERVAL = 10;
-
-    private static SimpleVillagerHandle.Configs liveDrainConfigs() {
+    private static SimpleVillagerHandle.Configs configs(
+            int hungryFullness,
+            boolean hungerEnabled,
+            long flagTickInterval   // fullness drained per hunger tick
+    ) {
         return new SimpleVillagerHandle.Configs(
-                BASE_FULLNESS, HUNGRY_FULLNESS, true, LIVE_FLAG_TICK_INTERVAL,
+                BASE_FULLNESS, hungryFullness, hungerEnabled, flagTickInterval,
                 1, 100, 10, 100, 0.5f, 100, 100, 23000
         );
     }
@@ -170,24 +170,43 @@ class SimpleVillagerHandleHungerTest {
         Assertions.assertNull(hungryInformed.get());
     }
 
-    @ParameterizedTest(name = "{1}")
+    @ParameterizedTest(name = "{2}")
     @CsvSource({
-            "1, the dawn reset to 1 drains to -9",
-            "25, a partial meal drains to 15"
+            "1, true, fullness 1 (makeAllTotallyHungry) drains to -9",
+            "25, true, fullness 25 drains to 15",
+            "30, true, fullness 30 drains to exactly the hungry fullness",
+            "35, false, fullness 35 drains to 25, still above it"
     })
-    void hungerListener_isToldOnTheFirstHungryTick_whenFullnessIsOffTheStepGrid(
+    void hungerListener_isToldAtOrBelowHungry_fromAnyFullness(
             int fullness,
+            boolean expectedTold,
             String reason
     ) {
         UUID villager = UUID.randomUUID();
         SimpleVillagerHandle<String, UUID> handle = handleAtFullness(
-                liveDrainConfigs(), villager, fullness
+                configs(HUNGRY_FULLNESS, true, 10), villager, fullness
         );
         AtomicReference<UUID> hungryInformed = new AtomicReference<>(null);
         handle.addHungryListener(hungryInformed::set);
 
         handle.tick(Signals.NOON);
 
-        Assertions.assertEquals(villager, hungryInformed.get(), reason);
+        UUID expected = expectedTold ? villager : null;
+        Assertions.assertEquals(expected, hungryInformed.get(), reason);
+    }
+
+    @Test
+    void hungerListener_repeatsEachTick_untilTheVillagerEats() {
+        UUID villager = UUID.randomUUID();
+        SimpleVillagerHandle<String, UUID> handle = handleAtFullness(
+                configs(HUNGRY_FULLNESS, true, 10), villager, 1
+        );
+        AtomicInteger timesTold = new AtomicInteger();
+        handle.addHungryListener(e -> timesTold.incrementAndGet());
+
+        handle.tick(Signals.NOON);
+        handle.tick(Signals.NOON);
+
+        Assertions.assertEquals(2, timesTold.get());
     }
 }

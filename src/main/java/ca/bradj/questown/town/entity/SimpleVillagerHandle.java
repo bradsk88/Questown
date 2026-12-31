@@ -231,10 +231,10 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
     }
 
     /**
-     * Every hunger tick at or below the hungry fullness is broadcast to the
-     * hungry listeners, whatever the fullness value, so a villager the dawn
-     * reset left off any step grid is still sent to eat. Fullness has no
-     * floor, so a starving villager keeps being broadcast until it eats.
+     * Fullness can drop past the hungry fullness from any value
+     * ({@link #makeAllTotallyHungry()} sets it to 1), so every tick at or
+     * below it is broadcast, not only round values. Fullness has no floor,
+     * so a starving villager keeps being broadcast until it eats.
      */
     private void tickHunger() {
         if (!this.hungerEnabled) {
@@ -249,13 +249,14 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
         int base = configs.baseFullness;
         BiConsumer<Integer, ENTITY> then = (newVal, e) -> {
             logHunger("Updating hunger level to {} for {}", newVal, UtilClean.truncateMiddle(delegator.getUUID(e)));
-            if (newVal <= configs.hungryFullness) {
-                logHunger(
-                        "Broadcasting hungry status (fullness {}) for {}",
-                        newVal, UtilClean.truncateMiddle(delegator.getUUID(e))
-                );
-                hungryListeners.forEach(l -> l.accept(e));
+            if (newVal > configs.hungryFullness) {
+                return;
             }
+            logHunger(
+                    "Broadcasting hungry status (fullness {}) for {}",
+                    newVal, UtilClean.truncateMiddle(delegator.getUUID(e))
+            );
+            hungryListeners.forEach(l -> l.accept(e));
         };
         int noFullnessFloor = -Integer.MAX_VALUE;
         tickThing(
