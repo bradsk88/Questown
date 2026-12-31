@@ -584,8 +584,13 @@ public class TownRoomsMap implements TownRooms.RecipeRoomChangeListener {
                         }
                     }
                 }
-                QT.FLAG_LOGGER.dev("[kitchen-rooms] recipe={} matches={} doors={} doorsWithRoom={} totalRooms={} roomsMatchingRecipe={}",
-                        recipeId, out.size(), doors, doorsWithRoom, totalRooms, roomsMatchingRecipe);
+                QT.FLAG_LOGGER.debug(
+                        "[kitchen-rooms] recipe={} matches={} doors={} "
+                                + "doorsWithRoom={} totalRooms={} "
+                                + "roomsMatchingRecipe={}",
+                        recipeId, out.size(), doors, doorsWithRoom,
+                        totalRooms, roomsMatchingRecipe
+                );
             }
         }
         return out;
