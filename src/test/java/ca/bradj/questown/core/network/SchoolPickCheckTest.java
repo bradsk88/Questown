@@ -25,7 +25,7 @@ class SchoolPickCheckTest {
                 Arguments.of(
                         "only the change tab's button asks for the pick",
                         false, OWN, false, true,
-                        SchoolPickCheck.NO_CHANGE_TAB_OFFERING_IT
+                        SchoolPickCheck.CANNOT_CHOOSE_JOB_AT_SCHOOL
                 ),
                 Arguments.of(
                         "a villager the server can't find has no town",
@@ -53,7 +53,7 @@ class SchoolPickCheckTest {
     @MethodSource("requests")
     void theSchoolPickOpensOnlyFromItsTabForItsTownWithASchool(
             String why,
-            boolean changeTabOffersIt,
+            boolean canChooseJobAtSchool,
             Optional<BlockPos> villagerFlagPos,
             boolean jobChangeHidden,
             boolean townHasSchool,
@@ -62,7 +62,7 @@ class SchoolPickCheckTest {
         Assertions.assertEquals(
                 expected,
                 SchoolPickCheck.of(
-                        changeTabOffersIt, TOWN, villagerFlagPos,
+                        canChooseJobAtSchool, TOWN, villagerFlagPos,
                         jobChangeHidden, townHasSchool
                 ),
                 why

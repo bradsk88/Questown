@@ -7,27 +7,27 @@ import java.util.Optional;
 /** Whether the server opens a villager's school pick, or why not. */
 enum SchoolPickCheck {
     OPENS,
-    NO_CHANGE_TAB_OFFERING_IT,
+    CANNOT_CHOOSE_JOB_AT_SCHOOL,
     VILLAGER_NOT_FOUND,
     VILLAGER_OF_ANOTHER_TOWN,
     JOB_CHANGE_HIDDEN,
     NO_SCHOOL;
 
     /**
-     * The school pick opens from the villager's change-root tab when the
-     * villager can choose a job at the school: only for a villager of the
-     * town whose flag is at {@code flagPos}, while that town shows the
-     * villager job changes and has a school.
+     * The school pick opens from the villager's change-root tab only while
+     * {@code canChooseJobAtSchool}, for a villager of the town whose flag is
+     * at {@code flagPos}, while that town shows job changes and has a
+     * school.
      */
     static SchoolPickCheck of(
-            boolean changeTabOffersIt,
+            boolean canChooseJobAtSchool,
             BlockPos flagPos,
             Optional<BlockPos> villagerFlagPos,
             boolean jobChangeHidden,
             boolean townHasSchool
     ) {
-        if (!changeTabOffersIt) {
-            return NO_CHANGE_TAB_OFFERING_IT;
+        if (!canChooseJobAtSchool) {
+            return CANNOT_CHOOSE_JOB_AT_SCHOOL;
         }
         if (villagerFlagPos.isEmpty()) {
             return VILLAGER_NOT_FOUND;

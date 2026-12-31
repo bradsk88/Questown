@@ -52,7 +52,8 @@ public record OpenSchoolPickMessage(
         if (flag.isEmpty()) {
             return;
         }
-        Optional<JobChangeConfirmMenu> changeTab = changeTabOfferingIt(sender);
+        Optional<JobChangeConfirmMenu> changeTab =
+                changeTabForSchoolJob(sender);
         Optional<VisitorMobEntity> villager = villager(sender);
         SchoolPickCheck check = SchoolPickCheck.of(
                 changeTab.isPresent(),
@@ -87,7 +88,7 @@ public record OpenSchoolPickMessage(
         return Optional.empty();
     }
 
-    private Optional<JobChangeConfirmMenu> changeTabOfferingIt(
+    private Optional<JobChangeConfirmMenu> changeTabForSchoolJob(
             ServerPlayer sender
     ) {
         if (!(sender.containerMenu instanceof JobChangeConfirmMenu menu)) {
@@ -120,7 +121,7 @@ public record OpenSchoolPickMessage(
         }
         QT.GUI_LOGGER.error(
                 "School pick for {} at town {} not opened: {}. The tab "
-                        + "offered a pick the server does not allow",
+                        + "showed a school button the server does not allow",
                 villagerUUID, flagPos, check
         );
     }

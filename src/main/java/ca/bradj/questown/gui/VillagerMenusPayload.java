@@ -40,8 +40,8 @@ public final class VillagerMenusPayload {
     /** Opened from the flag: the flag's Block of Progress count, spent instead of the player's. Zero otherwise. */
     public final int flagBops;
     /**
-     * This villager can choose a job at the school from its
-     * {@link JobChangeConfirmMenu}.
+     * Lets this villager's {@link JobChangeConfirmMenu} show the school
+     * button.
      */
     public final boolean canChooseJobAtSchool;
 

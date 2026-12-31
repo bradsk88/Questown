@@ -40,8 +40,8 @@ public record ChangeRootTabBehaviour(
 
     /**
      * True when this tab shows the button that opens the school pick: the
-     * villager can choose a job at the school, and this tab is not the
-     * school pick itself.
+     * villager can choose a job at the school, and this tab is not
+     * {@link RootChoices#PROMISED_OR_RANDOM} (the school pick itself).
      */
     public boolean showsSchoolButton(boolean canChooseJobAtSchool) {
         return canChooseJobAtSchool
