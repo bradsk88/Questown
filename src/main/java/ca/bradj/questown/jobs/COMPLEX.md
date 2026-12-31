@@ -1,142 +1,8 @@
-# Job proficiency — a both-paths work-speed multiplier
+# Jobs
 
-A per-**townie**, per-**proficiency-id** level in `[0,1]` that scales how fast a townie
-completes work. It is applied on the **realtime** path *and* the **warp** path at the one
-place they converge, and it levels once per **completed work action**. Design in
-`docs/adr/0010-job-proficiency-both-paths-multiplier.md`; vocabulary in `CONTEXT.md`
-("Proficiency"). Storage is documented in the second map below, not in `town/`.
-
-**Inert on purpose, not merely incomplete**: no job JSON declares `proficiency_id`, so the
-declared-id pool is empty, seeds are empty, and every multiplier is `1×`. It must stay that
-way until the speed band is re-centered (last section) — until then, turning the feature on
-can only subtract.
-
-## Read + write: one seam, two paths
-
-```mermaid
-flowchart TD
-    JSON["job JSON: optional proficiency_id"] --> Loader["ResourceJobLoader\nWork.withProficiencyId"]
-    Loader --> Reg["ServerJobsRegistry\ngetProficiencyId / getAllDeclaredProficiencyIds"]
-
-    Reg --> RT["RealtimeWorldInteraction.getWorkSpeedOf10\nmood x 10, scaled by mult, clamped 1-10"]
-    Reg --> WP["TimeWarpWorldInteraction.getWorkSpeedOf10\nmoods.compute / 10, scaled by mult, clamped 1-10"]
-    RT --> Apply["AbstractWorkWI.applyWork -> decrWork"]
-    WP --> Apply
-
-    Apply -->|"workLeft exhausted"| Done["onWorkActionCompleted"]
-    Done --> Math["AbstractWorldInteraction.levelProficiencies\n-> Proficiency.levelUp: +gain x D on P, -decay x D on every other held id"]
-    Math --> RTW["realtime: villagerHandle.setProficiencies"]
-    Math --> WPW["warp: town.withVillagerData + withProficiencies"]
-```
-
-- Both `getWorkSpeedOf10` overrides call the **same** two base-class
-  (`AbstractWorldInteraction`) helpers —
-  `proficiencyMultiplier` (`Proficiency.multiplierFor(level, MIN, MAX)`; `1×` for a null
-  proficiency-id) and `applyProficiencyToWorkSpeed` (the 1–10 clamp, see below) — and that
-  sharing is what makes effective speed path-symmetric. Both `onWorkActionCompleted`
-  lanes likewise funnel their leveling through the shared `levelProficiencies` seam: a
-  config-wiring 3-arg overload over a pure 4-arg overload that JUnit can drive
-  (the mod config is never loaded under the test LoaderApi).
-- `D` is the WI's `interval` = job JSON `cooldown_ticks` = `WorkWorldInteractions.actionDuration`.
-  Leveling is therefore **per completed action, not per tick**, and warp credits **N actions**
-  for free because it re-enters the same `applyWork`.
-- **Timer jobs** (gatherer/baker) advance on timed states and never reach `decrWork`, so they —
-  and any job without a proficiency-id — are inert **by construction**, with no job-type branch.
-
-## Storage: two lanes, one bridge
-
-```mermaid
-flowchart LR
-    Live["TownVillagerProficiencies\nlive per-uuid holder"]
-    VD["TownState.VillagerData.proficiencies\nwarp-side immutable copy"]
-    Live -->|"TownFlagState build"| VD
-    VD -->|"TownFlagState load -> setProficiencies"| Live
-    Live -->|"TownVillagerHandlerSerializer\nunder NBT_VILLAGERS"| NBT["town data blob"]
-    VD -->|"TownStateSerializer\nvillagers[].proficiencies"| NBT
-    NBT -->|"ADR-0009 whole-blob copy"| Moved["relocated town"]
-```
-
-- Mirrors the mood/effects split exactly: live holder for realtime, `VillagerData` field for
-  warp, `TownFlagState` bridging both directions each warp round-trip. Both lanes persist, and
-  the warp-side copy is the one that wins on load — same authority the mood lanes use.
-- **Seeding** happens at `TownVillagerHandle.register` (`Proficiency.seed` — UUID-seeded RNG,
-  `PROFICIENCY_SEED_COUNT` distinct ids drawn from the declared pool), guarded by `isSeeded`;
-  the warp-wake path then **overwrites the seed** with the persisted map, so loaded and
-  relocated townies keep their levels.
-- **Relocation needs no bespoke code** — both lanes ride the town data blob. The
-  `flag/relocate_nearby` autotest stamps a known level pre-move and asserts it post-move
-  (check 9), rather than assuming the copy carried it.
-
-## The acceptance gate
-
-`farmer/harvest_wheat [proficiency_parity]` is the ADR-0010 gate: the same work must move
-proficiency by the same amount live or offline. Both windows measure the **same villager** —
-the executor's realtime window, then an explicit `warpTime` inside the assertion — because the
-executor kills and respawns the roster between its own warp and realtime phases, which would
-leave the two halves describing different townies.
-
-```mermaid
-flowchart TD
-    Post["postSpawnAction:\noverrideProficiencyIdForTest + baseline levels"] --> RT["realtime window\n(executor-monitored)"]
-    RT --> Assert["customAssertion"]
-    Assert --> M1["measure: gain / actions"]
-    M1 --> Reset["reset to baseline + regrow crop\n+ publishStateToTileForTest"]
-    Reset --> WP["warpTime(48000)"]
-    WP --> M2["measure: gain / actions"]
-    M1 --> Cmp{"per-action gain\nand decay equal?"}
-    M2 --> Cmp
-```
-
-- Work is counted as **completed actions of proficiency-bearing jobs**
-  (`AbstractWorldInteraction.getProficiencyBearingActionsForTest`), not produced items: a
-  villager's held stack and a chest stack don't count alike. Normalizing per action is what lets
-  two unequal windows be compared — and it is what makes a stale-data bug show up as a
-  mismatch rather than as two identical numbers.
-- The gate asserts **both paths did non-zero work** before comparing. Without that, zero work on
-  either side makes every ratio vacuously equal — the one way this test could pass while
-  measuring nothing.
-- Three seams exist only for this gate: the proficiency-id override (shipped JSON declares none,
-  so the leveling code is otherwise unreachable), the action counter, and
-  `publishStateToTileForTest` — warp advances the **tile's stored state**, so a test that mutates
-  a villager and warps must publish first or it silently measures the pre-mutation world.
-- Two of those seams are **process-global** (a static counter and a static override map), so a
-  scenario that left one set would skew the *next* scenario's numbers instead of failing it.
-  `TestExecutor`'s constructor clears both. Cleaning on construction rather than teardown is the
-  point: a scenario that throws mid-run cannot poison its successor, because the successor
-  cleans up before it starts.
-
-## Speed band saturation — the open blocker
-
-`getWorkSpeedOf10` feeds `State.decrWork`, whose contract is **1–10**. The multiplier scales that
-number, so the product is clamped by `applyProficiencyToWorkSpeed`. The clamp itself is not
-negotiable: without it a well-fed townie past level ~0.33 computes 11+ and throws *inside the warp
-loop*, whose handler downgrades the crash into a silently lost visit.
-
-The **saturation** it causes is a defect, not the intended ceiling. Proficiency and mood compete
-for the same band: at neutral mood (base 7) the reachable spread is a fair ~4–10, but at max mood
-(base 10) every bit of upside is clamped away and only the 0.5× floor remains — so mastery is
-worth *less* the better you treat a townie, which inverts what this feature exists to do.
-ADR-0010's **Amendment (2026-07-26)** rules on this: re-center the band before any job JSON
-declares a `proficiency_id`. Whether that means lowering the well-fed base or widening the
-`decrWork` band is deliberately still open there; both have wide balance blast radius.
-
-## Why `getProficiencyId()` defaults to null
-
-`AbstractWorldInteraction.getProficiencyId()` returns null unless overridden, so a *new* subclass
-is silently proficiency-inert rather than failing. That is deliberate, and it was re-confirmed
-rather than assumed: the default is what keeps JUnit's world-interaction doubles away from
-`ServerJobsRegistry`, which they never initialize, and "no proficiency-id" is already a
-first-class state here (timer jobs and untagged jobs are inert **by design**) — so null is not an
-accident-shaped value in this feature.
-
-The cost is real but small: exactly two production subclasses resolve an id
-(`RealtimeWorldInteraction`, `TimeWarpWorldInteraction`), and a hypothetical *third* execution
-path that forgot to override would grant a flat 1× forever with nothing failing. Making the method
-abstract would not actually prevent that — the path of least resistance in a new subclass is
-`return null`, the same silence with a compiler prompt in front of it. The mechanism that *would*
-prevent it is a test asserting every concrete production world-interaction resolves its id through
-`ServerJobsRegistry`. That is worth adding when content-tagging makes the feature live, not while
-it is inert.
+Job proficiency (a per-villager work-speed multiplier) is not on the 1.20 lines: it was left out
+on 2026-11-07 (`8bdb63a8e`), and `AbstractWorldInteraction`'s work-speed code keeps a TODO naming
+#405, its implementation.
 
 ## Reading an LZCD dependency before `populate()` — the `describe()` NPE trap
 
@@ -713,7 +579,7 @@ farmer-parity failures).
 was null, fell through to `getWorkSupplier` — which logs `No work found for job ID: …` and
 answers with the root's first unlocked regular job. Seeking work is the one special job whose
 reference is `id -> null` (it has no `Work`), so every `getWork` lookup on a seeker
-(`getProficiencyId`, `getResults`, `getAvailableAtLevel`, `isParentOf`) logged that ERROR and
+(`getResults`, `getAvailableAtLevel`, `isParentOf`) logged that ERROR and
 returned some other hunter/gatherer job's data (playtest log, dev-server-9: 3× for
 `hunter:seeking_work`, 2× for `gatherer:seeking_work`). A matching special job now answers for
 itself, null included; `isParentOf` is null-safe (it NPE'd on a Work-less child).
@@ -1217,8 +1083,8 @@ Pinned by `ProductionTimeWarperTest.dropIntoContainers_ShouldLeaveABlockOfProgre
 and the `flag/bop_carried_with_loot` autotest (red before: flag 0, chest 1).
 
 `Work.lootTableDefault` (2026-10-30): the `biome_loot` result's `default` table path, chained by
-`ResourceJobLoader` beside `prefer_requested` and copied by every `Work.with*`; null for other
-results. Only the skill card reads it (`town/COMPLEX.md` "Skill card products").
+`ResourceJobLoader` and copied by every `Work.with*`; null for other results. Only the skill
+card reads it (`TownSkills.detailsResults`, `town/COMPLEX.md` "Skill card products").
 
 ## Eating at the flag takes 12 work (dev playtest 2026-10-30)
 
@@ -1255,11 +1121,11 @@ frame: none lost; the frame counts as town storage). `TestBlueprint.withRealtime
 ## Display jobs fill the most-equipped display first (dev playtest 2026-10-30)
 
 "Display_Armor job should prefer adding pieces to the most well-equipped stand." `DeclarativeJobs
-.findJobSite` gains a `preference` overload. It collects the job blocks that pass `isJobBlock`
-across the shuffled rooms, scores each once (`preference`), and tries the highest first (a stable
-sort, so ties keep the shuffle). `DeclarativeJob` passes `filledDisplaySlots`: the number of
-non-empty slots on the display at that block, 0 where there is none, so non-display jobs are
-unaffected. Autotest `crafter/display_armor [fullest_stand]` (an empty stand and one wearing boots;
+.findJobSite` takes a work-spot order. It collects the job blocks that pass `isJobBlock`
+across the shuffled rooms and tries them in that order (a stable sort, so ties keep the shuffle).
+Since #443 the order comes from the job's rules: `DeclarativeJob.workSpotOrder` runs
+`PreChooseWorkSpotHook`, and the `dress_display` rule (`DressDisplaySpecialRule.beforeChooseWorkSpot`)
+sorts by filled display slots, fullest first. A job without such a rule keeps the shuffle. Autotest `crafter/display_armor [fullest_stand]` (an empty stand and one wearing boots;
 the chestplate must go on the dressed one): with the preference off, 1 of 2 runs failed (the pick
 was random); with it, green. The display fixture now clears earlier scenarios' displays and item
 entities first: in a shared server they made `fullest_stand` (a second dressed stand) and
@@ -1269,10 +1135,10 @@ entities first: in a shared server they made `fullest_stand` (a second dressed s
 `fullest_stand`, and 4 repeats failed 2: `findJobSite` picks the walk target, but on arrival
 `AbstractWorldInteraction.tryWorking(extra, Preferred)` tries the work spots in shuffled order
 (the preferred value is the last spot worked, null on a first visit), and two stands two blocks
-apart are both in reach. The 5/5 above was luck. Now the shuffle goes through an `orderSpots` hook;
-`RealtimeWorldInteraction` stable-sorts it by filled slots (`DisplaySlots.filledAt`, shared with
-`DeclarativeJob`) for a job carrying the `dress_display` rule (`dressesDisplays`), so other jobs
-skip the entity lookups. `fullest_stand` 7/7 (one more run died on flag init, not the scenario).
+apart are both in reach. The 5/5 above was luck. Now the shuffle goes through an `orderSpots` hook, and both lanes
+(`RealtimeWorldInteraction`, `TimeWarpWorldInteraction`) stable-sort it with
+`PreChooseWorkSpotHook.sort`, the same rule order as the walk, so a job with no ordering rule
+skips the entity lookups. `fullest_stand` 7/7 (one more run died on flag init, not the scenario).
 
 ## Diamonds only on deep miner trips (dev ruling 2026-10-30)
 

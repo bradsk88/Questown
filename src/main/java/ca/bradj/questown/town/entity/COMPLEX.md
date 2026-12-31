@@ -84,8 +84,8 @@ flowchart LR
   rewritten state and respawned gatherers (`flag/relocate_nearby` check 10 failed that
   way). The adoption covers flags that went dormant without absorbing their townies
   (the autotest's direct DORMANT flip, or a town shut down before this fix).
-- Proficiencies and learned jobs are keyed by UUID in the villager handle and were
-  never lost; only the journal needed carrying.
+- A villager's skills (`getUnlockableSkills`) are keyed by UUID in the villager handle and
+  were never lost; only the journal needed carrying.
 - Pins: `AbsorbedJournalsTest` (tag store, adoption, mid-respawn republish);
   autotests `flag/shutdown_wake_keeps_jobs` (absorb → wake) and `flag/relocate_nearby`
   check 10 (root carried). Both were red with the lookup disabled (respawned
@@ -966,6 +966,13 @@ flowchart LR
     PreRoll --> Morning["handleMorning priority:\n1 blessed guaranteedRoots\n2 tutorial overnight override\n3 stored pre-roll\n4 dawn re-roll (no stored root)"]
 ```
 
+- Since #533 the change-profession panel picks the root: it shows a button per
+  `PickableRoots.offered` root (Hunt, Gather, Cook, or only the promised one), and
+  `JobRootChangeMessage` checks the open menu, `PickableRoots.canPick`, then spends the BOP and
+  passes the picked root to `requestJobRootChange`, so no roll happens on that path.
+- A menu opened at a school's lectern (#534) offers only the `PickableRoots.SCHOOL` pick, and
+  only while the town has a school (`canPickAtSchool`): the villager takes its promised root, else
+  a random new one, so the roll stays on that path.
 - `SimpleVillagerHandle.scheduleJobRootChange` now **returns the decided pending root**
   (`Optional<JobID>` — the `VillagerHolder` interface changed to match; the only
   implementation is `TownVillagerHandles.asVillagerHolder`'s anonymous holder).
@@ -1712,8 +1719,10 @@ eating and the Food request category.
 
 LOOT quest names: `UIQuest.lootName` (card) and `TownMessages` (completion line) used
 `lootNameKey`, which named every LOOT quest "Food" unless it was the raw-food tag, so the miner's
-Coal x3 (r16 #7) read "Food (n/3)". `LootQuestNames.key` names the three food tags ("Raw Food",
-"Food", "Cooked Food") and anything else uses the wanted item's own name. `LootQuestNamesTest`.
+Coal x3 (r16 #7) read "Food (n/3)". Since #498 `UIQuest.lootName` names a wanted item by the
+item's own name and a tag by its lang entry (`Ingredients.tagName`: `#questown:villager_food`
+"Food", `villager_cooked_food` "Cooked Food", `villager_simple_furnace_food_raw` "Raw Food"), or
+by its path in words when there is none. `UIQuestLootCardNameTest`.
 Existing saves keep their old food quest (tag `villager_food`).
 
 ## The post-hunter beat is a new bedroom; a room quest needs a room not spent on its recipe (r22, 2026-10-26)
@@ -1821,12 +1830,6 @@ path needs its own enum value and advancement file.
   player within 16 blocks of the flag, so a player who is away when the path finishes only gets it
   after a reload while nearby.
 - Test: `TownQuestsCuratedPathsTest.finishingThePath_firesItsAdvancementOnce_andNotBefore`.
-
-## `markChickenArcIneligible` re-applies from the init queue (2026-10-29, pointer)
-
-Writes made to a flag right after it is placed can be cleared by its `onLoad` defaults, which may
-run on the next tick. `markChickenArcIneligible` applies the command-placed flag's chicken bits now
-and queues them again on `initializers`; `commands/COMPLEX.md` "`qt flag <pos> place_above`".
 
 ## Player job switches: now or after the trip (dev playtest 2026-10-29)
 

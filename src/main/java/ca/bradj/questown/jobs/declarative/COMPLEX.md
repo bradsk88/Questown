@@ -1,4 +1,6 @@
-# Loot guarantees — first-delivery prepends
+# Declarative jobs
+
+## Loot guarantees — first-delivery prepends
 
 The mod gives certain one-time items to the player **through the first delivery** of a
 job, not a recipe. The pattern is:
@@ -6,48 +8,47 @@ job, not a recipe. The pattern is:
 1. A **once-only bit** on the town flag BE (`TownFlagBlockEntity`), persisted in
    `TownFlagTileData` NBT, scoped to the town (not the run), survives chunk unload
    and reload.
-2. A **pure static prepend** (a class with `maybePrepend(flag, jobId, base)`) that
-   prepends one item to the job's result set while the guard holds.
-3. A **shared guarantee chain** on the abstract base —
-   `AbstractWorldInteraction.withLootGuarantees` — wired at **both** result paths
+2. A **special rule** the job lists in its JSON (`first_hunter_raw_food`), whose
+   `afterGenerateResults` prepends one item to the job's result set while the guard holds.
+3. **`PostGenerateResultsHook.run`**, called at **both** result paths
    (`RealtimeWorldInteraction.getResults`, which resolves the flag off the town,
    and `TimeWarpWorldInteraction.getResults`, which looks it up at the flag pos via
-   `flagBlockEntityAt`) — so the drop arrives whether or not the player is present
-   in a warp window.
-4. A **flip** at the extraction settle point — `onLootExtracted` (realtime) /
-   the warp's `processLootQuests` — when the item lands in a container.
+   `flagBlockEntityAt`), runs the job's rules in order, so the drop arrives whether or
+   not the player is present in a warp window.
+4. A **flip** when the item reaches the quest: `LootDeliveries` calls the rule's
+   registered listener (`FirstHunterRawFoodRule.beforeLootDelivered`).
 
 The chicken-arc instance (the original) is documented in ADR 0014
 (`docs/adr/0014-worldly-seeds-from-the-gatherer.md`). The hunter instance is
 documented below.
 
-## Guarantees table
+### Guarantees table
 
 The helper chicken's Worldly Seeds guarantee is out of this line with the chicken (its implementation: #409–#412).
 
 | guarantee | bit (on `TownFlagBlockEntity`) | prepended item | guard (when to prepend) | flip (when the bit sets) |
 |---|---|---|---|---|
-| `FirstHunterLootGuarantee` | `firstHunterLootGuaranteeFired` | any item in the raw-food LOOT quest's wanted tag (typically `minecraft:mutton`) | bit unset + job rootId == `hunter` + raw-food LOOT quest ACTIVE | `RealtimeWorldInteraction.onLootExtracted` (mutton extracted = LOOT closed) |
+| `FirstHunterRawFoodRule` (`first_hunter_raw_food`) | `firstHunterLootGuaranteeFired` | `minecraft:mutton` | bit unset + the job lists the rule + raw-food LOOT quest ACTIVE | `LootDeliveries` listener: a raw-food item delivered to the open quest |
 
-## Guarantees flow (shared shape)
+### Guarantees flow (shared shape)
 
 ```mermaid
 flowchart TD
     RT["RealtimeWorldInteraction.getResults\n(resolveFlagFromTown)"] --> Shared
     WP["TimeWarpWorldInteraction.getResults\n(flagBlockEntityAt at the flag pos)"] --> Shared
-    Shared["AbstractWorldInteraction.withLootGuarantees\n(both maybePrepend calls, lane-shared)"] --> Guard{"shouldPrepend(flag, jobId)?"}
-    Guard -- yes --> Prepend["maybePrepend -> SetMultimap prepend\n(one item, the once-only guarantee)"]
+    Shared["PostGenerateResultsHook.run\n(the job's rules in order, lane-shared)"] --> Guard{"FirstHunterRawFoodRule:\nbit unset + quest open?"}
+    Guard -- yes --> Prepend["afterGenerateResults prepends\n(one item, the once-only guarantee)"]
     Guard -- no --> Base["job's normal result set"]
     Prepend --> Return["the townie extracts the item (loot / work path)"]
-    Return --> Settle["onLootExtracted / warp settle point"]
+    Return --> Settle["LootDeliveries listener\n(item reaches the raw-food quest)"]
     Settle --> Flip["set the once-only bit on the flag BE\n(persisted in TownFlagTileData)"]
     Flip -.next extract.-> Guard2{"shouldPrepend?"}
     Guard2 -- bit now unset -> false --> Base2["normal result set, no prepend"]
 ```
 
-## The hunter guarantee (2026-07)
+### The hunter guarantee (2026-07)
 
-`FirstHunterLootGuarantee` closes the raw-food LOOT quest (`villager_simple_furnace_food_raw`)
+`FirstHunterRawFoodRule` closes the raw-food LOOT quest (`villager_simple_furnace_food_raw`)
 on the first hunter delivery. This is the **unblock** for the
 onboarding cook (`PHASE_JOB_CHANGE_FOOD`) — the cook quest is gated on that LOOT
 closing, and in ~78% of fresh seeds (see `.scratch/cook-soft-lock/DIAGNOSIS.md` +
@@ -57,21 +58,19 @@ guarantees the first mutton reaches the LOOT quest regardless of whether the
 townie actually runs the 2000-tick `sword` — the once-only bit caps the effect to
 one mutton per town.
 
-The guard reads:
+The guard (`FirstHunterRawFoodRule.shouldPrepend`) reads:
 - `!flag.isFirstHunterLootGuaranteeFired()` (the once-only bit).
-- `jobId.rootId().equals("hunter")` (job-agnostic within hunter's own work), and
-  `!MetaJobs.isMeta(jobId)`: not one of the root's upkeep jobs (the three diners, downtime,
-  resting, seeking_work, bop_depositing). Since 2026-10-23 (agent playtest r10 #7, dev ruling): a
-  starving hunter eating player-stocked raw beef had closed the raw-food quest on the meal. Check:
-  `MetaJobsTest`; self_sufficiency 3/3 cook unlocked (baseline 3/4), each closed by a hunted item.
-- `rawFoodLootQuestActive(flag)` — there is an ACTIVE `LOOT`-type quest whose
-  wanted item matches the raw-food tag (the same tag a matching item would
-  close).
+- `rawFoodLootQuestActive(flag)` — there is an open `LOOT`-type quest whose
+  wanted id is the raw-food tag.
+- Which jobs prepend is data since #443: only the three hunter sword jobs list the rule.
+  Upkeep jobs (the diners, downtime, resting) never list it, so a starving hunter eating
+  player-stocked raw beef can't close the raw-food quest on the meal (agent playtest r10 #7,
+  2026-10-23, which the old root-id guard handled with `MetaJobs.isMeta`).
 
-The flip reads:
-- `jobId.rootId().equals("hunter")` (only a hunter's extraction flips it).
-- `rawFoodLootWasActiveBeforeClose` (the LOOT quest was open at settle time).
-- `matchesFirstHunterItem(item)` (the item is in the raw-food tag).
+The flip (`beforeLootDelivered`, registered with `LootDeliveries` by `QuestownSpecialRules`) reads:
+- the bit is unset and the raw-food LOOT quest is still open;
+- the delivered item is in `#questown:villager_simple_furnace_food_raw`. Any raw food reaching
+  the open quest uses up the guarantee, whoever brought it.
 
 **Caveat:** the guarantee is a *symptom-level* fix that removes the
 `canFitInDay` flakiness from the raw-food chain. A deeper fix would address the
@@ -174,12 +173,12 @@ registry.
 Ruling: a longer leaver trip must yield more, net of its one-food ration, within the 6-slot
 inventory. Half-day tiers went to `attempts: 5` (hunter 2, axe/rod 3, gather/miner 4; the Java
 shovel half-day's config moved to `GathererHalfDayLootAmountV2`, default 5, so existing configs take
-it). Full-day tiers have `attempts: 6` (the hunter's was 4) and `"prefer_requested": true` in the
-`biome_loot` result (the Java shovel full-day sets `withPrefersRequestedLoot(true)`), parsed onto
-`Work.prefersRequestedLoot` (copied by every `Work` copy constructor).
+it). Full-day tiers have `attempts: 6` (the hunter's was 4) and the `prefer_requested_loot` rule on
+their `EXTRACTING_PRODUCT` stage (the Java shovel full-day adds it in code).
 
-`AbstractWorldInteraction.withRequestedLootPreference` runs inside `getResults` in both lanes
-(`RealtimeWorldInteraction`, `TimeWarpWorldInteraction`), before `withLootGuarantees` prepends.
+The `prefer_requested_loot` rule (`PreferRequestedLootRule.afterGenerateResults`) runs inside
+`getResults` in both lanes (`RealtimeWorldInteraction`, `TimeWarpWorldInteraction`) through
+`PostGenerateResultsHook.run`, in the order the job lists its rules.
 For a flagged job with anything on the board it calls the result generator a second time (the
 same table and biome) and passes both rolls to `RequestedLootPreference.prefer`: the second roll's
 requested items (matched by `WorkRequest.asIngredient()`) fill empty slots up to 6, then replace a
@@ -208,8 +207,6 @@ Two gates kept a villager who leveled up at night from depositing (dev playtest 
 `DeclarativeJob.listAllWorkSpots` read downtime's leftover flag record (6 or 8) raw, so the
 depositor found no state-0 spot. Both are fixed; the write-ups are `town/entity/COMPLEX.md`
 "At any hour" and `jobs/COMPLEX.md` "Foreign work-state records read as fresh".
-
-# Declarative jobs
 
 ## An insert that its rule can't place (2026-12-05)
 
@@ -269,10 +266,10 @@ flowchart TD
     F -->|yes| G[standUp: back to where it sat down from, claim cleared]
 ```
 
-- 1.19.2 has no sitting `Pose`: the villager stays `STANDING`, a synced
-  `seated` flag makes `VisitorModel` draw vanilla's riding pose, and the
-  entity is pinned with `noPhysics` at the marker's top face, facing its
-  `FACING`.
+- Ported from 1.19.2, which has no sitting `Pose`: the villager stays
+  `STANDING`, a synced `seated` flag makes `VisitorModel` draw vanilla's
+  riding pose, and `VisitorSeating.sitOn` pins the entity with `noPhysics`
+  at the marker's top face, facing its `FACING`.
 - A seat is not saved: `addAdditionalSaveData` writes a sitter's position
   as its standing spot, so a reload never leaves a villager inside its
   seat.

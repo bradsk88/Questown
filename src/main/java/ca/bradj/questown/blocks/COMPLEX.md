@@ -163,10 +163,10 @@ experimental) can be crafted via the menu." `TownFlagBlock.convertItemInHand` is
 wand, room-block stamping, town door / false wall / fence gate / plate / hospital bed /
 clipboard swaps, the exotic-wood flagpole, and the diamond / gold-block / potato debug actions).
 Using the flag with an item now just opens the flag UI. The two pieces the game depended on moved
-to the crafting tab (`FlagCraftMessage`): the **mineshaft** (stone stairs -> flag-stamped mineshaft;
+to the crafting tab (`town_crafting` recipes): the **mineshaft** (stone stairs -> flag-stamped mineshaft;
 a RoomBlock only registers its room when its stamped parent resolves) and the `WandGet`
-advancement (journal entry 003), which only the conversion used to fire. Still unresolved: the
-**fishing station** is also a stamped RoomBlock with no crafting-tab recipe (asked the dev).
+advancement (journal entry 003), which only the conversion used to fire. The **fishing station**,
+also a stamped RoomBlock, is crafted there from a fishing rod.
 
 ## Unlinked flag blocks: fail the placement, never drop a copy (2026-10-22)
 
@@ -186,15 +186,14 @@ own work block, `ArmorersTableBlock` (`questown:armorers_table`): a subclass of
 `BlacksmithsTableBlock` whose textures are the blacksmith's with every neutral-grey pixel shifted
 to blue (wood unchanged). The four `armorer_*` job templates work at it.
 
-How a player gets them (there was no in-game way but 2 iron, which no villager produces): a
-crafting table ringed by 4 Blocks of Progress. Plus shape (left, right, up, down) = blacksmith's
-table (`recipes/blacksmiths_table_from_blocks_of_progress.json`; the iron recipe stays); corners =
-armorer's table (`recipes/armorers_table.json`). A shaped recipe's item ingredient ignores
-components, so BOPs with an `earned_by` tag count.
+How a player gets them: a crafting table plus 3 Blocks of Progress in the flag's crafting tab
+(`recipes/town_crafting/blacksmiths_table.json` and `armorers_table.json`, type
+`questown:town_crafting`, `core/network/COMPLEX.md`). Both rows wait for a posted room quest that
+needs the table (`waits_for_a_room_that_needs_it`). Neither has a crafting-table recipe since #531.
 
 `getDrops` returned an ore processing block for the blacksmith's table; both tables now drop
-themselves (`asItem()`). Pin: `WorkTableRecipesTest` (data: room recipes share no work block, the
-two shapes, the armorer jobs' block). Registry-bound parts (drop, render) are held-run only.
+themselves (`asItem()`). Pin: `WorkTableRecipesTest` (data: room recipes share no work block, no
+crafting-table recipe for a town-crafted block, the armorer jobs' block). Registry-bound parts (drop, render) are held-run only.
 
 ### Armory tiers (2026-10-28)
 
@@ -231,17 +230,6 @@ blacksmith's near-black grey (21,21,21). In `armorers_table_{front,side,top}.png
 with blue < 170 was lightened (`c * 1.6 + 25` per channel: base -> 39,47,114, band -> 69,95,218);
 brighter blues (the front's tool art) are unchanged so they do not wash out. Preview (blacksmith /
 old / new): `.scratch/dev-playtest-2026-10-29-fresh/armorer-vs-blacksmith-preview.png`.
-
-## The table recipes show in the recipe book (dev playtest 2026-10-29)
-
-"What do we have to do to get the armorer's table and blacksmith's table to show up in the green
-book menu on a crafting table?" A crafting recipe shows in the recipe book only once it is
-unlocked, and vanilla unlocks each through a recipe advancement (`advancements/recipes/...`,
-`inventory_changed` OR `recipe_unlocked`, reward `recipes`). The mod had none.
-`data/questown/advancements/recipes/`: `armorers_table` and `blacksmiths_table_from_blocks_of_progress`
-unlock on holding a Block of Progress, `blacksmiths_table` (iron) on an iron ingot; the JSON is
-vanilla 1.20.6's shape (copied from `recipes/decorations/loom.json`). `RecipeUnlockAdvancementsTest`
-pins the files and their recipes; the in-game load is checked in a server log, not a unit test.
 
 ## Mineshaft walls are stone (dev playtest 2026-10-30)
 

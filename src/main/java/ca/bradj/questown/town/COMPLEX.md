@@ -1,4 +1,6 @@
-# Flag tick — throttles and profiling
+# town — the flag's tick, its wake, and the town state it keeps
+
+## Flag tick — throttles and profiling
 
 Every town flag ticks on **every** game tick. Two independent throttles decide how
 much of the tick actually runs, and `TickProfile` measures what it cost. The
@@ -6,7 +8,7 @@ motivating measurement: a flag tick averages ~430us but has a 4.5ms p99 and a
 23ms max — a **stutter** problem, not a TPS problem, so the tail is what gets
 recorded.
 
-## Happy path
+### Happy path
 
 ```mermaid
 flowchart TD
@@ -45,7 +47,7 @@ flowchart TD
   `SimpleVillagerHandle.tickDamage`, inside `tickVillagers`, below the gate — that
   is the one the interval table further down applies to.
 
-## Sleep gate and the held-run keep-awake
+### Sleep gate and the held-run keep-awake
 
 `tickInner` runs the flag's full tick only while the flag is awake. The awake
 decision is `allPlayersLeftArea` in `TownFlagTicker`: it returns true, the flag
@@ -61,6 +63,9 @@ detected by `tickPOIs` and the campfire quest self-complete without a client
 (see the watchtower seed in `commands/test/COMPLEX.md`). The branch is gated on
 the test property, so real game behavior is untouched.
 
+What a stopped (sleeping) flag does with its villagers, and how it catches up when a player
+comes back, is "Flag wake" below.
+
 **The campfire scan runs while the Campfire quest is open (2026-10-22 r6).** `TownPois.tick`
 used to look for a lit campfire only while the town had no villagers. With mat-gated arrival
 the first villager does not need a campfire, so a player who skipped it on day one could never
@@ -69,7 +74,7 @@ complete the quest, and the flag's incomplete-quests bubble stayed up for good. 
 (no scan once it completes); the *lit* check still keeps an unlit worldgen campfire from
 counting. Unit: `TownQuestsCampfireOpenTest`; the wiring was verified live.
 
-## Container-scan throttle (inside `updateStoredData`)
+### Container-scan throttle (inside `updateStoredData`)
 
 ```mermaid
 flowchart LR
@@ -109,7 +114,7 @@ flowchart LR
 - The counter is per-`TownFlagState` (per town), and warp bookkeeping stays above
   the early return so leaving/returning is unaffected by the throttle.
 
-## Contained-blocks map is a snapshot (not refreshed on block-type change)
+### Contained-blocks map is a snapshot (not refreshed on block-type change)
 
 The `RoomRecipeMatch` contained-blocks map is read live once per detection and
 cached in `ActiveRecipes`. It is re-read only when a room's **enclosed spaces**
@@ -125,7 +130,7 @@ skipped, not logged — which is why the 2026-09-04 log-flood was a logging bug
 (`TownContainers.fromChestBlockMaybe` logging `ERROR` per call), not a wrong
 room.
 
-## Exceptional case: where `FlagTickInterval` actually comes from
+### Exceptional case: where `FlagTickInterval` actually comes from
 
 The gate above reads a **per-world server toml**, not the code default, and for
 every world created before 2026-07-28 those two disagree.
@@ -166,7 +171,7 @@ flowchart TD
   setting doing what it was always meant to do, and the stutter work above is what
   makes it affordable.
 
-### What the interval does and does not change (audited 2026-07-28)
+#### What the interval does and does not change (audited 2026-07-28)
 
 Villager **labour throughput does not depend on this setting at all**: job progress
 is driven by the entity's own tick (`VisitorMobEntity.tick` → `DeclarativeJob.tick`
@@ -210,7 +215,7 @@ entirely on whether the work per call is interval-scaled or fixed:
   (Was dead config in the 2026-07-28 audit: `Claim.ticked()` decremented `ticksLeft` but
   nothing read it.)
 
-## Measuring it (`perf/*` autotest scenarios)
+### Measuring it (`perf/*` autotest scenarios)
 
 ```mermaid
 flowchart LR
@@ -234,13 +239,13 @@ flowchart LR
   shell that failed to resolve shows up in the measurement instead of silently
   inflating it.
 
-## What the profile found: the `updateWorkStatuses` spike
+### What the profile found: the `updateWorkStatuses` spike
 
 That phase was the tail — **5314us average**, and the whole flag tick p99 was
 14668us. It is now **138us / p99 2704us**. Three separate causes, one of which was
 a correctness bug that the profiling exposed rather than a pure cost.
 
-### `AbstractWorkStatusStore.tick` — timers decayed once, rooms scanned in rotation
+#### `AbstractWorkStatusStore.tick` — timers decayed once, rooms scanned in rotation
 
 ```mermaid
 flowchart TD
@@ -283,7 +288,7 @@ flowchart TD
   full rotation — bounded, but it is the thing to look at first if per-tick cost
   creeps back up in a town that has been remodelled a lot.
 
-### Why the per-position job lookup is now cheap
+#### Why the per-position job lookup is now cheap
 
 ```mermaid
 flowchart LR
@@ -314,7 +319,7 @@ flowchart LR
   "check every registered job" scales with the item registry — per block
   position, per work-status store, per flag tick.
 
-### `TownPossibleWork` — a recompute pass spread across ticks
+#### `TownPossibleWork` — a recompute pass spread across ticks
 
 ```mermaid
 flowchart TD
@@ -374,7 +379,7 @@ flowchart TD
   townie. The cycler already carries the fairness role the fallback's shuffle
   was a stopgap for.
 
-### Unmet-need registration: typed reason, idempotent enter/exit, union of live keys
+#### Unmet-need registration: typed reason, idempotent enter/exit, union of live keys
 
 When a root's candidate jobs cannot run, the town records *why* as a type
 (`town/needs/GateReason`), not a label:
@@ -463,7 +468,7 @@ the work's product (`Work.initialRequest`). That registry-bound half is covered
 by compile plus the held `village/self_sufficiency` run, per the
 registry-bound-untestable doctrine.
 
-## Wander-target search: deferred retry + reasoned failure log
+### Wander-target search: deferred retry + reasoned failure log
 
 `TownPois.getWanderTarget` picks a random room and a random interior position
 in it that passes the caller's filter. It returns `null` for two distinct
@@ -501,7 +506,180 @@ flowchart TD
   normal "no spot assigned yet / no valid room" case, not a bug, and it fired
   every tick in a room-less town.
 
-# Welcome-mat work spot — seeded state-0 invariant
+## Flag wake — what a flag tick does about time that passed
+
+Every flag tick compares the current day time with a reference tick kept in the
+flag's NBT. `FlagWake.onTick` decides what the gap means; `TownFlagState.tick`
+acts on the answer before its throttled container scan. The catch-up warp itself
+(`TownFlagState.warp` → `advanceTime`) is in "Post-downtime warp work-block assignment" and
+"Warp cycle budget" below.
+
+### Happy path
+
+```mermaid
+flowchart TD
+    BE["flag block entity tick<br/>(player in radius)"] --> Upd["TownFlagTicker.updateStoredData<br/>→ TownFlagState.tick"]
+    Upd --> Wake{"FlagWake.onTick<br/>(game ticks since reference,<br/>wall clock, rooms scanned)"}
+    Wake -- "KEEP_TIME<br/>(normal tick)" --> Ref["reference tick = now"]
+    Wake -- "ABSENCE<br/>(rooms ready)" --> Warp["warp the daytime part of the gap,<br/>then runMissedMorning"]
+    Warp --> Ref
+    Ref --> Scan["throttled container scan"]
+```
+
+- **An absence is a game-time gap of more than 10 ticks with no flag tick in the
+  last 5 s of wall time**: the flag was stopped (no player near), its chunk
+  unloaded, or the world was closed. Only the daytime portion of the gap is
+  warped, because villagers sleep at night. `runMissedMorning` then runs the one
+  morning the flag slept through, if it missed one.
+- **Only the reference tick is saved.** `FlagWake` keeps its state in memory
+  (initialized, last tick's wall clock), so a new flag object after a world or
+  chunk load always reads as waking, even with no game time gone.
+- A flag with no reference tick yet (just placed) seeds it on its first tick and
+  never warps.
+
+### The missed morning (2026-10-17 playtest round 5)
+
+The morning pass (`TownFlagBlockEntity.morningTick`: pending BOP job-root changes, morning
+rewards, the arrival gate) is only triggered by `AbstractTownFlagTicker.detectMorning` seeing the
+MORNING window (`Signals.fromDayTime` < 6000) after a non-morning tick. A flag outside every
+player's tick radius does not tick, so an absence that spans dawn and resumes after 6000 skipped
+the morning entirely ("my BOP job change never applied").
+
+`TownFlagState`'s wake path for a genuine absence now calls `runMissedMorning` **after** the
+catch-up warp (so the morning acts on the recovered villagers, and its `putStateOnTile` does not
+race the warp's stored state). The decision is the pure `town/MissedMorning.missedDuringAbsence`:
+a dawn crossed AND (resumed past the morning window OR stopped inside one — the ticker's
+`isMorning` latch is still set, so it would not fire). One morning per absence. Test:
+`MissedMorningTest`.
+
+The same summary path's day count is now `town/AwayDuration.describe` ("half a day" below one
+day; the summary only fires from 12000 ticks, so integer division printed "0 days").
+Test: `AwayDurationTest`.
+
+### A stopped flag hides its villagers
+
+```mermaid
+flowchart LR
+    Stop["no living player in TOWN_TICK_RADIUS"] --> Hide["hideVillagers: save the state,<br/>discard every body with a record,<br/>set villagers_hidden"]
+    Hide --> Asleep["stopped ticks return at once;<br/>no state saves; a body whose<br/>chunk loads is discarded"]
+    Asleep --> Back["first ticking tick, before anything else:<br/>recoverMobs from the saved state"]
+    Back --> Wake["FlagWake.onTick as usual"]
+```
+
+- **The flag stops at 100 blocks, but villager bodies tick as far as the
+  simulation distance.** A body left in the world would keep working while the
+  town saves nothing, and the warp on return would do that work again from the
+  stop-time state (the same beef cooked twice, the coal it carried lost).
+- **The marker is in the flag's NBT**, so a restart while stopped still respawns
+  them. `putStateOnTile` refuses to save while it is set: the capture reads
+  loaded bodies, so it would drop every hidden villager.
+- **They come back before the morning pass**, which would count a missing
+  villager as gone and give its quests away. The warp, if the absence earns one,
+  then replaces them from the warped state as before.
+- **A body with no saved record stays in the world** (a villager spawned before
+  the town's first save). `recoverMobs` on return discards it, as any warp does.
+- The stop tick returns after hiding; before, it ran one more full tick.
+
+### After a load: the absence waits for the rooms
+
+```mermaid
+flowchart LR
+    Load["world / chunk load<br/>doors restored, no rooms"] --> T["tick: FlagWake.onTick"]
+    T -- "rooms not scanned" --> Wait["WAIT_FOR_ROOMS<br/>record nothing, skip the rest"]
+    Wait --> Rooms["same flag tick, roomsHandle phase:<br/>TownRoomsMap.tick steps the scan"]
+    Rooms -- "still scanning" --> T
+    Rooms -- "full pass done:<br/>hasScannedSinceLoad" --> Abs["next tick: ABSENCE → warp"]
+```
+
+- **Only doors are saved.** The rooms are rebuilt over the first ticks by the
+  resumable room scan, about one tick per level, and a town with no doors finishes
+  on its first pass. A warp before that sees no rooms, so jobs find no work blocks.
+  The wait has no timeout because the scan always finishes.
+- **Waiting records nothing**: no reference tick and no wall clock. Stamping the
+  wall clock would make the next tick read as "ticked moments ago", a time jump,
+  and the absence would never warp.
+- **The wait has small side effects.** The container-change scan is skipped (it is
+  a diff, so it catches up afterwards), and villagers keep working in real time
+  while the reference tick stays put, so the warp simulates those few ticks again.
+
+### Waking brings late villagers home
+
+> **Temporary stop-gap** until villager data moves into the flag (the flag owns each
+> villager and the entity is only its body, as tried on branch `townie-puppet`).
+> Everything in this section exists because the town state is captured from loaded
+> entities. Once it comes from the flag's own villager data, remove it.
+
+```mermaid
+flowchart LR
+    Save["any town state save<br/>(tick, morning)"] -- "not woken yet" --> Skip["keep the saved state"]
+    Abs["ABSENCE"] --> Late{"saved villager not loaded,<br/>no journal waiting?"}
+    Late -- "yes" --> Gate["spawn it at the gate from its record,<br/>register, save the state"]
+    Late -- "no" --> Warp["warp"]
+    Gate --> Warp
+    Body["its old body's chunk loads"] --> Disc["register: a live copy is listed,<br/>discard the body"]
+```
+
+- **A save captures only the villagers that are loaded.** Before the town wakes,
+  a villager whose chunk loads late isn't registered yet, so `putStateOnTile`
+  stores nothing until `FlagWake.hasWoken`. Otherwise the first save drops it and
+  its body finds no record when it loads.
+- **After a load the first decision is always ABSENCE**, so every restart runs
+  `bringLateVillagersHome` before the warp. The villager gets its saved record at
+  the gate, and the warp's respawn keeps it there. Anything its old body gained
+  after the last save is lost with the body.
+- **A villager with a journal waiting is left to its respawn.** A relocation copies
+  every never-absorbed villager into a journal and respawns the whole roster, so
+  bring-home skips them; otherwise each comes back twice and one body is discarded.
+
+### Time jump while the town is awake
+
+```mermaid
+flowchart LR
+    Jump["player sleeps / /time set"] --> T["tick: > 10 game ticks,<br/>but last tick < 5 s ago"]
+    T --> TJ["TIME_JUMP: reference tick = now, no warp"]
+```
+
+- The flag ticks every game tick while a player is near, so a jump that arrives
+  moments after the previous tick is a sleep or a time command, not an absence.
+  No warp runs, so it does not wait for the rooms.
+
+### Waking a dormant town
+
+```mermaid
+flowchart LR
+    Absorb["shutdown absorbs a villager:<br/>state saved on the flag,<br/>record removed from the town state"] --> Dormant["shutting down / dormant:<br/>town state never re-saved"]
+    Dormant --> Wake["wakeInPlace: queue a respawn<br/>per absorbed villager"]
+    Wake --> T["first tick: morning pass,<br/>or ABSENCE → warp → recoverMobs"]
+    T --> R["queued respawns run<br/>from the absorbed state"]
+```
+
+- **The town state is not saved while the town is shutting down or dormant**, so
+  a record left there is from before the shutdown. The wake's warp would respawn
+  it, and the queued respawn would be discarded as a duplicate.
+- Villagers never absorbed (not loaded when the shutdown began) keep their
+  record; relocation copies those into the absorbed state (`adoptTownState`).
+
+### Paths that run outside the rooms gate
+
+```mermaid
+flowchart LR
+    Tick["AbstractTownFlagTicker.tickInner"] --> Morning["handleIfNewMorning"]
+    Morning --> Upd["updateStoredData<br/>(FlagWake, gated)"]
+    Upd --> Rooms["roomsHandle: room scan"]
+    Tools["TimeWarpCommand, TestExecutor,<br/>TestBlueprintRegistry"] --> WT["TownFlagBlockEntity.warpTime<br/>→ warp, no gate"]
+```
+
+- **Known gap: the realtime morning pass does not wait.** `handleIfNewMorning`
+  runs before `updateStoredData`, so a reload inside the morning window runs the
+  morning pass before the rooms exist. The warp's `runMissedMorning` does wait.
+  The realtime pass can also run before far villagers' chunks load, so the
+  quest owner repair in it reads the roster, not the loaded villagers.
+- **Dev and test warps skip the gate on purpose.** They run long after a load,
+  when the rooms are already scanned.
+- The bedless capture waits on the same scan through the sleep module's
+  `bedsKnown`.
+
+## Welcome-mat work spot — seeded state-0 invariant
 
 A leaver's per-owner work-status ledger (this flag's `TownWorkStatusStore`) must be
 able to say, for every leaver, "for me, the welcome mat is **state 0** (needs my
@@ -532,7 +710,7 @@ special rules" is *no restriction*, not "denied" — an empty rule set passes th
 fresh-block gate (`ResourceJobLoader.trySpecialRuleIsJobBlock` delegates to it;
 pinned by `UtilCleanAllPassTest`).
 
-# Post-downtime warp work-block assignment (`PostDowntimeWarper.findAssignedWorkBlock`, 2026-10-10)
+## Post-downtime warp work-block assignment (`PostDowntimeWarper.findAssignedWorkBlock`, 2026-10-10)
 
 `PostDowntimeWarper` assigns each job a **real work block** in the room before handing the
 job to its warp-lane warper; a job with no assignment runs at a virtual position
@@ -541,7 +719,7 @@ job to its warp-lane warper; a job with no assignment runs at a virtual position
 jobs whose special rules mention a slot (`TimeWarpWorldInteraction.shouldUseRealWorkBlock()`
 gates on `assignedWorkBlock != null`).
 
-## Assignment is by block IDENTITY, not by the full `isJobBlock` predicate
+### Assignment is by block IDENTITY, not by the full `isJobBlock` predicate
 
 The seam is `ServerJobsRegistry.jobBlockAt(job, level, pos)` →
 `Work.isJobBlockAt(blockInfo, pos)` → `Work.shouldInitializeWorkState` — the block-identity
@@ -570,7 +748,7 @@ not in the census: it does not implement `MCContainerInterface`, mirroring how t
 furnace stays outside the cook family's town containers). Pinned at the seam by
 `WorkIsJobBlockAtTest` (content-agnostic match, no block-class sniff).
 
-# `TownVillagerMoods` — config-split test seam (2026-10-13)
+## `TownVillagerMoods` — config-split test seam (2026-10-13)
 
 `TownVillagerMoods` was the last of the known-red `todo_…` unit tests because both of its
 seams read a NeoForge config value that is unloaded outside a mod run (`Config.NEUTRAL_MOOD`
@@ -590,7 +768,7 @@ config-split so the mood math is unit-testable in a plain JVM:
   effect tracking). The remaining registry-bound moods gap (the live SLEEPLESS magnitude end
   to end) is verified in the held self-sufficiency run, not a unit test.
 
-# Status-icon "learn about jobs" list: town-known jobs only (2026-10-13)
+## Status-icon "learn about jobs" list: town-known jobs only (2026-10-13)
 
 Clicking a townie's status icon opens the same-root job list
 (`TownVillagerUIs.showJobsWithSameRootUI`, via `OpenJobMessage`). It used to
@@ -601,7 +779,7 @@ same gate the request board uses, same semantics as the day-1 econ-tab
 lock-filter). The clicked townie's current job is always unlocked by that
 townie, so the list can't be empty.
 
-# Smelter fuel surfacing: `Blocked` on `#minecraft:coals`, not `NoRoom` (2026-10-13)
+## Smelter fuel surfacing: `Blocked` on `#minecraft:coals`, not `NoRoom` (2026-10-13)
 
 A cook whose furnace is unlit used to surface as "has nowhere to work"
 (`NoRoom` - the room check sees no workable block, and `NoRoom` never routes
@@ -629,7 +807,7 @@ covered. In-game verification owed: bubble + econ name coal; refueling drops jus
 coal key (the union diff in `refreshUnmetNeeds`) while any other live need
 keeps showing.
 
-## Morning pass: `runMorning` (double-morning fix, 2026-10-15 playtest)
+### Morning pass: `runMorning` (double-morning fix, 2026-10-15 playtest)
 
 The campfire-sleep wake path (`TownFlags.onSleepFinished`) called
 `ticker.onMorning(...)` directly, bypassing the ticker's `isMorning`
@@ -642,7 +820,7 @@ long)` on `AbstractTownFlagTicker` sets `isMorning = true` then calls
 Idempotent: the detection path already set the flag, so the wrapper is a
 no-op there.
 
-## Morning clock: game time in, daytime read locally (r16 #6, 2026-10-24)
+### Morning clock: game time in, daytime read locally (r16 #6, 2026-10-24)
 
 `TownFlagBlockEntity.morningTick(long gameTime)` has three callers and they used to disagree:
 the ticker's MORNING detection passed game time (`getTick`), the campfire-sleep wake passed the
@@ -657,7 +835,7 @@ of 23 000) and grew with every slept night. Now every caller passes game time
 `morningTick` reads the warp reference's daytime from the level itself. Pinned by
 `SleepMorningClockTest` (the wake path; the block-entity half is registry-bound).
 
-## Stuck-block self-heal (`reseedStuckBlocks`, 2026-10-15 playtest P0)
+### Stuck-block self-heal (`reseedStuckBlocks`, 2026-10-15 playtest P0)
 
 A job block sitting in a non-fresh state with **no timer** can be dead:
 nothing advances it (no timer to expire, no villager writing). The 2026-10-15
@@ -703,7 +881,7 @@ stuck counters are not saved, so a write-time job mark would be lost on reload. 
 `WorkStatusStoreTest.Test_RestingStateBlockIsNotReseeded` /
 `Test_NonRestingBlockIsStillReseededBesideARestingOne` (both red without the exemption).
 
-## Chest walk target: a standable neighbour, door side first (2026-10-17 playtest)
+### Chest walk target: a standable neighbour, door side first (2026-10-17 playtest)
 
 `TownContainers.fromChestBlockMaybe` set a room chest's interact position to
 `p.relative(doorDirectionFromCenter(room))` unchecked. In the playtest store room (walls
@@ -717,26 +895,7 @@ cell for a 1x1 room — with `jobs/WalkTargets.isStandable` (ground solid, foot 
 clear; `ProductionJob.isValidWalkTarget` delegates to it). If nothing qualifies, the old
 door-side step remains the fallback. Pinned by `InteractionSpotsTest` (the playtest room).
 
-## Missed morning while no player was near (2026-10-17 playtest round 5)
-
-The morning pass (`TownFlagBlockEntity.morningTick`: pending BOP job-root changes, morning
-rewards, the arrival gate) is only triggered by `AbstractTownFlagTicker.detectMorning` seeing the
-MORNING window (`Signals.fromDayTime` < 6000) after a non-morning tick. A flag outside every
-player's tick radius does not tick, so an absence that spans dawn and resumes after 6000 skipped
-the morning entirely ("my BOP job change never applied").
-
-`TownFlagState`'s wake path for a genuine absence now calls `runMissedMorning` **after** the
-catch-up warp (so the morning acts on the recovered villagers, and its `putStateOnTile` does not
-race the warp's stored state). The decision is the pure `town/MissedMorning.missedDuringAbsence`:
-a dawn crossed AND (resumed past the morning window OR stopped inside one — the ticker's
-`isMorning` latch is still set, so it would not fire). One morning per absence. Test:
-`MissedMorningTest`.
-
-The same summary path's day count is now `town/AwayDuration.describe` ("half a day" below one
-day; the summary only fires from 12000 ticks, so integer division printed "0 days").
-Test: `AwayDurationTest`.
-
-## Warp cycle budget (`WarpCycleBudget`, 2026-10-18 playtest)
+### Warp cycle budget (`WarpCycleBudget`, 2026-10-18 playtest)
 
 A catch-up warp out-produced realtime by 2–4×: a fresh hunter banked 19 items in one missed day
 (realtime: at most 6 for `hunter/sword`, 8 for `sword_full_day`). Two layers multiplied:
@@ -768,7 +927,7 @@ Pinned by `WarpCycleBudgetTest` (pure) and the autotest `hunter/sword [one_day_y
 caps (hunter, gatherer) from the job JSON, so the next yield change fails a unit test.
 Full suite 71/75, all known reds.
 
-## Known loot lookup ignores its prefix, and leavers depend on that (2026-10-20)
+### Known loot lookup ignores its prefix, and leavers depend on that (2026-10-20)
 
 `KnowledgeStore.getAllKnownGatherResults(biomes, prefix)` ignores `prefix` and returns every
 leaver's finds in those biomes. That makes the "known jobs produce this" hint list a miner or
@@ -779,7 +938,7 @@ leaver can extract (its own table has no finds yet). Fix the hint on the hint si
 the job's own table), not here. Ticket:
 `.scratch/playtest-2026-10-20/food-producers-list-includes-leavers.md`.
 
-# No "no quests found" fallback batch (removed 2026-10-23)
+## No "no quests found" fallback batch (removed 2026-10-23)
 
 `AbstractTownFlagTicker` used to call `ensureCompletableQuestsExist` every tick:
 after ~500 ticks with every quest complete and no quest-adding morning reward
@@ -796,7 +955,7 @@ reward chain ends with nothing open gets no new quest from the ticker.
 Removal only; there is no unit seam (the ticker is a 30-hook abstract class
 with no test double).
 
-## always_consider jobs score between the bands (`JobScoreBands`, 2026-10-23)
+### always_consider jobs score between the bands (`JobScoreBands`, 2026-10-23)
 
 `applyScores` keeps the PREFERRED band (score > `PreferredJobAcceptance`, 0.65) when any job of
 the root reaches it, else the MIN band (> `MinJobAcceptance`, 0.25). An `always_consider` job
@@ -817,7 +976,7 @@ cook/stock_ingredients tied a ready food job, and the selection shuffle picked (
   read in a unit JVM). `JobScoreBandsTest`: ready food beats stock; stock still runs with no
   ready work.
 
-## `canClaim` with no claim: allowed, not a crash (2026-10-25)
+### `canClaim` with no claim: allowed, not a crash (2026-10-25)
 
 A job's claim supplier may return null: the diner jobs claim no spots. `AbstractItemWI`
 already reads a null claim as "insert without claiming". `AbstractWorkStatusStore.canClaim`
@@ -827,7 +986,7 @@ an NPE during the entity tick and crashed the server. That happened in `village/
 batch's new cook skill (`cook:beef`) was unlocked. A null claim now returns true. Pinned by
 `WorkStatusStoreTest.canClaim_aJobWithNoClaimMayWorkAClaimedSpot` (red on the pre-fix NPE).
 
-## Displays in town storage and the work-status store (2026-10-28, pointers)
+### Displays in town storage and the work-status store (2026-10-28, pointers)
 
 `TownContainers.getAllContainersAndDisplays` / `getAllStacks` count armor stands and item frames
 in town rooms as storage; `getAllContainers` leaves them out (`integration/minecraft/COMPLEX.md`
@@ -837,18 +996,18 @@ query per room (the room's `BoundingBox.encapsulatingPositions` as an AABB) filt
 `DisplaySlots.isDisplay`. `TownPossibleWork`'s job-site scan memoizes the town's unique items once
 per scan: a display job's block predicate reads them at each display position.
 
-## Town chests carry a touch callback (2026-10-29)
+### Town chests carry a touch callback (2026-10-29)
 
 `TownContainers` passes `() -> ChestTouches.touch(level, p)` into each chest's `MCContainer`, so a
 villager's take or deposit animates the lid; see `integration/minecraft/COMPLEX.md` "Chest lids
 open when villagers use them". The flag tick drives the closes.
 
-## Unmet-need pass skips relaxing villagers (2026-10-29)
+### Unmet-need pass skips relaxing villagers (2026-10-29)
 
 `TownPossibleWork.showsUnmetNeed`: a villager on a downtime job gets no UNMET_ITEM need; see
 `mobs/visitor/COMPLEX.md` "A relaxing villager has no unmet-item need".
 
-## The work roll takes the longest trip that fits the day (dev playtest 2026-10-29)
+### The work roll takes the longest trip that fits the day (dev playtest 2026-10-29)
 
 "hunter is preferring to work shorter jobs. But longer jobs are more beneficial (and are available)";
 ruling: "Longest that fits the day". `JobCycler.nextValid` used to return the first valid job in its
@@ -860,27 +1019,29 @@ evening), so late in the day a shorter trip wins. The return from eating is not 
 goes through the same work roll (`[board] ... dining_* -> sword via work-roll`). `JobCyclerTest`;
 autotest `hunter/sword [longest_trip]` (first pick from the board is sword_full_day).
 
-## Missing-room need (2026-10-29)
+### Missing-room need (2026-10-29)
 
 `TownPossibleWork`'s need pass falls back to `UnmetNeedTracker.primaryRoom` when no supply key
 applies and sets `TownieNeed.MISSING_ROOM` with the room id; see `mobs/visitor/COMPLEX.md`
 "MISSING_ROOM". The NO_ROOM rows still never write the econ item store.
 
-## PendingJobSwitches.peek (2026-10-30)
+### PendingJobSwitches.peek (2026-10-30)
 
 The villager card shows a queued "switch after this trip" until it applies, so the store gained a
 non-consuming `peek` beside `take` (`PendingJobSwitchesTest.aPeek_showsTheSwitchWithoutTakingIt`).
 
-## Skill card products (2026-10-30)
+### Skill card products (2026-10-30)
 
-`TownVillagerUIs.skillResults` fills a skill details card's results. A `biome_loot` job (its
+`TownSkills.detailsResults` fills a skill details card's results. A `biome_loot` job (its
 `Work.lootTableDefault`, the result's `default` table, set by `ResourceJobLoader`) lists that table's
 items most likely first (`Loots.getMostLikelyItems` → `jobs/gatherer` `LootTableLikelihood`),
-whatever the town has discovered; any other job keeps `ServerJobsRegistry.getResults`. Before, a loot
+whatever the town has discovered; any other job lists its known results (`TownSkills.knownResults`,
+`ServerJobsRegistry.getResults`). The Item Jobs screen (#569) reuses it through
+`TownSkills.detailsList` to list the skills that could make an item. Before, a loot
 job listed only the town's known finds for its table, which was empty for the r23 hunter. The
 producer search (`getJobsKnownToProduce`) still uses the known finds.
 
-## Need bubbles only for a villager having a hard time (dev playtest 2026-10-30)
+### Need bubbles only for a villager having a hard time (dev playtest 2026-10-30)
 
 "Villager is walking around with 'they need mutton to work' while happily carrying raw pork to the
 kitchen. They should only show need bubbles if they're having a hard time finding work to do."
@@ -891,7 +1052,7 @@ the need cleared. (2026-10-29 only hid it for downtime.) The first build allowed
 `seeking_work`, and `farmer/harvest_wheat [no_supplies]` caught it: a farmer stuck in its own job
 for supplies must still say so. `TownPossibleWorkUnmetNeedTest` (5).
 
-## "All my requests are done" (dev ruling 2026-10-30)
+### "All my requests are done" (dev ruling 2026-10-30)
 
 The dev's idle cook sat by the board saying "They need raw pork to work" with mutton in the chest:
 the board's food requests were stocked (paused), and cook:porkchop, the one job still answering an
@@ -937,167 +1098,13 @@ tick's status sync); before that, the working cook held a stale mutton/porkchop 
   isn't stuck). Done is for seeking work only: in the full suite a downtime villager keeps
   downtime's own status lines (downtime already hides needs).
 
-## Glass walls come from the loader's glass tag
+### Glass walls come from the loader's glass tag
 
 `WallDetection.isSolid` fails glass on shape alone (it lets skylight through), so glass is let in
 by tag. The tag must be one the loader fills: Forge (1.19.2, 1.20.1) fills `forge:glass` and
 `forge:glass_panes`, NeoForge (1.20.6) fills `c:glass_blocks` and `c:glass_panes`. A `c:` tag on
 Forge is empty, which made every glass-walled room's door `NOT_ENCLOSED`. Panes also pass as
 `IronBarsBlock`. Pinned by the `flag/glass_wall_room` autotest.
-
-# Flag wake — what a flag tick does about time that passed
-
-Every flag tick compares the current day time with a reference tick kept in the
-flag's NBT. `FlagWake.onTick` decides what the gap means; `TownFlagState.tick`
-acts on the answer before its throttled container scan. The catch-up warp itself
-(`TownFlagState.warp` → `advanceTime`) is out of scope here.
-
-## Happy path
-
-```mermaid
-flowchart TD
-    BE["flag block entity tick<br/>(player in radius)"] --> Upd["TownFlagTicker.updateStoredData<br/>→ TownFlagState.tick"]
-    Upd --> Wake{"FlagWake.onTick<br/>(game ticks since reference,<br/>wall clock, rooms scanned)"}
-    Wake -- "KEEP_TIME<br/>(normal tick)" --> Ref["reference tick = now"]
-    Wake -- "ABSENCE<br/>(rooms ready)" --> Warp["warp the daytime part of the gap,<br/>then runMissedMorning"]
-    Warp --> Ref
-    Ref --> Scan["throttled container scan"]
-```
-
-- **An absence is a game-time gap of more than 10 ticks with no flag tick in the
-  last 5 s of wall time**: the flag was stopped (no player near), its chunk
-  unloaded, or the world was closed. Only the daytime portion of the gap is
-  warped, because villagers sleep at night. `runMissedMorning` then runs the one
-  morning the flag slept through, if it missed one.
-- **Only the reference tick is saved.** `FlagWake` keeps its state in memory
-  (initialized, last tick's wall clock), so a new flag object after a world or
-  chunk load always reads as waking, even with no game time gone.
-- A flag with no reference tick yet (just placed) seeds it on its first tick and
-  never warps.
-
-## A stopped flag hides its villagers
-
-```mermaid
-flowchart LR
-    Stop["no living player in TOWN_TICK_RADIUS"] --> Hide["hideVillagers: save the state,<br/>discard every body with a record,<br/>set villagers_hidden"]
-    Hide --> Asleep["stopped ticks return at once;<br/>no state saves; a body whose<br/>chunk loads is discarded"]
-    Asleep --> Back["first ticking tick, before anything else:<br/>recoverMobs from the saved state"]
-    Back --> Wake["FlagWake.onTick as usual"]
-```
-
-- **The flag stops at 100 blocks, but villager bodies tick as far as the
-  simulation distance.** A body left in the world would keep working while the
-  town saves nothing, and the warp on return would do that work again from the
-  stop-time state (the same beef cooked twice, the coal it carried lost).
-- **The marker is in the flag's NBT**, so a restart while stopped still respawns
-  them. `putStateOnTile` refuses to save while it is set: the capture reads
-  loaded bodies, so it would drop every hidden villager.
-- **They come back before the morning pass**, which would count a missing
-  villager as gone and give its quests away. The warp, if the absence earns one,
-  then replaces them from the warped state as before.
-- **A body with no saved record stays in the world** (a villager spawned before
-  the town's first save). `recoverMobs` on return discards it, as any warp does.
-- The stop tick returns after hiding; before, it ran one more full tick.
-
-## After a load: the absence waits for the rooms
-
-```mermaid
-flowchart LR
-    Load["world / chunk load<br/>doors restored, no rooms"] --> T["tick: FlagWake.onTick"]
-    T -- "rooms not scanned" --> Wait["WAIT_FOR_ROOMS<br/>record nothing, skip the rest"]
-    Wait --> Rooms["same flag tick, roomsHandle phase:<br/>TownRoomsMap.tick steps the scan"]
-    Rooms -- "still scanning" --> T
-    Rooms -- "full pass done:<br/>hasScannedSinceLoad" --> Abs["next tick: ABSENCE → warp"]
-```
-
-- **Only doors are saved.** The rooms are rebuilt over the first ticks by the
-  resumable room scan, about one tick per level, and a town with no doors finishes
-  on its first pass. A warp before that sees no rooms, so jobs find no work blocks.
-  The wait has no timeout because the scan always finishes.
-- **Waiting records nothing**: no reference tick and no wall clock. Stamping the
-  wall clock would make the next tick read as "ticked moments ago", a time jump,
-  and the absence would never warp.
-- **The wait has small side effects.** The container-change scan is skipped (it is
-  a diff, so it catches up afterwards), and villagers keep working in real time
-  while the reference tick stays put, so the warp simulates those few ticks again.
-
-## Waking brings late villagers home
-
-> **Temporary stop-gap** until villager data moves into the flag (the flag owns each
-> villager and the entity is only its body, as tried on branch `townie-puppet`).
-> Everything in this section exists because the town state is captured from loaded
-> entities. Once it comes from the flag's own villager data, remove it.
-
-```mermaid
-flowchart LR
-    Save["any town state save<br/>(tick, morning)"] -- "not woken yet" --> Skip["keep the saved state"]
-    Abs["ABSENCE"] --> Late{"saved villager not loaded,<br/>no journal waiting?"}
-    Late -- "yes" --> Gate["spawn it at the gate from its record,<br/>register, save the state"]
-    Late -- "no" --> Warp["warp"]
-    Gate --> Warp
-    Body["its old body's chunk loads"] --> Disc["register: a live copy is listed,<br/>discard the body"]
-```
-
-- **A save captures only the villagers that are loaded.** Before the town wakes,
-  a villager whose chunk loads late isn't registered yet, so `putStateOnTile`
-  stores nothing until `FlagWake.hasWoken`. Otherwise the first save drops it and
-  its body finds no record when it loads.
-- **After a load the first decision is always ABSENCE**, so every restart runs
-  `bringLateVillagersHome` before the warp. The villager gets its saved record at
-  the gate, and the warp's respawn keeps it there. Anything its old body gained
-  after the last save is lost with the body.
-- **A villager with a journal waiting is left to its respawn.** A relocation copies
-  every never-absorbed villager into a journal and respawns the whole roster, so
-  bring-home skips them; otherwise each comes back twice and one body is discarded.
-
-## Time jump while the town is awake
-
-```mermaid
-flowchart LR
-    Jump["player sleeps / /time set"] --> T["tick: > 10 game ticks,<br/>but last tick < 5 s ago"]
-    T --> TJ["TIME_JUMP: reference tick = now, no warp"]
-```
-
-- The flag ticks every game tick while a player is near, so a jump that arrives
-  moments after the previous tick is a sleep or a time command, not an absence.
-  No warp runs, so it does not wait for the rooms.
-
-## Waking a dormant town
-
-```mermaid
-flowchart LR
-    Absorb["shutdown absorbs a villager:<br/>state saved on the flag,<br/>record removed from the town state"] --> Dormant["shutting down / dormant:<br/>town state never re-saved"]
-    Dormant --> Wake["wakeInPlace: queue a respawn<br/>per absorbed villager"]
-    Wake --> T["first tick: morning pass,<br/>or ABSENCE → warp → recoverMobs"]
-    T --> R["queued respawns run<br/>from the absorbed state"]
-```
-
-- **The town state is not saved while the town is shutting down or dormant**, so
-  a record left there is from before the shutdown. The wake's warp would respawn
-  it, and the queued respawn would be discarded as a duplicate.
-- Villagers never absorbed (not loaded when the shutdown began) keep their
-  record; relocation copies those into the absorbed state (`adoptTownState`).
-
-## Paths that run outside the rooms gate
-
-```mermaid
-flowchart LR
-    Tick["AbstractTownFlagTicker.tickInner"] --> Morning["handleIfNewMorning"]
-    Morning --> Upd["updateStoredData<br/>(FlagWake, gated)"]
-    Upd --> Rooms["roomsHandle: room scan"]
-    Tools["TimeWarpCommand, TestExecutor,<br/>TestBlueprintRegistry"] --> WT["TownFlagBlockEntity.warpTime<br/>→ warp, no gate"]
-```
-
-- **Known gap: the realtime morning pass does not wait.** `handleIfNewMorning`
-  runs before `updateStoredData`, so a reload inside the morning window runs the
-  morning pass before the rooms exist. The warp's `runMissedMorning` does wait.
-  The realtime pass can also run before far villagers' chunks load, so the
-  quest owner repair in it reads the roster, not the loaded villagers.
-- **Dev and test warps skip the gate on purpose.** They run long after a load,
-  when the rooms are already scanned.
-- The bedless capture waits on the same scan through the sleep module's
-  `bedsKnown`.
-
 
 ## Who hears the flag
 

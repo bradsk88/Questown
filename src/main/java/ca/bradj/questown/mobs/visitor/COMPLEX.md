@@ -256,9 +256,12 @@ both townies pinned until the roof was raised). `standUpBesideBed` now runs for 
 - the unoccupied flag is cleared;
 - `BedBlock.findStandUpPosition` is called with the bed's own `FACING` for a vanilla bed (as
   vanilla does), or the entity's direction for a hospital bed (as before);
-- with no free floor beside the bed, the townie stands in the doorway of the room holding the
-  bed. That is the dev's fallback, looked up through `RoomsHolder.findDoorOfRoomContaining` ->
-  `RoomDoors`; above the bed is the last resort, when no room is found.
+- `BedExit.standAt` decides: a bed with a cell next to its room's door (#446) puts the townie in
+  that doorway first; else, with no free floor beside the bed, the doorway is the fallback
+  (`RoomsHolder.findDoorOfRoomContaining` -> `RoomDoors`); above the bed is the last resort.
+
+Going to sleep is the mirror (#508): `startSleeping` marks either bed kind `OCCUPIED`
+(`asOccupied`, pinned by `BedOccupiedTest`), so a player can't sleep in a villager's bed.
 
 `RoomDoors` is pinned by `RoomDoorsTest`. The entity half is registry-bound (`Level`,
 `BedBlock`), so it is checked live (a 2-high bedroom, a night's sleep, the townie walks off).
