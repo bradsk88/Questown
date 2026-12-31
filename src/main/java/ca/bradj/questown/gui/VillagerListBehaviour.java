@@ -51,9 +51,7 @@ public record VillagerListBehaviour(
             new VillagerListBehaviour(
                     TabStrip.SCHOOL,
                     Cards.CHANGE_ROOT,
-                    new ChangeRootTabBehaviour(
-                            false, RootChoices.DISCOVERED_OR_RANDOM
-                    )
+                    ChangeRootTabBehaviour.DISCOVERED_OR_RANDOM
             );
 
     void write(FriendlyByteBuf buf) {

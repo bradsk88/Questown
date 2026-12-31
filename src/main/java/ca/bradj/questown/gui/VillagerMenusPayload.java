@@ -41,6 +41,11 @@ public final class VillagerMenusPayload {
     public final ChangeRootTabBehaviour changeRootTab;
     /** Opened from the flag: the flag's Block of Progress count, spent instead of the player's. Zero otherwise. */
     public final int flagBops;
+    /**
+     * Lets this villager's {@link JobChangeConfirmMenu} show the school
+     * button.
+     */
+    public final boolean canChooseJobAtSchool;
     /** The icon on each change-profession root button, by root. */
     public final ImmutableMap<String, Ingredient> rootIcons;
 
@@ -64,6 +69,7 @@ public final class VillagerMenusPayload {
             boolean showChangeRootTab,
             ChangeRootTabBehaviour changeRootTab,
             int flagBops,
+            boolean canChooseJobAtSchool,
             Map<String, Ingredient> rootIcons
     ) {
         this.entityId = entityId;
@@ -85,6 +91,7 @@ public final class VillagerMenusPayload {
         this.showChangeRootTab = showChangeRootTab;
         this.changeRootTab = changeRootTab;
         this.flagBops = flagBops;
+        this.canChooseJobAtSchool = canChooseJobAtSchool;
         this.rootIcons = ImmutableMap.copyOf(rootIcons);
     }
 
@@ -122,6 +129,7 @@ public final class VillagerMenusPayload {
         buf.writeBoolean(showChangeRootTab);
         changeRootTab.write(buf);
         buf.writeInt(flagBops);
+        buf.writeBoolean(canChooseJobAtSchool);
         writeRootIcons(buf, rootIcons);
     }
 
@@ -162,6 +170,7 @@ public final class VillagerMenusPayload {
         boolean showChangeRootTab = buf.readBoolean();
         ChangeRootTabBehaviour changeRootTab = ChangeRootTabBehaviour.read(buf);
         int flagBops = buf.readInt();
+        boolean canChooseJobAtSchool = buf.readBoolean();
         Map<String, Ingredient> rootIcons = readRootIcons(buf);
         return new VillagerMenusPayload(
                 entityId,
@@ -183,6 +192,7 @@ public final class VillagerMenusPayload {
                 showChangeRootTab,
                 changeRootTab,
                 flagBops,
+                canChooseJobAtSchool,
                 rootIcons
         );
     }

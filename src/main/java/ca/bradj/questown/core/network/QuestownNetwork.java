@@ -88,6 +88,13 @@ public final class QuestownNetwork {
                 SyncBopDepositsMessage::decode,
                 SyncBopDepositsMessage::handle
         );
+        register(
+                Channel.Direction.TO_SERVER,
+                OpenSchoolPickMessage.class,
+                OpenSchoolPickMessage::encode,
+                OpenSchoolPickMessage::decode,
+                OpenSchoolPickMessage::handle
+        );
         QT.LOGGER.info(
                 "[questown] network ready: {} message types registered",
                 registeredCount
