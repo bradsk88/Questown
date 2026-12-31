@@ -7,7 +7,6 @@ import ca.bradj.questown.mc.Compat;
 import ca.bradj.questown.town.quests.MCQuest;
 import ca.bradj.questown.town.quests.MCQuestBatch;
 import ca.bradj.questown.town.quests.Quest;
-import ca.bradj.questown.town.quests.QuestBatch;
 import ca.bradj.questown.town.special.SpecialQuests;
 import ca.bradj.roomrecipes.core.space.InclusiveSpace;
 import ca.bradj.roomrecipes.core.space.Position;
@@ -22,7 +21,9 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
+import static ca.bradj.questown.town.entity.TutorialPhaseFixtures.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class TutorialPhaseGateTest {
@@ -33,52 +34,12 @@ class TutorialPhaseGateTest {
         Bootstrap.bootStrap();
     }
 
-    private static final QuestBatch.ChangeListener<MCQuest> NO_OP_LISTENER = new QuestBatch.ChangeListener<>() {
-        @Override
-        public void questCompleted(MCQuest quest) {}
-
-        @Override
-        public void questBatchCompleted(QuestBatch<?, ?, ?, ?> quest) {}
-
-        @Override
-        public void questLost(MCQuest quest) {}
-    };
-
-    private TownQuests newTownQuests() {
-        TownQuests quests = new TownQuests();
-        quests.questBatches.addChangeListener(NO_OP_LISTENER);
-        return quests;
-    }
-
     private TownQuests questsWithCampfireOnly() {
         TownQuests quests = newTownQuests();
         MCQuestBatch batch = new MCQuestBatch(null, null, new NoOpReward());
         batch.addNewQuest(null, SpecialQuests.CAMPFIRE);
         quests.questBatches.add(batch);
         return quests;
-    }
-
-    private TownQuests questsWithDayOneBatches() {
-        // Day one done: the campfire and gate batches, plus the basics batch from the gate reward.
-        TownQuests quests = newTownQuests();
-        MCQuestBatch camp = new MCQuestBatch(null, null, new NoOpReward());
-        camp.addNewQuest(null, SpecialQuests.CAMPFIRE);
-        camp.markRecipeAsComplete(null, SpecialQuests.CAMPFIRE);
-        quests.questBatches.add(camp);
-        MCQuestBatch gate = new MCQuestBatch(null, null, new NoOpReward());
-        gate.addNewQuest(null, SpecialQuests.TOWN_GATE);
-        gate.markRecipeAsComplete(null, SpecialQuests.TOWN_GATE);
-        quests.questBatches.add(gate);
-        return quests;
-    }
-
-    private void completeBasics(TownQuests quests) {
-        MCQuestBatch basics = new MCQuestBatch(null, null, new NoOpReward());
-        basics.addNewQuest(null, SpecialQuests.JOB_BOARD);
-        basics.addNewQuest(null, SpecialQuests.STORE_ROOM_SMALL);
-        basics.markRecipeAsComplete(null, SpecialQuests.JOB_BOARD);
-        basics.markRecipeAsComplete(null, SpecialQuests.STORE_ROOM_SMALL);
-        quests.questBatches.add(basics);
     }
 
     @Test
@@ -201,29 +162,6 @@ class TutorialPhaseGateTest {
     }
 
     // ===== Phase 2.5: Hunter → Job Change + Food =====
-
-    private TownQuests questsAtPhase2_5() {
-        TownQuests quests = questsWithDayOneBatches();
-        completeBasics(quests);
-
-        // Add hunter-gatherer quests
-        TestTutorialTownView view = TestTutorialTownView.builder()
-                .villagerCount(2)
-                .build();
-        quests.addTutorialBatches(view);
-
-        // Complete the hunter job change quest to have one JOB_CHANGE
-        ResourceLocation hunterJob = JobID.toRL(new JobID("hunter", "sword"));
-        quests.questBatches.markRecipeAsComplete(null, hunterJob);
-        quests.questBatches.markRecipeAsComplete(null, TagsInit.Items.VILLAGER_SIMPLE_FURNACE_FOOD_RAW.location());
-        quests.questBatches.markRecipeAsComplete(null, Compat.getItemId(Items.STONE_SWORD));
-        quests.questBatches.markRecipeAsComplete(null, SpecialQuests.BEDROOM);
-
-        quests.addTutorialBatches(view);
-        quests.questBatches.markRecipeAsComplete(null, SpecialQuests.BEDROOM);
-
-        return quests;
-    }
 
     private TownQuests questsAfterHunterGathererDone() {
         return questsAfterHunterGathererDone(false);
@@ -373,6 +311,76 @@ class TutorialPhaseGateTest {
         assertEquals(2, quests.questBatches.getAll().stream().filter(Quest::isComplete).count());
     }
 
+    @Test
+    void storeRoomQuest_needsANewRoomAfterTheFirstStoreRoomWasUpgraded() {
+        TownQuests quests = townWithUpgradedStoreRoom(room(0, 0));
+        UUID arrival = addArrivalStoreRoomBatch(quests);
+
+        quests.markQuestAsComplete(room(0, 0), SpecialQuests.STORE_ROOM_SMALL);
+        assertFalse(isBatchCompleteNow(quests, arrival),
+                "the upgraded store room already served a store room quest");
+
+        quests.markQuestAsComplete(room(10, 0), SpecialQuests.STORE_ROOM_SMALL);
+        assertTrue(isBatchCompleteNow(quests, arrival),
+                "a second, new store room completes the arrival's quest");
+    }
+
+    @Test
+    void storeRoomQuest_upgradedRoomStaysClaimedForItsOldRecipe() {
+        TownQuests quests = townWithUpgradedStoreRoom(room(0, 0));
+
+        List<ResourceLocation> wanted = quests.questBatches.getAll().stream()
+                .map(Quest::getWantedId)
+                .toList();
+        assertEquals(List.of(STORE_ROOM_MEDIUM), wanted,
+                "the upgrade removed the small store room quest");
+        ResourceLocation small = SpecialQuests.STORE_ROOM_SMALL;
+        assertTrue(quests.isClaimedFor(room(0, 0), small));
+        assertTrue(quests.isClaimedFor(room(0, 0), STORE_ROOM_MEDIUM));
+    }
+
+    @Test
+    void storeRoomQuest_upgradeLeavesOtherRoomsFreeForANewStoreRoom() {
+        TownQuests quests = townWithUpgradedStoreRoom(room(0, 0));
+
+        assertFalse(quests.isClaimedFor(
+                room(10, 0), SpecialQuests.STORE_ROOM_SMALL));
+    }
+
+    private TownQuests townWithUpgradedStoreRoom(MCRoom storeRoom) {
+        TownQuests quests = newTownQuests();
+        MCQuestBatch basics = new MCQuestBatch(null, null, new NoOpReward());
+        basics.addNewQuest(null, SpecialQuests.STORE_ROOM_SMALL);
+        quests.questBatches.add(basics);
+        quests.markQuestAsComplete(storeRoom, SpecialQuests.STORE_ROOM_SMALL);
+
+        UUID upgradeBatch = UUID.randomUUID();
+        MCQuestBatch.Inputs upgrade =
+                new MCQuestBatch.Inputs(upgradeBatch, null);
+        upgrade.addNewQuest(MCQuest.upgrade(
+                upgradeBatch, null,
+                SpecialQuests.STORE_ROOM_SMALL, STORE_ROOM_MEDIUM));
+        quests.questBatches.add(
+                upgrade.withRewardUponCompletion(new NoOpReward()));
+        quests.markAsConverted(
+                storeRoom, SpecialQuests.STORE_ROOM_SMALL, STORE_ROOM_MEDIUM);
+        return quests;
+    }
+
+    private static UUID addArrivalStoreRoomBatch(TownQuests quests) {
+        UUID batch = UUID.randomUUID();
+        MCQuestBatch arrival = new MCQuestBatch(batch, null, new NoOpReward());
+        arrival.addNewQuest(null, SpecialQuests.STORE_ROOM_SMALL);
+        quests.questBatches.add(arrival);
+        return batch;
+    }
+
+    private static boolean isBatchCompleteNow(TownQuests quests, UUID batch) {
+        return quests.questBatches.getAll().stream()
+                .filter(q -> q.getBatchUUID().equals(batch))
+                .allMatch(Quest::isComplete);
+    }
+
     private static MCRoom room(int x, int z) {
         return new MCRoom(
                 new Position(x, z),
@@ -471,8 +479,8 @@ class TutorialPhaseGateTest {
         assertTrue(all.stream().anyMatch(q ->
                 q.getType() == Quest.QuestType.LOOT
                         && q.getWantedId().equals(TagsInit.Items.VILLAGER_COOKED_FOOD.location())
-                        && q.getCountNeeded() == TownQuests.COOKED_FOOD_COUNT
-        ), "follow-up must carry Cooked Food x4");
+                        && q.getCountNeeded() == 5
+        ), "follow-up must carry Cooked Food x5");
         assertTrue(all.stream().anyMatch(q ->
                 q.getType() == Quest.QuestType.SKILL_UNLOCK
                         && "cook".equals(MCQuest.skillTreeRoot(q.getWantedId()))
@@ -480,8 +488,9 @@ class TutorialPhaseGateTest {
         assertTrue(all.stream().anyMatch(q ->
                 q.getType() == Quest.QuestType.ITEM
                         && q.getWantedId().equals(Compat.getItemId(Items.COAL))
-                        && q.getCountNeeded() == TownQuests.COOK_COAL_COUNT
-        ), "follow-up must carry the 4 coal item quest");
+                        && q.getCountNeeded() == 5
+                        && q.getFlavorText().contains("Place 5 coal")
+        ), "follow-up must carry Coal x5, one per meal");
         // The follow-up brings villager 3, so the bedroom becomes a big bedroom.
         ResourceLocation bedroom = new ResourceLocation("questown", "bedroom");
         ResourceLocation bigBedroom = new ResourceLocation("questown", "big_bedroom");
@@ -567,31 +576,6 @@ class TutorialPhaseGateTest {
 
     // ===== Phase 2.5 → Phase 4 (Phase 3 is skipped when tutorial quests have null owners) =====
 
-    private TownQuests questsWithTwoJobChangesDone() {
-        TownQuests quests = questsAtPhase2_5();
-
-        TestTutorialTownView view = TestTutorialTownView.builder()
-                .villagerCount(3)
-                .build();
-        quests.addTutorialBatches(view);
-
-        quests.questBatches.markRecipeAsComplete(null, JobID.toRL(TownQuests.ONBOARDING_COOK_JOB));
-        quests.questBatches.markRecipeAsComplete(null, TagsInit.Items.VILLAGER_COOKED_FOOD.location());
-
-        // Two job changes done: the miner lesson posts.
-        quests.addTutorialBatches(view);
-        completeMinerBeat(quests);
-
-        return quests;
-    }
-
-    private void completeMinerBeat(TownQuests quests) {
-        quests.questBatches.markRecipeAsComplete(null, JobID.toRL(new JobID("miner", "coal")));
-        quests.questBatches.markRecipeAsComplete(null, new ResourceLocation("questown", "farm"));
-        quests.questBatches.markRecipeAsComplete(null, Compat.getItemId(Items.WOODEN_PICKAXE));
-        quests.questBatches.markRecipeAsComplete(null, Compat.getItemId(Items.COAL));
-    }
-
     @Test
     void whenMinerBeatDone_itIsNotPostedAgain() {
         // The miner lesson posts once.
@@ -668,25 +652,6 @@ class TutorialPhaseGateTest {
     }
 
     // ===== Phase 5: Crafter Bowl → Supply Chain =====
-
-    private TownQuests questsWithCrafterDone() {
-        TownQuests quests = questsWithTwoJobChangesDone();
-
-        TestTutorialTownView view = TestTutorialTownView.builder()
-                .villagerCount(3)
-                .build();
-        quests.addTutorialBatches(view);
-
-        // Complete crafter quests
-        ResourceLocation crafterStick = JobID.toRL(new JobID("crafter", "stick"));
-        ResourceLocation crafterBowl = JobID.toRL(new JobID("crafter", "bowl"));
-        ResourceLocation craftingRoom = new ResourceLocation("questown", "crafting_room");
-        quests.questBatches.markRecipeAsComplete(null, crafterStick);
-        quests.questBatches.markRecipeAsComplete(null, craftingRoom);
-        quests.questBatches.markRecipeAsComplete(null, crafterBowl);
-
-        return quests;
-    }
 
     @Test
     void whenBowlJobDone_supplyChainAdded() {

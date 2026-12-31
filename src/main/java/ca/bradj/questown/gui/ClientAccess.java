@@ -147,6 +147,16 @@ public class ClientAccess {
         activeToastIsCampReady = false;
     }
 
+    public static void syncBopDeposits(
+            FlagTabsEmbedding.FlagInfo flagInfo,
+            ImmutableList<String> bopRootJobs
+    ) {
+        Screen open = Minecraft.getInstance().screen;
+        if (open instanceof TownBlockofProgressScreen bopScreen) {
+            bopScreen.syncDeposits(flagInfo, bopRootJobs);
+        }
+    }
+
     public static void closeScreens() {
         Minecraft.getInstance().setScreen(null);
     }

@@ -72,7 +72,6 @@ import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParser;
-import net.minecraft.advancements.Advancement;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
@@ -2150,6 +2149,29 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
         level.setBlock(getBlockPos(), getBlockState().setValue(TownFlagBlock.BOP_FULL, value), Block.UPDATE_ALL);
     }
 
+    /** The tab the flag's screen opens on for this player. */
+    public String initialFlagTabFor(ServerPlayer player) {
+        return FlagTabs.initialFlagTab(
+                getInfo(),
+                shouldPreSelectBopTab(player)
+        );
+    }
+
+    /** True while the flag holds blocks the player has not viewed yet. */
+    public boolean shouldPreSelectBopTab(ServerPlayer player) {
+        if (getBlocksOfProgress() <= 0) {
+            return false;
+        }
+        ResourceLocation advId =
+                new ResourceLocation(Questown.MODID, "first_bop_view");
+        net.minecraft.advancements.Advancement adv =
+                player.getServer().getAdvancements().getAdvancement(advId);
+        if (adv == null) {
+            return true;
+        }
+        return !player.getAdvancements().getOrStartProgress(adv).isDone();
+    }
+
     public void ejectBlockOfProgress(ServerPlayer sender) {
         TownFlagBOPItemHandler.eject(this, sender);
     }
@@ -2372,29 +2394,8 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
 
     /** Opens the flag menu on the tab a flag click opens. */
     public void showFlagMenu(ServerPlayer player) {
-        FlagTabsEmbedding.FlagInfo info = getInfo();
-        String tab = FlagTabs.initialFlagTab(
-                info.showGiftTab(),
-                isBopFull(),
-                info.villagersTabAttention(),
-                info.bopTabAttention() && isBopTabUnseenBy(player),
-                info.questsTabAttention()
-        );
-        menus.showUI(player, tab, info, getBlocksOfProgress());
-    }
-
-    private boolean isBopTabUnseenBy(ServerPlayer player) {
-        if (getBlocksOfProgress() <= 0) {
-            return false;
-        }
-        ResourceLocation advId =
-                new ResourceLocation(Questown.MODID, "first_bop_view");
-        Advancement adv = player.getServer().getAdvancements()
-                .getAdvancement(advId);
-        if (adv == null) {
-            return true;
-        }
-        return !player.getAdvancements().getOrStartProgress(adv).isDone();
+        String tab = initialFlagTabFor(player);
+        menus.showUI(player, tab, getInfo(), getBlocksOfProgress());
     }
 
     private ImmutableList<Container> registeredContainers() {
