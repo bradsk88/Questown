@@ -10,6 +10,7 @@ import ca.bradj.questown.Questown;
 import ca.bradj.questown.blocks.FlagPhase;
 import ca.bradj.questown.core.Config;
 import ca.bradj.questown.blocks.TownFlagBlock;
+import ca.bradj.questown.blocks.WholeBeds;
 import ca.bradj.questown.items.RelocationDeedItem;
 import ca.bradj.questown.town.entity.TownFlagBlockEntity;
 import ca.bradj.questown.town.entity.TownRelocation;
@@ -997,7 +998,8 @@ public class TestBlueprintRegistry {
             }
         }
         for (int i = 0; i < beds; i++) {
-            placeBed(level, base.offset(1, 0, 1 + 2 * i), Direction.EAST);
+            BlockPos foot = base.offset(1, 0, 1 + 2 * i);
+            WholeBeds.place(level, foot, Direction.EAST);
         }
         level.setBlockAndUpdate(base.offset(3, 0, 1), Blocks.TORCH.defaultBlockState());
 
@@ -1029,18 +1031,6 @@ public class TestBlueprintRegistry {
                     ok &= report(output, "2 bed-only-room-is-not", !bedOnly.contains(essentialCabin));
                     return ok;
                 });
-    }
-
-    /** Both halves, the way vanilla places a bed item: the head at foot.relative(facing). */
-    private static void placeBed(ServerLevel level, BlockPos foot, Direction facing) {
-        BlockState bed = Blocks.RED_BED.defaultBlockState()
-                .setValue(net.minecraft.world.level.block.BedBlock.FACING, facing);
-        level.setBlockAndUpdate(foot, bed.setValue(
-                net.minecraft.world.level.block.BedBlock.PART,
-                net.minecraft.world.level.block.state.properties.BedPart.FOOT));
-        level.setBlockAndUpdate(foot.relative(facing), bed.setValue(
-                net.minecraft.world.level.block.BedBlock.PART,
-                net.minecraft.world.level.block.state.properties.BedPart.HEAD));
     }
 
     private static boolean assertBedIsTwoBlocks(
