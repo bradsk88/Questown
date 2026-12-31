@@ -1139,7 +1139,8 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
 //        handleRoomChange(room, ParticleTypes.HAPPY_VILLAGER);
 
         runForTopMatch(this::recipesFromLevel, match,
-                r -> quests.markQuestAsComplete(match, r));
+                r -> quests.markQuestAsComplete(
+                        room, match.getRecipeIDs(), r));
     }
 
     /** A block room (job board, welcome mat, mineshaft) at {@code block}, announced at the block. */

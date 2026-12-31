@@ -9,7 +9,6 @@ import ca.bradj.questown.town.quests.MCQuestBatch;
 import ca.bradj.questown.town.quests.Quest;
 import ca.bradj.questown.town.quests.QuestBatch;
 import ca.bradj.questown.town.special.SpecialQuests;
-import ca.bradj.roomrecipes.adapter.RoomRecipeMatch;
 import ca.bradj.roomrecipes.core.space.InclusiveSpace;
 import ca.bradj.roomrecipes.core.space.Position;
 import ca.bradj.roomrecipes.serialization.MCRoom;
@@ -369,13 +368,10 @@ class TutorialPhaseGateTest {
         quests.questBatches.add(batch);
         MCRoom a = room(0, 0);
 
+        quests.markQuestAsComplete(a, SpecialQuests.EMPTY_ROOM);
+        ResourceLocation storeRoom = SpecialQuests.STORE_ROOM_SMALL;
         quests.markQuestAsComplete(
-                matching(a, SpecialQuests.EMPTY_ROOM),
-                SpecialQuests.EMPTY_ROOM);
-        quests.markQuestAsComplete(
-                matching(a, SpecialQuests.STORE_ROOM_SMALL,
-                        SpecialQuests.EMPTY_ROOM),
-                SpecialQuests.STORE_ROOM_SMALL);
+                a, List.of(storeRoom, SpecialQuests.EMPTY_ROOM), storeRoom);
 
         assertEquals(2, quests.questBatches.getAll().stream().filter(Quest::isComplete).count());
     }
@@ -404,123 +400,18 @@ class TutorialPhaseGateTest {
         assertEquals(List.of(STORE_ROOM_MEDIUM), wanted,
                 "the upgrade removed the small store room quest");
         ResourceLocation small = SpecialQuests.STORE_ROOM_SMALL;
-        RoomRecipeMatch<MCRoom> grown =
-                matching(room(0, 0), STORE_ROOM_MEDIUM, small);
-        assertTrue(quests.isClaimedFor(grown, small));
-        assertTrue(quests.isClaimedFor(grown, STORE_ROOM_MEDIUM));
+        List<ResourceLocation> upgraded = List.of(STORE_ROOM_MEDIUM, small);
+        assertTrue(quests.isClaimedFor(room(0, 0), upgraded, small));
+        assertTrue(quests.isClaimedFor(
+                room(0, 0), upgraded, STORE_ROOM_MEDIUM));
     }
 
     @Test
     void storeRoomQuest_upgradeLeavesOtherRoomsFreeForANewStoreRoom() {
         TownQuests quests = townWithUpgradedStoreRoom(room(0, 0));
 
-        assertFalse(quests.isClaimedFor(
-                matching(room(10, 0), SpecialQuests.STORE_ROOM_SMALL),
-                SpecialQuests.STORE_ROOM_SMALL));
-    }
-
-    @Test
-    void storeRoomQuest_doesNotCompleteOnAnArmoryWithAChest() {
-        TownQuests quests = newTownQuests();
-        RoomRecipeMatch<MCRoom> armory = matching(room(0, 0),
-                ARMORY, SpecialQuests.STORE_ROOM_SMALL,
-                SpecialQuests.EMPTY_ROOM);
-        completeRoomQuest(quests, armory, ARMORY);
-        UUID arrival = addArrivalStoreRoomBatch(quests);
-
-        quests.markQuestAsComplete(armory, SpecialQuests.STORE_ROOM_SMALL);
-        assertFalse(isBatchCompleteNow(quests, arrival),
-                "the armory already served the armory quest");
-
-        quests.markQuestAsComplete(
-                matching(room(10, 0), SpecialQuests.STORE_ROOM_SMALL),
-                SpecialQuests.STORE_ROOM_SMALL);
-        assertTrue(isBatchCompleteNow(quests, arrival),
-                "a new store room completes the arrival's quest");
-    }
-
-    @Test
-    void upgradeQuest_completesOnTheRoomThatAlreadyGrew() {
-        TownQuests quests = newTownQuests();
-        MCRoom storeRoom = room(0, 0);
-        completeRoomQuest(quests, matching(storeRoom,
-                SpecialQuests.STORE_ROOM_SMALL),
-                SpecialQuests.STORE_ROOM_SMALL);
-        UUID upgradeBatch = UUID.randomUUID();
-        MCQuestBatch.Inputs upgrade =
-                new MCQuestBatch.Inputs(upgradeBatch, null);
-        upgrade.addNewQuest(MCQuest.upgrade(
-                upgradeBatch, null,
-                SpecialQuests.STORE_ROOM_SMALL, STORE_ROOM_MEDIUM));
-        quests.questBatches.add(
-                upgrade.withRewardUponCompletion(new NoOpReward()));
-
-        quests.markQuestAsComplete(
-                matching(storeRoom, STORE_ROOM_MEDIUM,
-                        SpecialQuests.STORE_ROOM_SMALL),
-                STORE_ROOM_MEDIUM);
-
-        assertTrue(isBatchCompleteNow(quests, upgradeBatch));
-    }
-
-    @Test
-    void roomQuest_completesOnARoomRebuiltIntoANewKind() {
-        TownQuests quests = newTownQuests();
-        MCRoom spare = room(0, 0);
-        completeRoomQuest(quests, matching(spare,
-                SpecialQuests.STORE_ROOM_SMALL),
-                SpecialQuests.STORE_ROOM_SMALL);
-        UUID kitchenBatch = addRoomQuestBatch(quests, KITCHEN);
-
-        quests.markQuestAsComplete(
-                matching(spare, KITCHEN, SpecialQuests.EMPTY_ROOM), KITCHEN);
-
-        assertTrue(isBatchCompleteNow(quests, kitchenBatch),
-                "the room no longer matches a store room");
-    }
-
-    @Test
-    void roomQuest_doesNotCompleteOnAStoreRoomThatKeepsItsChest() {
-        TownQuests quests = newTownQuests();
-        MCRoom storeRoom = room(0, 0);
-        completeRoomQuest(quests, matching(storeRoom,
-                SpecialQuests.STORE_ROOM_SMALL),
-                SpecialQuests.STORE_ROOM_SMALL);
-        UUID kitchenBatch = addRoomQuestBatch(quests, KITCHEN);
-
-        quests.markQuestAsComplete(
-                matching(storeRoom, KITCHEN, SpecialQuests.STORE_ROOM_SMALL),
-                KITCHEN);
-
-        assertFalse(isBatchCompleteNow(quests, kitchenBatch));
-    }
-
-    private static void completeRoomQuest(
-            TownQuests quests,
-            RoomRecipeMatch<MCRoom> room,
-            ResourceLocation recipe
-    ) {
-        addRoomQuestBatch(quests, recipe);
-        quests.markQuestAsComplete(room, recipe);
-    }
-
-    private static UUID addRoomQuestBatch(
-            TownQuests quests,
-            ResourceLocation recipe
-    ) {
-        UUID batch = UUID.randomUUID();
-        MCQuestBatch b = new MCQuestBatch(batch, null, new NoOpReward());
-        b.addNewQuest(null, recipe);
-        quests.questBatches.add(b);
-        return batch;
-    }
-
-    private static RoomRecipeMatch<MCRoom> matching(
-            MCRoom room,
-            ResourceLocation... recipes
-    ) {
-        return new RoomRecipeMatch<>(
-                room, ImmutableList.copyOf(recipes), ImmutableList.of());
+        ResourceLocation small = SpecialQuests.STORE_ROOM_SMALL;
+        assertFalse(quests.isClaimedFor(room(10, 0), List.of(small), small));
     }
 
     private TownQuests townWithUpgradedStoreRoom(MCRoom storeRoom) {
@@ -1021,10 +912,6 @@ class TutorialPhaseGateTest {
     }
 
     private static final ResourceLocation STORE_ROOM_MEDIUM = new ResourceLocation("questown", "store_room_medium");
-    private static final ResourceLocation ARMORY =
-            new ResourceLocation("questown", "armory");
-    private static final ResourceLocation KITCHEN =
-            new ResourceLocation("questown", "kitchen_small");
     private static final ResourceLocation CRAFTING_ROOM = new ResourceLocation("questown", "crafting_room");
 
     /** Completes onboarding quests whose recipe a room contains, as {@code roomRecipeCreated} does. */
@@ -1036,7 +923,7 @@ class TutorialPhaseGateTest {
             if (quest.isOnboarding() && !quest.isComplete()) {
                 ResourceLocation wanted = (ResourceLocation) quest.getWantedId();
                 if (Set.of(matchedRecipeIds).contains(wanted)) {
-                    quests.markQuestAsComplete((MCRoom) null, wanted);
+                    quests.markQuestAsComplete(room(0, 0), wanted);
                 }
             }
         }

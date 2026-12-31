@@ -574,7 +574,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
     }
 
     @NotNull
-    private static Predicate<Quest<ResourceLocation, MCRoom>> matchesToUpgrade(
+    static Predicate<Quest<ResourceLocation, MCRoom>> matchesToUpgrade(
             ResourceLocation from,
             ResourceLocation to
     ) {
@@ -1571,73 +1571,35 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
     }
 
     /**
-     * Completes an open quest for {@code q} on a room found at one block, such
-     * as the campfire. That room matches only {@code q}.
+     * Completes an open quest for {@code q} on {@code room}, treating the room
+     * as matching only {@code q}.
      */
     public void markQuestAsComplete(
             MCRoom room,
             ResourceLocation q
     ) {
-        markQuestAsComplete(matchingOnly(room, q), q);
+        markQuestAsComplete(room, ImmutableList.of(q), q);
     }
 
-    private static RoomRecipeMatch<MCRoom> matchingOnly(
+    void markQuestAsComplete(
             MCRoom room,
-            ResourceLocation recipe
-    ) {
-        return new RoomRecipeMatch<>(
-                room, ImmutableList.of(recipe), ImmutableList.of());
-    }
-
-    public void markQuestAsComplete(
-            RoomRecipeMatch<MCRoom> match,
+            Collection<ResourceLocation> roomRecipes,
             ResourceLocation q
     ) {
-        if (isClaimedFor(match, q)) {
+        if (isClaimedFor(room, roomRecipes, q)) {
             return;
         }
-        questBatches.markRecipeAsComplete(match.getRoom(), q);
+        questBatches.markRecipeAsComplete(room, q);
     }
 
-    /**
-     * Whether a completed quest already uses the matched room, so it cannot
-     * complete a quest for {@code q}: each room quest needs its own room. A
-     * quest that stands for {@code q} always claims its room. Any other
-     * completed quest claims it while the room still matches that quest's
-     * recipe, unless that recipe is what {@code q} is built from.
-     */
+    /** See {@link RoomClaims#isClaimedFor}. */
     boolean isClaimedFor(
-            RoomRecipeMatch<MCRoom> match,
+            MCRoom room,
+            Collection<ResourceLocation> roomRecipes,
             ResourceLocation q
     ) {
-        return questBatches.getAll().stream()
-                .filter(done -> isCompletedOn(done, match.getRoom()))
-                .anyMatch(done -> done.standsFor(q)
-                        || (match.anyMatch(done.getWantedId())
-                        && !isBuiltFrom(q, done.getWantedId())));
-    }
-
-    private static boolean isCompletedOn(
-            Quest<ResourceLocation, MCRoom> quest,
-            MCRoom room
-    ) {
-        MCRoom r = quest.completedOn();
-        return r != null
-                && r.yCoord == room.yCoord
-                && r.doorPos.equals(room.doorPos);
-    }
-
-    /**
-     * Whether a room for {@code q} is made from a room for {@code recipe}:
-     * every room starts as an empty room, and an upgrade quest names the
-     * room it grows from.
-     */
-    private boolean isBuiltFrom(
-            ResourceLocation q,
-            ResourceLocation recipe
-    ) {
-        return SpecialQuests.EMPTY_ROOM.equals(recipe)
-                || canBeUpgraded(recipe, q);
+        return RoomClaims.isClaimedFor(
+                questBatches.getAll(), room, roomRecipes, q);
     }
 
     public void markAsConverted(
@@ -1864,7 +1826,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
             RoomRecipeMatch<MCRoom> match
     ) {
         runForTopMatch(this::recipesFromLevel, match, r -> {
-            markQuestAsComplete(match, r);
+            markQuestAsComplete(room, match.getRecipeIDs(), r);
             if (isWorkBlockRoom(r)) {
                 AdvancementsInit.ROOM_TRIGGER.triggerFor(
                         town.getUnsafe().notificationRecipients(),
@@ -1905,25 +1867,26 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         Optional<ResourceLocation> oldMatchID = getTopMatch(this::recipesFromLevel, oldMatch);
         Optional<ResourceLocation> newMatchID = getTopMatch(this::recipesFromLevel, newMatch);
         if (oldMatchID.isEmpty() && newMatchID.isPresent()) {
-            markQuestAsComplete(newMatch, newMatchID.get());
+            markQuestAsComplete(
+                    newRoom, newMatch.getRecipeIDs(), newMatchID.get());
             return;
         }
         if (oldMatchID.equals(newMatchID)) {
             if (!oldRoom.equals(newRoom)) {
                 changeRoomOnly(oldRoom, newRoom);
             }
+            return;
         }
-        if (!oldMatchID.equals(newMatchID)) {
-            if (oldMatchID.isPresent() && newMatchID.isPresent()) {
-                if (canBeUpgraded(oldMatchID.get(), newMatchID.get())) {
-                    markAsConverted(newRoom, oldMatchID.get(), newMatchID.get());
-                } else {
-
-                    markQuestAsLost(oldRoom, oldMatchID.get());
-                    markQuestAsComplete(newMatch, newMatchID.get());
-                }
-            }
+        if (oldMatchID.isEmpty() || newMatchID.isEmpty()) {
+            return;
         }
+        if (canBeUpgraded(oldMatchID.get(), newMatchID.get())) {
+            markAsConverted(newRoom, oldMatchID.get(), newMatchID.get());
+            return;
+        }
+        markQuestAsLost(oldRoom, oldMatchID.get());
+        markQuestAsComplete(
+                newRoom, newMatch.getRecipeIDs(), newMatchID.get());
     }
 
     @Override
