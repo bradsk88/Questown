@@ -19,9 +19,12 @@ import net.minecraft.server.Bootstrap;
 import net.minecraft.world.item.Items;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
+import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -924,6 +927,148 @@ class TutorialPhaseGateTest {
                 new ResourceLocation("questown", "store_room_huge"));
 
         assertFalse(isComplete(quests, CRAFTING_ROOM));
+    }
+
+    private record FlavorTextRow(
+            String quest,
+            List<MCQuest> posted,
+            Predicate<MCQuest> picks,
+            String flavorText
+    ) {
+        String postedFlavorText() {
+            return posted.stream().filter(picks).findFirst()
+                    .orElseThrow(() -> new AssertionError(
+                            quest + " not posted"))
+                    .getFlavorText();
+        }
+    }
+
+    private static Predicate<MCQuest> wants(
+            Quest.QuestType type,
+            ResourceLocation wantedId
+    ) {
+        return q -> q.getType() == type && wantedId.equals(q.getWantedId());
+    }
+
+    private List<MCQuest> postedByHunterGatherer() {
+        TownQuests quests = questsWithDayOneBatches();
+        completeBasics(quests);
+        quests.addTutorialBatches(
+                TestTutorialTownView.builder().villagerCount(2).build());
+        return quests.questBatches.getAll();
+    }
+
+    private List<MCQuest> postedByCookJobBatch() {
+        TownQuests quests = questsAtPhase2_5();
+        quests.addTutorialBatches(
+                TestTutorialTownView.builder().villagerCount(3).build());
+        return quests.questBatches.getAll();
+    }
+
+    private List<MCQuest> postedByCookFollowUp() {
+        TownQuests quests = questsAtPhase2_5();
+        TestTutorialTownView view = TestTutorialTownView.builder()
+                .villagerCount(2)
+                .villagerRoots("hunter", "cook")
+                .build();
+        quests.addTutorialBatches(view);
+        quests.questBatches.markRecipeAsComplete(
+                null, JobID.toRL(TownQuests.ONBOARDING_COOK_JOB));
+        quests.postCookFollowUpIfDue(view);
+        return quests.questBatches.getAll();
+    }
+
+    private List<MCQuest> postedByCrafterBatches() {
+        TownQuests quests = questsWithTwoJobChangesDone();
+        quests.addTutorialBatches(
+                TestTutorialTownView.builder().villagerCount(3).build());
+        return quests.questBatches.getAll();
+    }
+
+    private List<MCQuest> postedBySupplyChain() {
+        TownQuests quests = questsWithCrafterDone();
+        quests.addTutorialBatches(
+                TestTutorialTownView.builder().villagerCount(3).build());
+        return quests.questBatches.getAll();
+    }
+
+    @Test
+    void onboardingQuests_showTheirFlavorTexts() {
+        List<FlavorTextRow> rows = List.of(
+                new FlavorTextRow(
+                        "stone swords",
+                        postedByHunterGatherer(),
+                        wants(Quest.QuestType.ITEM,
+                                Compat.getItemId(Items.STONE_SWORD)),
+                        "Craft 4 stone swords and place them "
+                                + "in your store room chest."
+                ),
+                new FlavorTextRow(
+                        "storeroom upgrade",
+                        postedByCookJobBatch(),
+                        wants(Quest.QuestType.ROOM, STORE_ROOM_MEDIUM),
+                        "Put a second chest in your storeroom."
+                ),
+                new FlavorTextRow(
+                        "cooked food",
+                        postedByCookFollowUp(),
+                        wants(Quest.QuestType.LOOT,
+                                TagsInit.Items.VILLAGER_COOKED_FOOD
+                                        .location()),
+                        "Have your cook make five meals from raw food."
+                ),
+                new FlavorTextRow(
+                        "cook skill unlock",
+                        postedByCookFollowUp(),
+                        q -> q.getType() == Quest.QuestType.SKILL_UNLOCK,
+                        "Once your cook levels up, open its skills tab "
+                                + "and spend a Block of Progress on any "
+                                + "skill."
+                ),
+                new FlavorTextRow(
+                        "crafter job change",
+                        postedByCrafterBatches(),
+                        wants(Quest.QuestType.JOB_CHANGE,
+                                JobID.toRL(new JobID("crafter", "stick"))),
+                        "Your village needs a crafter. Right-click the "
+                                + "school's lectern, pick a villager and "
+                                + "spend a Block of Progress."
+                ),
+                new FlavorTextRow(
+                        "bowl crafting",
+                        postedByCrafterBatches(),
+                        wants(Quest.QuestType.JOB_CHANGE,
+                                JobID.toRL(new JobID("crafter", "bowl"))),
+                        "Unlock Bowl Crafting on the skill tree "
+                                + "with a Block of Progress."
+                ),
+                new FlavorTextRow(
+                        "concurrent jobs",
+                        postedBySupplyChain(),
+                        q -> q.getType() == Quest.QuestType.CONCURRENT_JOBS,
+                        "Make sure your farmer, baker and crafter are all "
+                                + "working at the same time."
+                ),
+                new FlavorTextRow(
+                        "first work request",
+                        List.of(MCQuest.firstWorkRequest(
+                                UUID.randomUUID(), null)),
+                        q -> true,
+                        "Open the job board and post your first work "
+                                + "request."
+                )
+        );
+
+        assertAll(rows.stream().map(row -> (Executable) () -> assertEquals(
+                row.flavorText(), row.postedFlavorText(), row.quest())));
+    }
+
+    @Test
+    void missingProducerRoomQuest_namesTheItemAndTheProducer() {
+        assertEquals(
+                "Your town keeps running out of Coal. A miner can make it. "
+                        + "Build the miner room and register its door.",
+                TownQuests.missingProducerFlavorText("Coal", "miner"));
     }
 
 }

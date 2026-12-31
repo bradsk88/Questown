@@ -134,7 +134,7 @@ public class MCQuest extends Quest<ResourceLocation, MCRoom> {
                 batchUUID, ownerId, SpecialQuests.FIRST_WORK_REQUEST, null,
                 QuestType.FIRST_WORK_REQUEST, 1
         );
-        q.setFlavorText("Open the job board and post your first work request - the town needs to know what to make.");
+        q.setFlavorText("Open the job board and post your first work request.");
         return q;
     }
 
@@ -147,7 +147,7 @@ public class MCQuest extends Quest<ResourceLocation, MCRoom> {
         MCQuest q = new MCQuest(batchUUID, ownerId, Questown.ResourceLocation(SKILL_UNLOCK_PREFIX + treeRoot),
                 null, QuestType.SKILL_UNLOCK, 1);
         q.setFlavorText("Once your " + treeRoot + " levels up, open its skills tab and spend a "
-                + "Block of Progress on any skill. New skills let a villager make more things.");
+                + "Block of Progress on any skill.");
         return q;
     }
 
