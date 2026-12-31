@@ -159,22 +159,32 @@ public class TownEconomicsScreen extends AbstractPagedCardScreen<TownEconomicsMe
         for (Card<ItemEconomicsData> card : cards()) {
             int x = card.coords().leftX();
             int y = card.coords().topY();
-            if (UtilClean.isCoordInBox(mouseX, mouseY, x, y, CARD_WIDTH, cardHeight)) {
-                Ingredient ingr = Ingredients.fromString(card.data().ingredientKey());
-                Component itemName = Ingredients.getName(ingr);
-                int timesNeeded = card.data().timesNeeded();
-                List<Component> lines = new ArrayList<>();
-                if (timesNeeded > 0) {
-                    lines.add(timesNeededLine(itemName, timesNeeded));
-                }
-                if (bonusFoodAvailable() && isFoodCard(card)) {
-                    lines.add(Compat.translatable("questown.menu.free_food_card.tooltip"));
-                }
-                if (!lines.isEmpty()) {
-                    renderTooltipWithDynamicWrapping(ctx, mouseX, mouseY, lines);
-                }
+            boolean hovered = UtilClean.isCoordInBox(
+                    mouseX, mouseY, x, y, CARD_WIDTH, cardHeight
+            );
+            if (!hovered) {
+                continue;
+            }
+            List<Component> lines = tooltipLines(card);
+            if (!lines.isEmpty()) {
+                renderTooltipWithDynamicWrapping(ctx, mouseX, mouseY, lines);
             }
         }
+    }
+
+    private List<Component> tooltipLines(Card<ItemEconomicsData> card) {
+        Ingredient ingr = Ingredients.fromString(card.data().ingredientKey());
+        int timesNeeded = card.data().timesNeeded();
+        List<Component> lines = new ArrayList<>();
+        if (timesNeeded > 0) {
+            lines.add(timesNeededLine(Ingredients.getName(ingr), timesNeeded));
+        }
+        if (bonusFoodAvailable() && isFoodCard(card)) {
+            lines.add(Compat.translatable(
+                    "questown.menu.free_food_card.tooltip"
+            ));
+        }
+        return lines;
     }
 
     private static Component timesNeededLine(

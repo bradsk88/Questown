@@ -1,11 +1,9 @@
 package ca.bradj.questown.town;
 
 import ca.bradj.questown.core.VillagerUUID;
-import ca.bradj.questown.jobs.Job;
 import ca.bradj.questown.jobs.JobID;
 import ca.bradj.questown.jobs.ServerJobsRegistry;
 import ca.bradj.questown.jobs.Works;
-import ca.bradj.questown.jobs.declarative.DeclarativeJob;
 import ca.bradj.questown.jobs.gatherer.Loots;
 import ca.bradj.questown.loader.Loader;
 import ca.bradj.questown.mobs.visitor.VisitorMobEntity;
@@ -50,44 +48,39 @@ public final class TownSkills {
     }
 
     /**
-     * The jobs the town's villagers can work now: each villager's current
-     * job and the skills they have unlocked on its tree. Locked skills, and
-     * skills left behind on a tree from before a job change, are left out.
+     * The jobs the villagers can work now: see {@link #workableSkills}.
      */
-    public static ImmutableSet<JobID> unlockedOfVillagers(
-            TownFlagBlockEntity unsafeTown,
-            Collection<? extends LivingEntity> entities
+    static ImmutableSet<JobID> unlockedOfVillagers(
+            VillagerHolder villagers,
+            Collection<? extends VisitorMobEntity> villagerEntities
     ) {
         ImmutableMap<VillagerUUID, ImmutableSet<JobID>> unlocked =
-                unsafeTown.getVillagerHandle().getUnlockedJobs();
+                villagers.getUnlockedJobs();
         ImmutableSet.Builder<JobID> skills = ImmutableSet.builder();
-        for (LivingEntity entity : entities) {
-            if (entity instanceof VisitorMobEntity vme) {
-                JobID job = vme.getJobId();
-                skills.add(job);
-                unlocked.getOrDefault(
-                                VillagerUUID.from(vme.getUUID()),
-                                ImmutableSet.of()
-                        ).stream()
-                        .filter(job::sameRoot)
-                        .forEach(skills::add);
-            }
+        for (VisitorMobEntity villager : villagerEntities) {
+            skills.addAll(workableSkills(
+                    villager.getJobId(),
+                    unlocked.getOrDefault(
+                            VillagerUUID.from(villager.getUUID()),
+                            ImmutableSet.of()
+                    )
+            ));
         }
         return skills.build();
     }
 
-    /** The ingredients and tools the job's work states ask for. */
-    public static ImmutableList<Ingredient> inputs(JobID job) {
-        Job<?, ?, ?> j = ServerJobsRegistry
-                .getUninitializedJob(job, VillagerUUID.random())
-                .getJob();
-        if (!(j instanceof DeclarativeJob dj)) {
-            return ImmutableList.of();
-        }
-        return ImmutableList.<Ingredient>builder()
-                            .addAll(dj.initialIngredients.values())
-                            .addAll(dj.initialTools.values())
-                            .build();
+    /**
+     * A villager's current job and the skills they have unlocked on its tree.
+     * Skills left behind on a tree from before a job change are left out.
+     */
+    static ImmutableSet<JobID> workableSkills(
+            JobID currentJob,
+            Collection<JobID> unlocked
+    ) {
+        ImmutableSet.Builder<JobID> skills = ImmutableSet.builder();
+        skills.add(currentJob);
+        unlocked.stream().filter(currentJob::sameRoot).forEach(skills::add);
+        return skills.build();
     }
 
     /** The job's results the town knows of, e.g. loot already brought back. */

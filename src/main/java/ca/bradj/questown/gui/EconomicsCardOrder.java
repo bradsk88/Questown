@@ -24,6 +24,22 @@ public final class EconomicsCardOrder {
             boolean pinFood,
             String foodKey
     ) {
+        ImmutableList<ItemEconomicsData> rest =
+                withoutQuestItems(ranked, neededForQuest);
+        return ImmutableList.<ItemEconomicsData>builder()
+                            .addAll(questCards(ranked, neededForQuest))
+                            .addAll(pinFood ? foodFirst(rest, foodKey) : rest)
+                            .build();
+    }
+
+    /**
+     * A card per quest item, count 0 if none was recorded, most needed
+     * first.
+     */
+    private static ImmutableList<ItemEconomicsData> questCards(
+            ImmutableList<ItemEconomicsData> ranked,
+            Collection<String> neededForQuest
+    ) {
         Map<String, ItemEconomicsData> byKey = ranked.stream().collect(
                 Collectors.toMap(
                         ItemEconomicsData::ingredientKey,
@@ -31,20 +47,23 @@ public final class EconomicsCardOrder {
                         (first, second) -> first
                 )
         );
-        ImmutableList.Builder<ItemEconomicsData> b = ImmutableList.builder();
-        neededForQuest.stream()
-                      .map(key -> byKey.getOrDefault(
-                              key, new ItemEconomicsData(key, 0)
-                      ))
-                      .sorted(Comparator.comparingInt(
-                              ItemEconomicsData::timesNeeded
-                      ).reversed())
-                      .forEach(b::add);
-        ImmutableList<ItemEconomicsData> rest = ranked
-                .stream()
-                .filter(d -> !neededForQuest.contains(d.ingredientKey()))
-                .collect(ImmutableList.toImmutableList());
-        return b.addAll(pinFood ? foodFirst(rest, foodKey) : rest).build();
+        return neededForQuest.stream()
+                             .map(key -> byKey.getOrDefault(
+                                     key, new ItemEconomicsData(key, 0)
+                             ))
+                             .sorted(Comparator.comparingInt(
+                                     ItemEconomicsData::timesNeeded
+                             ).reversed())
+                             .collect(ImmutableList.toImmutableList());
+    }
+
+    private static ImmutableList<ItemEconomicsData> withoutQuestItems(
+            ImmutableList<ItemEconomicsData> ranked,
+            Collection<String> neededForQuest
+    ) {
+        return ranked.stream()
+                     .filter(d -> !neededForQuest.contains(d.ingredientKey()))
+                     .collect(ImmutableList.toImmutableList());
     }
 
     private static ImmutableList<ItemEconomicsData> foodFirst(

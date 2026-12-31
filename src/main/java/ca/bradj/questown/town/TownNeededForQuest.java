@@ -4,54 +4,63 @@ import ca.bradj.questown.QT;
 import ca.bradj.questown.gui.Ingredients;
 import ca.bradj.questown.jobs.ItemProducers;
 import ca.bradj.questown.jobs.JobID;
+import ca.bradj.questown.jobs.JobInputs;
 import ca.bradj.questown.jobs.ServerJobsRegistry;
+import ca.bradj.questown.mobs.visitor.VisitorMobEntity;
 import ca.bradj.questown.town.econ.NeededForQuest;
 import ca.bradj.questown.town.entity.TownFlagBlockEntity;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.crafting.Ingredient;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 /**
- * The economics tab's "Needed for a quest" items, as ingredient keys: see
- * {@link NeededForQuest}. A producer is any villager skill, or job the town
- * knows makes the item, found the way the item jobs screen finds them.
+ * Ingredient keys of the items open quests wait on that no villager can
+ * make yet: see {@link NeededForQuest}. A producer is any villager skill, or
+ * job the town knows makes the item, as {@link ItemProducers#toShow} lists
+ * them.
  */
-public final class TownNeededForQuest {
+final class TownNeededForQuest {
 
     private TownNeededForQuest() {
     }
 
-    public static ImmutableList<String> keys(
+    static ImmutableList<String> keys(
             TownFlagBlockEntity unsafeTown,
-            Collection<? extends LivingEntity> entities
+            Collection<? extends VisitorMobEntity> villagers
     ) {
-        ImmutableSet<JobID> unlocked =
-                TownSkills.unlockedOfVillagers(unsafeTown, entities);
+        ImmutableSet<JobID> unlocked = TownSkills.unlockedOfVillagers(
+                unsafeTown.getVillagerHandle(), villagers
+        );
         ImmutableSet<JobID> skills = ImmutableSet.<JobID>builder()
-                .addAll(TownSkills.ofVillagers(unsafeTown, entities))
+                .addAll(TownSkills.ofVillagers(unsafeTown, villagers))
                 .addAll(unlocked)
                 .build();
-        List<String> questItems = unsafeTown
-                .getQuestHandle().openItemQuestWants().stream()
-                .map(Ingredients::asIngredient)
-                .filter(TownNeededForQuest::hasKey)
-                .map(Ingredients::toString)
-                .toList();
+        List<String> questItems = openQuestItemKeys(unsafeTown);
         ImmutableList<String> needed = NeededForQuest.items(
                 questItems,
                 key -> producers(unsafeTown, skills, key),
                 unlocked::contains,
-                TownNeededForQuest::inputKeys
+                job -> keysOf(JobInputs.of(job))
         ).asList();
         QT.GUI_LOGGER.dev(
                 "[needed-for-quest] quests {}, unlocked {}, needed {}",
                 questItems, unlocked, needed
         );
         return needed;
+    }
+
+    private static List<String> openQuestItemKeys(
+            TownFlagBlockEntity unsafeTown
+    ) {
+        return keysOf(unsafeTown.getQuestHandle()
+                                .openItemQuestWants()
+                                .stream()
+                                .map(Ingredients::asIngredient)
+                                .toList());
     }
 
     private static ImmutableList<JobID> producers(
@@ -69,15 +78,26 @@ public final class TownNeededForQuest {
         );
     }
 
-    private static List<String> inputKeys(JobID job) {
-        return TownSkills.inputs(job).stream()
-                         .filter(TownNeededForQuest::hasKey)
-                         .map(Ingredients::toString)
-                         .toList();
+    private static List<String> keysOf(Collection<Ingredient> ingredients) {
+        return ingredients.stream()
+                          .map(TownNeededForQuest::keyOf)
+                          .flatMap(Optional::stream)
+                          .toList();
     }
 
-    private static boolean hasKey(Ingredient ingredient) {
-        return Ingredients.isTag(ingredient)
-                || ingredient.getItems().length == 1;
+    /**
+     * The ingredient's tag or single item id. An ingredient listing several
+     * items has no such key; it is logged and left out.
+     */
+    static Optional<String> keyOf(Ingredient ingredient) {
+        if (Ingredients.isTag(ingredient)
+                || ingredient.getItems().length == 1) {
+            return Optional.of(Ingredients.toString(ingredient));
+        }
+        QT.GUI_LOGGER.dev(
+                "[needed-for-quest] skipped an ingredient listing {} items",
+                ingredient.getItems().length
+        );
+        return Optional.empty();
     }
 }

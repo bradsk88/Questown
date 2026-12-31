@@ -1935,7 +1935,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
     }
 
     /** The items open ITEM and LOOT quests want, each once, in quest order. */
-    public ImmutableSet<ResourceLocation> openItemQuestWants() {
+    ImmutableSet<ResourceLocation> openItemQuestWants() {
         return questBatches.getAll().stream()
                 .filter(q -> !q.isComplete())
                 .filter(q -> q.getType() == Quest.QuestType.ITEM
