@@ -17,7 +17,7 @@ import java.util.UUID;
 /**
  * A player's request, from a villager's change-root tab, to open that
  * villager's school pick: its change-root tab with
- * {@link ChangeRootTabBehaviour#PROMISED_OR_RANDOM}. Opening the pick
+ * {@link ChangeRootTabBehaviour#DISCOVERED_OR_RANDOM}. Opening the pick
  * changes nothing; the root picked there is checked when it is sent.
  */
 public record OpenSchoolPickMessage(
@@ -71,7 +71,7 @@ public record OpenSchoolPickMessage(
                 sender,
                 villagerUUID,
                 changeTab.get().showInventoryTab(),
-                ChangeRootTabBehaviour.PROMISED_OR_RANDOM
+                ChangeRootTabBehaviour.DISCOVERED_OR_RANDOM
         );
     }
 

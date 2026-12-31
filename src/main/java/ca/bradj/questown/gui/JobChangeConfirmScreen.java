@@ -12,6 +12,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -32,7 +33,6 @@ public class JobChangeConfirmScreen extends CompatContainerScreen<JobChangeConfi
     private final GuiSprite slot;
     private int textX;
     private int gathererSlotY;
-    private static final int ROOT_BUTTON_SIZE = 20;
     private final Map<String, Button> rootButtons = new LinkedHashMap<>();
     private Optional<Button> schoolButton = Optional.empty();
 
@@ -76,16 +76,16 @@ public class JobChangeConfirmScreen extends CompatContainerScreen<JobChangeConfi
             int y
     ) {
         rootButtons.clear();
-        List<String> offered = offeredRoots();
+        List<String> offered = menu.offeredRoots();
         for (int i = 0; i < offered.size(); i++) {
             String root = offered.get(i);
-            // No promise at a school: "?" stands for a random new profession.
-            boolean random = shownRoot(root).isEmpty();
+            boolean random = PickableRoots.RANDOM.equals(root);
             Button b = this.addRenderableWidget(Compat.button(
                     Compat.literal(random ? "?" : ""),
                     pressed -> requestRootChange(root),
-                    x + i * (ROOT_BUTTON_SIZE + 2), y,
-                    ROOT_BUTTON_SIZE, ROOT_BUTTON_SIZE
+                    RootButtonGrid.x(x, i),
+                    RootButtonGrid.y(y, i, offered.size()),
+                    RootButtonGrid.SIZE, RootButtonGrid.SIZE
             ));
             rootButtons.put(root, b);
         }
@@ -99,12 +99,14 @@ public class JobChangeConfirmScreen extends CompatContainerScreen<JobChangeConfi
         if (!menu.changeRootTab.showsSchoolButton(canChooseJobAtSchool)) {
             return Optional.empty();
         }
-        int x = rowX + rootButtons.size() * (ROOT_BUTTON_SIZE + 2);
+        int index = rootButtons.size();
+        int count = index + 1;
         return Optional.of(this.addRenderableWidget(Compat.button(
                 Compat.literal(""),
                 pressed -> openSchoolPick(),
-                x, y,
-                ROOT_BUTTON_SIZE, ROOT_BUTTON_SIZE
+                RootButtonGrid.x(rowX, index),
+                RootButtonGrid.y(y, index, count),
+                RootButtonGrid.SIZE, RootButtonGrid.SIZE
         )));
     }
 
@@ -120,24 +122,9 @@ public class JobChangeConfirmScreen extends CompatContainerScreen<JobChangeConfi
         ));
     }
 
-    private List<String> offeredRoots() {
-        if (offersPromisedOrRandom()) {
-            return List.of(PickableRoots.SCHOOL);
-        }
-        return PickableRoots.offered(menu.getPromisedRoot());
-    }
-
-    /** The school's button shows the promised root, if there is one. */
-    private Optional<String> shownRoot(String root) {
-        if (PickableRoots.SCHOOL.equals(root)) {
-            return menu.getPromisedRoot();
-        }
-        return Optional.of(root);
-    }
-
     private void requestRootChange(String root) {
         QuestownNetwork.sendToServer(new JobRootChangeMessage(
-                menu.flagPos, menu.villagerUUID, menu.usesFlagBop(), root
+                menu.flagPos, menu.villagerUUID, menu.bopSource(), root
         ));
         Minecraft.getInstance().setScreen(null);
     }
@@ -153,16 +140,8 @@ public class JobChangeConfirmScreen extends CompatContainerScreen<JobChangeConfi
         }
 
         boolean canSpend = menu.hasBlockOfProgress();
-        rootButtons.forEach((root, b) -> b.active = canSpend && canPick(root));
-        if (menu.usesFlagBop()) {
-            // Show the flag's Block of Progress in the empty slot.
-            Slot bopSlot = menu.slots.get(menu.slots.size() - 1);
-            ItemStack bop = Compat.copyWithCount(
-                    ItemsInit.BLOCK_OF_PROGRESS.get().getDefaultInstance(),
-                    Math.min(menu.flagBopCount(), 64)
-            );
-            ctx.renderItemAndDecorations(bop, bgX + bopSlot.x, bgY + bopSlot.y);
-        }
+        rootButtons.values().forEach(b -> b.active = canSpend);
+        renderBopSlot(ctx, bgX, bgY, mouseX, mouseY);
         renderRootButtons(ctx);
         schoolButton.ifPresent(b -> renderSchoolButton(ctx, b));
         renderChangeText(ctx, jobIconX, bgY + menu.gathererInventoryYOffset);
@@ -172,44 +151,86 @@ public class JobChangeConfirmScreen extends CompatContainerScreen<JobChangeConfi
                     key -> this.showTooltip(Compat.translatable(key))
             );
         }
-        if (menu.usesFlagBop()) {
-            Slot bopSlot = menu.slots.get(menu.slots.size() - 1);
-            if (UtilClean.isCoordInBox(mouseX, mouseY, bgX + bopSlot.x, bgY + bopSlot.y, 16, 16)) {
-                this.showTooltip(Compat.translatable("gui.flag_bop.tooltip", menu.flagBopCount()));
-            }
+    }
+
+    private void renderBopSlot(
+            RenderContext ctx,
+            int bgX,
+            int bgY,
+            int mouseX,
+            int mouseY
+    ) {
+        BopSource source = menu.bopSource();
+        Slot bopSlot = menu.slots.get(menu.slots.size() - 1);
+        bopShownInSlot(source).ifPresent(bop -> ctx.renderItemAndDecorations(
+                bop, bgX + bopSlot.x, bgY + bopSlot.y
+        ));
+        boolean overSlot = UtilClean.isCoordInBox(
+                mouseX, mouseY, bgX + bopSlot.x, bgY + bopSlot.y, 16, 16
+        );
+        if (overSlot) {
+            bopSlotTooltip(source).ifPresent(this::showTooltip);
         }
+    }
+
+    private Optional<Component> bopSlotTooltip(BopSource source) {
+        return switch (source) {
+            case FLAG -> Optional.of(Compat.translatable(
+                    "gui.flag_bop.tooltip", menu.flagBopCount()
+            ));
+            case HAND -> Optional.of(
+                    Compat.translatable("gui.hand_bop.tooltip")
+            );
+            case SLOT, NONE -> Optional.empty();
+        };
+    }
+
+    /** The Block of Progress an empty slot shows: the flag's or the hand's. */
+    private Optional<ItemStack> bopShownInSlot(BopSource source) {
+        int count = switch (source) {
+            case FLAG -> menu.flagBopCount();
+            case HAND -> menu.handBopCount();
+            case SLOT, NONE -> 0;
+        };
+        if (count == 0) {
+            return Optional.empty();
+        }
+        return Optional.of(Compat.copyWithCount(
+                ItemsInit.BLOCK_OF_PROGRESS.get().getDefaultInstance(),
+                Math.min(count, 64)
+        ));
     }
 
     private boolean showsVillagerTabs() {
         return menu.changeRootTab.showsVillagerTabs();
     }
 
-    private boolean offersPromisedOrRandom() {
-        return menu.changeRootTab.rootChoices()
-                == RootChoices.PROMISED_OR_RANDOM;
-    }
-
-    private boolean canPick(String root) {
-        if (offersPromisedOrRandom()) {
-            return PickableRoots.SCHOOL.equals(root);
-        }
-        return PickableRoots.canPick(
-                root, menu.getPromisedRoot(), menu.currentRoot()
-        );
-    }
-
     private void renderRootButtons(RenderContext ctx) {
         rootButtons.forEach((root, b) -> {
-            Optional<String> shown = shownRoot(root);
-            shown.flatMap(menu::rootIcon).ifPresent(
+            JobChangeText text = JobChangeText.forPick(
+                    root, isCreative(), menu.startingNow()
+            );
+            text.root().flatMap(menu::rootIcon).ifPresent(
                     icon -> Ingredients.render(ctx, icon, b.x + 2, b.y + 1)
             );
             if (b.isHoveredOrFocused()) {
-                this.showTooltip(Compat.translatable(shown
-                        .map(r -> "jobs." + r)
-                        .orElse("menu.school.random_root")));
+                this.showTooltip(pickTooltip(text));
             }
         });
+    }
+
+    private static Component pickTooltip(JobChangeText text) {
+        Component when = Compat.translatable(text.whenKey());
+        if (text.root().isEmpty()) {
+            return Compat.translatable(text.key(), when);
+        }
+        Component job = Compat.translatable("jobs." + text.root().get());
+        return Compat.translatable(text.key(), job, when);
+    }
+
+    private static boolean isCreative() {
+        Player player = Minecraft.getInstance().player;
+        return player != null && player.isCreative();
     }
 
     private void renderSchoolButton(
@@ -232,22 +253,10 @@ public class JobChangeConfirmScreen extends CompatContainerScreen<JobChangeConfi
     ) {
         int bgY = y1;
         int textWidth = backgroundWidth - slot.getWidth() - (8 * 2);
-
-
-        // A promised job is named instead of "a random profession".
-        JobChangeText text = JobChangeText.of(
-                menu.hasBlockOfProgress(),
-                Minecraft.getInstance().player != null && Minecraft.getInstance().player.isCreative(),
-                menu.getPromisedRoot()
+        Component prompt = Compat.translatable(
+                JobChangeText.promptKey(menu.hasBlockOfProgress())
         );
-        Component when = Compat.translatable(text.whenKey());
-        Object[] args;
-        if (text.root().isPresent()) {
-            args = new Object[]{Compat.translatable("jobs." + text.root().get()), when};
-        } else {
-            args = new Object[]{when};
-        }
-        List<FormattedCharSequence> parts = ctx.split(Compat.translatable(text.key(), args), textWidth);
+        List<FormattedCharSequence> parts = ctx.split(prompt, textWidth);
         for (FormattedCharSequence part : parts) {
             ctx.darkText(part, x, bgY);
             bgY += 8;

@@ -1,9 +1,11 @@
 package ca.bradj.questown.gui;
 
 import ca.bradj.questown.core.init.MenuTypesInit;
+import ca.bradj.questown.core.init.items.ItemsInit;
 import ca.bradj.questown.core.network.OpenVillagerMenuMessage;
 import ca.bradj.questown.jobs.IStatus;
 import ca.bradj.questown.jobs.JobID;
+import ca.bradj.questown.jobs.PickableRoots;
 import com.google.common.collect.ImmutableMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
@@ -11,11 +13,13 @@ import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.DataSlot;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -41,7 +45,7 @@ public class JobChangeConfirmMenu extends AbstractTabbedVillagerMenu
         return menus.changeMenu;
     }
 
-    private final String promisedRoot;
+    private final RootOffers rootOffers;
 
     public record FlagBop(int count) {
         public static final FlagBop NONE = new FlagBop(0);
@@ -64,14 +68,14 @@ public class JobChangeConfirmMenu extends AbstractTabbedVillagerMenu
             boolean alreadyPending,
             boolean showSkillsTab,
             boolean showInventoryTab,
-            String promisedRoot,
+            RootOffers rootOffers,
             FlagBop flagBop,
             ChangeRootTabBehaviour changeRootTab,
             boolean canChooseJobAtSchool,
             Map<String, Ingredient> rootIcons
     ) {
         super(MenuTypesInit.CONFIRM_JOB_CHANGE.get(), gathererInv, inv, windowId, flagPos, villagerUUID);
-        this.promisedRoot = promisedRoot;
+        this.rootOffers = rootOffers;
         this.flagBop = flagBop;
         this.changeRootTab = changeRootTab;
         this.canChooseJobAtSchool = canChooseJobAtSchool;
@@ -125,9 +129,21 @@ public class JobChangeConfirmMenu extends AbstractTabbedVillagerMenu
         return false;
     }
 
-    /** The job an open onboarding job-change quest promises, if any. */
-    public Optional<String> getPromisedRoot() {
-        return promisedRoot.isEmpty() ? Optional.empty() : Optional.of(promisedRoot);
+    List<String> offeredRoots() {
+        if (changeRootTab.rootChoices() == RootChoices.DISCOVERED_OR_RANDOM) {
+            return PickableRoots.atSchool(rootOffers.discoveredAtSchool());
+        }
+        return PickableRoots.starters(currentRoot());
+    }
+
+    /** The roots whose pick changes the job at the spend. */
+    List<String> startingNow() {
+        return rootOffers.startingNow();
+    }
+
+    /** The villager's job when the menu opened. */
+    public JobID currentJob() {
+        return jobId;
     }
 
     /** A root's button icon, or empty when it has none. */
@@ -135,18 +151,41 @@ public class JobChangeConfirmMenu extends AbstractTabbedVillagerMenu
         return Optional.ofNullable(rootIcons.get(root));
     }
 
-    /** The root of the villager's job when the menu opened. */
     public String currentRoot() {
         return jobId.rootId();
     }
 
-    /** True when the slot is empty and the flag has a Block of Progress to spend. */
-    public boolean usesFlagBop() {
-        return !tx.hasBlockOfProgress() && flagBop.count() > 0;
+    public BopSource bopSource() {
+        return BopSource.choose(
+                tx.hasBlockOfProgress(),
+                BopSource.spendsHandFirst(changeRootTab.rootChoices()),
+                handBopCount() > 0,
+                flagBop.count() > 0
+        );
+    }
+
+    /** False when the player's main hand holds no Block of Progress. */
+    public boolean takeHandBop() {
+        if (handBopCount() == 0) {
+            return false;
+        }
+        playerInventory.getSelected().shrink(1);
+        return true;
+    }
+
+    int handBopCount() {
+        if (playerInventory == null) {
+            return 0;
+        }
+        ItemStack held = playerInventory.getSelected();
+        if (!held.is(ItemsInit.BLOCK_OF_PROGRESS.get())) {
+            return 0;
+        }
+        return held.getCount();
     }
 
     public boolean hasBlockOfProgress() {
-        return tx.hasBlockOfProgress() || usesFlagBop();
+        return bopSource() != BopSource.NONE;
     }
 
     public int flagBopCount() {

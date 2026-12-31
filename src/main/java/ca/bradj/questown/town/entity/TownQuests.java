@@ -778,16 +778,6 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         return roots;
     }
 
-    public boolean isWaitingForHunterGathererTutorial() {
-        // Past the first four batches, the overnight hunter override stops.
-        if (questBatches.getAllBatches().size() > 4) {
-            return false;
-        }
-        return questBatches.getAll().stream()
-                           .filter(v -> Quest.QuestType.JOB_CHANGE.equals(v.getType()))
-                           .anyMatch(v -> v.getWantedId().equals(JobID.toRL(new JobID("hunter", "sword"))));
-    }
-
     enum Tutorial {
         SKIPPED,
         APPLIED,
@@ -1065,7 +1055,6 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         }
         // Tag after adding the arrival's quests, so they count toward the batch.
         qq.getAll().forEach(quest -> quest.setPathBatch(path.batchTag(batch)));
-        // A path's job change gets the promised job and applies at the spend.
         markOnboarding(qq);
         questBatches.add(qq);
         QT.QUESTS_LOGGER.info("Quest path batch posted: {}", path.batchTag(batch));
@@ -1135,7 +1124,6 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
 
         MCQuestBatch qq = q.withRewardUponCompletion(view.makeReward(TutorialTownView.PHASE_MINER));
         provisionArrival(view, qq);
-        // Onboarding-flagged, so the job change gets the promised job.
         markOnboarding(qq);
         questBatches.add(qq);
         QT.QUESTS_LOGGER.debug("Tutorial batch #2.5 (miner) was added to town: {}", qq.toNiceString());
@@ -1288,7 +1276,11 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         view.broadcastMessage("New quests are available! Right-click the town flag to see them.");
     }
 
-    /** Marks a batch's quests as onboarding: they complete on any room that contains the wanted recipe. */
+    /**
+     * Marks a batch's quests as onboarding: they complete on any room that
+     * contains the wanted recipe, and picking a job-change quest's root
+     * starts that job at the spend.
+     */
     private static void markOnboarding(MCQuestBatch batch) {
         for (MCQuest q : batch.getAll()) {
             q.setOnboarding(true);
@@ -1454,7 +1446,6 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         }
 
         MCQuestBatch qq = q.withRewardUponCompletion(view.makeReward(TutorialTownView.PHASE_HUNTER_GATHERER));
-        // Onboarding-flagged, so the job change gets the promised job.
         markOnboarding(qq);
         questBatches.add(qq);
         QT.QUESTS_LOGGER.debug("Tutorial batch #1.5 was added to town: {}", qq.toNiceString());
@@ -2016,21 +2007,28 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         }
     }
 
-    /** While an onboarding job-change quest is open, a Block of Progress spend promises its job. The oldest one for this villager wins. */
-    public Optional<JobID> onboardingJobChangeGuarantee(VillagerUUID target) {
-        for (MCQuestBatch batch : questBatches.getAllBatches()) {
-            for (MCQuest q : batch.getAll()) {
-                if (q.getType() != Quest.QuestType.JOB_CHANGE || !q.isOnboarding() || q.isComplete()) {
-                    continue;
-                }
-                VillagerUUID owner = q.getOwner();
-                if (owner != null && !owner.equals(target)) {
-                    continue;
-                }
-                return Optional.of(JobID.fromRL(q.getWantedId()));
-            }
-        }
-        return Optional.empty();
+    /**
+     * The jobs of the open onboarding job-change quests this villager may
+     * complete (unowned ones and its own), oldest first.
+     */
+    ImmutableList<JobID> openOnboardingJobChanges(
+            VillagerUUID villager
+    ) {
+        return questBatches.getAll().stream()
+                .filter(q -> q.getType() == Quest.QuestType.JOB_CHANGE)
+                .filter(q -> q.isOnboarding() && !q.isComplete())
+                .filter(q -> q.getOwner() == null
+                        || q.getOwner().equals(villager))
+                .map(q -> JobID.fromRL(q.getWantedId()))
+                .collect(ImmutableList.toImmutableList());
+    }
+
+    /** The roots the town's job-change quests want, complete or not. */
+    ImmutableSet<String> jobChangeWantedRoots() {
+        return questBatches.getAll().stream()
+                .filter(q -> q.getType() == Quest.QuestType.JOB_CHANGE)
+                .map(q -> JobID.fromRL(q.getWantedId()).rootId())
+                .collect(ImmutableSet.toImmutableSet());
     }
 
     /** Completes the villager's job-change quest at the spend, if its job matches the decided one and it isn't another villager's. */

@@ -531,8 +531,11 @@ public class TownVillagerUIs {
                                 d.jobChangePending(),
                                 !d.unlockableJobs().isEmpty(),
                                 d.showInventoryTab(),
-                                promisedRoot(d.sender(), d.entity()),
-                                JobChangeConfirmMenu.FlagBop.NONE,
+                                rootOffers(d.sender(), d.entity()),
+                                flagBopUnlessInventoryShown(
+                                        d.sender(), d.entity(),
+                                        d.showInventoryTab()
+                                ),
                                 d.changeRootTab(),
                                 canChooseJobAtSchool(d.sender(), d.entity()),
                                 Map.of()
@@ -617,7 +620,22 @@ public class TownVillagerUIs {
         return flag != null && flag.wantsJobChangeFrom(e.getJobId());
     }
 
-    /** The flag's Blocks of Progress, for a panel opened from the flag. */
+    /**
+     * The flag's Blocks of Progress for a {@link JobChangeConfirmMenu} opened
+     * from the flag, which hides the inventory tab; none for one opened on
+     * the villager.
+     */
+    private static JobChangeConfirmMenu.FlagBop flagBopUnlessInventoryShown(
+            ServerPlayer sender,
+            VisitorMobEntity e,
+            boolean showInventoryTab
+    ) {
+        if (showInventoryTab) {
+            return JobChangeConfirmMenu.FlagBop.NONE;
+        }
+        return flagBop(sender, e);
+    }
+
     private static JobChangeConfirmMenu.FlagBop flagBop(ServerPlayer sender, VisitorMobEntity e) {
         TownFlagBlockEntity flag = e.getFlagPos() == null ? null : TownFlagBlockEntity.getFromPos(sender.getLevel(), e.getFlagPos());
         if (flag == null) {
@@ -664,24 +682,23 @@ public class TownVillagerUIs {
                 && !flag.hidesJobChangeFrom(e.getJobId());
     }
 
-    private static String promisedRoot(ServerPlayer sender, VisitorMobEntity e) {
-        return promisedRootId(sender, e).orElse("");
-    }
-
-    private static Optional<String> promisedRootId(
+    private static RootOffers rootOffers(
             ServerPlayer sender,
             VisitorMobEntity e
     ) {
         if (e.getFlagPos() == null) {
-            return Optional.empty();
+            return RootOffers.NONE;
         }
         TownFlagBlockEntity flag = TownFlagBlockEntity.getFromPos(
                 sender.getLevel(), e.getFlagPos()
         );
         if (flag == null) {
-            return Optional.empty();
+            return RootOffers.NONE;
         }
-        return flag.promisedJobChange(e.getUUID()).map(JobID::rootId);
+        return new RootOffers(
+                flag.discoveredAtSchool(e.getJobId().rootId()),
+                flag.startingNow(e.getUUID())
+        );
     }
 
     private static Map<String, Ingredient> rootIcons(
@@ -689,7 +706,9 @@ public class TownVillagerUIs {
             VisitorMobEntity e
     ) {
         return TownRootIcons.forRoots(
-                PickableRoots.offeredAndPromised(promisedRootId(sender, e)),
+                PickableRoots.buttonRoots(
+                        rootOffers(sender, e).discoveredAtSchool()
+                ),
                 KnownRooms.byId(sender.getLevel())
         );
     }
@@ -735,12 +754,12 @@ public class TownVillagerUIs {
                         isJobChangePending,
                         villagerDisplayName,
                         wantsJobChange(sender, e),
-                        promisedRoot(sender, e),
+                        rootOffers(sender, e),
                         !hidesJobChange(sender, e),
                         changeRootTab,
-                        showInventoryTab
-                                ? JobChangeConfirmMenu.FlagBop.NONE
-                                : flagBop(sender, e),
+                        flagBopUnlessInventoryShown(
+                                sender, e, showInventoryTab
+                        ),
                         canChooseJobAtSchool(sender, e),
                         rootIcons(sender, e)
                 )

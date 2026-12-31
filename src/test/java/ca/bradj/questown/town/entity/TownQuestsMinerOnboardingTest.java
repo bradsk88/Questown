@@ -16,6 +16,8 @@ import net.minecraft.world.item.Items;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -31,7 +33,7 @@ class TownQuestsMinerOnboardingTest {
     }
 
     @Test
-    void minerBatchIsOnboardingAndFillsTheGuarantee() {
+    void minerBatchIsOnboardingAndStartsAtTheSpend() {
         TownQuests quests = new TownQuests();
         quests.addMiner(view());
 
@@ -42,9 +44,11 @@ class TownQuestsMinerOnboardingTest {
                 .orElseThrow();
         assertTrue(minerQuest.isOnboarding(),
                 "the post-cook miner batch must be onboarding-flagged like the other tutorial batches");
-        assertEquals(new JobID("miner", "coal"),
-                quests.onboardingJobChangeGuarantee(VillagerUUID.random()).orElseThrow(),
-                "an open post-cook miner quest must fill the BOP-spend guarantee slot");
+        assertEquals(
+                List.of(new JobID("miner", "coal")),
+                quests.openOnboardingJobChanges(VillagerUUID.random()),
+                "an open post-cook miner quest starts the miner pick at once"
+        );
     }
 
     @Test

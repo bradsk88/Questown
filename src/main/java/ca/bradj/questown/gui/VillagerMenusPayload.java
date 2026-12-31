@@ -35,8 +35,7 @@ public final class VillagerMenusPayload {
     public final String villagerDisplayName;
     /** Red dot on the change-job tab. */
     public final boolean changeRootAttention;
-    // The job a Block of Progress spend is promised to give, or "".
-    public final String promisedRoot;
+    public final RootOffers rootOffers;
     /** False while onboarding hides the change-job tab from this villager. */
     public final boolean showChangeRootTab;
     public final ChangeRootTabBehaviour changeRootTab;
@@ -66,7 +65,7 @@ public final class VillagerMenusPayload {
             List<Boolean> slotLocks,
             String villagerDisplayName,
             boolean changeRootAttention,
-            String promisedRoot,
+            RootOffers rootOffers,
             boolean showChangeRootTab,
             ChangeRootTabBehaviour changeRootTab,
             int flagBops,
@@ -88,7 +87,7 @@ public final class VillagerMenusPayload {
         this.slotLocks = slotLocks;
         this.villagerDisplayName = villagerDisplayName == null ? "" : villagerDisplayName;
         this.changeRootAttention = changeRootAttention;
-        this.promisedRoot = promisedRoot;
+        this.rootOffers = rootOffers;
         this.showChangeRootTab = showChangeRootTab;
         this.changeRootTab = changeRootTab;
         this.flagBops = flagBops;
@@ -126,7 +125,7 @@ public final class VillagerMenusPayload {
         }
         buf.writeUtf(villagerDisplayName);
         buf.writeBoolean(changeRootAttention);
-        buf.writeUtf(promisedRoot);
+        rootOffers.write(buf);
         buf.writeBoolean(showChangeRootTab);
         changeRootTab.write(buf);
         buf.writeInt(flagBops);
@@ -167,7 +166,7 @@ public final class VillagerMenusPayload {
         }
         String villagerDisplayName = buf.readUtf();
         boolean changeRootAttention = buf.readBoolean();
-        String promisedRoot = buf.readUtf();
+        RootOffers rootOffers = RootOffers.read(buf);
         boolean showChangeRootTab = buf.readBoolean();
         ChangeRootTabBehaviour changeRootTab = ChangeRootTabBehaviour.read(buf);
         int flagBops = buf.readInt();
@@ -189,7 +188,7 @@ public final class VillagerMenusPayload {
                 slotLocks,
                 villagerDisplayName,
                 changeRootAttention,
-                promisedRoot,
+                rootOffers,
                 showChangeRootTab,
                 changeRootTab,
                 flagBops,

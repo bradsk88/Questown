@@ -60,7 +60,7 @@ class VillagerMenusPayloadTest {
                 List.of(true, false, true, false, false, false, false, false),
                 "Villager 2",
                 true,
-                "hunter",
+                new RootOffers(List.of("miner"), List.of("hunter")),
                 false,
                 VillagerListBehaviour.CHANGE_ROOT.changeRootTab(),
                 3,
@@ -90,7 +90,7 @@ class VillagerMenusPayloadTest {
         assertEquals(0.1f, r.stats.damageLevelPercent());
         assertEquals(2, r.stats.level());
         assertEquals(List.of("questown:sleepless"), r.stats.moodEffects());
-        assertEquals("hunter", r.promisedRoot);
+        assertEquals(p.rootOffers, r.rootOffers);
         assertEquals(false, r.showChangeRootTab);
         assertEquals(
                 VillagerListBehaviour.CHANGE_ROOT.changeRootTab(),
