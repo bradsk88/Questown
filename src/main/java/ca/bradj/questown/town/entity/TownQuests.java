@@ -1140,12 +1140,6 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         QT.QUESTS_LOGGER.debug("Tutorial batch #2.5 (miner) was added to town: {}", qq.toNiceString());
     }
 
-    static String missingProducerFlavorText(String itemName, String producer) {
-        return "Your town keeps running out of " + itemName + ". A " + producer
-                + " can make it. Build the " + producer
-                + " room and register its door.";
-    }
-
     /** After the cook: a room quest for the job that makes the town's most-needed item. Skipped when nothing can make it; one at a time. */
     private @Nullable Tutorial tryPhase2_75_topNeedUnlock(TutorialTownView view) {
         if (jobChangesComplete() < 2) {
@@ -1196,7 +1190,8 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         MCQuestBatch.Inputs q = new MCQuestBatch.Inputs(batchUUID, null);
         MCQuest roomQuest = MCQuest.standalone(batchUUID, null, room);
         roomQuest.setTopNeedProducer(producer);
-        roomQuest.setFlavorText(missingProducerFlavorText(itemName, producer));
+        roomQuest.setFlavorText(
+                OnboardingFlavorTexts.topNeedRoom(itemName, producer));
         q.addNewQuest(roomQuest);
         MCQuestBatch qb = q.withRewardUponCompletion(view.makeReward(TutorialTownView.PHASE_NEW_JOB_ROOM));
         provisionArrival(view, qb);
