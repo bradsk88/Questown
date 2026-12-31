@@ -30,7 +30,7 @@ public class MultiStatusScreen extends AbstractPagedCardScreen<MultiStatusMenu, 
     private static final UUID MORNING_ARRIVAL_SENTINEL = new UUID(0, 0);
 
     private final StatusSmoother statusSmoother = new StatusSmoother();
-    private final Tabs tabs;
+    private final SubUI tabs;
 
     /**
      * @param pendingJobChange villagers whose job changes next morning
@@ -76,10 +76,10 @@ public class MultiStatusScreen extends AbstractPagedCardScreen<MultiStatusMenu, 
         tabs.draw(ctx, bgX, bgY);
     }
 
-    private static Tabs tabsFor(MultiStatusMenu menu) {
+    private static SubUI tabsFor(MultiStatusMenu menu) {
         return switch (menu.listBehaviour.tabStrip()) {
             case FLAG -> FlagTabs.forMenu(menu, "tooltips.villagers");
-            case SCHOOL -> new Tabs(FlagTabs.schoolTabs());
+            case SCHOOL -> new SchoolTabs();
         };
     }
 

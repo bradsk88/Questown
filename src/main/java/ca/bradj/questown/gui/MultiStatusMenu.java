@@ -105,7 +105,7 @@ public class MultiStatusMenu extends AbstractContainerMenu
 
     @Override
     public Collection<String> getEnabledTabs() {
-        if (listBehaviour.tabStrip() == VillagerListBehaviour.TabStrip.FLAG) {
+        if (listBehaviour.tabStrip().opensFlagMenus()) {
             return ENABLED_TABS;
         }
         return List.of();

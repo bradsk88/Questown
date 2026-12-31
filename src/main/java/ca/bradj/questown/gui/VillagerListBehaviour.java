@@ -17,13 +17,15 @@ public record VillagerListBehaviour(
 
     /** Which tabs the list draws above it. */
     public enum TabStrip {
-        /** The flag menus' tabs ({@link FlagTabsEmbedding}). */
+        /** The flag menus' tabs; see {@link FlagTabs#forMenu}. */
         FLAG,
-        /**
-         * One tab with a lectern icon. It is the screen's only tab, so a
-         * click on it does nothing.
-         */
-        SCHOOL
+        /** A school's single tab; see {@link SchoolTabs}. */
+        SCHOOL;
+
+        /** True when the strip's tabs open the flag menus. */
+        public boolean opensFlagMenus() {
+            return this == FLAG;
+        }
     }
 
     /** What each villager's card shows, and what a click on it opens. */
