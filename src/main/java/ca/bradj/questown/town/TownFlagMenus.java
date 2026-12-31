@@ -131,8 +131,14 @@ public class TownFlagMenus {
                     if (UnmetNeedsAwareness.shouldGrant(flagEntity.getEconomicsHandle().getAggregatedItems(null))) {
                         AdvancementsInit.VISITOR_TRIGGER.trigger(sender, VisitorTrigger.Triggers.FirstUnmetNeeds);
                     }
-                    QuestownNetwork.sendToPlayer(sender, new EconomicsUpdate(flag.getEconomicsHandle().getAllTimeItems(),
-                            flag.getEconomicsHandle().getPastDayItems(Util.getTick(sender.getLevel()))));
+                    EconomicsUpdate economics = new EconomicsUpdate(
+                            flag.getEconomicsHandle().getAllTimeItems(),
+                            flag.getEconomicsHandle().getPastDayItems(
+                                    Util.getTick(sender.getLevel())
+                            ),
+                            TownNeededForQuest.keys(flagEntity, entities)
+                    );
+                    QuestownNetwork.sendToPlayer(sender, economics);
                     openMenu(
                             sender, (windowId, inv, p) -> new TownEconomicsMenu(
                                     windowId, realFlagInfo

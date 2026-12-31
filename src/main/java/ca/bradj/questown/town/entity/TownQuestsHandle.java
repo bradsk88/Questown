@@ -234,6 +234,11 @@ public class TownQuestsHandle implements QuestsHolder {
     }
 
     @Override
+    public ImmutableSet<ResourceLocation> openItemQuestWants() {
+        return unsafeGetTown().quests.openItemQuestWants();
+    }
+
+    @Override
     public Optional<JobID> overnightJobOverride() {
         if (town.getUnsafe().quests.isWaitingForHunterGathererTutorial()) {
             return Optional.of(new JobID("hunter", "sword"));

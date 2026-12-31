@@ -128,6 +128,7 @@
   "tooltips.economics": "Economics",
   "questown.menu.economics.view.all": "View: all time",
   "questown.menu.economics.view.recent": "View: past day",
+  "questown.menu.economics.needed_for_quest": "Needed for a quest",
   "gui.flag_bop.tooltip": "Blocks of Progress on the town flag: %s. Unlock spends one.",
   "tooltips.blocks_of_progress": "Blocks of Progress",
   "tooltips.change_root": "Change Profession",

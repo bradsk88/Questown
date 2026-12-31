@@ -8,6 +8,7 @@ import ca.bradj.questown.core.network.EconomicsUpdate;
 import ca.bradj.questown.core.network.QuestownNetwork;
 import ca.bradj.questown.mc.Compat;
 import com.google.common.collect.ImmutableList;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
@@ -46,7 +47,12 @@ public class TownEconomicsScreen extends AbstractPagedCardScreen<TownEconomicsMe
 
     @Override
     protected ImmutableList<ItemEconomicsData> cardsData() {
-        return EconomicsCardOrder.order(showRecent ? lastUpdate.recent() : lastUpdate.data(), bonusFoodAvailable(), FOOD_NEED_KEY);
+        return EconomicsCardOrder.order(
+                showRecent ? lastUpdate.recent() : lastUpdate.data(),
+                lastUpdate.neededForQuest(),
+                bonusFoodAvailable(),
+                FOOD_NEED_KEY
+        );
     }
 
     private final IconButton previousView = GuiArt.iconButton(
@@ -105,6 +111,17 @@ public class TownEconomicsScreen extends AbstractPagedCardScreen<TownEconomicsMe
         return FOOD_NEED_KEY.equals(card.data().ingredientKey());
     }
 
+    private static boolean isNeededForQuest(ItemEconomicsData data) {
+        return lastUpdate.neededForQuest().contains(data.ingredientKey());
+    }
+
+    private static Component neededForQuestLabel() {
+        return Compat.translatableStyled(
+                "questown.menu.economics.needed_for_quest",
+                Style.EMPTY.applyFormat(ChatFormatting.DARK_BLUE)
+        );
+    }
+
     @Override
     protected void renderScreenExtras(
             RenderContext ctx,
@@ -146,16 +163,29 @@ public class TownEconomicsScreen extends AbstractPagedCardScreen<TownEconomicsMe
                 Ingredient ingr = Ingredients.fromString(card.data().ingredientKey());
                 Component itemName = Ingredients.getName(ingr);
                 int timesNeeded = card.data().timesNeeded();
-                List<Component> lines = new ArrayList<>(List.of(showRecent
-                        ? ItemEconomicsData.neededTooltip(itemName, timesNeeded)
-                        : ItemEconomicsData.neededAllTimeTooltip(itemName, timesNeeded)
-                ));
+                List<Component> lines = new ArrayList<>();
+                if (timesNeeded > 0) {
+                    lines.add(timesNeededLine(itemName, timesNeeded));
+                }
+                if (isNeededForQuest(card.data())) {
+                    lines.add(neededForQuestLabel());
+                }
                 if (bonusFoodAvailable() && isFoodCard(card)) {
                     lines.add(Compat.translatable("questown.menu.free_food_card.tooltip"));
                 }
                 renderTooltipWithDynamicWrapping(ctx, mouseX, mouseY, lines);
             }
         }
+    }
+
+    private static Component timesNeededLine(
+            Component itemName,
+            int timesNeeded
+    ) {
+        if (showRecent) {
+            return ItemEconomicsData.neededTooltip(itemName, timesNeeded);
+        }
+        return ItemEconomicsData.neededAllTimeTooltip(itemName, timesNeeded);
     }
 
     @Override
@@ -190,11 +220,14 @@ public class TownEconomicsScreen extends AbstractPagedCardScreen<TownEconomicsMe
         String count = Integer.toString(data.timesNeeded());
         int countX = c.rightXPadded() - font.width(count);
         ctx.darkText(Compat.literal(count), countX, textY);
+        int secondLineY = textY + font.lineHeight + 2;
         // While the free food is unclaimed, the food card says so.
         if (bonusFoodAvailable() && isFoodCard(card)) {
-            int claimY = textY + font.lineHeight + 2;
             ctx.darkText(Compat.translatableStyled("questown.menu.free_food_card",
-                    Style.EMPTY.applyFormat(net.minecraft.ChatFormatting.RED)), textX, claimY);
+                    Style.EMPTY.applyFormat(ChatFormatting.RED)
+            ), textX, secondLineY);
+        } else if (isNeededForQuest(data)) {
+            ctx.darkText(neededForQuestLabel(), textX, secondLineY);
         }
     }
 
