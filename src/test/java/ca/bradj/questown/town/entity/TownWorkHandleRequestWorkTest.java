@@ -18,7 +18,6 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** {@link TownWorkHandle#requestWork(WorkRequest)} doesn't add a request twice, and {@link MCQuest#firstWorkRequest} has the right shape. */
@@ -129,7 +128,9 @@ class TownWorkHandleRequestWorkTest {
         assertEquals(Quest.QuestType.FIRST_WORK_REQUEST, q.getType());
         assertEquals(SpecialQuests.FIRST_WORK_REQUEST, q.getWantedId());
         assertFalse(q.isComplete());
-        assertNotNull(q.getFlavorText(), "the quest must carry player-facing guidance");
+        assertEquals(
+                "Open the job board and post your first work request.",
+                q.getFlavorText());
     }
 
     @Test

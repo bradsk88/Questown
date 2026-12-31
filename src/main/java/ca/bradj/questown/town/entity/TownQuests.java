@@ -1190,8 +1190,8 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         MCQuestBatch.Inputs q = new MCQuestBatch.Inputs(batchUUID, null);
         MCQuest roomQuest = MCQuest.standalone(batchUUID, null, room);
         roomQuest.setTopNeedProducer(producer);
-        roomQuest.setFlavorText("Your town keeps running out of " + itemName + ". A " + producer
-                + " can make it. Build the " + producer + " room and register its door so one has a place to work.");
+        roomQuest.setFlavorText(
+                OnboardingFlavorTexts.topNeedRoom(itemName, producer));
         q.addNewQuest(roomQuest);
         MCQuestBatch qb = q.withRewardUponCompletion(view.makeReward(TutorialTownView.PHASE_NEW_JOB_ROOM));
         provisionArrival(view, qb);
@@ -1304,7 +1304,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         );
         MCQuest crafterJobQuest = MCQuest.jobChange(batchAUUID, null, CRAFTER_STICK_JOB);
         crafterJobQuest.setFlavorText(
-                "Your village needs a crafter to automate production. "
+                "Your village needs a crafter. "
                         + "Right-click the school's lectern, pick a villager "
                         + "and spend a Block of Progress."
         );
@@ -1323,7 +1323,8 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         MCQuestBatch.Inputs batchB = new MCQuestBatch.Inputs(batchBUUID, null);
 
         MCQuest bowlJobQuest = MCQuest.jobChange(batchBUUID, null, CRAFTER_BOWL_JOB);
-        bowlJobQuest.setFlavorText("Unlock Bowl Crafting on the skill tree. It costs another Block of Progress -- check the flag's BOP tab if you need more.");
+        bowlJobQuest.setFlavorText("Unlock Bowl Crafting on the skill tree "
+                + "with a Block of Progress.");
         batchB.addNewQuest(bowlJobQuest);
 
         MCQuestBatch batchBQ = batchB.withRewardUponCompletion(view.makeReward(TutorialTownView.PHASE_4B));
@@ -1340,7 +1341,8 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         MCQuest concurrentQuest = MCQuest.concurrentJobs(batchUUID, ImmutableList.of(
                 FARMER_JOB, BAKER_BREAD_JOB, CRAFTER_STICK_JOB
         ));
-        concurrentQuest.setFlavorText("A thriving village needs many hands. Make sure your farmer, baker, and crafter are all working at the same time.");
+        concurrentQuest.setFlavorText("Make sure your farmer, baker and "
+                + "crafter are all working at the same time.");
         q.addNewQuest(concurrentQuest);
 
         MCQuest kitchenQuest = MCQuest.standalone(batchUUID, null, KITCHEN_SMALL);
@@ -1440,7 +1442,8 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         q.addNewQuest(rawFoodQuest);
 
         MCQuest swordQuest = MCQuest.item(batchUUID, null, Compat.getItemId(Items.STONE_SWORD), 4);
-        swordQuest.setFlavorText("Craft 4 stone swords and place them in your store room chest. Each hunter carries one.");
+        swordQuest.setFlavorText("Craft 4 stone swords and place them "
+                + "in your store room chest.");
         q.addNewQuest(swordQuest);
 
         MCQuest hunterQuest = MCQuest.jobChange(batchUUID, null, new JobID("hunter", "sword"));
@@ -1473,7 +1476,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         MCQuestBatch.Inputs q = new MCQuestBatch.Inputs(batchUUID, null);
 
         MCQuest cookJobQuest = MCQuest.jobChange(batchUUID, null, ONBOARDING_COOK_JOB);
-        cookJobQuest.setFlavorText("Your town needs a cook. Teach a villager the cook job so raw food becomes a meal.");
+        cookJobQuest.setFlavorText("Your town needs a cook. Teach a villager the cook job.");
         q.addNewQuest(cookJobQuest);
 
         // The cooked food, the cook skill and villager 3's bed come in the follow-up batch.
@@ -1487,7 +1490,8 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
 
         // The first storeroom upgrade comes here, as storage starts to fill.
         MCQuest storageUpgradeQuest = MCQuest.upgrade(batchUUID, null, SpecialQuests.STORE_ROOM_SMALL, STORE_ROOM_MEDIUM);
-        storageUpgradeQuest.setFlavorText("Storage fills fast. Put a second chest in your storeroom before production stops.");
+        storageUpgradeQuest.setFlavorText(
+                "Put a second chest in your storeroom.");
         q.addNewQuest(storageUpgradeQuest);
 
         // The follow-up brings villager 3; this batch gives the Block of Progress the cook skill costs.
@@ -1525,7 +1529,11 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
 
     /** Five meals at 200 XP each reach level 1, so the quest ends on a Block of Progress. */
     static final int COOKED_FOOD_COUNT = 5;
-    static final int COOK_COAL_COUNT = 4;
+    /**
+     * One coal per meal: the cook puts a single coal in an empty furnace,
+     * and it burns out before the next meal starts.
+     */
+    static final int COOK_COAL_COUNT = COOKED_FOOD_COUNT;
 
     private void addCookFollowUpBatch(TutorialTownView view) {
         UUID batchUUID = UUID.randomUUID();
@@ -1535,14 +1543,15 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         MCQuest cookedFoodQuest = MCQuest.loot(
                 batchUUID, null, TagsInit.Items.VILLAGER_COOKED_FOOD.location(), COOKED_FOOD_COUNT
         );
-        cookedFoodQuest.setFlavorText("Feed your growing village. Produce five pieces of food from the raw food you have gathered.");
+        cookedFoodQuest.setFlavorText(
+                "Have your cook make five meals from raw food.");
         q.addNewQuest(cookedFoodQuest);
 
         // A skill on the cook's tree: a second recipe for the other meat the hunter brings.
         q.addNewQuest(MCQuest.skillUnlock(batchUUID, null, ONBOARDING_COOK_JOB.rootId()));
 
         MCQuest coalQuest = MCQuest.item(batchUUID, null, Compat.getItemId(Items.COAL), COOK_COAL_COUNT);
-        coalQuest.setFlavorText("The cook's furnace needs fuel. Place 4 coal in your store room chest.");
+        coalQuest.setFlavorText(cookCoalFlavorText());
         q.addNewQuest(coalQuest);
 
         // This batch brings villager 3, so the bedroom becomes a big bedroom.
@@ -1552,6 +1561,11 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         markOnboarding(qq);
         questBatches.add(qq);
         QT.QUESTS_LOGGER.info("Cook follow-up batch posted (cooked food + cook skill + coal) on cook unlock");
+    }
+
+    private static String cookCoalFlavorText() {
+        return "The cook's furnace needs fuel. Place " + COOK_COAL_COUNT
+                + " coal in your store room chest.";
     }
 
     private void addQuestForNewJobRoom(
