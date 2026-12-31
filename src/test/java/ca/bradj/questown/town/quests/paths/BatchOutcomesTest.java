@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.List;
 import java.util.Optional;
@@ -74,15 +74,17 @@ class BatchOutcomesTest {
         Assertions.assertEquals(OnPost.NOTHING, onlyBatch("").onPost());
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {
-            // a misspelt reward key would give nothing without a word
-            "\"reward\": {\"grant_bops\": 1},",
-            "\"on_post\": {\"mesage\": \"Hi\"},",
-            // the only arrival time a reward offers is the next morning
-            "\"reward\": {\"visitor\": \"tonight\"},"
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(delimiter = '|', value = {
+            "a misspelt reward key | \"reward\": {\"grant_bops\": 1},",
+            "a misspelt on_post key | \"on_post\": {\"mesage\": \"Hi\"},",
+            "an arrival time other than the next morning"
+                    + " | \"reward\": {\"visitor\": \"tonight\"},"
     })
-    void parse_rejectsAKeyOrValueItCannotHonour(String batchKeys) {
+    void parse_rejectsAKeyOrValueItCannotHonour(
+            String reason,
+            String batchKeys
+    ) {
         Assertions.assertThrows(
                 IllegalArgumentException.class,
                 () -> onlyBatch(batchKeys)
@@ -95,7 +97,6 @@ class BatchOutcomesTest {
                         "reward grant_bop is below 0"),
                 Arguments.of("\"on_post\": {\"grant_bop\": -1},",
                         "on_post grant_bop is below 0"),
-                // provisioning beds for an arrival nobody makes
                 Arguments.of("\"arrival\": true, \"reward\": {},",
                         "needs a visitor"),
                 Arguments.of("\"on_post\": {\"triggers\": [\"chapter_9\"]},",

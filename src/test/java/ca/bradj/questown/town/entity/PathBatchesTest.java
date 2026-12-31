@@ -226,7 +226,7 @@ class PathBatchesTest {
 
     @ParameterizedTest(name = "{0} bed(s) short -> {1} quest(s)")
     @CsvSource({
-            "0, 1", // no bed is short, so the bedroom quest is left out
+            "0, 1",
             "1, 2"
     })
     void aQuestsWhen_decidesAtPostTimeWhetherItJoinsTheBatch(

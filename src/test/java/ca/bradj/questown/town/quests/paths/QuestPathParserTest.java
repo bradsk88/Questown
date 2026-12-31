@@ -143,26 +143,22 @@ class QuestPathParserTest {
     static Stream<Arguments> invalidSteps() {
         return Stream.of(
                 Arguments.of(
-                        // no "from": nothing says which room to build up
                         """
                         {"upgrade": "questown:big_bedroom"}""",
                         "needs \"from\""
                 ),
                 Arguments.of(
-                        // "from" on a plain room would be silently ignored
                         """
                         {"room": "questown:bedroom",
                          "from": "questown:empty_room"}""",
                         "only for an upgrade"
                 ),
                 Arguments.of(
-                        // only the town's first work request is a quest
                         """
                         {"work_request": "second"}""",
                         "work_request wants"
                 ),
                 Arguments.of(
-                        // a skill id is a root or a root/job, never deeper
                         """
                         {"skill": "crafter/stick/extra"}""",
                         "root or root/job"

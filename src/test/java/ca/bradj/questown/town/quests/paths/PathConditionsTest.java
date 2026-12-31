@@ -140,29 +140,24 @@ class PathConditionsTest {
     static Stream<Arguments> invalidWhens() {
         return Stream.of(
                 Arguments.of(
-                        // a negative count would always hold
                         "\"when\": {\"villagers_at_least\": -1}",
                         "below 0"
                 ),
                 Arguments.of(
-                        // villagers work jobs on a root, not a root/job
                         "\"when\": {\"villager_on_root\": \"cook/extract\"}",
                         "wants a job root"
                 ),
                 Arguments.of(
-                        // this batch is never posted while it waits
                         "\"when\": {\"quests_done\": [{\"batch\": \"b\","
                                 + " \"room\": \"questown:farm\"}]}",
                         "its own batch"
                 ),
                 Arguments.of(
-                        // no such batch to wait for
                         "\"when\": {\"quests_done\": [{\"batch\": \"zzz\","
                                 + " \"room\": \"questown:farm\"}]}",
                         "unknown batch zzz"
                 ),
                 Arguments.of(
-                        // batch a holds a farm, not a kitchen
                         "\"when\": {\"quests_done\": [{\"batch\": \"a\","
                                 + " \"room\": \"questown:kitchen\"}]}",
                         "has no ROOM questown:kitchen"

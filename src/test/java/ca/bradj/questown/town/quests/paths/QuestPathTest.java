@@ -164,17 +164,19 @@ class QuestPathTest {
         Assertions.assertTrue(QuestPathProgress.finished(p, all, all));
     }
 
-    @ParameterizedTest(name = "{0} -> {1}")
+    @ParameterizedTest(name = "{2}")
     @CsvSource({
-            "questown:outfitter/armor, true",
-            // onboarding quests carry their own path's tag
-            "questown:onboarding/cook, false",
-            // a longer path id is another path
-            "questown:outfitter_plus/armor, false"
+            "questown:outfitter/armor, true, its own batch",
+            "questown:onboarding/cook, false, another path's batch",
+            "questown:outfitter_plus/armor, false, a longer path id"
     })
-    void tags_onlyThePathsOwnBatches(String batchTag, boolean expected) {
+    void tags_onlyThePathsOwnBatches(
+            String batchTag,
+            boolean expected,
+            String reason
+    ) {
         Assertions.assertEquals(
-                expected, parse(OUTFITTER_SHAPE).tags(batchTag)
+                expected, parse(OUTFITTER_SHAPE).tags(batchTag), reason
         );
     }
 
