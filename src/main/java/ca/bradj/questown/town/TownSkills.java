@@ -51,7 +51,8 @@ public final class TownSkills {
 
     /**
      * The jobs the town's villagers can work now: each villager's current
-     * job and the skills they have unlocked. Locked skills are left out.
+     * job and the skills they have unlocked on its tree. Locked skills, and
+     * skills left behind on a tree from before a job change, are left out.
      */
     public static ImmutableSet<JobID> unlockedOfVillagers(
             TownFlagBlockEntity unsafeTown,
@@ -62,10 +63,14 @@ public final class TownSkills {
         ImmutableSet.Builder<JobID> skills = ImmutableSet.builder();
         for (LivingEntity entity : entities) {
             if (entity instanceof VisitorMobEntity vme) {
-                skills.add(vme.getJobId());
-                skills.addAll(unlocked.getOrDefault(
-                        VillagerUUID.from(vme.getUUID()), ImmutableSet.of()
-                ));
+                JobID job = vme.getJobId();
+                skills.add(job);
+                unlocked.getOrDefault(
+                                VillagerUUID.from(vme.getUUID()),
+                                ImmutableSet.of()
+                        ).stream()
+                        .filter(job::sameRoot)
+                        .forEach(skills::add);
             }
         }
         return skills.build();
