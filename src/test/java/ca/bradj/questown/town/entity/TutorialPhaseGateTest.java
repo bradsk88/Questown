@@ -437,7 +437,7 @@ class TutorialPhaseGateTest {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("kitchenQuestBatches")
-    void kitchenQuest_asksForARoomOfItsOwn_becauseARoomAnotherQuestClaimsCannotCompleteIt(
+    void kitchenQuest_asksForARoomOfItsOwn_becauseAClaimedRoomCannotServeIt(
             String batchName,
             Supplier<TownQuests> questsBeforeBatch,
             String expectedFlavorText
@@ -453,7 +453,10 @@ class TutorialPhaseGateTest {
         assertEquals(expectedFlavorText, kitchen.getFlavorText());
     }
 
-    private static MCQuest newestRoomQuestFor(TownQuests quests, String roomId) {
+    private static MCQuest newestRoomQuestFor(
+            TownQuests quests,
+            String roomId
+    ) {
         ResourceLocation room = new ResourceLocation("questown", roomId);
         return quests.questBatches.getAll().stream()
                 .filter(q -> q.getType() == Quest.QuestType.ROOM

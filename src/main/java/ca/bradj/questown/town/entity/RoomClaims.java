@@ -8,8 +8,8 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.Collection;
 
 /**
- * Whether a completed room quest already uses a room: each room quest needs
- * its own room.
+ * Each room quest needs its own room: a room that already serves a completed
+ * quest cannot complete another one.
  */
 final class RoomClaims {
 
@@ -18,59 +18,68 @@ final class RoomClaims {
 
     /**
      * Whether {@code room}, matching {@code roomRecipes}, is already used, so
-     * it cannot complete a quest for {@code q}. A completed quest that stands
-     * for {@code q} claims its room. Any other completed quest claims it while
-     * the room still matches that quest's recipe, unless that recipe is a
-     * from-recipe of {@code q}.
+     * it cannot complete a quest for {@code wantedId}. A completed quest that
+     * stands for {@code wantedId} claims its room. Any other completed quest
+     * claims it while the room still matches that quest's recipe, unless that
+     * recipe is a from-recipe of {@code wantedId}.
      */
     static boolean isClaimedFor(
             Collection<? extends Quest<ResourceLocation, MCRoom>> quests,
             MCRoom room,
             Collection<ResourceLocation> roomRecipes,
-            ResourceLocation q
+            ResourceLocation wantedId
     ) {
         return quests.stream()
                 .filter(done -> isCompletedOn(done, room))
-                .anyMatch(done -> claimsRoomFor(quests, done, roomRecipes, q));
+                .anyMatch(done -> claimsRoomFor(
+                        quests, done, roomRecipes, wantedId));
     }
 
     private static boolean claimsRoomFor(
             Collection<? extends Quest<ResourceLocation, MCRoom>> quests,
             Quest<ResourceLocation, MCRoom> done,
             Collection<ResourceLocation> roomRecipes,
-            ResourceLocation q
+            ResourceLocation wantedId
     ) {
-        if (done.standsFor(q)) {
+        if (done.standsFor(wantedId)) {
             return true;
         }
         ResourceLocation recipe = done.getWantedId();
         return roomRecipes.contains(recipe)
-                && !isFromRecipeOf(quests, recipe, q);
+                && !isFromRecipeOf(quests, recipe, wantedId);
     }
 
     private static boolean isCompletedOn(
             Quest<ResourceLocation, MCRoom> quest,
             MCRoom room
     ) {
-        MCRoom r = quest.completedOn();
-        return r != null
-                && r.yCoord == room.yCoord
-                && r.doorPos.equals(room.doorPos);
+        MCRoom completedOn = quest.completedOn();
+        return completedOn != null
+                && completedOn.yCoord == room.yCoord
+                && completedOn.doorPos.equals(room.doorPos);
     }
 
     /**
-     * Whether a room for {@code q} may start from a room for {@code recipe}:
-     * the empty room is every room's from-recipe, and an open upgrade quest
-     * for {@code q} names its own.
+     * Whether a room for {@code wantedId} may start from a room for
+     * {@code recipe}: the empty room is every room's from-recipe, and an open
+     * upgrade quest for {@code wantedId} names its own.
      */
     private static boolean isFromRecipeOf(
             Collection<? extends Quest<ResourceLocation, MCRoom>> quests,
             ResourceLocation recipe,
-            ResourceLocation q
+            ResourceLocation wantedId
     ) {
         return SpecialQuests.EMPTY_ROOM.equals(recipe)
-                || quests.stream()
+                || hasOpenUpgrade(quests, recipe, wantedId);
+    }
+
+    private static boolean hasOpenUpgrade(
+            Collection<? extends Quest<ResourceLocation, MCRoom>> quests,
+            ResourceLocation from,
+            ResourceLocation to
+    ) {
+        return quests.stream()
                 .filter(open -> !open.isComplete())
-                .anyMatch(TownQuests.matchesToUpgrade(recipe, q));
+                .anyMatch(TownQuests.matchesToUpgrade(from, to));
     }
 }
