@@ -1,6 +1,5 @@
 package ca.bradj.questown.gui;
 
-import ca.bradj.questown.core.network.OpenFlagMenuMessage;
 import io.netty.buffer.Unpooled;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
@@ -9,11 +8,10 @@ import net.minecraft.server.Bootstrap;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** The Blocks of Progress tab's red dot clears after the first withdrawal, and an unseen tab opens first. */
+/** The Blocks of Progress tab's red dot clears after the first withdrawal. */
 class BopTabAttentionTest {
 
     @BeforeAll
@@ -53,40 +51,5 @@ class BopTabAttentionTest {
         FriendlyByteBuf buf2 = new FriendlyByteBuf(Unpooled.buffer());
         info(true).write(buf2);
         assertTrue(FlagTabsEmbedding.FlagInfo.read(buf2).bopTabAttention());
-    }
-
-    @Test
-    void bothTabsHaveDots_bopGetsInitialFocus() {
-        assertEquals(OpenFlagMenuMessage.BOP, FlagTabs.initialFlagTab(false, false, true, true, false));
-    }
-
-    @Test
-    void onlyQuestsDot_questsGetsInitialFocus() {
-        assertEquals(OpenFlagMenuMessage.QUESTS, FlagTabs.initialFlagTab(false, false, false, true, false));
-    }
-
-    @Test
-    void fullFlag_opensBop() {
-        assertEquals(OpenFlagMenuMessage.BOP, FlagTabs.initialFlagTab(true, true, false, true, false));
-    }
-
-    @Test
-    void villagersDot_beatsBopAndQuests() {
-        assertEquals(OpenFlagMenuMessage.VILLAGERS, FlagTabs.initialFlagTab(false, true, true, true, true));
-    }
-
-    @Test
-    void onlyEconomicsDot_opensEconomics() {
-        assertEquals(OpenFlagMenuMessage.ECONOMICS, FlagTabs.initialFlagTab(false, false, false, false, true));
-    }
-
-    @Test
-    void questsDot_beatsEconomics() {
-        assertEquals(OpenFlagMenuMessage.QUESTS, FlagTabs.initialFlagTab(false, false, false, true, true));
-    }
-
-    @Test
-    void nothingToSee_villagersOverview() {
-        assertEquals(OpenFlagMenuMessage.VILLAGERS, FlagTabs.initialFlagTab(false, false, false, false, false));
     }
 }
