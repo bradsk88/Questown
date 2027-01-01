@@ -94,10 +94,6 @@ class TownFlagTutorialAdapter implements TutorialTownView {
     @Override
     public MCReward makeReward(String phaseName) {
         return switch (phaseName) {
-            // Villager 3 always arrives, so the miner lesson is always reached.
-            case TutorialTownView.PHASE_JOB_CHANGE_FOOD -> arrivalOnly();
-            // The cook-job batch pays the Block of Progress the cook skill costs.
-            case TutorialTownView.PHASE_COOK_JOB -> new MCInstantReward(flag, new GrantBlockOfProgressReward(flag, 1));
             // Path batches: some bring a villager, with no quest batch of its own.
             case TutorialTownView.PHASE_PATH_ARRIVAL -> arrivalOnly();
             case TutorialTownView.PHASE_PATH -> new MCRewardList(flag);

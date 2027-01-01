@@ -68,7 +68,7 @@ class TownQuestsFlavorTextTest {
                 .build();
         quests.postOnboardingBatchesIfDue(view);
         quests.questBatches.markRecipeAsComplete(
-                null, JobID.toRL(TownQuests.ONBOARDING_COOK_JOB));
+                null, JobID.toRL(TutorialPhaseFixtures.COOK_JOB));
         quests.postOnboardingBatchesIfDue(view);
         return quests.questBatches.getAll();
     }

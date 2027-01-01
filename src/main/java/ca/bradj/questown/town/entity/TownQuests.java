@@ -15,7 +15,6 @@ import ca.bradj.questown.town.quests.paths.QuestPathProgress;
 import ca.bradj.questown.town.quests.paths.QuestPaths;
 import ca.bradj.questown.core.init.AdvancementsInit;
 import ca.bradj.questown.core.init.RewardsInit;
-import ca.bradj.questown.core.init.TagsInit;
 import ca.bradj.questown.gui.Ingredients;
 import ca.bradj.questown.gui.ItemEconomicsData;
 import ca.bradj.questown.integration.minecraft.MCTownItem;
@@ -679,10 +678,6 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
             String batchId
     ) {
         switch (batchId) {
-            case OnboardingPaths.COOK_BATCH ->
-                    addQuestsForJobChangeAndFood(view);
-            case OnboardingPaths.COOK_FOLLOW_UP_BATCH ->
-                    addCookFollowUpBatch(view);
             case OnboardingPaths.MINER_BATCH -> repostMinerBeat(view);
             default -> onboarding.batch(batchId).ifPresentOrElse(
                     b -> addPathBatchQuests(view, onboarding, b),
@@ -837,30 +832,6 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         return Tutorial.DONE;
     }
 
-    private @Nullable Tutorial tryPhase2_5_jobChangeAndFood(TutorialTownView view) {
-        // Two villagers: the hunter, and the one who becomes the cook.
-        if (view.villagerCount() < 2) {
-            return Tutorial.SKIPPED;
-        }
-        if (questBatches.getAll().stream().filter(q -> q.getType() == Quest.QuestType.JOB_CHANGE).count() < 2) {
-            if (!hunterRawFoodLootComplete()) {
-                return Tutorial.SKIPPED;
-            }
-            addQuestsForJobChangeAndFood(view);
-            // This batch has the first room upgrade, so open the upgrades lesson.
-            view.fireTutorialTrigger(TutorialTrigger.Triggers.FirstRoomUpgrade);
-            notifyNewQuests(view);
-            // The cook batch starts the work of feeding the village.
-            view.fireTutorialTrigger(TutorialTrigger.Triggers.Chapter2);
-            view.broadcastPathStartedToast(FEEDING_THE_VILLAGE_KEY, Compat.getItemId(Items.COOKED_MUTTON));
-            return Tutorial.APPLIED;
-        }
-        if (questBatches.getAll().stream().filter(q -> q.getType() == Quest.QuestType.JOB_CHANGE && q.isComplete()).count() < 2) {
-            return Tutorial.SKIPPED;
-        }
-        return null;
-    }
-
     /** The miner lesson after the cook: the mineshaft, pickaxes, some coal, and a job change to miner. */
     private @Nullable Tutorial tryPhase2_7_miner(TutorialTownView view) {
         if (jobChangesComplete() < 2) {
@@ -935,37 +906,20 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
 
     /**
      * Posts one due onboarding batch: from the file, or through its Java
-     * gate while Java still builds that beat.
+     * gate for the miner beat, which Java still builds.
      */
     void postOnboardingBatch(
             TutorialTownView view,
             QuestPath path,
             QuestPath.Batch batch
     ) {
-        if (JAVA_BUILT_BEATS.contains(batch.id())) {
-            postJavaBuiltBeat(view, batch.id());
+        if (OnboardingPaths.MINER_BATCH.equals(batch.id())) {
+            tryPhase2_7_miner(view);
             return;
         }
         addPathBatch(view, path, batch);
         if (batch.onPost().noticeDue()) {
             notifyNewQuests(view);
-        }
-    }
-
-    /** The beats Java builds; the file says when each is due. */
-    private static final Set<String> JAVA_BUILT_BEATS = Set.of(
-            OnboardingPaths.COOK_BATCH,
-            OnboardingPaths.COOK_FOLLOW_UP_BATCH,
-            OnboardingPaths.MINER_BATCH
-    );
-
-    private void postJavaBuiltBeat(TutorialTownView view, String batchId) {
-        switch (batchId) {
-            case OnboardingPaths.COOK_BATCH ->
-                    tryPhase2_5_jobChangeAndFood(view);
-            case OnboardingPaths.COOK_FOLLOW_UP_BATCH ->
-                    postCookFollowUpIfDue(view);
-            default -> tryPhase2_7_miner(view);
         }
     }
 
@@ -1367,10 +1321,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
     private static final ResourceLocation FARMER_JOB = JobID.toRL(new JobID("farmer", "wheat"));
     private static final ResourceLocation CRAFTING_ROOM = new ResourceLocation("questown", "crafting_room");
     private static final ResourceLocation KITCHEN_SMALL = new ResourceLocation("questown", "kitchen_small");
-    private static final ResourceLocation BIG_BEDROOM = new ResourceLocation("questown", "big_bedroom");
     private boolean supplyChainsTriggerFired = false;
-    private static final ResourceLocation STORE_ROOM_MEDIUM = new ResourceLocation("questown", "store_room_medium");
-
 
     private boolean phase4Started() {
         return questBatches.includes(q -> CRAFTER_STICK_JOB.equals(q.getWantedId()) && q.getType() == Quest.QuestType.JOB_CHANGE);
@@ -1520,115 +1471,6 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
             return false;
         }
         return batch.getAll().stream().allMatch(v -> v.getWantedId().equals(room));
-    }
-
-    /** The onboarding cook's job: a registered cook job, the root of the cook's progression. */
-    public static final JobID ONBOARDING_COOK_JOB = new JobID("cook", "extract");
-    static final String FEEDING_THE_VILLAGE_KEY = "questown.path.feeding_the_village";
-
-    private boolean hunterRawFoodLootComplete() {
-        ResourceLocation rawFood = TagsInit.Items.VILLAGER_SIMPLE_FURNACE_FOOD_RAW.location();
-        return questBatches.getAll().stream().anyMatch(
-                q -> q.getType() == Quest.QuestType.LOOT
-                        && rawFood.equals(q.getWantedId())
-                        && q.isComplete()
-        );
-    }
-
-    private void addQuestsForJobChangeAndFood(TutorialTownView view) {
-        UUID batchUUID = UUID.randomUUID();
-        MCQuestBatch.Inputs q = new MCQuestBatch.Inputs(batchUUID, null);
-
-        MCQuest cookJobQuest = MCQuest.jobChange(batchUUID, null, ONBOARDING_COOK_JOB);
-        cookJobQuest.setFlavorText("Your town needs a cook. Teach a villager the cook job.");
-        q.addNewQuest(cookJobQuest);
-
-        // The cooked food, the cook skill and villager 3's bed come in the follow-up batch.
-
-        MCQuest kitchenQuest = MCQuest.standalone(batchUUID, null, KITCHEN_SMALL);
-        kitchenQuest.setFlavorText("The cook needs a kitchen. Place a furnace in a room and register the door.");
-        q.addNewQuest(kitchenQuest);
-
-        // The first storeroom upgrade comes here, as storage starts to fill.
-        MCQuest storageUpgradeQuest = MCQuest.upgrade(batchUUID, null, SpecialQuests.STORE_ROOM_SMALL, STORE_ROOM_MEDIUM);
-        storageUpgradeQuest.setFlavorText(
-                "Put a second chest in your storeroom.");
-        q.addNewQuest(storageUpgradeQuest);
-
-        // The follow-up brings villager 3; this batch gives the Block of Progress the cook skill costs.
-        MCQuestBatch qq = q.withRewardUponCompletion(view.makeReward(TutorialTownView.PHASE_COOK_JOB));
-        // Onboarding-flagged.
-        markOnboarding(qq);
-        OnboardingBeatBatches.tag(qq, OnboardingPaths.COOK_BATCH);
-        questBatches.add(qq);
-        QT.QUESTS_LOGGER.debug("Tutorial batch #2 was added to town: {}", qq.toNiceString());
-    }
-
-    /** Posts the cook follow-up (cooked food, a cook skill, villager 3's bed) once the cook job change is done and a villager is a cook. Runs every tick. */
-    void postCookFollowUpIfDue(TutorialTownView view) {
-        ResourceLocation cookJob = JobID.toRL(ONBOARDING_COOK_JOB);
-        ResourceLocation cookedFood = TagsInit.Items.VILLAGER_COOKED_FOOD.location();
-        List<MCQuest> all = questBatches.getAll();
-        boolean cookUnlocked = all.stream().anyMatch(q -> q.isOnboarding()
-                && q.getType() == Quest.QuestType.JOB_CHANGE
-                && cookJob.equals(q.getWantedId())
-                && q.isComplete());
-        if (!cookUnlocked) {
-            return;
-        }
-        if (!view.anyVillagerOnRoot(ONBOARDING_COOK_JOB.rootId())) {
-            return;
-        }
-        boolean posted = all.stream().anyMatch(q -> q.isOnboarding()
-                && q.getType() == Quest.QuestType.LOOT
-                && cookedFood.equals(q.getWantedId()));
-        if (posted) {
-            return;
-        }
-        addCookFollowUpBatch(view);
-        notifyNewQuests(view);
-    }
-
-    /** Five meals at 200 XP each reach level 1, so the quest ends on a Block of Progress. */
-    static final int COOKED_FOOD_COUNT = 5;
-    /**
-     * One coal per meal: the cook puts a single coal in an empty furnace,
-     * and it burns out before the next meal starts.
-     */
-    static final int COOK_COAL_COUNT = COOKED_FOOD_COUNT;
-
-    private void addCookFollowUpBatch(TutorialTownView view) {
-        UUID batchUUID = UUID.randomUUID();
-        MCQuestBatch.Inputs q = new MCQuestBatch.Inputs(batchUUID, null);
-
-        // Cooked food only.
-        MCQuest cookedFoodQuest = MCQuest.loot(
-                batchUUID, null, TagsInit.Items.VILLAGER_COOKED_FOOD.location(), COOKED_FOOD_COUNT
-        );
-        cookedFoodQuest.setFlavorText(
-                "Have your cook make five meals from raw food.");
-        q.addNewQuest(cookedFoodQuest);
-
-        // A skill on the cook's tree: a second recipe for the other meat the hunter brings.
-        q.addNewQuest(MCQuest.skillUnlock(batchUUID, null, ONBOARDING_COOK_JOB.rootId()));
-
-        MCQuest coalQuest = MCQuest.item(batchUUID, null, Compat.getItemId(Items.COAL), COOK_COAL_COUNT);
-        coalQuest.setFlavorText(cookCoalFlavorText());
-        q.addNewQuest(coalQuest);
-
-        // This batch brings villager 3, so the bedroom becomes a big bedroom.
-        q.addNewQuest(MCQuest.upgrade(batchUUID, null, SpecialQuests.BEDROOM, BIG_BEDROOM));
-
-        MCQuestBatch qq = q.withRewardUponCompletion(view.makeReward(TutorialTownView.PHASE_JOB_CHANGE_FOOD));
-        markOnboarding(qq);
-        OnboardingBeatBatches.tag(qq, OnboardingPaths.COOK_FOLLOW_UP_BATCH);
-        questBatches.add(qq);
-        QT.QUESTS_LOGGER.info("Cook follow-up batch posted (cooked food + cook skill + coal) on cook unlock");
-    }
-
-    private static String cookCoalFlavorText() {
-        return "The cook's furnace needs fuel. Place " + COOK_COAL_COUNT
-                + " coal in your store room chest.";
     }
 
     private void addQuestForNewJobRoom(

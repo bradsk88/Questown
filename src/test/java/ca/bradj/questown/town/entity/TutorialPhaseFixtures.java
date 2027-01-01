@@ -38,6 +38,9 @@ final class TutorialPhaseFixtures {
     private TutorialPhaseFixtures() {
     }
 
+    /** The job the onboarding file's cook batch changes a villager to. */
+    static final JobID COOK_JOB = new JobID("cook", "extract");
+
     static TownQuests newTownQuests() {
         return listenedTo(OnboardingFilesOnDisk.townQuests());
     }
@@ -192,7 +195,7 @@ final class TutorialPhaseFixtures {
         town.questBatches.add(savedBatch(true, done(SpecialQuests.BEDROOM)));
         town.questBatches.add(savedBatch(true,
                 doneQuest(MCQuest.jobChange(null, null,
-                        TownQuests.ONBOARDING_COOK_JOB)),
+                        COOK_JOB)),
                 MCQuest.standalone(null, null,
                         new ResourceLocation("questown", "kitchen_small"))));
         town.questBatches.add(savedBatch(true,

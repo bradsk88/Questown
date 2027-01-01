@@ -37,7 +37,7 @@ class TutorialPhaseGateTest {
     }
 
     private static boolean hasCookJobChange(TownQuests quests) {
-        ResourceLocation cookJob = JobID.toRL(TownQuests.ONBOARDING_COOK_JOB);
+        ResourceLocation cookJob = JobID.toRL(TutorialPhaseFixtures.COOK_JOB);
         return quests.questBatches.getAll().stream().anyMatch(q ->
                 q.getType() == Quest.QuestType.JOB_CHANGE
                         && cookJob.equals(q.getWantedId()));
@@ -191,7 +191,7 @@ class TutorialPhaseGateTest {
 
         assertTrue(view.getTriggersFired().contains(TutorialTrigger.Triggers.Chapter2));
         assertTrue(view.getMessagesSent().contains(
-                "path_started:" + TownQuests.FEEDING_THE_VILLAGE_KEY + ":" + Compat.getItemId(Items.COOKED_MUTTON)
+                "path_started:" + "questown.path.feeding_the_village" + ":" + Compat.getItemId(Items.COOKED_MUTTON)
         ));
     }
 
@@ -376,7 +376,7 @@ class TutorialPhaseGateTest {
         TownQuests quests = questsAtPhase2_5();
         TestTutorialTownView view = facts.questsDoneIn(quests).build();
         quests.postOnboardingBatchesIfDue(view);
-        complete(quests, JobID.toRL(TownQuests.ONBOARDING_COOK_JOB));
+        complete(quests, JobID.toRL(TutorialPhaseFixtures.COOK_JOB));
         return quests;
     }
 
@@ -668,7 +668,6 @@ class TutorialPhaseGateTest {
                 TutorialTownView.PHASE_PATH,
                 TutorialTownView.PHASE_PATH_ARRIVAL,
                 TutorialTownView.PHASE_PATH_END,
-                TutorialTownView.PHASE_JOB_CHANGE_FOOD,
                 TutorialTownView.PHASE_MINER,
                 TutorialTownView.PHASE_NEW_JOB_ROOM,
                 TutorialTownView.PHASE_4A,

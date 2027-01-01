@@ -7,7 +7,6 @@ import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
 import net.minecraft.resources.ResourceLocation;
 
-import java.util.Optional;
 import java.util.UUID;
 
 public interface Delegator<ENTITY> {
