@@ -6,7 +6,6 @@ import ca.bradj.questown.core.UtilClean;
 import ca.bradj.questown.jobs.JobID;
 import ca.bradj.questown.jobs.Jobs;
 import ca.bradj.questown.jobs.RootRoll;
-import ca.bradj.questown.jobs.ServerJobsRegistry;
 import ca.bradj.questown.jobs.Signals;
 import ca.bradj.questown.jobs.declarative.DowntimeWork;
 import ca.bradj.questown.jobs.declarative.meta.DinerRawFoodWork;
@@ -54,9 +53,10 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
 
     // Serialized
     private final Map<UUID, Boolean> jobChangesPending = new HashMap<>();
-    // The job an open job-change quest promised at the spend, until the change applies.
-    private final Map<UUID, JobID> guaranteedRoots = new HashMap<>();
-    // The job rolled when a Block of Progress was spent, for changes no quest promised; applied in the morning. Saved.
+    // Until the change applies.
+    private final Map<UUID, JobID> pickedRoots = new HashMap<>();
+    // The job rolled at the spend for a change with no picked job;
+    // applied in the morning. Saved.
     private final Map<UUID, JobID> preRolls = new HashMap<>();
 
     public static void staticInit() {
@@ -74,8 +74,8 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
         return ImmutableMap.copyOf(jobChangesPending);
     }
 
-    public ImmutableMap<UUID, JobID> getGuaranteedRoots() {
-        return ImmutableMap.copyOf(guaranteedRoots);
+    public ImmutableMap<UUID, JobID> getPickedRoots() {
+        return ImmutableMap.copyOf(pickedRoots);
     }
 
     public ImmutableMap<UUID, JobID> getPreRolls() {
@@ -160,10 +160,12 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
             ImmutableMap<UUID, Integer> level,
             ImmutableMap<UUID, Boolean> jobChangesPending,
             boolean hungerEnabled,
-            ImmutableMap<UUID, JobID> guaranteedRoots
+            ImmutableMap<UUID, JobID> pickedRoots
     ) {
-        initialize(fullness, damage, experience, level, jobChangesPending, hungerEnabled, guaranteedRoots,
-                ImmutableMap.of());
+        initialize(
+                fullness, damage, experience, level, jobChangesPending,
+                hungerEnabled, pickedRoots, ImmutableMap.of()
+        );
     }
 
     public void initialize(
@@ -173,7 +175,7 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
             ImmutableMap<UUID, Integer> level,
             ImmutableMap<UUID, Boolean> jobChangesPending,
             boolean hungerEnabled,
-            ImmutableMap<UUID, JobID> guaranteedRoots,
+            ImmutableMap<UUID, JobID> pickedRoots,
             ImmutableMap<UUID, JobID> preRolls
     ) {
         if (!this.fullness.isEmpty()) {
@@ -184,7 +186,7 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
         this.experience.putAll(experience);
         this.levels.putAll(level);
         this.jobChangesPending.putAll(jobChangesPending);
-        this.guaranteedRoots.putAll(guaranteedRoots);
+        this.pickedRoots.putAll(pickedRoots);
         this.preRolls.putAll(preRolls);
         this.hungerEnabled = hungerEnabled;
     }
@@ -719,17 +721,23 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
     public Optional<JobID> scheduleJobRootChange(
             UUID villagerUUID,
             long currentTick,
-            boolean instant
+            boolean startsNow
     ) {
-        return scheduleJobRootChange(villagerUUID, currentTick, instant, Optional.empty());
+        return scheduleJobRootChange(
+                villagerUUID, currentTick, startsNow, Optional.empty()
+        );
     }
 
-    /** Schedules a job change and returns the job: a quest's promised one, else a random pick. Empty when there is no candidate. */
+    /**
+     * Schedules a job change and returns the job: the picked one, else a
+     * random roll. A change that doesn't start now decides its job at once
+     * and applies it in the morning. Empty when there is no candidate.
+     */
     public Optional<JobID> scheduleJobRootChange(
             UUID villagerUUID,
             long currentTick,
-            boolean instant,
-            Optional<JobID> guaranteedRoot
+            boolean startsNow,
+            Optional<JobID> picked
     ) {
         ENTITY e = getEntity(villagerUUID);
         if (e == null) {
@@ -737,19 +745,17 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
             return Optional.empty();
         }
         UUID vuid = delegator.getUUID(e);
-        guaranteedRoot.ifPresentOrElse(
-                root -> guaranteedRoots.put(vuid, root),
-                () -> guaranteedRoots.remove(vuid)
+        picked.ifPresentOrElse(
+                root -> pickedRoots.put(vuid, root),
+                () -> pickedRoots.remove(vuid)
         );
-        if (instant) {
+        if (startsNow) {
             QT.FLAG_LOGGER.info(
                     "Villager {} will change to a new job NOW (creative mode or onboarding)",
                     UtilClean.truncateMiddle(villagerUUID)
             );
-            changeJobRootNow(e, currentTick);
-            return guaranteedRoot;
+            return applyJobRootChangeNow(e, currentTick);
         }
-        // Decide the job now, at the spend; the morning applies it.
         JobID preRoll = rollPendingRoot(delegator.getJobId(e)).orElse(null);
         if (preRoll != null) {
             preRolls.put(vuid, preRoll);
@@ -758,7 +764,7 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
         }
         jobChangesPending.put(vuid, true);
         delegator.broadcastMessage("message.questown.villager.change_job_in_morning", chatName(villagerUUID));
-        return guaranteedRoot.isPresent() ? guaranteedRoot : Optional.ofNullable(preRoll);
+        return picked.isPresent() ? picked : Optional.ofNullable(preRoll);
     }
 
     /** The job a pending change takes: one no villager has yet, else any other. Empty when there is none. */
@@ -774,7 +780,7 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
         Set<String> held = entities.stream()
                 .map(e -> delegator.getJobId(e).rootId())
                 .collect(Collectors.toSet());
-        return RootRoll.candidates(ServerJobsRegistry.getAllRootJobs(), currentJob, held);
+        return RootRoll.candidates(delegator.getRootJobs(), currentJob, held);
     }
 
     public void handleMorning(long tick) {
@@ -800,29 +806,43 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
             if (!isJobChangePending(delegator.getUUID(v))) {
                 return;
             }
-            changeJobRootNow(v, tick);
+            applyJobRootChangeNow(v, tick);
         });
     }
 
-    private void changeJobRootNow(
+    /**
+     * Applies the villager's job change and returns the job it took: a
+     * picked job first, then the job rolled at the spend, then a random
+     * roll.
+     */
+    private Optional<JobID> applyJobRootChangeNow(
             ENTITY v,
             long currentTick
     ) {
-        // A quest's promised job applies first.
-        Optional<JobID> guaranteed = Optional.ofNullable(guaranteedRoots.remove(delegator.getUUID(v)));
-        if (guaranteed.isPresent()) {
-            QT.FLAG_LOGGER.info("Job-change quest dictates job root change to: {}", guaranteed.get());
-            unlockAndChange(v, guaranteed.get(), currentTick);
-            return;
+        Optional<JobID> picked = Optional.ofNullable(
+                pickedRoots.remove(delegator.getUUID(v))
+        );
+        if (picked.isPresent()) {
+            QT.FLAG_LOGGER.info(
+                    "Applying picked job root change to: {}", picked.get()
+            );
+            unlockAndChange(v, picked.get(), currentTick);
+            return picked;
         }
 
         JobID preRoll = preRolls.remove(delegator.getUUID(v));
         if (preRoll != null) {
             QT.FLAG_LOGGER.info("Applying pre-rolled job root change to: {}", preRoll);
             unlockAndChange(v, preRoll, currentTick);
-            return;
+            return Optional.of(preRoll);
         }
+        return rollAndChange(v, currentTick);
+    }
 
+    private Optional<JobID> rollAndChange(
+            ENTITY v,
+            long currentTick
+    ) {
         ImmutableSet<JobID> allOtherJobs = rootCandidates(delegator.getJobId(v));
         QT.FLAG_LOGGER.info(
                 "Changing villager from {} to one of [{}]",
@@ -832,7 +852,7 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
         if (allOtherJobs.isEmpty()) {
             QT.FLAG_LOGGER.error("Only one job root detected in town? This is likely a poorly configured data pack.");
             jobChangesPending.put(delegator.getUUID(v), false);
-            return;
+            return Optional.empty();
         }
         ImmutableList<JobID> shuffled = delegator.shuffle(allOtherJobs);
         JobID newJob = shuffled.get(0);
@@ -840,6 +860,7 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
             QT.logBug("Root change resulted in same root. From {} to {}.", delegator.getJobId(v), newJob);
         }
         unlockAndChange(v, newJob, currentTick);
+        return Optional.of(newJob);
     }
 
     /** Makes this villager a {@code job} worker now, as a spent Block of Progress does at dawn: unlocks it and its root's starting jobs, sets it, and posts the starter requests. */

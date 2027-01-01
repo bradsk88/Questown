@@ -37,10 +37,11 @@ class VillagerMenusPayloadTest {
     }
 
     private static VillagerMenusPayload sample() {
-        return sample(Map.of("hunter", Ingredient.of(Items.IRON_SWORD)));
+        return sample(true, Map.of("hunter", Ingredient.of(Items.IRON_SWORD)));
     }
 
     private static VillagerMenusPayload sample(
+            boolean canChooseJobAtSchool,
             Map<String, Ingredient> rootIcons
     ) {
         return new VillagerMenusPayload(
@@ -59,10 +60,11 @@ class VillagerMenusPayloadTest {
                 List.of(true, false, true, false, false, false, false, false),
                 "Villager 2",
                 true,
-                "hunter",
+                new RootOffers(List.of("miner"), List.of("hunter")),
                 false,
                 VillagerListBehaviour.CHANGE_ROOT.changeRootTab(),
                 3,
+                canChooseJobAtSchool,
                 rootIcons
         );
     }
@@ -88,13 +90,17 @@ class VillagerMenusPayloadTest {
         assertEquals(0.1f, r.stats.damageLevelPercent());
         assertEquals(2, r.stats.level());
         assertEquals(List.of("questown:sleepless"), r.stats.moodEffects());
-        assertEquals("hunter", r.promisedRoot);
+        assertEquals(p.rootOffers, r.rootOffers);
         assertEquals(false, r.showChangeRootTab);
         assertEquals(
                 VillagerListBehaviour.CHANGE_ROOT.changeRootTab(),
                 r.changeRootTab
         );
         assertEquals(3, r.flagBops);
+        assertTrue(
+                r.canChooseJobAtSchool,
+                "the change-job tab's school button survives the wire"
+        );
         assertEquals(
                 Items.IRON_SWORD,
                 firstItem(r.rootIcons.get("hunter")),
@@ -108,6 +114,17 @@ class VillagerMenusPayloadTest {
         assertEquals(List.of(true, false, true, false, false, false, false, false), r.slotLocks);
         assertTrue(r.changeRootAttention, "the change-profession red-dot flag survives the wire");
         assertEquals(0, buf.readableBytes(), "payload must consume exactly what it wrote");
+    }
+
+    @Test
+    void aTownWithoutASchool_staysWithoutTheButtonAfterTheWire() {
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+        sample(false, Map.of()).write(buf);
+
+        VillagerMenusPayload r = VillagerMenusPayload.read(buf);
+
+        assertEquals(false, r.canChooseJobAtSchool);
+        assertEquals(0, buf.readableBytes());
     }
 
     static Stream<Arguments> rootIconSets() {
@@ -135,7 +152,7 @@ class VillagerMenusPayloadTest {
             String why
     ) {
         FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
-        sample(asIngredients(icons)).write(buf);
+        sample(true, asIngredients(icons)).write(buf);
         VillagerMenusPayload r = VillagerMenusPayload.read(buf);
 
         assertEquals(icons, firstItems(r.rootIcons));

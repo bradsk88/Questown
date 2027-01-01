@@ -87,9 +87,10 @@ public class VillagerMenus {
                 p.jobChangeAlreadyPending,
                 p.showSkillsTab,
                 p.showInventoryTab,
-                p.promisedRoot,
+                p.rootOffers,
                 new JobChangeConfirmMenu.FlagBop(p.flagBops),
                 p.changeRootTab,
+                p.canChooseJobAtSchool,
                 p.rootIcons
         );
         return menus;
@@ -109,10 +110,11 @@ public class VillagerMenus {
             boolean jobChangeAlreadyPending,
             String villagerDisplayName,
             boolean changeRootAttention,
-            String promisedRoot,
+            RootOffers rootOffers,
             boolean showChangeRootTab,
             ChangeRootTabBehaviour changeRootTab,
             JobChangeConfirmMenu.FlagBop flagBop,
+            boolean canChooseJobAtSchool,
             Map<String, Ingredient> rootIcons
     ) {
         new VillagerMenusPayload(
@@ -131,10 +133,11 @@ public class VillagerMenus {
                 e.getSlotLocks(),
                 villagerDisplayName == null ? "" : villagerDisplayName,
                 changeRootAttention,
-                promisedRoot,
+                rootOffers,
                 showChangeRootTab,
                 changeRootTab,
                 flagBop.count(),
+                canChooseJobAtSchool,
                 rootIcons
         ).write(data);
     }

@@ -1,6 +1,7 @@
 package ca.bradj.questown.town.entity;
 
 import ca.bradj.questown.QT;
+import ca.bradj.questown.RootsCsv;
 import ca.bradj.questown.core.UtilClean;
 import ca.bradj.questown.jobs.JobID;
 import ca.bradj.questown.jobs.Signals;
@@ -14,6 +15,8 @@ import net.minecraft.server.Bootstrap;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
@@ -75,6 +78,7 @@ class SimpleVillagerHandleTest {
         Map<UUID, String> names = new HashMap<>();
         int changes = 0;
         Map<UUID, Boolean> dining = new HashMap<>();
+        ImmutableSet<JobID> rootJobs = ImmutableSet.of();
         List<JobID> unlocked = new ArrayList<>();
         List<UUID> discarded = new ArrayList<>();
         List<UUID> removedEntities = new ArrayList<>();
@@ -158,6 +162,11 @@ class SimpleVillagerHandleTest {
         @Override
         public ImmutableList<JobID> shuffle(ImmutableSet<JobID> jobIDS) {
             return ImmutableList.copyOf(jobIDS);
+        }
+
+        @Override
+        public ImmutableSet<JobID> getRootJobs() {
+            return rootJobs;
         }
 
         @Override
@@ -676,10 +685,10 @@ class SimpleVillagerHandleTest {
         );
         Assertions.assertEquals(
                 guarantee, t.jobChanges.get(0),
-                "the guaranteed root is applied even though the never-empty override/shuffle would not find it"
+                "the picked root is applied with no root to roll"
         );
         Assertions.assertTrue(
-                handle.getGuaranteedRoots().isEmpty(),
+                handle.getPickedRoots().isEmpty(),
                 "the guarantee is consumed once applied"
         );
     }
@@ -698,7 +707,38 @@ class SimpleVillagerHandleTest {
         Assertions.assertEquals(Optional.of(cook), pending);
         Assertions.assertEquals(List.of(cook), t.jobChanges, "applied at the spend, not at morning");
         Assertions.assertFalse(handle.isJobChangePending(v));
-        Assertions.assertTrue(handle.getGuaranteedRoots().isEmpty(), "the guarantee is consumed");
+        Assertions.assertTrue(
+                handle.getPickedRoots().isEmpty(), "the pick is consumed"
+        );
+    }
+
+    @ParameterizedTest(name = "picked {0}, roots {1}: {3}")
+    @CsvSource({
+            "'', gatherer/gatherer, gatherer/gatherer, the roll is taken",
+            "cook/cook, gatherer/gatherer, cook/cook, a pick beats the roll",
+            "'', '', '', no candidate takes nothing",
+    })
+    public void scheduleJobRootChange_startingNow_returnsTheJobItTook(
+            String picked,
+            String rootJob,
+            String expected,
+            String reason
+    ) {
+        TestDelegator t = new TestDelegator();
+        t.rootJobs = RootsCsv.job(rootJob).stream()
+                .collect(ImmutableSet.toImmutableSet());
+        SimpleVillagerHandle<String, UUID> handle = newHandle(t);
+        UUID v = UUID.randomUUID();
+        handle.register(v);
+
+        Optional<JobID> taken = handle.scheduleJobRootChange(
+                v, 0, true, RootsCsv.job(picked)
+        );
+
+        Assertions.assertEquals(RootsCsv.job(expected), taken, reason);
+        Assertions.assertEquals(
+                RootsCsv.job(expected).stream().toList(), t.jobChanges, reason
+        );
     }
 
     @Test
@@ -794,6 +834,45 @@ class SimpleVillagerHandleTest {
     }
 
     @Test
+    public void scheduleJobRootChange_pickBeatsTheRoll() {
+        TestDelegator t = new TestDelegator();
+        t.rootJobs = ImmutableSet.of(new JobID("gatherer", "gatherer"));
+        SimpleVillagerHandle<String, UUID> handle = newHandle(t);
+        UUID v = UUID.randomUUID();
+        handle.register(v);
+        JobID guarantee = new JobID("hunter", "hunter");
+
+        handle.scheduleJobRootChange(v, 0, false, Optional.of(guarantee));
+        handle.handleMorning(0);
+        Assertions.assertEquals(
+                guarantee, t.jobChanges.get(0),
+                "a picked job applies instead of a rolled one"
+        );
+    }
+
+    @Test
+    public void randomSpend_morningAppliesTheRootTheSpendReturned() {
+        TestDelegator t = new TestDelegator();
+        t.rootJobs = ImmutableSet.of(
+                new JobID("hunter", "sword"), new JobID("miner", "coal")
+        );
+        SimpleVillagerHandle<String, UUID> handle = newHandle(t);
+        UUID v = UUID.randomUUID();
+        handle.register(v);
+
+        Optional<JobID> spent = handle.scheduleJobRootChange(
+                v, 0, false, Optional.empty()
+        );
+        handle.handleMorning(0);
+
+        Assertions.assertTrue(spent.isPresent(), "the spend rolls a job");
+        Assertions.assertEquals(
+                List.of(spent.get()), t.jobChanges,
+                "the morning applies the job the spend recorded"
+        );
+    }
+
+    @Test
     public void plainSchedule_replacesAStaleGuarantee() {
         TestDelegator t = new TestDelegator();
         SimpleVillagerHandle<String, UUID> handle = newHandle(t);
@@ -801,10 +880,10 @@ class SimpleVillagerHandleTest {
         handle.register(v);
 
         handle.scheduleJobRootChange(v, 0, false, Optional.of(new JobID("hunter", "hunter")));
-        Assertions.assertFalse(handle.getGuaranteedRoots().isEmpty());
+        Assertions.assertFalse(handle.getPickedRoots().isEmpty());
         handle.scheduleJobRootChange(v, 0, false, Optional.empty());
         Assertions.assertTrue(
-                handle.getGuaranteedRoots().isEmpty(),
+                handle.getPickedRoots().isEmpty(),
                 "re-scheduling without a guarantee replaces the stale one"
         );
     }
@@ -823,7 +902,7 @@ class SimpleVillagerHandleTest {
 
         Assertions.assertEquals(
                 Optional.of(guarantee), pending,
-                "a blessed spend decides its guaranteed root at the spend moment"
+                "a blessed spend decides its picked root at the spend moment"
         );
     }
 
@@ -872,6 +951,32 @@ class SimpleVillagerHandleTest {
                 "the root decided at the spend moment is applied at morning"
         );
         Assertions.assertTrue(handle.getPreRolls().isEmpty(), "the pre-roll is consumed once applied");
+    }
+
+    @Test
+    public void handleMorning_storedPreRollBeatsAFreshRoll() {
+        TestDelegator t = new TestDelegator();
+        t.rootJobs = ImmutableSet.of(new JobID("gatherer", "gatherer"));
+        SimpleVillagerHandle<String, UUID> handle = newHandle(t);
+        UUID v = UUID.randomUUID();
+        JobID preRoll = new JobID("cook", "cook");
+
+        handle.initialize(
+                Map.of(v, 10), Map.of(),
+                ImmutableMap.of(), ImmutableMap.of(),
+                ImmutableMap.of(v, true), true,
+                ImmutableMap.of(),
+                ImmutableMap.of(v, preRoll)
+        );
+        handle.register(v);
+
+        handle.handleMorning(0);
+
+        Assertions.assertEquals(1, t.jobChanges.size());
+        Assertions.assertEquals(
+                preRoll, t.jobChanges.get(0),
+                "the morning applies the saved roll, not a new one"
+        );
     }
 
     // Rest is earned by working.

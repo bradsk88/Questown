@@ -56,6 +56,9 @@ public interface Delegator<ENTITY> {
 
     ImmutableList<JobID> shuffle(ImmutableSet<JobID> jobIDS);
 
+    /** Every registered root job, the pool a random job change rolls from. */
+    ImmutableSet<JobID> getRootJobs();
+
     void discardEntity(ENTITY visitorMobEntity);
 
     boolean isRemoved(ENTITY e);

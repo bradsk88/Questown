@@ -74,7 +74,7 @@ class TownQuestsMinerOnboardingTest {
     }
 
     @Test
-    void minerBatchIsOnboardingAndFillsTheGuarantee() {
+    void minerBatchIsOnboardingAndStartsAtTheSpend() {
         TownQuests quests = questsBeforeTheMinerBeat();
         quests.postOnboardingBatchesIfDue(minerView(quests));
 
@@ -84,9 +84,11 @@ class TownQuestsMinerOnboardingTest {
                 .orElseThrow();
         assertTrue(minerQuest.isOnboarding(),
                 "the post-cook miner batch must be onboarding-flagged like the other tutorial batches");
-        assertEquals(MINER,
-                quests.onboardingJobChangeGuarantee(VillagerUUID.random()).orElseThrow(),
-                "an open post-cook miner quest must fill the BOP-spend guarantee slot");
+        assertEquals(
+                List.of(MINER),
+                quests.openOnboardingJobChanges(VillagerUUID.random()),
+                "an open post-cook miner quest starts the miner pick at once"
+        );
     }
 
     @Test

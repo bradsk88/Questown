@@ -178,6 +178,11 @@ public final class TownVillagerHandle {
             }
 
             @Override
+            public ImmutableSet<JobID> getRootJobs() {
+                return ServerJobsRegistry.getAllRootJobs();
+            }
+
+            @Override
             public void discardEntity(VisitorMobEntity visitorMobEntity) {
                 visitorMobEntity.remove(Entity.RemovalReason.DISCARDED);
             }
@@ -286,7 +291,7 @@ public final class TownVillagerHandle {
             ImmutableMap<UUID, Integer> experience,
             ImmutableMap<UUID, Integer> level,
             ImmutableMap<VillagerUUID, Boolean> jobChangesPending,
-            ImmutableMap<UUID, JobID> guaranteedRoots,
+            ImmutableMap<UUID, JobID> pickedRoots,
             ImmutableMap<UUID, JobID> preRolls,
             Map<UUID, Integer> displayNumbersIn,
             int highestDisplayNumberIn
@@ -299,7 +304,7 @@ public final class TownVillagerHandle {
                 level,
                 UtilClean.mapKeys(jobChangesPending, TownVillagerHandle::getUuid),
                 Config.HUNGER_ENABLED.get(),
-                guaranteedRoots,
+                pickedRoots,
                 preRolls
         );
         moods.initialize(moodEffects);
@@ -527,8 +532,8 @@ public final class TownVillagerHandle {
         return UtilClean.mapKeys(delegate.getJobChangesPending(), TownVillagerHandle::fromUuid);
     }
 
-    ImmutableMap<UUID, JobID> getGuaranteedRoots() {
-        return delegate.getGuaranteedRoots();
+    ImmutableMap<UUID, JobID> getPickedRoots() {
+        return delegate.getPickedRoots();
     }
 
     ImmutableMap<UUID, JobID> getPreRolls() {
