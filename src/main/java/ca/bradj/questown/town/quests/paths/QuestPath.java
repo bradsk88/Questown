@@ -12,9 +12,10 @@ public record QuestPath(String id, ImmutableList<Batch> batches) {
      * A batch posts once the batches it opens after are done and its
      * {@code when} holds. Its quests are onboarding quests unless
      * {@code onboardingFlag} is off: they complete on any room holding the
-     * wanted recipe, and a job change gets the promised job. From the time
-     * it is done until {@code campNightsUntil}'s batch is, players get the
-     * camp-ready toast at night.
+     * wanted recipe, and picking a job-change quest's root starts that job
+     * at the spend. From the time it is done until
+     * {@code campNightsUntil}'s batch is, players get the camp-ready toast
+     * at night.
      */
     public record Batch(
             String id,

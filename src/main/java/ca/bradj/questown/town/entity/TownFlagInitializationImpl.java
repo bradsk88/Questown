@@ -221,6 +221,11 @@ public class TownFlagInitializationImpl implements TownFlagInitialization {
     }
 
     @Override
+    public CompoundTag serializeRolledRoots() {
+        return TownFlagTileData.rolledRootsTag(flag.rolledRoots());
+    }
+
+    @Override
     public CompoundTag serializeQuestsSeen() {
         CompoundTag t = new CompoundTag();
         ListTag keys = new ListTag();

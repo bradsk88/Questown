@@ -54,6 +54,8 @@ public interface TownFlagInitialization {
 
     CompoundTag serializeBopWithdrawn();
 
+    CompoundTag serializeRolledRoots();
+
     CompoundTag serializeFirstHunterLootGuaranteeFired();
 
 }

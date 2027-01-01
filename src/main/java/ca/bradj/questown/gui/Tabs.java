@@ -5,7 +5,7 @@ import com.google.common.collect.ImmutableList;
 
 import java.util.function.Consumer;
 
-public class Tabs {
+public class Tabs implements SubUI {
     private final ImmutableList<Tab> tabs;
     private final GuiSprite tab;
     private final GuiSprite unTab;
@@ -19,6 +19,7 @@ public class Tabs {
         this.unTab = GuiArt.getTabUnselected();
     }
 
+    @Override
     public boolean renderTooltip(
             int bgX,
             int bgY,
@@ -37,6 +38,7 @@ public class Tabs {
         return false;
     }
 
+    @Override
     public void draw(
             RenderContext rc,
             int bgX,
@@ -57,6 +59,7 @@ public class Tabs {
         }
     }
 
+    @Override
     public boolean mouseClicked(
             int bgX,
             int bgY,
