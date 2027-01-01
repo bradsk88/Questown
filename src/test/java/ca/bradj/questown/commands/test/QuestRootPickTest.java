@@ -25,22 +25,28 @@ class QuestRootPickTest {
             "gatherer | gatherer | false | '' | false | ''"
                     + " | the villager's own root is not on offer",
             "miner hunter | gatherer | false | '' | false | hunter"
-                    + " | an unoffered quest root does not block an offered one",
+                    + " | an unoffered root does not block an offered one",
+            "hunter miner | gatherer | false | miner | true | hunter"
+                    + " | the oldest quest's root wins when both are offered",
+            "miner hunter | gatherer | false | miner | true | miner"
+                    + " | the oldest quest's root wins in either order",
+            "'' | gatherer | false | miner | true | ''"
+                    + " | no open job-change quest offers nothing to pick",
     })
-    void picksTheFirstQuestRootATabOffers(
+    void picksTheOldestQuestRootATabOffers(
             String wanted,
             String currentRoot,
-            boolean starterTabHidden,
+            boolean changeTabHidden,
             String discovered,
-            boolean hasSchool,
+            boolean townHasSchool,
             String expected,
             String why
     ) {
         Assertions.assertEquals(
                 Optional.of(expected).filter(r -> !r.isEmpty()),
-                QuestRootPick.offered(
-                        words(wanted), currentRoot, starterTabHidden,
-                        words(discovered), hasSchool
+                QuestRootPick.firstOfferedRoot(
+                        words(wanted), currentRoot, changeTabHidden,
+                        words(discovered), townHasSchool
                 ),
                 why
         );
