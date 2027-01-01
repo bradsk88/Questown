@@ -169,17 +169,20 @@ public interface VillagerHolder {
 
     void clearBlockOfProgress(UUID uuid);
 
-    /** Schedules a job change and returns the job rolled now; empty when instant or when there is no candidate. */
+    /**
+     * Schedules a job change and returns the job it takes; empty when there
+     * is no candidate.
+     */
     Optional<JobID> scheduleJobRootChange(
             UUID villagerUUID,
-            boolean instant
+            boolean startsNow
     );
 
-    /** As above, with a promised job that is used instead of a random one. */
+    /** As above, with a picked job that is used instead of a random one. */
     Optional<JobID> scheduleJobRootChange(
             UUID villagerUUID,
-            boolean instant,
-            Optional<JobID> guaranteedRoot
+            boolean startsNow,
+            Optional<JobID> picked
     );
 
     boolean isUnlocked(JobID jobID);

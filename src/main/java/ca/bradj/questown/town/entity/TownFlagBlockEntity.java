@@ -23,6 +23,7 @@ import ca.bradj.questown.core.init.AdvancementsInit;
 import ca.bradj.questown.core.init.BlocksInit;
 import ca.bradj.questown.core.init.TilesInit;
 import ca.bradj.questown.core.init.items.ItemsInit;
+import ca.bradj.questown.gui.ChangeRootTabBehaviour;
 import ca.bradj.questown.gui.FlagTabs;
 import ca.bradj.questown.gui.FlagTabsEmbedding;
 import ca.bradj.questown.gui.Ingredients;
@@ -35,6 +36,7 @@ import ca.bradj.questown.integration.minecraft.MCTownState;
 import ca.bradj.questown.jobs.IStatus;
 import ca.bradj.questown.jobs.Works;
 import ca.bradj.questown.jobs.DiningStages;
+import ca.bradj.questown.jobs.JobChangeDecision;
 import ca.bradj.questown.jobs.JobID;
 import ca.bradj.questown.jobs.ServerJobsRegistry;
 import ca.bradj.questown.jobs.WorksBehaviour;
@@ -356,6 +358,7 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
     // Whether a player has opened the villagers tab; until then it has a red dot. True for towns saved before it existed.
     boolean villagersTabSeen = true;
     final SeenQuests seenQuests = new SeenQuests();
+    private final SchoolRoots schoolRoots = new SchoolRoots();
     // Whether a player has ever taken a Block of Progress out; until then that tab has a red dot.
     boolean bopWithdrawn = false;
     /** Saved: true once the first hunter's raw meat has closed the raw-food quest. */
@@ -419,33 +422,70 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
         REQUESTED, NO_BOP, NO_VILLAGER
     }
 
-    /** The job a Block of Progress spend on this villager is promised to give, if any. */
-    public Optional<JobID> promisedJobChange(UUID villagerUUID) {
-        return quests.onboardingJobChangeGuarantee(VillagerUUID.from(villagerUUID));
+    /** See {@link JobChangeDecision#startingNow}. */
+    public List<String> startingNow(UUID villagerUUID) {
+        return JobChangeDecision.startingNow(
+                quests.openOnboardingJobChanges(VillagerUUID.from(villagerUUID))
+        );
     }
 
-    /** Spends a Block of Progress on a job change: decides the job now and completes a matching job-change quest. An onboarding change applies now, others in the morning. */
+    /**
+     * See
+     * {@link ca.bradj.questown.jobs.PickableRoots#discoveredAtSchool}.
+     */
+    public List<String> discoveredAtSchool(String currentRoot) {
+        Set<String> registered = ServerJobsRegistry.getAllRootJobs().stream()
+                .map(JobID::rootId)
+                .collect(Collectors.toSet());
+        return schoolRoots.discoveredAtSchool(
+                currentRoot, quests.jobChangeWantedRoots(), registered
+        );
+    }
+
+    ImmutableSet<String> rolledRoots() {
+        return schoolRoots.rolled();
+    }
+
+    void restoreRolledRoots(Collection<String> saved) {
+        schoolRoots.restoreRolled(saved);
+    }
+
+    public boolean hasVillager(UUID villagerUUID) {
+        return getVillagerHandle().entities().stream()
+                .anyMatch(e -> e.getUUID().equals(villagerUUID));
+    }
+
+    /**
+     * Spends a Block of Progress on a job change: decides the job now and
+     * completes a matching job-change quest. See {@link JobChangeDecision}
+     * for when it applies.
+     *
+     * @param picked the picked root's job; empty for a random new one
+     */
     public Optional<JobID> requestJobRootChange(
             UUID villagerUUID,
-            boolean instant,
-            Optional<JobID> guaranteedRoot
+            boolean creative,
+            Optional<JobID> picked
     ) {
-        Optional<JobID> promised = promisedJobChange(villagerUUID);
-        Optional<JobID> effectiveGuarantee = promised.or(() -> guaranteedRoot);
-        boolean now = instant || promised.isPresent();
-        Optional<JobID> pending =
-                getVillagerHandle().scheduleJobRootChange(villagerUUID, now, effectiveGuarantee);
-        pending.ifPresent(root ->
-                quests.markJobChangeCompleteAtSpend(VillagerUUID.from(villagerUUID), root)
+        VillagerUUID villager = VillagerUUID.from(villagerUUID);
+        JobChangeDecision decision = JobChangeDecision.of(
+                picked, quests.openOnboardingJobChanges(villager), creative
         );
-        return pending;
+        Optional<JobID> taken = getVillagerHandle().scheduleJobRootChange(
+                villagerUUID, decision.startsNow(), decision.job()
+        );
+        if (schoolRoots.recordRoll(picked.isEmpty(), taken)) {
+            setChanged();
+        }
+        taken.ifPresent(root ->
+                quests.markJobChangeCompleteAtSpend(villager, root)
+        );
+        return taken;
     }
 
     /** Dev-only: the change-job tab's spend, with the flag's oldest Block of Progress. */
     public JobChangeResult spendBopToRequestJobChange(UUID villagerUUID) {
-        boolean inTown = getVillagerHandle().entities().stream()
-                .anyMatch(e -> e.getUUID().equals(villagerUUID));
-        if (!inTown) {
+        if (!hasVillager(villagerUUID)) {
             return JobChangeResult.NO_VILLAGER;
         }
         Optional<net.minecraft.world.item.ItemStack> consumed = takeOldestBop();
@@ -1955,6 +1995,21 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
 
     public VillagerHolder getVillagerHandle() {
         return TownVillagerHandles.asVillagerHolder(villagerHandle);
+    }
+
+    /**
+     * Shows the villager's change-root tab with {@code changeRootTab},
+     * whatever menu the player has open.
+     */
+    public void showChangeRootTab(
+            ServerPlayer sender,
+            UUID villagerId,
+            boolean showInventoryTab,
+            ChangeRootTabBehaviour changeRootTab
+    ) {
+        villagerHandle.uis.showChangeRootTab(
+                sender, villagerId, showInventoryTab, changeRootTab
+        );
     }
 
     public TownVillagerHandle getTownVillagerHandle() {
