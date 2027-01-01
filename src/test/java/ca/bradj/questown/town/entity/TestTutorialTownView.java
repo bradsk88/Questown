@@ -200,10 +200,7 @@ class TestTutorialTownView implements TutorialTownView {
         }
 
 
-        /**
-         * The game's rewards, built with no town behind them, so a test can
-         * compare what two batches give.
-         */
+        /** The game's rewards, built with no town behind them. */
         Builder realRewards() {
             this.realRewards = true;
             return this;

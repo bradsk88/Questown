@@ -22,7 +22,7 @@ public record OnPost(
             ImmutableList.of(), Optional.empty(), Optional.empty(), 0, true
     );
 
-    /** Whether the batch's posting calls for the new-quests notice. */
+    /** False when the batch has its own message or turns the notice off. */
     public boolean noticeDue() {
         return newQuestsNotice && message.isEmpty();
     }

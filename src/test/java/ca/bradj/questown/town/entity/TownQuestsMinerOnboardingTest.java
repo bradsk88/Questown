@@ -20,7 +20,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -220,14 +219,8 @@ class TownQuestsMinerOnboardingTest {
         ), quests.questBatches.getAll().stream().map(Asked::of).toList());
     }
 
-    /**
-     * The miner beat is onboarding, not a curated path: its quests carry
-     * the onboarding file's tag, which no curated path owns, and its batch
-     * pays the arrival the file names rather than a curated path's
-     * last-batch reward.
-     */
     @Test
-    void minerBatch_paysTheMinersOwnReward_andCarriesTheOnboardingTag() {
+    void minerBatch_paysItsOwnReward_notAPathsEnd_andCarriesTheOnboardingTag() {
         TownQuests quests = OnboardingFilesOnDisk.townQuests();
         TestTutorialTownView view = TestTutorialTownView.builder()
                 .roomForJob(MINE_ROOM)
@@ -240,10 +233,9 @@ class TownQuestsMinerOnboardingTest {
                 List.of(new BatchReward(true, 0, false, false)),
                 view.getBatchRewards()
         );
-        assertTrue(quests.questBatches.getAll().stream()
-                .allMatch(q -> q.pathBatch().equals(Optional.of(
-                        OnboardingPaths.batchTag(OnboardingPaths.MINER_BATCH)
-                ))));
+        OnboardingTagAssertions.assertAllTaggedAs(
+                OnboardingPaths.MINER_BATCH, quests.questBatches.getAll()
+        );
     }
 
     @Test

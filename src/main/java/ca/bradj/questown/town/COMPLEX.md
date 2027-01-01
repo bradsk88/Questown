@@ -204,10 +204,11 @@ flowchart LR
 ```
 
 - **One file holds every beat; Java still posts all but the miner's.**
-  `onboarding.json` lists the ten beats in chain order, each with the
-  `opens_after`, `when`, `reward` and `on_post` the engine will post it by.
-  Until then the Java builders post campfire through cook follow-up, and
-  `OnboardingFileGoldenTest` holds each file batch equal to its Java beat:
+  `onboarding.json` lists every beat in chain order, each with its
+  `opens_after`, `when`, `reward` and `on_post`. The Java builders
+  (`OnboardingBeatBatches` and `TownQuests`) post campfire through cook
+  follow-up, and `OnboardingFileGoldenTest` holds each file batch equal to
+  its Java beat:
   quests in order (type, id, count, from, flavor text, onboarding flag),
   reward, and posting effects, less the Java rewards that post the next
   Java beat. The miner beat's gate stays in Java (`tryPhase2_7_miner`) and
@@ -232,11 +233,11 @@ flowchart LR
   file with the same id); the miner gate then returns `SKIPPED` and posts
   nothing.
 - **A town saved before the tags is converted once, on its first tick**
-  (`convertSavedOnboardingIfDue`, `onboarding_format` < 2). `LegacyOnboarding`
-  finds each beat's batch by its key quest; a done batch is tagged in
-  place, an open one is declined and its beat re-posted by this build's
-  builder (the Java one until that beat moves to the file), so a town never
-  holds two batches for one beat. Beats upstream of a found one with no
+  (`convertSavedOnboardingIfDue`, `onboarding_format` < 2).
+  `LegacyOnboarding.convert` finds each beat's batch by its key quest; a
+  done batch is tagged in place, an open one is declined and its beat
+  re-posted by the beat's current builder (`TownQuests.repostBeat`), so a
+  town never holds two batches for one beat. Beats upstream of a found one with no
   batch of their own are saved in `onboarding_skipped`. A new flag starts
   converted; a town with no beat is left untagged.
 - Like path files, these load once at server start; `/reload` does not

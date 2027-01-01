@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.List;
@@ -80,5 +81,38 @@ class QuestPathValidatorTest {
                   {"work_request": "first"}]}]}""");
 
         Assertions.assertEquals(List.of(), QuestPathValidator.errors(p));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(delimiter = '|', value = {
+            "a batch the path lacks | nowhere",
+            "its own batch, whose nights would never end | a"
+    })
+    void validator_flagsCampNightsUntil_thatNamesNoOtherBatch(
+            String reason,
+            String until
+    ) {
+        QuestPath path = parse("""
+                {"id": "x", "batches": [
+                  {"id": "a", "camp_nights_until": "%s",
+                   "quests": [{"room": "questown:farm"}]}]}"""
+                .formatted(until));
+
+        Assertions.assertTrue(
+                QuestPathValidator.errors(path).stream()
+                        .anyMatch(e -> e.contains("camp_nights_until")),
+                reason
+        );
+    }
+
+    @Test
+    void validator_acceptsCampNightsUntilNamingAnotherBatch_sinceItEndsThem() {
+        QuestPath path = parse("""
+                {"id": "x", "batches": [
+                  {"id": "a", "camp_nights_until": "b",
+                   "quests": [{"room": "questown:farm"}]},
+                  {"id": "b", "quests": [{"room": "questown:bakery"}]}]}""");
+
+        Assertions.assertEquals(List.of(), QuestPathValidator.errors(path));
     }
 }

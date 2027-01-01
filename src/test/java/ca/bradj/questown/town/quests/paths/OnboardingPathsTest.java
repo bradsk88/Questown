@@ -7,13 +7,13 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
 
-/** The onboarding directory holds one path, whose miner batch names one job. */
 class OnboardingPathsTest {
 
     private static QuestPath onboarding(String id, String minerQuests) {
@@ -47,6 +47,13 @@ class OnboardingPathsTest {
                 OnboardingPaths.ID,
                 ONE_JOB_CHANGE + ", {\"job_change\": \"crafter/stick\"}"
         );
+        QuestPath noMinerBatch = QuestPathParser.parse(new Gson().fromJson(
+                """
+                {"id": "%s", "batches": [
+                  {"id": "gate", "quests": [{"room": "questown:farm"}]}]}"""
+                        .formatted(OnboardingPaths.ID),
+                JsonObject.class
+        ));
         return Stream.of(
                 Arguments.of("the shipped file is kept",
                         List.of(shipped), Optional.of(shipped)),
@@ -58,7 +65,9 @@ class OnboardingPathsTest {
                 Arguments.of("a miner batch with no job change names no job",
                         List.of(noJobChange), Optional.empty()),
                 Arguments.of("a miner batch with two job changes names two",
-                        List.of(twoJobChanges), Optional.empty())
+                        List.of(twoJobChanges), Optional.empty()),
+                Arguments.of("a file with no miner batch names no miner job",
+                        List.of(noMinerBatch), Optional.empty())
         );
     }
 
@@ -72,5 +81,25 @@ class OnboardingPathsTest {
         OnboardingPaths.index(ImmutableList.copyOf(files));
 
         Assertions.assertEquals(expected, OnboardingPaths.path(), why);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(delimiter = '|', value = {
+            "an onboarding tag names its batch | questown:onboarding/gate"
+                    + " | gate",
+            "a curated path's tag is not onboarding"
+                    + " | questown:outfitter/start |",
+            "a bare batch id is no tag | gate |"
+    })
+    void batchIdIn_readsTheBatchOnlyFromAnOnboardingTag(
+            String why,
+            String tag,
+            String expected
+    ) {
+        Assertions.assertEquals(
+                Optional.ofNullable(expected),
+                OnboardingPaths.batchIdIn(tag),
+                why
+        );
     }
 }

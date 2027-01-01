@@ -16,6 +16,15 @@ public final class OnboardingPaths {
 
     public static final String ID = "questown:onboarding";
 
+    public static final String CAMPFIRE_BATCH = "campfire";
+    public static final String GATE_BATCH = "gate";
+    public static final String EMPTY_ROOM_BATCH = "empty_room";
+    public static final String BASICS_BATCH = "basics";
+    public static final String FIRST_WORK_REQUEST_BATCH = "first_work_request";
+    public static final String HUNTER_GATHERER_BATCH = "hunter_gatherer";
+    public static final String BEDROOM_BATCH = "bedroom";
+    public static final String COOK_BATCH = "cook";
+    public static final String COOK_FOLLOW_UP_BATCH = "cook_follow_up";
     /** The batch whose one job change names the miner beat's job. */
     public static final String MINER_BATCH = "miner";
 
@@ -41,7 +50,7 @@ public final class OnboardingPaths {
         return QuestPath.tag(ID, batchId);
     }
 
-    /** The onboarding batch id {@code tag} names, if it is an onboarding tag. */
+    /** The onboarding batch id {@code tag} names, if it is one's tag. */
     public static Optional<String> batchIdIn(String tag) {
         String prefix = QuestPath.tag(ID, "");
         if (!tag.startsWith(prefix)) {
@@ -107,7 +116,6 @@ public final class OnboardingPaths {
         }
     }
 
-    /** Onboarding stops at the miner beat when the file did not load. */
     private static void logMissing() {
         QT.QUESTS_LOGGER.error(
                 "Onboarding file {} did not load from questown_onboarding"

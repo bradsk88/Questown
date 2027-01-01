@@ -1,9 +1,11 @@
 package ca.bradj.questown.town.entity;
 
+import ca.bradj.questown.QT;
 import ca.bradj.questown.core.init.TagsInit;
 import ca.bradj.questown.jobs.JobID;
 import ca.bradj.questown.town.quests.MCQuest;
 import ca.bradj.questown.town.quests.MCQuestBatch;
+import ca.bradj.questown.town.quests.MCQuestBatches;
 import ca.bradj.questown.town.quests.Quest;
 import ca.bradj.questown.town.quests.paths.OnboardingPaths;
 import ca.bradj.questown.town.quests.paths.QuestPath;
@@ -17,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 /**
@@ -26,22 +29,48 @@ import java.util.function.Predicate;
  */
 final class LegacyOnboarding {
 
-    static final String CAMPFIRE = "campfire";
-    static final String GATE = "gate";
-    static final String EMPTY_ROOM = "empty_room";
-    static final String BASICS = "basics";
-    static final String FIRST_WORK_REQUEST = "first_work_request";
-    static final String HUNTER_GATHERER = "hunter_gatherer";
-    static final String BEDROOM = "bedroom";
-    static final String COOK = "cook";
-    static final String COOK_FOLLOW_UP = "cook_follow_up";
-    static final String MINER = OnboardingPaths.MINER_BATCH;
-
     private static final Set<ResourceLocation> NEWCOMER_ROOMS = Set.of(
             SpecialQuests.BEDROOM, SpecialQuests.EMPTY_ROOM
     );
 
     private LegacyOnboarding() {
+    }
+
+    /**
+     * Tags each beat found in {@code batches}: a done beat's batch as it
+     * is; an open one is declined and {@code repost} posts the beat's
+     * batch again, its progress dropped. Returns the beats upstream of a
+     * found one that have no batch, which count as done.
+     */
+    static Set<String> convert(
+            MCQuestBatches batches,
+            Optional<QuestPath> onboarding,
+            Consumer<String> repost
+    ) {
+        Map<String, MCQuestBatch> beats = beatsIn(batches.getAllBatches());
+        beats.forEach((id, batch) -> convertBeat(batches, id, batch, repost));
+        Set<String> skipped = onboarding
+                .map(p -> skippedUpstream(p, beats.keySet()))
+                .orElse(Set.of());
+        QT.QUESTS_LOGGER.info(
+                "Converted saved onboarding: beats {}, counted done {}",
+                beats.keySet(), skipped
+        );
+        return skipped;
+    }
+
+    private static void convertBeat(
+            MCQuestBatches batches,
+            String batchId,
+            MCQuestBatch batch,
+            Consumer<String> repost
+    ) {
+        if (batch.getAll().stream().allMatch(Quest::isComplete)) {
+            OnboardingBeatBatches.tag(batch, batchId);
+            return;
+        }
+        batches.decline(batch);
+        repost.accept(batchId);
     }
 
     /**
@@ -58,7 +87,8 @@ final class LegacyOnboarding {
             }
             Optional<String> beat = beatOf(b, afterHunterGatherer);
             beat.ifPresent(id -> beats.putIfAbsent(id, b));
-            afterHunterGatherer |= beat.filter(HUNTER_GATHERER::equals)
+            afterHunterGatherer |= beat
+                    .filter(OnboardingPaths.HUNTER_GATHERER_BATCH::equals)
                     .isPresent();
         }
         return beats;
@@ -113,22 +143,28 @@ final class LegacyOnboarding {
                 .findFirst();
     }
 
-    /** The key-quest checks, most specific first: a hunter batch can also ask for a bedroom. */
+    /**
+     * The key-quest checks, most specific first: a hunter batch can also
+     * ask for a bedroom.
+     */
     private static Optional<String> untaggedBeat(
             MCQuestBatch batch,
             boolean afterHunterGatherer
     ) {
         if (holds(batch, q -> isLoot(q, rawFood()))) {
-            return Optional.of(HUNTER_GATHERER);
+            return Optional.of(OnboardingPaths.HUNTER_GATHERER_BATCH);
         }
         if (holds(batch, q -> q.isOnboarding() && isLoot(q, cookedFood()))) {
-            return Optional.of(COOK_FOLLOW_UP);
+            return Optional.of(OnboardingPaths.COOK_FOLLOW_UP_BATCH);
         }
         if (holds(batch, q -> isOnboardingJobChangeOn(q, "cook"))) {
-            return Optional.of(COOK);
+            return Optional.of(OnboardingPaths.COOK_BATCH);
         }
         if (holds(batch, q -> isOnboardingJobChangeOn(q, "miner"))) {
-            return Optional.of(MINER);
+            return Optional.of(OnboardingPaths.MINER_BATCH);
+        }
+        if (holds(batch, LegacyOnboarding::isFirstWorkRequest)) {
+            return Optional.of(OnboardingPaths.FIRST_WORK_REQUEST_BATCH);
         }
         return roomBeat(batch, afterHunterGatherer);
     }
@@ -137,30 +173,30 @@ final class LegacyOnboarding {
             MCQuestBatch batch,
             boolean afterHunterGatherer
     ) {
-        if (holds(batch, q -> q.getType() == Quest.QuestType.FIRST_WORK_REQUEST)) {
-            return Optional.of(FIRST_WORK_REQUEST);
-        }
         if (holds(batch, q -> wants(q, SpecialQuests.JOB_BOARD))) {
-            return Optional.of(BASICS);
+            return Optional.of(OnboardingPaths.BASICS_BATCH);
         }
         if (holds(batch, q -> wants(q, SpecialQuests.TOWN_GATE))) {
-            return Optional.of(GATE);
+            return Optional.of(OnboardingPaths.GATE_BATCH);
         }
         if (holds(batch, q -> wants(q, SpecialQuests.CAMPFIRE))) {
-            return Optional.of(CAMPFIRE);
+            return Optional.of(OnboardingPaths.CAMPFIRE_BATCH);
         }
-        if (afterHunterGatherer && isNewcomerRoomsBatch(batch)) {
-            return Optional.of(BEDROOM);
+        if (afterHunterGatherer && isBedroomBeatBatch(batch)) {
+            return Optional.of(OnboardingPaths.BEDROOM_BATCH);
         }
         if (!afterHunterGatherer && holds(batch, q -> q.isOnboarding()
                 && wants(q, SpecialQuests.EMPTY_ROOM))) {
-            return Optional.of(EMPTY_ROOM);
+            return Optional.of(OnboardingPaths.EMPTY_ROOM_BATCH);
         }
         return Optional.empty();
     }
 
-    /** The bedroom beat; an empty-room batch in older worlds. An arrival's bedroom batch is not onboarding. */
-    private static boolean isNewcomerRoomsBatch(MCQuestBatch batch) {
+    /**
+     * Older worlds' bedroom beat asked for an empty room. An arrival's
+     * bedroom batch is not onboarding.
+     */
+    private static boolean isBedroomBeatBatch(MCQuestBatch batch) {
         return !batch.getAll().isEmpty() && batch.getAll().stream()
                 .allMatch(q -> q.isOnboarding()
                         && NEWCOMER_ROOMS.contains(q.getWantedId()));
@@ -168,6 +204,10 @@ final class LegacyOnboarding {
 
     private static boolean holds(MCQuestBatch batch, Predicate<MCQuest> key) {
         return batch.getAll().stream().anyMatch(key);
+    }
+
+    private static boolean isFirstWorkRequest(MCQuest quest) {
+        return quest.getType() == Quest.QuestType.FIRST_WORK_REQUEST;
     }
 
     private static boolean wants(MCQuest quest, ResourceLocation id) {

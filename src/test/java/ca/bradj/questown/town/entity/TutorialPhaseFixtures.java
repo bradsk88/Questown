@@ -154,4 +154,18 @@ final class TutorialPhaseFixtures {
 
         return quests;
     }
+
+    /** A town through the miner beat, as a save from before the tags. */
+    static TownQuests questsSavedBeforeTheTags() {
+        TownQuests town = questsWithTwoJobChangesDone();
+        town.questBatches.getAll().forEach(q -> q.setPathBatch(null));
+        return town;
+    }
+
+    static MCQuestBatch batchOf(MCQuest quest) {
+        MCQuestBatch.Inputs inputs =
+                new MCQuestBatch.Inputs(quest.getBatchUUID(), null);
+        inputs.addNewQuest(quest);
+        return inputs.withRewardUponCompletion(new NoOpReward());
+    }
 }

@@ -52,7 +52,6 @@ final class PathJson {
         return json.has(key) && booleanAt(json, key);
     }
 
-    /** True when {@code key} is absent: it names a default that is on. */
     static boolean trueUnlessFalse(JsonObject json, String key) {
         return !json.has(key) || booleanAt(json, key);
     }
