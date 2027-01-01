@@ -14,14 +14,10 @@ public class PostFirstWorkRequestQuestReward extends MCReward {
 
     public static final String ID = "post_first_work_request_quest";
 
-    private final TownInterface town;
-
     public PostFirstWorkRequestQuestReward(
-            RewardType<? extends MCReward> rType,
-            @NotNull TownInterface entity
+            RewardType<? extends MCReward> rType
     ) {
         super(rType);
-        this.town = entity;
     }
 
     /**
@@ -31,8 +27,8 @@ public class PostFirstWorkRequestQuestReward extends MCReward {
     @Override
     protected @NotNull RewardApplier getApplier() {
         return () -> QT.QUESTS_LOGGER.debug(
-                "Saved first-work-request reward applied; the onboarding"
-                        + " file posts that beat"
+                "Saved first-work-request reward applied;"
+                        + " the onboarding file posts that beat"
         );
     }
 
@@ -55,7 +51,7 @@ public class PostFirstWorkRequestQuestReward extends MCReward {
 
     @Override
     public String toString() {
-        return "PostFirstWorkRequestQuestReward{town=" + town + '}';
+        return "PostFirstWorkRequestQuestReward{}";
     }
 
     @Override

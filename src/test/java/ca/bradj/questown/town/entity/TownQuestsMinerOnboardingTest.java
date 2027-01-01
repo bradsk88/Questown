@@ -17,15 +17,18 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 import static ca.bradj.questown.town.entity.TutorialPhaseFixtures.facts;
 import static ca.bradj.questown.town.entity.TutorialPhaseFixtures.questsBeforeTheMinerBeat;
+import static ca.bradj.questown.town.entity.TutorialPhaseFixtures.questsOfBeat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** The miner beat, the onboarding file's last batch, as the engine posts it after the cook. */
+/**
+ * The miner beat, the onboarding file's last batch, as the engine posts it
+ * after the cook.
+ */
 class TownQuestsMinerOnboardingTest {
 
     private static final ResourceLocation MINE_ROOM = new ResourceLocation("block_room/block.questown.mineshaft");
@@ -38,16 +41,19 @@ class TownQuestsMinerOnboardingTest {
         Bootstrap.bootStrap();
     }
 
-    /** A third villager: the miner beat posts through {@code view}. */
+    /**
+     * A view with three villagers, a cook and the mineshaft as the miner's
+     * room: the facts the miner beat's {@code when} needs.
+     */
     private static TestTutorialTownView minerView(TownQuests quests) {
-        return facts(quests, 3).villagerRoots("cook").roomForJob(MINE_ROOM).build();
+        return facts(quests, 3)
+                .villagerRoots("cook")
+                .roomForJob(MINE_ROOM)
+                .build();
     }
 
     private static List<MCQuest> minerQuests(TownQuests quests) {
-        Optional<String> tag = Optional.of(OnboardingPaths.batchTag(OnboardingPaths.MINER_BATCH));
-        return quests.questBatches.getAll().stream()
-                .filter(q -> q.pathBatch().equals(tag))
-                .toList();
+        return questsOfBeat(quests, OnboardingPaths.MINER_BATCH);
     }
 
     private static List<MCQuest> postedMinerQuests() {
@@ -60,7 +66,9 @@ class TownQuestsMinerOnboardingTest {
     void theMinerBeat_waitsForAThirdVillager() {
         TownQuests quests = questsBeforeTheMinerBeat();
 
-        quests.postOnboardingBatchesIfDue(facts(quests, 2).villagerRoots("cook").build());
+        quests.postOnboardingBatchesIfDue(
+                facts(quests, 2).villagerRoots("cook").build()
+        );
 
         assertEquals(List.of(), minerQuests(quests));
     }
@@ -144,7 +152,8 @@ class TownQuestsMinerOnboardingTest {
     void aTownAsksForOneSchool_notOnePerJobChange() {
         TownQuests quests = questsBeforeTheMinerBeat();
         QuestPath onboarding = OnboardingFilesOnDisk.onboarding().orElseThrow();
-        QuestPath.Batch miner = OnboardingFilesOnDisk.batch(OnboardingPaths.MINER_BATCH);
+        QuestPath.Batch miner =
+                OnboardingFilesOnDisk.batch(OnboardingPaths.MINER_BATCH);
 
         quests.postOnboardingBatch(minerView(quests), onboarding, miner);
         quests.postOnboardingBatch(minerView(quests), onboarding, miner);

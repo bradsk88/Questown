@@ -9,27 +9,27 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
 
-/** Once posted the basics batch (job board and storeroom); kept so saved towns load. */
+/**
+ * Once posted the basics batch (job board and storeroom); kept so saved
+ * towns load.
+ */
 public class AddBasicsBatchReward extends MCReward {
 
     public static final String ID = "add_basics_batch";
 
-    private final TownInterface town;
-
-    public AddBasicsBatchReward(
-            RewardType<? extends MCReward> rType,
-            @NotNull TownInterface entity
-    ) {
+    public AddBasicsBatchReward(RewardType<? extends MCReward> rType) {
         super(rType);
-        this.town = entity;
     }
 
-    /** The onboarding file posts the basics beat, so a saved reward does nothing. */
+    /**
+     * The onboarding file posts the basics beat, so a saved reward does
+     * nothing.
+     */
     @Override
     protected @NotNull RewardApplier getApplier() {
         return () -> QT.QUESTS_LOGGER.debug(
-                "Saved basics reward applied; the onboarding file posts"
-                        + " that beat"
+                "Saved basics reward applied;"
+                        + " the onboarding file posts that beat"
         );
     }
 
@@ -52,7 +52,7 @@ public class AddBasicsBatchReward extends MCReward {
 
     @Override
     public String toString() {
-        return "AddBasicsBatchReward{town=" + town + '}';
+        return "AddBasicsBatchReward{}";
     }
 
     @Override

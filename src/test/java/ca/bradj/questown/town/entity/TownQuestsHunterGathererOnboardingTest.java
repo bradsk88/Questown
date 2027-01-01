@@ -10,12 +10,14 @@ import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.List;
-import java.util.Optional;
 
 import static ca.bradj.questown.town.entity.TutorialPhaseFixtures.completeBasics;
 import static ca.bradj.questown.town.entity.TutorialPhaseFixtures.facts;
+import static ca.bradj.questown.town.entity.TutorialPhaseFixtures.questsOfBeat;
 import static ca.bradj.questown.town.entity.TutorialPhaseFixtures.questsWithDayOneBatches;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -30,18 +32,19 @@ class TownQuestsHunterGathererOnboardingTest {
         Bootstrap.bootStrap();
     }
 
-    /** The hunter-gatherer batch's quests, posted with {@code bedsShort} beds short. */
-    private static List<MCQuest> hunterGatherer(TownQuests quests, int bedsShort) {
+    /**
+     * The hunter-gatherer batch's quests, posted with {@code bedsShort} beds
+     * short.
+     */
+    private static List<MCQuest> hunterGatherer(
+            TownQuests quests,
+            int bedsShort
+    ) {
         completeBasics(quests);
         quests.postOnboardingBatchesIfDue(
                 facts(quests, 1).bedroomQuestsNeeded(bedsShort).build()
         );
-        Optional<String> tag = Optional.of(
-                OnboardingPaths.batchTag(OnboardingPaths.HUNTER_GATHERER_BATCH)
-        );
-        return quests.questBatches.getAll().stream()
-                .filter(q -> q.pathBatch().equals(tag))
-                .toList();
+        return questsOfBeat(quests, OnboardingPaths.HUNTER_GATHERER_BATCH);
     }
 
     @Test
@@ -62,24 +65,34 @@ class TownQuestsHunterGathererOnboardingTest {
 
     @Test
     void bedroomQuest_usesTheStandardRoomTooltip() {
-        MCQuest bedroomQuest = hunterGatherer(questsWithDayOneBatches(), 1).stream()
+        List<MCQuest> batch = hunterGatherer(questsWithDayOneBatches(), 1);
+
+        MCQuest bedroomQuest = batch.stream()
                 .filter(q -> SpecialQuests.BEDROOM.equals(q.getWantedId()))
                 .findFirst()
                 .orElseThrow();
 
-        assertNull(bedroomQuest.getFlavorText(), "the bedroom quest must not override the room tooltip");
+        assertNull(
+                bedroomQuest.getFlavorText(),
+                "the bedroom quest must not override the room tooltip"
+        );
     }
 
-    @Test
-    void hunterGathererBatch_carriesABedroom_whenTheTownLacksABed() {
-        assertTrue(hunterGatherer(questsWithDayOneBatches(), 1).stream()
-                .anyMatch(q -> SpecialQuests.BEDROOM.equals(q.getWantedId())));
-    }
+    @ParameterizedTest(name = "{0} beds short: {2}")
+    @CsvSource({
+            "1, true, the town lacks a bed",
+            "0, false, villager 1's arrival already posted its bedroom quest"
+    })
+    void hunterGathererBatch_carriesABedroom_onlyWhenNoOpenQuestAsksForIt(
+            int bedsShort,
+            boolean expectsBedroom,
+            String reason
+    ) {
+        TownQuests quests = questsWithDayOneBatches();
+        List<MCQuest> batch = hunterGatherer(quests, bedsShort);
 
-    @Test
-    void hunterGathererBatch_skipsTheBedroom_whenAnOpenQuestAlreadyAsksForIt() {
-        // Villager 1's arrival already posted its bedroom quest.
-        assertTrue(hunterGatherer(questsWithDayOneBatches(), 0).stream()
-                .noneMatch(q -> SpecialQuests.BEDROOM.equals(q.getWantedId())));
+        boolean hasBedroom = batch.stream()
+                .anyMatch(q -> SpecialQuests.BEDROOM.equals(q.getWantedId()));
+        assertEquals(expectsBedroom, hasBedroom, reason);
     }
 }

@@ -36,7 +36,7 @@ class TownQuestsBoardBubbleTest {
     }
 
     @Test
-    void withNoOnboardingFile_theBubbleNeverEndsByQuest() {
+    void withNoOnboardingFile_theBubbleNeverEndsByQuest_sinceNoStepEndsIt() {
         assertFalse(new TownQuests().boardBubbleEnded());
     }
 }

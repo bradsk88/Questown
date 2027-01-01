@@ -95,7 +95,6 @@ public class TownFlagInitializationImpl implements TownFlagInitialization {
             }
         }
         t.put("stacks", stacks);
-        t.putBoolean("tutorial_bop_granted", flag.tutorialBopGranted);
         t.putInt("completed_procedural_batches", flag.completedProceduralBatches);
         flag.quests.saveOnboarding(t);
         flag.pathsComingSoon.save(t);
@@ -117,9 +116,6 @@ public class TownFlagInitializationImpl implements TownFlagInitialization {
             for (int i = 0; i < count; i++) {
                 flag.bopStacks.add(new ItemStack(ItemsInit.BLOCK_OF_PROGRESS.get()));
             }
-        }
-        if (tag.contains("tutorial_bop_granted")) {
-            flag.tutorialBopGranted = tag.getBoolean("tutorial_bop_granted");
         }
         if (tag.contains("completed_procedural_batches")) {
             flag.completedProceduralBatches = tag.getInt("completed_procedural_batches");

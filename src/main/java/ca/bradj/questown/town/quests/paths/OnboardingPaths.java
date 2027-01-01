@@ -99,9 +99,9 @@ public final class OnboardingPaths {
     private static void logMissing() {
         QT.QUESTS_LOGGER.error(
                 "Onboarding file {} did not load from questown_onboarding"
-                        + " (it ships with the mod; check data packs and"
-                        + " earlier errors). Towns get no onboarding"
-                        + " quests.",
+                        + " (it ships with the mod;"
+                        + " check data packs and earlier errors)."
+                        + " Towns get no onboarding quests.",
                 ID
         );
     }

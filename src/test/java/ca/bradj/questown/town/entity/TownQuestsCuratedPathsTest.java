@@ -64,7 +64,9 @@ class TownQuestsCuratedPathsTest {
         JobID minerJob = OnboardingFilesOnDisk.onboardingMinerJob();
         MCQuest miner = MCQuest.jobChange(batchUUID, null, minerJob);
         miner.setOnboarding(true);
-        miner.setPathBatch(OnboardingPaths.batchTag(OnboardingPaths.MINER_BATCH));
+        miner.setPathBatch(
+                OnboardingPaths.batchTag(OnboardingPaths.MINER_BATCH)
+        );
         inputs.addNewQuest(miner);
         quests.questBatches.add(inputs.withRewardUponCompletion(new NoOpReward()));
         if (minerDone) {
@@ -316,7 +318,9 @@ class TownQuestsCuratedPathsTest {
         quests.postPathBatchesIfDue(view());
 
         assertTrue(quests.questBatches.getAll().stream()
-                .filter(q -> q.pathBatch().flatMap(UNFLAGGED::batchIdIn).isPresent())
+                .filter(q -> q.pathBatch()
+                        .flatMap(UNFLAGGED::batchIdIn)
+                        .isPresent())
                 .noneMatch(MCQuest::isOnboarding));
     }
 

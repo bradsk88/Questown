@@ -38,9 +38,6 @@ final class TutorialPhaseFixtures {
     private TutorialPhaseFixtures() {
     }
 
-    /** The job the onboarding file's cook batch changes a villager to. */
-    static final JobID COOK_JOB = new JobID("cook", "extract");
-
     static TownQuests newTownQuests() {
         return listenedTo(OnboardingFilesOnDisk.townQuests());
     }
@@ -84,7 +81,9 @@ final class TutorialPhaseFixtures {
     }
 
     static void completeBasics(TownQuests quests) {
-        complete(quests, SpecialQuests.JOB_BOARD, SpecialQuests.STORE_ROOM_SMALL);
+        complete(
+                quests, SpecialQuests.JOB_BOARD, SpecialQuests.STORE_ROOM_SMALL
+        );
     }
 
     static void complete(TownQuests quests, ResourceLocation... wanted) {
@@ -93,15 +92,23 @@ final class TutorialPhaseFixtures {
         }
     }
 
+    /** The quests of the batch the engine posted for a beat. */
+    static List<MCQuest> questsOfBeat(TownQuests quests, String batchId) {
+        Optional<String> tag = Optional.of(OnboardingPaths.batchTag(batchId));
+        return quests.questBatches.getAll().stream()
+                .filter(q -> q.pathBatch().equals(tag))
+                .toList();
+    }
+
     /** Completes every quest of the batch the engine posted for a beat. */
     static void completeBeat(TownQuests quests, String batchId) {
-        String tag = OnboardingPaths.batchTag(batchId);
+        Optional<String> tag = Optional.of(OnboardingPaths.batchTag(batchId));
         for (MCQuestBatch batch : quests.questBatches.getAllBatches()) {
-            for (MCQuest q : List.copyOf(batch.getAll())) {
-                if (q.pathBatch().equals(Optional.of(tag))) {
-                    batch.markRecipeAsComplete(null, q.getWantedId());
-                }
-            }
+            List.copyOf(batch.getAll()).stream()
+                    .filter(q -> q.pathBatch().equals(tag))
+                    .forEach(q -> batch.markRecipeAsComplete(
+                            null, q.getWantedId()
+                    ));
         }
     }
 
@@ -183,8 +190,8 @@ final class TutorialPhaseFixtures {
     }
 
     /**
-     * A town through the miner beat, as a save from before the tags: the
-     * Java-era beats, untagged, with no empty-room, first-work-request or
+     * A town through the miner beat, as a save from before the tags: its
+     * beat batches untagged, with no empty-room, first-work-request or
      * cook follow-up beat, and the cook batch still open.
      */
     static TownQuests questsSavedBeforeTheTags() {
@@ -197,28 +204,45 @@ final class TutorialPhaseFixtures {
         TownQuests town = listenedTo(new TownQuests(onboardingFile));
         town.questBatches.add(savedBatch(false, done(SpecialQuests.CAMPFIRE)));
         town.questBatches.add(savedBatch(true, done(SpecialQuests.TOWN_GATE)));
-        town.questBatches.add(savedBatch(true,
+        town.questBatches.add(savedBasicsBatch());
+        town.questBatches.add(savedHunterGathererBatch());
+        town.questBatches.add(savedBatch(true, done(SpecialQuests.BEDROOM)));
+        town.questBatches.add(savedCookBatchWithTheKitchenOpen());
+        town.questBatches.add(savedMinerBatch());
+        return town;
+    }
+
+    private static MCQuestBatch savedBasicsBatch() {
+        return savedBatch(true,
                 done(SpecialQuests.JOB_BOARD),
-                done(SpecialQuests.STORE_ROOM_SMALL)));
-        town.questBatches.add(savedBatch(true,
-                doneQuest(MCQuest.loot(null, null,
-                        TagsInit.Items.VILLAGER_SIMPLE_FURNACE_FOOD_RAW.location(), 1)),
+                done(SpecialQuests.STORE_ROOM_SMALL));
+    }
+
+    private static MCQuestBatch savedHunterGathererBatch() {
+        ResourceLocation rawFood =
+                TagsInit.Items.VILLAGER_SIMPLE_FURNACE_FOOD_RAW.location();
+        return savedBatch(true,
+                doneQuest(MCQuest.loot(null, null, rawFood, 1)),
                 doneQuest(MCQuest.item(null, null,
                         Compat.getItemId(Items.STONE_SWORD), 4)),
                 doneQuest(MCQuest.jobChange(null, null,
-                        new JobID("hunter", "sword")))));
-        town.questBatches.add(savedBatch(true, done(SpecialQuests.BEDROOM)));
-        town.questBatches.add(savedBatch(true,
+                        new JobID("hunter", "sword"))));
+    }
+
+    private static MCQuestBatch savedCookBatchWithTheKitchenOpen() {
+        return savedBatch(true,
                 doneQuest(MCQuest.jobChange(null, null,
-                        COOK_JOB)),
+                        OnboardingFilesOnDisk.onboardingCookJob())),
                 MCQuest.standalone(null, null,
-                        new ResourceLocation("questown", "kitchen_small"))));
-        town.questBatches.add(savedBatch(true,
+                        new ResourceLocation("questown", "kitchen_small")));
+    }
+
+    private static MCQuestBatch savedMinerBatch() {
+        return savedBatch(true,
                 doneQuest(MCQuest.jobChange(null, null,
                         new JobID("miner", "coal"))),
                 doneQuest(MCQuest.item(null, null,
-                        Compat.getItemId(Items.WOODEN_PICKAXE), 4))));
-        return town;
+                        Compat.getItemId(Items.WOODEN_PICKAXE), 4)));
     }
 
     private static MCQuest done(ResourceLocation room) {

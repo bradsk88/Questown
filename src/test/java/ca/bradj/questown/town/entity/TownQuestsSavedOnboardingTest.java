@@ -149,7 +149,9 @@ class TownQuestsSavedOnboardingTest {
     void aNewFlag_needsNoConversion_sinceItPostsTaggedBeats() {
         TownQuests town = OnboardingFilesOnDisk.townQuests();
 
-        TownQuests.setUpQuestsForNewlyPlacedFlag(null, town);
+        TownQuests.setUpQuestsForNewlyPlacedFlag(
+                TutorialPhaseFixtures.facts(town, 0).build(), town
+        );
 
         assertFalse(savedOnboarding(town).needsConversion());
     }

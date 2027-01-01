@@ -298,8 +298,9 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
 
     /**
      * The job board's "no requests" bubble only teaches the board: once a player has posted a request
-     * it never returns, even when the board empties. The onboarding quest that ends the bubble counts, for
-     * towns saved before the player's posts were recorded.
+     * it never returns, even when the board empties. The onboarding quest
+     * that ends the bubble counts, for towns saved before the player's posts
+     * were recorded.
      */
     private boolean showsNoRequestsBubble() {
         return workHandle.getRequestedResults().isEmpty()
@@ -339,7 +340,6 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
 
     // Deposited Blocks of Progress, oldest first, each keeping the job that earned it.
     final NonNullList<ItemStack> bopStacks = NonNullList.create();
-    boolean tutorialBopGranted = false;
     int completedProceduralBatches = 0;
     final PathsComingSoonNotice pathsComingSoon = new PathsComingSoonNotice();
     final FlagNotificationList notificationList =
@@ -901,7 +901,10 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
         this.messages.broadcastTutorialToast(titleKey, descriptionKey);
     }
 
-    /** Shows "Your camp is ready" each night of the onboarding's camp nights, to each player who hasn't campfire-slept yet. */
+    /**
+     * Shows "Your camp is ready" each night of the onboarding's camp nights,
+     * to each player who hasn't campfire-slept yet.
+     */
     public void showCampReadyToastIfDue() {
         if (!(level instanceof ServerLevel sl)) {
             return;
@@ -982,7 +985,10 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
     }
 
     void setUpQuestsForNewlyPlacedFlag() {
-        TownQuests.setUpQuestsForNewlyPlacedFlag(this, quests);
+        TownQuests.setUpQuestsForNewlyPlacedFlag(
+                TownFlagTutorialAdapter.from(this, quests.questBatches),
+                quests
+        );
         this.isInitializedQuests = true;
         setChanged();
     }

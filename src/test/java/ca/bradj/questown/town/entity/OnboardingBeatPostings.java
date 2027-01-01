@@ -65,7 +65,7 @@ final class OnboardingBeatPostings {
         postDue(town, view(town, 1, bedsShort), postings);
         completeBeat(town, OnboardingPaths.BEDROOM_BATCH);
         postDue(town, view(town, 2, bedsShort), postings);
-        complete(town, JobID.toRL(TutorialPhaseFixtures.COOK_JOB));
+        complete(town, JobID.toRL(OnboardingFilesOnDisk.onboardingCookJob()));
         postDue(town, view(town, 2, bedsShort), postings);
         completeBeat(town, OnboardingPaths.COOK_FOLLOW_UP_BATCH);
         postDue(town, view(town, 3, bedsShort), postings);

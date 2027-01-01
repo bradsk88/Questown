@@ -26,7 +26,9 @@ class TownQuestsGateFlavorTest {
     void newlyPlacedFlag_gateFlavorIsOneSentence_becauseItReplacesTypeText() {
         TownQuests quests = OnboardingFilesOnDisk.townQuests();
 
-        TownQuests.setUpQuestsForNewlyPlacedFlag(null, quests);
+        TownQuests.setUpQuestsForNewlyPlacedFlag(
+                TutorialPhaseFixtures.facts(quests, 0).build(), quests
+        );
 
         MCQuest gate = quests.questBatches.getAll().stream()
                 .filter(q -> SpecialQuests.TOWN_GATE.equals(q.getWantedId()))

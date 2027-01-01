@@ -21,10 +21,9 @@ import static ca.bradj.questown.town.entity.OnboardingBeatPostings.walk;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * Each onboarding beat, as the engine posts it, matches the golden file
- * recorded from the batch the Java builder posted for that beat: the same
- * quests in the same order, the same reward, and the same effects as it
- * posts.
+ * Each onboarding beat, as the engine posts it, matches its golden file
+ * under {@code onboarding_golden}: the same quests in the same order, the
+ * same reward, and the same effects as it posts.
  */
 class OnboardingFileGoldenTest {
 
@@ -32,7 +31,10 @@ class OnboardingFileGoldenTest {
             "src", "test", "resources", "onboarding_golden"
     );
 
-    /** The beats before the hunter-gatherer post the same either way. */
+    /**
+     * The beats before the hunter-gatherer post the same whether beds are
+     * short or not, so they have one golden file each.
+     */
     private static final Set<String> BEDS_BLIND = Set.of(
             "campfire", "gate", "empty_room", "basics", "first_work_request"
     );
@@ -55,7 +57,9 @@ class OnboardingFileGoldenTest {
             String beds
     ) {
         return postings.entrySet().stream()
-                .map(e -> Arguments.of(goldenName(e.getKey(), beds), e.getValue()));
+                .map(e -> Arguments.of(
+                        goldenName(e.getKey(), beds), e.getValue()
+                ));
     }
 
     private static String goldenName(String batchId, String beds) {

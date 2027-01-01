@@ -14,22 +14,19 @@ public class AddEmptyRoomBatchReward extends MCReward {
 
     public static final String ID = "add_empty_room_batch";
 
-    private final TownInterface town;
-
-    public AddEmptyRoomBatchReward(
-            RewardType<? extends MCReward> rType,
-            @NotNull TownInterface entity
-    ) {
+    public AddEmptyRoomBatchReward(RewardType<? extends MCReward> rType) {
         super(rType);
-        this.town = entity;
     }
 
-    /** The onboarding file posts the empty-room beat, so a saved reward does nothing. */
+    /**
+     * The onboarding file posts the empty-room beat, so a saved reward does
+     * nothing.
+     */
     @Override
     protected @NotNull RewardApplier getApplier() {
         return () -> QT.QUESTS_LOGGER.debug(
-                "Saved empty-room reward applied; the onboarding file posts"
-                        + " that beat"
+                "Saved empty-room reward applied;"
+                        + " the onboarding file posts that beat"
         );
     }
 
@@ -52,7 +49,7 @@ public class AddEmptyRoomBatchReward extends MCReward {
 
     @Override
     public String toString() {
-        return "AddEmptyRoomBatchReward{town=" + town + '}';
+        return "AddEmptyRoomBatchReward{}";
     }
 
     @Override

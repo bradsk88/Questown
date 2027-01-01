@@ -282,7 +282,7 @@ class PathBatchesTest {
             boolean expected
     ) {
         assertEquals(expected, PathBatches.isDone(
-                TestTutorialTownView.builder().build(),
+                TestTutorialTownView.builder().build()::getRoomForJob,
                 List.of(quest),
                 ref
         ), reason);

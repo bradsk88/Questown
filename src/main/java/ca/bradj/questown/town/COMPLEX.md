@@ -208,10 +208,10 @@ flowchart LR
   done and whose `when` holds, with its `on_post` and, unless the batch
   turns it off or has a message, the new-quests notice. A town with no
   onboarding batch posted (one from before onboarding) gets none.
-  `OnboardingFileGoldenTest` holds each posting equal to the golden file
-  recorded from the Java builder that posted it before: quests in order
-  (type, id, count, from, flavor text, onboarding flag, tag), reward, and
-  posting effects.
+  `OnboardingFileGoldenTest` holds each posting equal to its golden file
+  under `src/test/resources/onboarding_golden`: quests in order (type, id,
+  count, from, flavor text, onboarding flag, tag), reward, and posting
+  effects.
 - **No quest request moves onboarding on.** Onboarding rewards give only
   their gifts (a villager, Blocks of Progress, the camp toast); a request
   that arrives before the fork waits in `addTutorialBatches` until
@@ -222,12 +222,13 @@ flowchart LR
   beat). There the curated starters post, and `pastOnboarding()` turns
   true. With no curated path loaded, the Java fallback (top need, crafter,
   supply chain) runs from quest requests after the fork.
-- **The file's flags take over the quest-id readers.** The second
-  villager waits on the quests marked `holds_arrivals` (the raw food);
-  the job board's bubble ends with `ends_board_bubble` (the first work
-  request); the camp-ready toast runs from the campfire batch's done until
-  its `camp_nights_until` batch (the gate) is. A beat counted done at
-  conversion counts as done for each.
+- **The file's flags drive three checks.** `TownQuests.isArrivalGateOpen`:
+  villagers after the first wait on the quests marked `holds_arrivals`
+  (the raw food). `TownQuests.boardBubbleEnded`: the job board's bubble
+  ends with `ends_board_bubble` (the first work request).
+  `TownQuests.campNightsDue`: the camp-ready toast runs from the campfire
+  batch's done until its `camp_nights_until` batch (the gate) is. A beat
+  counted done at conversion counts as done for each.
 - **Onboarding never reaches `QuestPaths.all()`.** Every beat's quests
   carry the tag `questown:onboarding/<batch id>` and get the beat's own
   reward, not `PHASE_PATH_END`. No curated path owns that tag, so

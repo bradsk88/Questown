@@ -11,6 +11,8 @@ import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.function.Predicate;
 
 class TestTutorialTownView implements TutorialTownView {
 
@@ -27,8 +29,8 @@ class TestTutorialTownView implements TutorialTownView {
     private int bedroomQuestsNeeded;
     private java.util.Set<String> villagerRoots;
     private java.util.Set<QuestPath.QuestRef> questsDone;
-    /** The town whose own quests also answer {@link #questDone}. */
-    private TownQuests questsOf;
+    /** Answers {@link #questDone} from a town's own quests too. */
+    private Predicate<QuestPath.QuestRef> doneInTown = ref -> false;
     private int bopGranted;
     private final List<String> messagesSent = new ArrayList<>();
     private final List<TutorialTrigger.Triggers> triggersFired = new ArrayList<>();
@@ -75,9 +77,7 @@ class TestTutorialTownView implements TutorialTownView {
         if (questsDone.contains(ref)) {
             return true;
         }
-        return questsOf != null && PathBatches.isDone(
-                this, questsOf.questBatches.getAll(), ref
-        );
+        return doneInTown.test(ref);
     }
 
     @Override
@@ -166,7 +166,7 @@ class TestTutorialTownView implements TutorialTownView {
         private java.util.Set<String> villagerRoots = java.util.Set.of();
         private java.util.Set<QuestPath.QuestRef> questsDone =
                 java.util.Set.of();
-        private TownQuests questsOf;
+        private Optional<TownQuests> questsOf = Optional.empty();
         private ResourceLocation roomForJob = new ResourceLocation("questown", "farm");
         private boolean realRewards = false;
 
@@ -192,7 +192,7 @@ class TestTutorialTownView implements TutorialTownView {
 
         /** Answers {@code quests_done} from {@code town}'s quests too. */
         Builder questsDoneIn(TownQuests town) {
-            this.questsOf = town;
+            this.questsOf = Optional.of(town);
             return this;
         }
 
@@ -214,7 +214,10 @@ class TestTutorialTownView implements TutorialTownView {
             view.bedroomQuestsNeeded = bedroomQuestsNeeded;
             view.villagerRoots = villagerRoots;
             view.questsDone = questsDone;
-            view.questsOf = questsOf;
+            questsOf.ifPresent(town -> view.doneInTown =
+                    ref -> PathBatches.isDone(
+                            view::getRoomForJob, town.questBatches.getAll(), ref
+                    ));
             view.roomForJob = roomForJob;
             if (realRewards) {
                 view.rewardMaker = TownFlagTutorialAdapter.from(

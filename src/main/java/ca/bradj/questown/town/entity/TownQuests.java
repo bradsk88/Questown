@@ -133,13 +133,11 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
      * campfire and the town gate. The rest of the onboarding posts from
      * the file as each beat comes due.
      */
-    public static void setUpQuestsForNewlyPlacedFlag(
-            @Nullable TownFlagBlockEntity flag,
+    static void setUpQuestsForNewlyPlacedFlag(
+            TutorialTownView view,
             TownQuests quests
     ) {
-        quests.postOnboardingStarters(
-                TownFlagTutorialAdapter.from(flag, quests.questBatches)
-        );
+        quests.postOnboardingStarters(view);
         quests.onboardingSave.markConverted(Set.of());
     }
 
@@ -161,9 +159,11 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
      * Whether the onboarding quest that ends the job board's "no requests"
      * bubble is done. With no onboarding file, it never is.
      */
-    public boolean boardBubbleEnded() {
+    boolean boardBubbleEnded() {
         return onboardingPath.get()
-                .map(p -> flaggedQuestsDone(p, QuestPath.StepFlag.ENDS_BOARD_BUBBLE))
+                .map(p -> flaggedQuestsDone(
+                        p, QuestPath.StepFlag.ENDS_BOARD_BUBBLE
+                ))
                 .orElse(false);
     }
 
@@ -535,7 +535,9 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         );
         retireJobUnlockQuests();
         QuestBackfiller.backfill(this, town, this.town::getUnsafe);
-        postOnboardingBatchesIfDue(TownFlagTutorialAdapter.from(flag, questBatches));
+        postOnboardingBatchesIfDue(
+                TownFlagTutorialAdapter.from(flag, questBatches)
+        );
         postPathBatchesIfDue(TownFlagTutorialAdapter.from(this.town.getUnsafe(), questBatches));
 
         ServerLevel level = town.getServerLevel();
@@ -818,16 +820,16 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
 
     /**
      * Posts each onboarding.json batch that is due: its turn has come by
-     * {@code opens_after} and its {@code when} holds. Runs every tick. A
-     * town with no onboarding batch posted, one that never had
-     * onboarding, gets none.
+     * {@code opens_after} and its {@code when} holds; a batch already
+     * posted is not posted again. A town with no onboarding batch posted,
+     * one that never had onboarding, gets none.
      */
     void postOnboardingBatchesIfDue(TutorialTownView view) {
         onboardingPath.get().ifPresent(path -> {
-            Set<String> posted = onboardingBatchIds(path, false);
+            Set<String> posted = postedOnboardingBatchIds(path);
             if (!posted.isEmpty()) {
                 postDueOnboardingBatches(
-                        view, path, posted, onboardingBatchIds(path, true)
+                        view, path, posted, doneOnboardingBatchIds(path)
                 );
             }
         });
@@ -853,19 +855,31 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
     }
 
     /**
-     * The onboarding batches the town has posted, or only those done. A
-     * beat counted done at conversion is both.
+     * The onboarding batches the town has posted; a beat counted done at
+     * conversion counts as posted.
      */
-    private Set<String> onboardingBatchIds(
-            QuestPath path,
-            boolean completeOnly
-    ) {
-        Set<String> ids = new HashSet<>(pathBatchIds(path, completeOnly));
+    private Set<String> postedOnboardingBatchIds(QuestPath path) {
+        return withSkippedBeats(pathBatchIds(path, false));
+    }
+
+    /**
+     * The onboarding batches the town has done; a beat counted done at
+     * conversion counts as done.
+     */
+    private Set<String> doneOnboardingBatchIds(QuestPath path) {
+        return withSkippedBeats(pathBatchIds(path, true));
+    }
+
+    private Set<String> withSkippedBeats(Set<String> batchIds) {
+        Set<String> ids = new HashSet<>(batchIds);
         ids.addAll(onboardingSave.skipped());
         return ids;
     }
 
-    /** Posts one due onboarding batch with its on_post and notice. */
+    /**
+     * Posts one due onboarding batch with its on_post and, when due, the
+     * new-quests notice.
+     */
     void postOnboardingBatch(
             TutorialTownView view,
             QuestPath path,
@@ -899,29 +913,22 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
             QuestPath.Step step
     ) {
         return PathBatches.isDone(
-                questsView(),
+                ServerJobsRegistry::getRoomForJobId,
                 questBatches.getAll(),
                 new QuestPath.QuestRef(path.id(), batch.id(), step)
         );
-    }
-
-    /** A view of this town for matching quests, with no flag in tests. */
-    private TutorialTownView questsView() {
-        TownFlagBlockEntity flag = town.isInitialized()
-                ? town.getUnsafe() : null;
-        return TownFlagTutorialAdapter.from(flag, questBatches);
     }
 
     /**
      * Whether the camp-ready toast shows tonight: a batch with camp
      * nights is done and the batch it names is not.
      */
-    public boolean campNightsDue() {
+    boolean campNightsDue() {
         return onboardingPath.get().map(this::campNightsDue).orElse(false);
     }
 
     private boolean campNightsDue(QuestPath path) {
-        Set<String> done = onboardingBatchIds(path, true);
+        Set<String> done = doneOnboardingBatchIds(path);
         return path.batches().stream()
                 .filter(b -> done.contains(b.id()))
                 .flatMap(b -> b.campNightsUntil().stream())
@@ -942,7 +949,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
     }
 
     private boolean lastOnboardingBatchDone(QuestPath onboarding) {
-        Set<String> done = onboardingBatchIds(onboarding, true);
+        Set<String> done = doneOnboardingBatchIds(onboarding);
         return onboarding.batches().stream()
                 .filter(onboarding::isLast)
                 .anyMatch(b -> done.contains(b.id()));
@@ -1273,12 +1280,11 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
 
 
 
-    static final String NEW_QUESTS_NOTICE =
-            "New quests are available! Right-click the town flag to see"
-                    + " them.";
-
     private void notifyNewQuests(TutorialTownView view) {
-        view.broadcastMessage(NEW_QUESTS_NOTICE);
+        view.broadcastMessage(
+                "New quests are available!"
+                        + " Right-click the town flag to see them."
+        );
     }
 
     /** Marks a batch's quests as onboarding: they complete on any room that contains the wanted recipe. */
@@ -1551,7 +1557,9 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
             return true;
         }
         return onboardingPath.get()
-                .map(p -> flaggedQuestsDone(p, QuestPath.StepFlag.HOLDS_ARRIVALS))
+                .map(p -> flaggedQuestsDone(
+                        p, QuestPath.StepFlag.HOLDS_ARRIVALS
+                ))
                 .orElse(true);
     }
 

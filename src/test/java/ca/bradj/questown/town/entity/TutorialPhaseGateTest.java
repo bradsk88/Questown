@@ -19,6 +19,8 @@ import net.minecraft.server.Bootstrap;
 import net.minecraft.world.item.Items;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.List;
 import java.util.Optional;
@@ -37,10 +39,14 @@ class TutorialPhaseGateTest {
     }
 
     private static boolean hasCookJobChange(TownQuests quests) {
-        ResourceLocation cookJob = JobID.toRL(TutorialPhaseFixtures.COOK_JOB);
+        return hasJobChange(quests, OnboardingFilesOnDisk.onboardingCookJob());
+    }
+
+    private static boolean hasJobChange(TownQuests quests, JobID job) {
+        ResourceLocation wanted = JobID.toRL(job);
         return quests.questBatches.getAll().stream().anyMatch(q ->
                 q.getType() == Quest.QuestType.JOB_CHANGE
-                        && cookJob.equals(q.getWantedId()));
+                        && wanted.equals(q.getWantedId()));
     }
 
     @Test
@@ -158,10 +164,16 @@ class TutorialPhaseGateTest {
         quests.postOnboardingBatchesIfDue(facts(quests, 2).build());
 
         List<MCQuest> all = quests.questBatches.getAll();
-        assertEquals(1, all.stream().filter(q -> SpecialQuests.BEDROOM.equals(q.getWantedId()) && !q.isComplete()).count(),
+        assertEquals(1, all.stream()
+                        .filter(q -> !q.isComplete())
+                        .filter(q ->
+                                SpecialQuests.BEDROOM.equals(q.getWantedId()))
+                        .count(),
                 "one new, open bedroom quest");
-        assertTrue(all.stream().noneMatch(q ->
-                SpecialQuests.EMPTY_ROOM.equals(q.getWantedId()) && !q.isComplete()));
+        assertTrue(all.stream()
+                .filter(q -> !q.isComplete())
+                .noneMatch(q ->
+                        SpecialQuests.EMPTY_ROOM.equals(q.getWantedId())));
         assertFalse(hasCookJobChange(quests), "the bedroom first");
     }
 
@@ -171,12 +183,18 @@ class TutorialPhaseGateTest {
         TestTutorialTownView view = facts(quests, 2).build();
         quests.postOnboardingBatchesIfDue(view);
         quests.postOnboardingBatchesIfDue(view);
-        assertFalse(hasCookJobChange(quests), "the cook batch waits for the bedroom");
+        assertFalse(
+                hasCookJobChange(quests),
+                "the cook batch waits for the bedroom"
+        );
 
         completeBeat(quests, OnboardingPaths.BEDROOM_BATCH);
         quests.postOnboardingBatchesIfDue(view);
 
-        assertTrue(hasCookJobChange(quests), "the cook batch follows the bedroom");
+        assertTrue(
+                hasCookJobChange(quests),
+                "the cook batch follows the bedroom"
+        );
     }
 
     @Test
@@ -191,7 +209,8 @@ class TutorialPhaseGateTest {
 
         assertTrue(view.getTriggersFired().contains(TutorialTrigger.Triggers.Chapter2));
         assertTrue(view.getMessagesSent().contains(
-                "path_started:" + "questown.path.feeding_the_village" + ":" + Compat.getItemId(Items.COOKED_MUTTON)
+                "path_started:questown.path.feeding_the_village:"
+                        + Compat.getItemId(Items.COOKED_MUTTON)
         ));
     }
 
@@ -369,21 +388,26 @@ class TutorialPhaseGateTest {
                 "the upgrades lesson opens with the batch that carries the first upgrade");
     }
 
-    /** The cook batch posted, its job change done, with villagers on {@code roots}. */
+    /**
+     * The cook batch posted, its job change done, with villagers on
+     * {@code roots}.
+     */
     private static TownQuests questsWithCookUnlocked(
             TestTutorialTownView.Builder facts
     ) {
         TownQuests quests = questsAtPhase2_5();
         TestTutorialTownView view = facts.questsDoneIn(quests).build();
         quests.postOnboardingBatchesIfDue(view);
-        complete(quests, JobID.toRL(TutorialPhaseFixtures.COOK_JOB));
+        complete(quests, JobID.toRL(OnboardingFilesOnDisk.onboardingCookJob()));
         return quests;
     }
 
     @Test
     void cookFollowUp_notPostedBeforeTheCookIsUnlocked() {
         TownQuests quests = questsAtPhase2_5();
-        TestTutorialTownView view = facts(quests, 2).villagerRoots("cook").build();
+        TestTutorialTownView view = facts(quests, 2)
+                .villagerRoots("cook")
+                .build();
         quests.postOnboardingBatchesIfDue(view);
 
         quests.postOnboardingBatchesIfDue(view);
@@ -467,32 +491,34 @@ class TutorialPhaseGateTest {
 
         quests.postOnboardingBatchesIfDue(facts(quests, 3).build());
 
-        // Phase 2.5 waits for the raw food.
-        assertFalse(hasCookJobChange(quests), "cook job change should not be added before raw food is produced");
+        assertFalse(
+                hasCookJobChange(quests),
+                "the cook batch waits for the raw food to be produced"
+        );
     }
 
-    @Test
-    void whenHunterDoneAndTwoVillagers_jobChangeAndFoodAdded() {
+    @ParameterizedTest(name = "{0} villagers: {2}")
+    @CsvSource({
+            "1, false, the cook batch waits for a second villager",
+            "2, true, a second villager can take the cook job",
+            "3, true, more villagers than the batch needs"
+    })
+    void withTheHunterDone_theCookBatchPosts_onceASecondVillagerCanTakeIt(
+            int villagers,
+            boolean expectsCook,
+            String reason
+    ) {
         TownQuests quests = questsAtPhase2_5();
 
-        quests.postOnboardingBatchesIfDue(facts(quests, 2).build());
+        quests.postOnboardingBatchesIfDue(facts(quests, villagers).build());
 
-        assertTrue(hasCookJobChange(quests));
-    }
-
-    @Test
-    void whenHunterDoneButOneVillager_noAdvance() {
-        TownQuests quests = questsAtPhase2_5();
-
-        quests.postOnboardingBatchesIfDue(facts(quests, 1).build());
-
-        assertFalse(hasCookJobChange(quests));
+        assertEquals(expectsCook, hasCookJobChange(quests), reason);
     }
 
     // ===== Phase 2.5 → Phase 4 (Phase 3 is skipped when tutorial quests have null owners) =====
 
     @Test
-    void withNoOnboardingFile_aNewFlagGetsNoQuests() {
+    void withNoOnboardingFile_aNewFlagGetsNoQuests_sinceItHoldsTheStarters() {
         TownQuests quests = new TownQuests(Optional::empty);
 
         quests.postOnboardingStarters(TestTutorialTownView.builder().build());
@@ -511,7 +537,8 @@ class TutorialPhaseGateTest {
 
         ResourceLocation minerJob = JobID.toRL(new JobID("miner", "coal"));
         assertEquals(1, quests.questBatches.getAll().stream()
-                .filter(q -> q.getType() == Quest.QuestType.JOB_CHANGE && minerJob.equals(q.getWantedId()))
+                .filter(q -> q.getType() == Quest.QuestType.JOB_CHANGE)
+                .filter(q -> minerJob.equals(q.getWantedId()))
                 .count(), "the miner beat is posted once");
     }
 
@@ -544,7 +571,7 @@ class TutorialPhaseGateTest {
     }
 
     @Test
-    void beforeTheFork_aQuestRequestWaits() {
+    void beforeTheFork_addTutorialBatchesSkips_sinceOnboardingStillRuns() {
         TownQuests quests = questsAtPhase2_5();
 
         assertEquals(TownQuests.Tutorial.SKIPPED,
@@ -557,24 +584,31 @@ class TutorialPhaseGateTest {
 
         quests.postOnboardingBatchesIfDue(facts(quests, 3).build());
 
-        long jobChangeCount = quests.questBatches.getAll().stream()
-                .filter(q -> q.getType() == Quest.QuestType.JOB_CHANGE)
-                .count();
-        assertEquals(2, jobChangeCount);
+        assertTrue(hasCookJobChange(quests));
+        assertEquals(2, jobChangeCount(quests), "the hunter's and the cook's");
     }
 
     @Test
-    void whenTwoJobChangesDoneButNotComplete_noAdvance() {
+    void whileTheCookJobChangeIsOpen_theMinerBeatWaits() {
         TownQuests quests = questsAtPhase2_5();
         TestTutorialTownView view = facts(quests, 3).build();
         quests.postOnboardingBatchesIfDue(view);
 
-        // The cook's job change is still open: the miner lesson doesn't post.
         quests.postOnboardingBatchesIfDue(view);
 
-        assertEquals(2, quests.questBatches.getAll().stream()
+        assertFalse(
+                hasJobChange(
+                        quests, OnboardingFilesOnDisk.onboardingMinerJob()
+                ),
+                "the cook's job change is still open"
+        );
+        assertEquals(2, jobChangeCount(quests), "the hunter's and the cook's");
+    }
+
+    private static long jobChangeCount(TownQuests quests) {
+        return quests.questBatches.getAll().stream()
                 .filter(q -> q.getType() == Quest.QuestType.JOB_CHANGE)
-                .count());
+                .count();
     }
 
     // ===== Phase 5: Crafter Bowl → Supply Chain =====

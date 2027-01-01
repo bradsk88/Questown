@@ -75,7 +75,9 @@ class TownQuestsJobChangeAttentionTest {
             miner = miner.completed(null);
         }
         miner.setOnboarding(true);
-        miner.setPathBatch(OnboardingPaths.batchTag(OnboardingPaths.MINER_BATCH));
+        miner.setPathBatch(
+                OnboardingPaths.batchTag(OnboardingPaths.MINER_BATCH)
+        );
         inputs.addNewQuest(miner);
         quests.addBatch(inputs.withRewardUponCompletion(new NoOpReward()));
         return quests;
