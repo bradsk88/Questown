@@ -2,6 +2,8 @@ package ca.bradj.questown.town.entity;
 
 import ca.bradj.questown.core.advancements.TutorialTrigger;
 import ca.bradj.questown.jobs.JobID;
+import ca.bradj.questown.town.quests.MCQuestBatch;
+import ca.bradj.questown.town.quests.MCQuestBatches;
 import ca.bradj.questown.town.quests.MCReward;
 import ca.bradj.questown.town.quests.paths.BatchReward;
 import ca.bradj.questown.town.quests.paths.QuestPath;
@@ -33,6 +35,8 @@ class TestTutorialTownView implements TutorialTownView {
     private final List<BatchReward> batchRewards = new ArrayList<>();
     private ResourceLocation roomForJob;
     private final List<JobID> revealedSkills = new ArrayList<>();
+    /** Makes the game's rewards, rather than no-ops, when set. */
+    private TutorialTownView rewardMaker;
 
     @Override
     public void revealSkill(JobID skill) {
@@ -114,12 +118,18 @@ class TestTutorialTownView implements TutorialTownView {
     @Override
     public MCReward makeReward(String phaseName) {
         rewardPhaseNames.add(phaseName);
+        if (rewardMaker != null) {
+            return rewardMaker.makeReward(phaseName);
+        }
         return new NoOpReward();
     }
 
     @Override
     public MCReward makeReward(BatchReward reward) {
         batchRewards.add(reward);
+        if (rewardMaker != null) {
+            return rewardMaker.makeReward(reward);
+        }
         return new NoOpReward();
     }
 
@@ -162,6 +172,7 @@ class TestTutorialTownView implements TutorialTownView {
                 java.util.Set.of();
         private boolean tutorialBopGranted = false;
         private ResourceLocation roomForJob = new ResourceLocation("questown", "farm");
+        private boolean realRewards = false;
 
         Builder villagerCount(int count) {
             this.villagerCount = count;
@@ -189,6 +200,15 @@ class TestTutorialTownView implements TutorialTownView {
         }
 
 
+        /**
+         * The game's rewards, built with no town behind them, so a test can
+         * compare what two batches give.
+         */
+        Builder realRewards() {
+            this.realRewards = true;
+            return this;
+        }
+
         Builder roomForJob(ResourceLocation room) {
             this.roomForJob = room;
             return this;
@@ -202,6 +222,11 @@ class TestTutorialTownView implements TutorialTownView {
             view.questsDone = questsDone;
             view.tutorialBopGranted = tutorialBopGranted;
             view.roomForJob = roomForJob;
+            if (realRewards) {
+                view.rewardMaker = TownFlagTutorialAdapter.from(
+                        null, new MCQuestBatches(MCQuestBatch::new)
+                );
+            }
             return view;
         }
     }

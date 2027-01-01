@@ -180,7 +180,7 @@ flowchart LR
   it sends at once; a queued line (`Queued broadcast`) is sent later without
   a log line.
 
-## Onboarding beats from questown_onboarding
+## Onboarding beats from questown_onboarding/onboarding.json
 
 ```mermaid
 flowchart LR
@@ -188,7 +188,7 @@ flowchart LR
     L1["QuestPaths.LISTENER<br/>questown_paths/"]
     L2["OnboardingPaths.LISTENER<br/>questown_onboarding/"]
     All["QuestPaths.all()<br/>(curated paths, the fork)"]
-    ById["OnboardingPaths.get(id)<br/>(one batch per file)"]
+    ById["OnboardingPaths.path()<br/>(one file, every beat)"]
     Gate["TownQuests.tryPhase2_7_miner<br/>(Java gate)"]
     Post["postMinerBeatIfLoaded"]
     Build["TownQuests.onboardingBatch<br/>(PathBatches.build)"]
@@ -203,16 +203,21 @@ flowchart LR
     All --> Path --> Build
 ```
 
-- **The gate stays in Java; the quests and the miner's job are data.** When
-  a beat posts (`tryPhase2_7_miner`: two job changes done, three villagers,
-  no open job change) is unchanged. A posted beat is found
+- **One file holds every beat; Java still posts all but the miner's.**
+  `onboarding.json` lists the ten beats in chain order, each with the
+  `opens_after`, `when`, `reward` and `on_post` the engine will post it by.
+  Until then the Java builders post campfire through cook follow-up, and
+  `OnboardingFileGoldenTest` holds each file batch equal to its Java beat:
+  quests in order (type, id, count, from, flavor text, onboarding flag),
+  reward, and posting effects, less the Java rewards that post the next
+  Java beat. The miner beat's gate stays in Java (`tryPhase2_7_miner`) and
+  its quests come from the file's `miner` batch. A posted beat is found
   (`minerBeatPosted`, `atTheFork`, via `OnboardingMinerBeat`) by the job
-  its file's one `job_change` names. The shipped file names the job the
-  old Java constant held, so a world saved mid-onboarding needs no
-  migration. With the miner file missing or rejected, both are false:
-  onboarding stops at the miner beat and the paths never open.
+  that batch's one `job_change` names. With the file missing or rejected,
+  both are false: onboarding stops at the miner beat and the paths never
+  open.
 - **Onboarding files never reach `QuestPaths.all()`.** A beat's quests carry
-  no `pathBatch` tag and get the beat's own reward phase, not
+  no `pathBatch` tag and get the beat's own `reward`, not
   `PHASE_PATH_END`. A tag would make `VillageGrowthExecutor`'s
   `pathStarterPosted` see the fork at the miner beat.
 - **Both kinds build through `TownQuests.onboardingBatch`**, which calls
@@ -221,8 +226,9 @@ flowchart LR
   ahead of the miner job change, flavor text comes from `flavor_text`, and
   `room_for_job` asks for the job's own room through `getRoomForJob`, as
   the Java beat did.
-- **A beat that did not load waits.** The loader logs it once at load
-  (missing, rejected, or a second file with the same id); the gate then
-  returns `SKIPPED` and posts nothing, so onboarding stops at that beat.
+- **A file that did not load stops onboarding at the miner beat.** The
+  loader logs it once at load (missing, rejected, another id, or a second
+  file with the same id); the miner gate then returns `SKIPPED` and posts
+  nothing.
 - Like path files, these load once at server start; `/reload` does not
   reload them.

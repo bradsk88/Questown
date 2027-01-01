@@ -9,30 +9,30 @@ import ca.bradj.questown.town.quests.paths.QuestPath;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.Optional;
-import java.util.function.Function;
+import java.util.function.Supplier;
 
 /**
  * Finds the onboarding miner beat among a town's quest batches by the job
- * its onboarding file's one job change names. With no loaded miner file,
- * the beat is never posted and never complete.
+ * the onboarding file's miner batch changes a villager to. With no loaded
+ * onboarding file, the beat is never posted and never complete.
  */
 final class OnboardingMinerBeat {
 
-    private final Function<String, Optional<QuestPath>> onboardingPaths;
+    private final Supplier<Optional<QuestPath>> onboardingPath;
     private final MCQuestBatches questBatches;
 
     OnboardingMinerBeat(
-            Function<String, Optional<QuestPath>> onboardingPaths,
+            Supplier<Optional<QuestPath>> onboardingPath,
             MCQuestBatches questBatches
     ) {
-        this.onboardingPaths = onboardingPaths;
+        this.onboardingPath = onboardingPath;
         this.questBatches = questBatches;
     }
 
-    /** Empty when the miner file did not load. */
+    /** Empty when the onboarding file did not load. */
     Optional<ResourceLocation> job() {
-        return onboardingPaths.apply(OnboardingPaths.MINER_ID)
-                .map(beat -> beat.batches().get(0))
+        return onboardingPath.get()
+                .flatMap(p -> p.batch(OnboardingPaths.MINER_BATCH))
                 .flatMap(PathBatches::onlyJobChangedTo)
                 .map(JobID::toRL);
     }

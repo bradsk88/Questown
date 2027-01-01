@@ -1,8 +1,13 @@
 package ca.bradj.questown.town.quests.paths;
 
+import ca.bradj.questown.town.special.SpecialQuests;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
+import net.minecraft.SharedConstants;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.Bootstrap;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -37,6 +42,12 @@ class QuestPathDataTest {
     private static final List<String> ARMOR_MATERIALS = List.of("leather", "iron", "golden", "diamond");
     private static final List<String> ARMOR_PIECES = List.of("boots", "helmet", "leggings", "chestplate");
 
+    @BeforeAll
+    static void bootstrap() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+    }
+
     @ParameterizedTest(name = "{0}")
     @ValueSource(strings = {"questown_paths", "questown_onboarding"})
     void everyFileIn_parsesValidatesAndNamesRealJobsAndRooms(String directory)
@@ -53,13 +64,32 @@ class QuestPathDataTest {
     }
 
     @Test
-    void everyOnboardingFile_holdsOneBatch() throws IOException {
+    void everyOnboardingFile_passesTheOnboardingRules() throws IOException {
         List<String> problems = new ArrayList<>();
         for (Path f : files(DATA.resolve("questown_onboarding"))) {
             QuestPath path = QuestPathParser.parse(read(f));
             problems.addAll(OnboardingPaths.errors(path));
         }
         Assertions.assertEquals(List.of(), problems);
+    }
+
+    /**
+     * A new flag posts the campfire and the town gate together; every
+     * later beat waits for one before it.
+     */
+    @Test
+    void theOnboardingFile_startsWithTheCampfireAndTheGate() throws IOException {
+        QuestPath onboarding = QuestPathParser.parse(read(
+                DATA.resolve("questown_onboarding").resolve("onboarding.json")
+        ));
+
+        Assertions.assertEquals(
+                List.of("campfire", "gate"),
+                onboarding.batches().stream()
+                        .filter(QuestPath.Batch::isStarter)
+                        .map(QuestPath.Batch::id)
+                        .toList()
+        );
     }
 
     private static List<String> pathProblems(QuestPath path, Set<String> jobs) {
@@ -75,19 +105,28 @@ class QuestPathDataTest {
 
     @ParameterizedTest(name = "{0} exists: {1} ({2})")
     @CsvSource({
+            "special_quest.campfire, true, a special quest has no recipe file",
+            "special_quest.no_such_quest, false, nor does a typo",
             "block.questown.mineshaft, true, a block room has no recipe file",
             "block.questown.no_such_block, false, a typo fails the data test"
     })
-    void aBlockRoom_existsExactlyWhenItsBlockDoes(
+    void aRoomWithNoRecipeFile_existsExactlyWhenItsBlockOrQuestDoes(
             String block,
             boolean exists,
             String why
     ) {
         Assertions.assertEquals(
                 exists,
-                roomExists("questown:block_room/" + block),
+                roomExists(roomId(block)),
                 why
         );
+    }
+
+    private static String roomId(String name) {
+        if (name.startsWith("special_quest.")) {
+            return "questown:" + name;
+        }
+        return "questown:block_room/" + name;
     }
 
     @Test
@@ -316,6 +355,9 @@ class QuestPathDataTest {
     }
 
     private static boolean roomExists(String id) {
+        if (SpecialQuests.isSpecialQuestId(new ResourceLocation(id))) {
+            return true;
+        }
         String[] parts = id.split(":");
         if (parts.length != 2 || !"questown".equals(parts[0])) {
             return false;

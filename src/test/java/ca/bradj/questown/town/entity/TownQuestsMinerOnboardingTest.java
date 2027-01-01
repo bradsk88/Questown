@@ -221,7 +221,8 @@ class TownQuestsMinerOnboardingTest {
 
     /**
      * The miner beat is onboarding, not a curated path, so none of its
-     * quests may carry a path tag.
+     * quests may carry a path tag, and its batch pays the arrival the file
+     * names rather than a curated path's last-batch reward.
      */
     @Test
     void minerBatch_paysTheMinersOwnReward_andCarriesNoPathTag() {
@@ -232,9 +233,10 @@ class TownQuestsMinerOnboardingTest {
 
         quests.postMinerBeatIfLoaded(view);
 
+        assertEquals(List.of(), view.getRewardPhaseNames());
         assertEquals(
-                List.of(TutorialTownView.PHASE_MINER),
-                view.getRewardPhaseNames()
+                List.of(new BatchReward(true, 0, false, false)),
+                view.getBatchRewards()
         );
         assertTrue(quests.questBatches.getAll().stream()
                 .allMatch(q -> q.pathBatch().isEmpty()));
@@ -242,9 +244,10 @@ class TownQuestsMinerOnboardingTest {
 
     @Test
     void theMinerFile_isAnArrivalBatch_soTheNewVillagerIsProvisionedFor() {
-        QuestPath beat = OnboardingFilesOnDisk.file(OnboardingPaths.MINER_ID);
+        QuestPath.Batch miner =
+                OnboardingFilesOnDisk.batch(OnboardingPaths.MINER_BATCH);
 
-        assertTrue(beat.batches().get(0).arrival());
+        assertTrue(miner.arrival());
     }
 
     @Test

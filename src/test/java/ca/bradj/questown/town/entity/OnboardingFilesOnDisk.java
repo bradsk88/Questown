@@ -32,20 +32,22 @@ final class OnboardingFilesOnDisk {
     }
 
     static TownQuests townQuests() {
-        return new TownQuests(OnboardingFilesOnDisk::get);
+        return new TownQuests(OnboardingFilesOnDisk::onboarding);
     }
 
     static JobID onboardingMinerJob() {
-        QuestPath.Batch beat = file(OnboardingPaths.MINER_ID).batches().get(0);
-        return PathBatches.onlyJobChangedTo(beat).orElseThrow();
+        return PathBatches.onlyJobChangedTo(batch(OnboardingPaths.MINER_BATCH))
+                .orElseThrow();
     }
 
-    static QuestPath file(String id) {
-        return get(id).orElseThrow();
+    static QuestPath.Batch batch(String id) {
+        return onboarding().flatMap(p -> p.batch(id)).orElseThrow();
     }
 
-    static Optional<QuestPath> get(String id) {
-        return all().stream().filter(p -> p.id().equals(id)).findFirst();
+    static Optional<QuestPath> onboarding() {
+        return all().stream()
+                .filter(p -> p.id().equals(OnboardingPaths.ID))
+                .findFirst();
     }
 
     private static List<QuestPath> all() {

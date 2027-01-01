@@ -2,27 +2,24 @@ package ca.bradj.questown.town.quests.paths;
 
 import ca.bradj.questown.QT;
 import com.google.common.collect.ImmutableList;
-import com.google.common.collect.ImmutableMap;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 /**
- * Onboarding beats in the path format, loaded from
- * {@code data/<ns>/questown_onboarding/} and looked up by id. Each file
- * holds one batch. They are held apart from {@link QuestPaths#all()}, so
- * they are never posted, tagged or rewarded as curated paths.
+ * The onboarding path, loaded from {@code data/<ns>/questown_onboarding/}:
+ * one file holding every onboarding batch in chain order. It is held apart
+ * from {@link QuestPaths#all()}, so it is never posted, tagged or rewarded
+ * as a curated path.
  */
 public final class OnboardingPaths {
 
-    public static final String MINER_ID = "questown:miner";
+    public static final String ID = "questown:onboarding";
 
-    private static final List<String> SHIPPED_IDS = List.of(MINER_ID);
+    /** The batch whose one job change names the miner beat's job. */
+    public static final String MINER_BATCH = "miner";
 
-    private static volatile ImmutableMap<String, QuestPath> byId =
-            ImmutableMap.of();
+    private static volatile Optional<QuestPath> loaded = Optional.empty();
 
     public static final PathFileListener LISTENER = new PathFileListener(
             "questown_onboarding",
@@ -32,32 +29,32 @@ public final class OnboardingPaths {
     private OnboardingPaths() {
     }
 
-    public static Optional<QuestPath> get(String id) {
-        return Optional.ofNullable(byId.get(id));
+    public static Optional<QuestPath> path() {
+        return loaded;
     }
 
     /**
-     * The rules an onboarding file adds to the path format's: every file
-     * holds one batch, and the miner beat's batch holds exactly one job
-     * change.
+     * The rules the onboarding file adds to the path format's: its id is
+     * {@link #ID}, and its miner batch holds exactly one job change.
      */
     static List<String> errors(QuestPath path) {
-        if (path.batches().size() != 1) {
-            return List.of(path.id() + ": an onboarding file holds one batch,"
-                    + " got " + path.batches().size());
+        if (!ID.equals(path.id())) {
+            return List.of(path.id() + ": the onboarding directory holds"
+                    + " only " + ID);
         }
-        return minerBeatErrors(path);
+        return minerBatchErrors(path);
     }
 
-    private static List<String> minerBeatErrors(QuestPath path) {
-        if (!MINER_ID.equals(path.id())) {
-            return List.of();
+    private static List<String> minerBatchErrors(QuestPath path) {
+        Optional<QuestPath.Batch> miner = path.batch(MINER_BATCH);
+        if (miner.isEmpty()) {
+            return List.of(path.id() + ": no " + MINER_BATCH + " batch");
         }
-        long jobChanges = countJobChanges(path.batches().get(0));
+        long jobChanges = countJobChanges(miner.get());
         if (jobChanges == 1) {
             return List.of();
         }
-        return List.of(path.id() + ": the miner beat holds one"
+        return List.of(path.id() + ": the miner batch holds one"
                 + " job_change quest, got " + jobChanges);
     }
 
@@ -67,41 +64,40 @@ public final class OnboardingPaths {
                 .count();
     }
 
-    /** Keeps the first file for each id and logs every file it drops. */
+    /** Keeps the first valid onboarding file and logs every file it drops. */
     static void index(ImmutableList<QuestPath> paths) {
-        Map<String, QuestPath> kept = new HashMap<>();
+        Optional<QuestPath> kept = Optional.empty();
         for (QuestPath path : paths) {
             List<String> errors = errors(path);
             if (!errors.isEmpty()) {
-                QT.QUESTS_LOGGER.error("Skipping onboarding beat: {}", errors);
+                QT.QUESTS_LOGGER.error("Skipping onboarding file: {}", errors);
                 continue;
             }
-            if (kept.putIfAbsent(path.id(), path) != null) {
+            if (kept.isPresent()) {
                 QT.QUESTS_LOGGER.error(
-                        "Skipping a second onboarding beat with id {}: the"
+                        "Skipping a second onboarding file with id {}: the"
                                 + " first loaded file is kept (check data"
                                 + " packs for a conflicting id)",
                         path.id()
                 );
+                continue;
             }
+            kept = Optional.of(path);
         }
-        byId = ImmutableMap.copyOf(kept);
-        logShippedBeatsThatDidNotLoad();
+        loaded = kept;
+        if (kept.isEmpty()) {
+            logMissing();
+        }
     }
 
-    /** Onboarding stops at a shipped beat that did not load. */
-    private static void logShippedBeatsThatDidNotLoad() {
-        SHIPPED_IDS.stream()
-                .filter(id -> !byId.containsKey(id))
-                .forEach(OnboardingPaths::logMissing);
-    }
-
-    private static void logMissing(String id) {
+    /** Onboarding stops at the miner beat when the file did not load. */
+    private static void logMissing() {
         QT.QUESTS_LOGGER.error(
-                "Onboarding beat {} did not load from questown_onboarding"
+                "Onboarding file {} did not load from questown_onboarding"
                         + " (it ships with the mod; check data packs and"
-                        + " earlier errors). Onboarding stops at that beat.",
-                id
+                        + " earlier errors). Onboarding stops at the miner"
+                        + " beat.",
+                ID
         );
     }
 }

@@ -121,6 +121,10 @@ public record QuestPath(String id, ImmutableList<Batch> batches) {
         }
     }
 
+    public Optional<Batch> batch(String batchId) {
+        return batches.stream().filter(b -> b.id().equals(batchId)).findFirst();
+    }
+
     /** The path's last batch in file order. Path files list their final batch last, the one that opens after every other. */
     public boolean isLast(Batch batch) {
         return !batches.isEmpty() && batches.get(batches.size() - 1).equals(batch);

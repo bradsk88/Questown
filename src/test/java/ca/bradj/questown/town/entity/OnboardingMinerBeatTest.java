@@ -18,7 +18,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.Optional;
 import java.util.UUID;
-import java.util.function.Function;
+import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -103,25 +103,24 @@ class OnboardingMinerBeatTest {
         return root.equals("miner") ? MINER_COAL : CRAFTER_STICK;
     }
 
-    private static Function<String, Optional<QuestPath>> loader(
-            MinerFile file
-    ) {
+    private static Supplier<Optional<QuestPath>> loader(MinerFile file) {
         return switch (file) {
-            case SHIPPED -> OnboardingFilesOnDisk::get;
+            case SHIPPED -> OnboardingFilesOnDisk::onboarding;
             case ASKS_FOR_CRAFTER -> minerBeatAsking(CRAFTER_STICK);
-            case NOT_LOADED -> id -> Optional.empty();
+            case NOT_LOADED -> Optional::empty;
         };
     }
 
-    private static Function<String, Optional<QuestPath>> minerBeatAsking(
-            JobID job
-    ) {
-        QuestPath beat = QuestPathParser.parse(new Gson().fromJson("""
-                {"id": "%s", "batches": [{"id": "miner", "quests": [
+    private static Supplier<Optional<QuestPath>> minerBeatAsking(JobID job) {
+        QuestPath onboarding = QuestPathParser.parse(new Gson().fromJson("""
+                {"id": "%s", "batches": [{"id": "%s", "quests": [
                   {"job_change": "%s/%s"}]}]}"""
-                .formatted(OnboardingPaths.MINER_ID, job.rootId(), job.jobId()),
+                .formatted(
+                        OnboardingPaths.ID, OnboardingPaths.MINER_BATCH,
+                        job.rootId(), job.jobId()
+                ),
                 JsonObject.class));
-        return id -> Optional.of(beat).filter(b -> b.id().equals(id));
+        return () -> Optional.of(onboarding);
     }
 
     private static void addOnboardingJobChange(

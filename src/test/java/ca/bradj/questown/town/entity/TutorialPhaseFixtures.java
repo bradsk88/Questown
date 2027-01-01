@@ -13,7 +13,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Items;
 
 import java.util.Optional;
-import java.util.function.Function;
+import java.util.function.Supplier;
 
 /** Towns whose onboarding has reached a given tutorial phase. */
 final class TutorialPhaseFixtures {
@@ -73,14 +73,14 @@ final class TutorialPhaseFixtures {
 
     /** The hunter-gatherer batch and the newcomer's bedroom are done. */
     static TownQuests questsAtPhase2_5() {
-        return questsAtPhase2_5(OnboardingFilesOnDisk::get);
+        return questsAtPhase2_5(OnboardingFilesOnDisk::onboarding);
     }
 
     static TownQuests questsAtPhase2_5(
-            Function<String, Optional<QuestPath>> onboardingFiles
+            Supplier<Optional<QuestPath>> onboardingFile
     ) {
         TownQuests quests = questsWithDayOneBatches(
-                new TownQuests(onboardingFiles)
+                new TownQuests(onboardingFile)
         );
         completeBasics(quests);
 
