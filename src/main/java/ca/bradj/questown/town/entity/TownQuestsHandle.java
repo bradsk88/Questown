@@ -213,14 +213,6 @@ public class TownQuestsHandle implements QuestsHolder {
     }
 
     @Override
-    public Optional<JobID> overnightJobOverride() {
-        if (town.getUnsafe().quests.isWaitingForHunterGathererTutorial()) {
-            return Optional.of(new JobID("hunter", "sword"));
-        }
-        return Optional.empty();
-    }
-
-    @Override
     public Collection<MCQuestBatch> getAllBatchesForVillager(UUID uuid) {
         @NotNull TownFlagBlockEntity t = unsafeGetTown();
         return t.quests.getBatches().stream().filter(

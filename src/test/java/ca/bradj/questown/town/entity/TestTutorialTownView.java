@@ -29,7 +29,6 @@ class TestTutorialTownView implements TutorialTownView {
     private java.util.Set<QuestPath.QuestRef> questsDone;
     /** The town whose own quests also answer {@link #questDone}. */
     private TownQuests questsOf;
-    private boolean tutorialBopGranted;
     private int bopGranted;
     private final List<String> messagesSent = new ArrayList<>();
     private final List<TutorialTrigger.Triggers> triggersFired = new ArrayList<>();
@@ -82,18 +81,8 @@ class TestTutorialTownView implements TutorialTownView {
     }
 
     @Override
-    public boolean tutorialBopGranted() {
-        return tutorialBopGranted;
-    }
-
-    @Override
     public void grantBop(int amount) {
         bopGranted += amount;
-    }
-
-    @Override
-    public void markTutorialBopGranted() {
-        tutorialBopGranted = true;
     }
 
     @Override
@@ -178,7 +167,6 @@ class TestTutorialTownView implements TutorialTownView {
         private java.util.Set<QuestPath.QuestRef> questsDone =
                 java.util.Set.of();
         private TownQuests questsOf;
-        private boolean tutorialBopGranted = false;
         private ResourceLocation roomForJob = new ResourceLocation("questown", "farm");
         private boolean realRewards = false;
 
@@ -208,11 +196,6 @@ class TestTutorialTownView implements TutorialTownView {
             return this;
         }
 
-        Builder tutorialBopGranted(boolean granted) {
-            this.tutorialBopGranted = granted;
-            return this;
-        }
-
 
         /** The game's rewards, built with no town behind them. */
         Builder realRewards() {
@@ -232,7 +215,6 @@ class TestTutorialTownView implements TutorialTownView {
             view.villagerRoots = villagerRoots;
             view.questsDone = questsDone;
             view.questsOf = questsOf;
-            view.tutorialBopGranted = tutorialBopGranted;
             view.roomForJob = roomForJob;
             if (realRewards) {
                 view.rewardMaker = TownFlagTutorialAdapter.from(

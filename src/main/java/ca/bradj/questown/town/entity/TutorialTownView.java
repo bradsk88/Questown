@@ -13,8 +13,6 @@ import java.util.function.Consumer;
 
 public interface TutorialTownView extends TownFacts {
 
-    String PHASE_HUNTER_GATHERER = "hunterGatherer";
-    String PHASE_EMPTY_ROOMS = "emptyRooms";
     String PHASE_JOB_CHANGE_FOOD = "jobChangeAndFood";
     String PHASE_COOK_JOB = "cookJob";
     String PHASE_PATH = "path";
@@ -26,11 +24,7 @@ public interface TutorialTownView extends TownFacts {
     String PHASE_4B = "phase4b";
     String PHASE_5 = "phase5";
 
-    boolean tutorialBopGranted();
-
     void grantBop(int amount);
-
-    void markTutorialBopGranted();
 
     void broadcastMessage(String message);
 

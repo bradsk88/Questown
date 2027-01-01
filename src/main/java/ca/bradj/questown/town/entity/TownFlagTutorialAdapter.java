@@ -55,23 +55,12 @@ class TownFlagTutorialAdapter implements TutorialTownView {
     }
 
     @Override
-    public boolean tutorialBopGranted() {
-        return flag.tutorialBopGranted;
-    }
-
-    @Override
     public void grantBop(int amount) {
         for (int i = 0; i < amount; i++) {
             flag.bopStacks.add(new ItemStack(ItemsInit.BLOCK_OF_PROGRESS.get()));
         }
         flag.setChanged();
         flag.syncBopFull();
-    }
-
-    @Override
-    public void markTutorialBopGranted() {
-        flag.tutorialBopGranted = true;
-        flag.setChanged();
     }
 
     @Override
@@ -105,10 +94,8 @@ class TownFlagTutorialAdapter implements TutorialTownView {
     @Override
     public MCReward makeReward(String phaseName) {
         return switch (phaseName) {
-            // Villagers 2 and 3 always arrive, so the miner lesson is always reached.
-            case TutorialTownView.PHASE_HUNTER_GATHERER, TutorialTownView.PHASE_JOB_CHANGE_FOOD -> arrivalOnly();
-            // The onboarding file says when the next beat posts.
-            case TutorialTownView.PHASE_EMPTY_ROOMS -> new MCRewardList(flag);
+            // Villager 3 always arrives, so the miner lesson is always reached.
+            case TutorialTownView.PHASE_JOB_CHANGE_FOOD -> arrivalOnly();
             // The cook-job batch pays the Block of Progress the cook skill costs.
             case TutorialTownView.PHASE_COOK_JOB -> new MCInstantReward(flag, new GrantBlockOfProgressReward(flag, 1));
             // Path batches: some bring a villager, with no quest batch of its own.

@@ -117,16 +117,7 @@ class TownQuestsMinerOnboardingTest {
             }
 
             @Override
-            public boolean tutorialBopGranted() {
-                return true;
-            }
-
-            @Override
             public void grantBop(int amount) {
-            }
-
-            @Override
-            public void markTutorialBopGranted() {
             }
 
             @Override

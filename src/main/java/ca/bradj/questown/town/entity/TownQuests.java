@@ -679,10 +679,6 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
             String batchId
     ) {
         switch (batchId) {
-            case OnboardingPaths.HUNTER_GATHERER_BATCH ->
-                    addHunterGatherer(view);
-            case OnboardingPaths.BEDROOM_BATCH ->
-                    addNewcomerBedroomBatch(view);
             case OnboardingPaths.COOK_BATCH ->
                     addQuestsForJobChangeAndFood(view);
             case OnboardingPaths.COOK_FOLLOW_UP_BATCH ->
@@ -807,16 +803,6 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         return roots;
     }
 
-    public boolean isWaitingForHunterGathererTutorial() {
-        // Past the first four batches, the overnight hunter override stops.
-        if (questBatches.getAllBatches().size() > 4) {
-            return false;
-        }
-        return questBatches.getAll().stream()
-                           .filter(v -> Quest.QuestType.JOB_CHANGE.equals(v.getType()))
-                           .anyMatch(v -> v.getWantedId().equals(JobID.toRL(new JobID("hunter", "sword"))));
-    }
-
     enum Tutorial {
         SKIPPED,
         APPLIED,
@@ -849,83 +835,6 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
             supplyChainsTriggerFired = true;
         }
         return Tutorial.DONE;
-    }
-
-    private @Nullable Tutorial tryPhase2_hunterGatherer(TutorialTownView view) {
-        // One villager: the second arrives only once this batch's raw-food quest is done.
-        if (view.villagerCount() < 1) {
-            return Tutorial.SKIPPED;
-        }
-        if (questBatches.includes(q -> q.getType() == Quest.QuestType.JOB_CHANGE)) {
-            return null;
-        }
-        grantTutorialBop(view);
-        addHunterGatherer(view);
-        notifyNewQuests(view);
-        return Tutorial.APPLIED;
-    }
-
-    /** A bedroom quest after the hunter-gatherer batch, while villager 2 is on the way. The cook batch waits for it. */
-    private @Nullable Tutorial tryPhase2_4_emptyRooms(TutorialTownView view) {
-        if (cookBatchPosted()) {
-            return null;
-        }
-        if (!hunterGathererBatchComplete()) {
-            return Tutorial.SKIPPED;
-        }
-        if (!emptyRoomsBatchPosted()) {
-            addNewcomerBedroomBatch(view);
-            notifyNewQuests(view);
-            return Tutorial.APPLIED;
-        }
-        return null;
-    }
-
-    private boolean cookBatchPosted() {
-        return questBatches.getAll().stream().filter(q -> q.getType() == Quest.QuestType.JOB_CHANGE).count() >= 2;
-    }
-
-    private boolean hunterGathererBatchComplete() {
-        ResourceLocation rawFood = TagsInit.Items.VILLAGER_SIMPLE_FURNACE_FOOD_RAW.location();
-        return questBatches.getAllBatches().stream()
-                .filter(b -> b.getAll().stream().anyMatch(q -> q.getType() == Quest.QuestType.LOOT && rawFood.equals(q.getWantedId())))
-                .anyMatch(b -> b.getAll().stream().allMatch(Quest::isComplete));
-    }
-
-    /** The bedroom batch posted after the hunter-gatherer batch (an empty-room batch in older worlds). */
-    private @Nullable MCQuestBatch emptyRoomsBatch() {
-        ResourceLocation rawFood = TagsInit.Items.VILLAGER_SIMPLE_FURNACE_FOOD_RAW.location();
-        boolean afterHunterGatherer = false;
-        for (MCQuestBatch b : questBatches.getAllBatches()) {
-            if (b.getAll().stream().anyMatch(q -> q.getType() == Quest.QuestType.LOOT && rawFood.equals(q.getWantedId()))) {
-                afterHunterGatherer = true;
-                continue;
-            }
-            // Onboarding only: an arrival's bedroom batch is not this one.
-            if (afterHunterGatherer && !b.getAll().isEmpty()
-                    && b.getAll().stream().allMatch(q -> q.isOnboarding() && POST_HUNTER_ROOMS.contains(q.getWantedId()))) {
-                return b;
-            }
-        }
-        return null;
-    }
-
-    private boolean emptyRoomsBatchPosted() {
-        return emptyRoomsBatch() != null;
-    }
-
-    private static final Set<ResourceLocation> POST_HUNTER_ROOMS = Set.of(SpecialQuests.BEDROOM, SpecialQuests.EMPTY_ROOM);
-
-    void addNewcomerBedroomBatch(TutorialTownView view) {
-        UUID batchUUID = UUID.randomUUID();
-        MCQuestBatch.Inputs q = new MCQuestBatch.Inputs(batchUUID, null);
-        // A new bedroom: a room only completes one quest per recipe.
-        q.addNewQuest(roomQuest(batchUUID, SpecialQuests.BEDROOM));
-        MCQuestBatch qq = q.withRewardUponCompletion(view.makeReward(TutorialTownView.PHASE_EMPTY_ROOMS));
-        markOnboarding(qq);
-        OnboardingBeatBatches.tag(qq, OnboardingPaths.BEDROOM_BATCH);
-        questBatches.add(qq);
-        QT.QUESTS_LOGGER.info("Tutorial bedroom batch added (a new bedroom before the cook batch)");
     }
 
     private @Nullable Tutorial tryPhase2_5_jobChangeAndFood(TutorialTownView view) {
@@ -1045,8 +954,6 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
 
     /** The beats Java builds; the file says when each is due. */
     private static final Set<String> JAVA_BUILT_BEATS = Set.of(
-            OnboardingPaths.HUNTER_GATHERER_BATCH,
-            OnboardingPaths.BEDROOM_BATCH,
             OnboardingPaths.COOK_BATCH,
             OnboardingPaths.COOK_FOLLOW_UP_BATCH,
             OnboardingPaths.MINER_BATCH
@@ -1054,9 +961,6 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
 
     private void postJavaBuiltBeat(TutorialTownView view, String batchId) {
         switch (batchId) {
-            case OnboardingPaths.HUNTER_GATHERER_BATCH ->
-                    tryPhase2_hunterGatherer(view);
-            case OnboardingPaths.BEDROOM_BATCH -> tryPhase2_4_emptyRooms(view);
             case OnboardingPaths.COOK_BATCH ->
                     tryPhase2_5_jobChangeAndFood(view);
             case OnboardingPaths.COOK_FOLLOW_UP_BATCH ->
@@ -1486,15 +1390,6 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
 
 
 
-    private void grantTutorialBop(TutorialTownView view) {
-        if (view.tutorialBopGranted()) {
-            return;
-        }
-        view.grantBop(3);
-        view.markTutorialBopGranted();
-        QT.QUESTS_LOGGER.info("Tutorial BOP grant: 3 BOPs added to flag");
-    }
-
     private void notifyNewQuests(TutorialTownView view) {
         view.broadcastMessage(OnboardingBeatBatches.NEW_QUESTS_NOTICE);
     }
@@ -1627,48 +1522,9 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         return batch.getAll().stream().allMatch(v -> v.getWantedId().equals(room));
     }
 
-    private MCQuest roomQuest(
-            UUID batchUUID,
-            ResourceLocation roomId
-    ) {
-        return MCQuest.standalone(batchUUID, null, roomId);
-    }
-
     /** The onboarding cook's job: a registered cook job, the root of the cook's progression. */
     public static final JobID ONBOARDING_COOK_JOB = new JobID("cook", "extract");
     static final String FEEDING_THE_VILLAGE_KEY = "questown.path.feeding_the_village";
-
-    void addHunterGatherer(TutorialTownView view) {
-        UUID batchUUID = UUID.randomUUID();
-        MCQuestBatch.Inputs q = new MCQuestBatch.Inputs(batchUUID, null);
-
-        MCQuest rawFoodQuest = MCQuest.loot(
-                batchUUID, null, TagsInit.Items.VILLAGER_SIMPLE_FURNACE_FOOD_RAW.location(), 1
-        );
-        rawFoodQuest.setFlavorText("Your villagers need food. A villager must bring back raw food.");
-        q.addNewQuest(rawFoodQuest);
-
-        MCQuest swordQuest = MCQuest.item(batchUUID, null, Compat.getItemId(Items.STONE_SWORD), 4);
-        swordQuest.setFlavorText("Craft 4 stone swords and place them "
-                + "in your store room chest.");
-        q.addNewQuest(swordQuest);
-
-        MCQuest hunterQuest = MCQuest.jobChange(batchUUID, null, new JobID("hunter", "sword"));
-        hunterQuest.setFlavorText("Right-click a villager and use Blocks of Progress");
-        q.addNewQuest(hunterQuest);
-
-        // A bedroom, unless an open quest (villager 1's arrival) already asks for it.
-        if (view.bedroomQuestsNeeded() > 0) {
-            q.addNewQuest(MCQuest.standalone(batchUUID, null, SpecialQuests.BEDROOM));
-        }
-
-        MCQuestBatch qq = q.withRewardUponCompletion(view.makeReward(TutorialTownView.PHASE_HUNTER_GATHERER));
-        // Onboarding-flagged, so the job change gets the promised job.
-        markOnboarding(qq);
-        OnboardingBeatBatches.tag(qq, OnboardingPaths.HUNTER_GATHERER_BATCH);
-        questBatches.add(qq);
-        QT.QUESTS_LOGGER.debug("Tutorial batch #1.5 was added to town: {}", qq.toNiceString());
-    }
 
     private boolean hunterRawFoodLootComplete() {
         ResourceLocation rawFood = TagsInit.Items.VILLAGER_SIMPLE_FURNACE_FOOD_RAW.location();
@@ -1904,7 +1760,11 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         );
     }
 
-    /** Whether a villager may arrive. In an onboarding town the second waits for the raw-food quest; the first never waits. */
+    /**
+     * Whether a villager may arrive. In an onboarding town, villagers after
+     * the first wait for the onboarding quests marked
+     * {@code holds_arrivals}: the raw-food quest.
+     */
     public boolean isArrivalGateOpen(long villagerCount) {
         if (villagerCount == 0) {
             return true;
@@ -1912,7 +1772,9 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         if (getAll().stream().noneMatch(Quest::isOnboarding)) {
             return true;
         }
-        return hunterRawFoodLootComplete();
+        return onboardingPath.get()
+                .map(p -> flaggedQuestsDone(p, QuestPath.StepFlag.HOLDS_ARRIVALS))
+                .orElse(true);
     }
 
     public record ArrivalRelease<R>(List<R> others, List<R> arrivals, List<R> held) {

@@ -49,16 +49,23 @@ class TownQuestsRawFoodGateTest {
 
     @Test
     void secondVillagerHeldWhileTheRawFoodQuestIsOpen() {
-        TownQuests quests = onboardingTown();
-        quests.addBatch(batchWith(MCQuest.loot(UUID.randomUUID(), null, rawFood(), 1)));
+        TownQuests quests = townWithTheHunterGatherer();
         assertFalse(quests.isArrivalGateOpen(1));
     }
 
     @Test
     void completedRawFoodQuestReleasesTheGate() {
+        TownQuests quests = townWithTheHunterGatherer();
+        TutorialPhaseFixtures.complete(quests, rawFood());
+        assertTrue(quests.isArrivalGateOpen(1));
+    }
+
+    @Test
+    void aRawFoodQuestOutsideTheHunterGatherer_doesNotReleaseTheGate() {
         TownQuests quests = onboardingTown();
         quests.addBatch(batchWith(MCQuest.loot(UUID.randomUUID(), null, rawFood(), 1).completed(null)));
-        assertTrue(quests.isArrivalGateOpen(1));
+        assertFalse(quests.isArrivalGateOpen(1),
+                "the gate waits on the quest the onboarding file marks, not on any raw-food quest");
     }
 
     @Test
@@ -81,11 +88,15 @@ class TownQuestsRawFoodGateTest {
         assertEquals(List.of("spawnA"), r.held());
     }
 
+    /** A town on its first day, with onboarding quests posted and none of them the raw food. */
     private static TownQuests onboardingTown() {
-        TownQuests quests = new TownQuests();
-        MCQuest campfire = MCQuest.standalone(UUID.randomUUID(), null, SpecialQuests.CAMPFIRE).completed(null);
-        campfire.setOnboarding(true);
-        quests.addBatch(batchWith(campfire));
+        return TutorialPhaseFixtures.questsWithDayOneBatches();
+    }
+
+    private static TownQuests townWithTheHunterGatherer() {
+        TownQuests quests = onboardingTown();
+        TutorialPhaseFixtures.completeBasics(quests);
+        quests.postOnboardingBatchesIfDue(TutorialPhaseFixtures.facts(quests, 1).build());
         return quests;
     }
 

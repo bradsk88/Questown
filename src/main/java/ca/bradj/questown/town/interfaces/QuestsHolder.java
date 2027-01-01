@@ -60,5 +60,4 @@ public interface QuestsHolder {
     // Credits LOOT quests matching an item a villager just brought back.
     void processLootQuests(MCTownItem extracted);
 
-    Optional<JobID> overnightJobOverride();
 }

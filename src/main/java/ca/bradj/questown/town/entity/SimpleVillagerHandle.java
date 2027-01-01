@@ -816,13 +816,6 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
             return;
         }
 
-        Optional<JobID> override = delegator.getOvernightJobOverride();
-        if (override.isPresent()) {
-            QT.FLAG_LOGGER.info("Overriding random job root change in favor of: {}", override.get());
-            unlockAndChange(v, override.get(), currentTick);
-            return;
-        }
-
         JobID preRoll = preRolls.remove(delegator.getUUID(v));
         if (preRoll != null) {
             QT.FLAG_LOGGER.info("Applying pre-rolled job root change to: {}", preRoll);

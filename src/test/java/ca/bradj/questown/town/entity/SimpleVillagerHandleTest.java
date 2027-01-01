@@ -75,7 +75,6 @@ class SimpleVillagerHandleTest {
         Map<UUID, String> names = new HashMap<>();
         int changes = 0;
         Map<UUID, Boolean> dining = new HashMap<>();
-        JobID overnightOverride = null;
         List<JobID> unlocked = new ArrayList<>();
         List<UUID> discarded = new ArrayList<>();
         List<UUID> removedEntities = new ArrayList<>();
@@ -159,11 +158,6 @@ class SimpleVillagerHandleTest {
         @Override
         public ImmutableList<JobID> shuffle(ImmutableSet<JobID> jobIDS) {
             return ImmutableList.copyOf(jobIDS);
-        }
-
-        @Override
-        public Optional<JobID> getOvernightJobOverride() {
-            return Optional.ofNullable(overnightOverride);
         }
 
         @Override
@@ -800,39 +794,6 @@ class SimpleVillagerHandleTest {
     }
 
     @Test
-    public void scheduleJobRootChange_guaranteeBeatsOvernightOverride() {
-        TestDelegator t = new TestDelegator();
-        t.overnightOverride = new JobID("gatherer", "gatherer");
-        SimpleVillagerHandle<String, UUID> handle = newHandle(t);
-        UUID v = UUID.randomUUID();
-        handle.register(v);
-        JobID guarantee = new JobID("hunter", "hunter");
-
-        handle.scheduleJobRootChange(v, 0, false, Optional.of(guarantee));
-        handle.handleMorning(0);
-        Assertions.assertEquals(
-                guarantee, t.jobChanges.get(0),
-                "a blessed BOP's guarantee applies before the overnight quest override"
-        );
-    }
-
-    @Test
-    public void scheduleJobRootChange_noGuarantee_fallsBackToOvernightOverride() {
-        TestDelegator t = new TestDelegator();
-        t.overnightOverride = new JobID("gatherer", "gatherer");
-        SimpleVillagerHandle<String, UUID> handle = newHandle(t);
-        UUID v = UUID.randomUUID();
-        handle.register(v);
-
-        handle.scheduleJobRootChange(v, 0, false, Optional.empty());
-        handle.handleMorning(0);
-        Assertions.assertEquals(
-                t.overnightOverride, t.jobChanges.get(0),
-                "with no guarantee, the overnight override still applies"
-        );
-    }
-
-    @Test
     public void plainSchedule_replacesAStaleGuarantee() {
         TestDelegator t = new TestDelegator();
         SimpleVillagerHandle<String, UUID> handle = newHandle(t);
@@ -911,32 +872,6 @@ class SimpleVillagerHandleTest {
                 "the root decided at the spend moment is applied at morning"
         );
         Assertions.assertTrue(handle.getPreRolls().isEmpty(), "the pre-roll is consumed once applied");
-    }
-
-    @Test
-    public void handleMorning_overnightOverrideBeatsStoredPreRoll() {
-        TestDelegator t = new TestDelegator();
-        t.overnightOverride = new JobID("gatherer", "gatherer");
-        SimpleVillagerHandle<String, UUID> handle = newHandle(t);
-        UUID v = UUID.randomUUID();
-        JobID preRoll = new JobID("cook", "cook");
-
-        handle.initialize(
-                Map.of(v, 10), Map.of(),
-                ImmutableMap.of(), ImmutableMap.of(),
-                ImmutableMap.of(v, true), true,
-                ImmutableMap.of(),
-                ImmutableMap.of(v, preRoll)
-        );
-        handle.register(v);
-
-        handle.handleMorning(0);
-
-        Assertions.assertEquals(1, t.jobChanges.size());
-        Assertions.assertEquals(
-                t.overnightOverride, t.jobChanges.get(0),
-                "the tutorial override still beats the pre-roll at dawn (blessed > override > pre-roll)"
-        );
     }
 
     // Rest is earned by working.

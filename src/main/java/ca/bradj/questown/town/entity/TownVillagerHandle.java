@@ -179,11 +179,6 @@ public final class TownVillagerHandle {
             }
 
             @Override
-            public Optional<JobID> getOvernightJobOverride() {
-                return town.getUnsafe().getQuestHandle().overnightJobOverride();
-            }
-
-            @Override
             public void discardEntity(VisitorMobEntity visitorMobEntity) {
                 visitorMobEntity.remove(Entity.RemovalReason.DISCARDED);
             }

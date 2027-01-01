@@ -57,8 +57,6 @@ public interface Delegator<ENTITY> {
 
     ImmutableList<JobID> shuffle(ImmutableSet<JobID> jobIDS);
 
-    Optional<JobID> getOvernightJobOverride();
-
     void discardEntity(ENTITY visitorMobEntity);
 
     boolean isRemoved(ENTITY e);

@@ -106,7 +106,6 @@ class TutorialPhaseGateTest {
         quests.postOnboardingBatchesIfDue(view);
 
         assertEquals(3, view.getBopGranted());
-        assertTrue(view.tutorialBopGranted());
     }
 
     @Test
@@ -664,23 +663,11 @@ class TutorialPhaseGateTest {
     }
 
     @Test
-    void whenBopAlreadyGranted_noDuplicateGrant() {
-        TownQuests quests = questsWithDayOneBatches();
-        completeBasics(quests);
-        TestTutorialTownView view = facts(quests, 2)
-                .tutorialBopGranted(true)
-                .build();
-
-        quests.postOnboardingBatchesIfDue(view);
-
-        assertEquals(0, view.getBopGranted());
-    }
-
-    @Test
     void allPhaseNamesAreFromKnownConstants() {
         Set<String> knownPhaseNames = Set.of(
-                TutorialTownView.PHASE_HUNTER_GATHERER,
-                TutorialTownView.PHASE_EMPTY_ROOMS,
+                TutorialTownView.PHASE_PATH,
+                TutorialTownView.PHASE_PATH_ARRIVAL,
+                TutorialTownView.PHASE_PATH_END,
                 TutorialTownView.PHASE_JOB_CHANGE_FOOD,
                 TutorialTownView.PHASE_MINER,
                 TutorialTownView.PHASE_NEW_JOB_ROOM,

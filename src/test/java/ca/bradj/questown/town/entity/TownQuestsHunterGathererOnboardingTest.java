@@ -1,21 +1,22 @@
 package ca.bradj.questown.town.entity;
 
 import ca.bradj.questown.core.VillagerUUID;
-import ca.bradj.questown.core.advancements.TutorialTrigger;
 import ca.bradj.questown.jobs.JobID;
-import ca.bradj.questown.town.quests.MCReward;
 import ca.bradj.questown.town.quests.MCQuest;
-import ca.bradj.questown.town.quests.MCQuestBatch;
 import ca.bradj.questown.town.quests.Quest;
+import ca.bradj.questown.town.quests.paths.OnboardingPaths;
 import ca.bradj.questown.town.special.SpecialQuests;
-import ca.bradj.questown.town.quests.paths.BatchReward;
-import ca.bradj.questown.town.quests.paths.QuestPath;
 import net.minecraft.SharedConstants;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.Bootstrap;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+import java.util.Optional;
+
+import static ca.bradj.questown.town.entity.TutorialPhaseFixtures.completeBasics;
+import static ca.bradj.questown.town.entity.TutorialPhaseFixtures.facts;
+import static ca.bradj.questown.town.entity.TutorialPhaseFixtures.questsWithDayOneBatches;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -29,16 +30,29 @@ class TownQuestsHunterGathererOnboardingTest {
         Bootstrap.bootStrap();
     }
 
+    /** The hunter-gatherer batch's quests, posted with {@code bedsShort} beds short. */
+    private static List<MCQuest> hunterGatherer(TownQuests quests, int bedsShort) {
+        completeBasics(quests);
+        quests.postOnboardingBatchesIfDue(
+                facts(quests, 1).bedroomQuestsNeeded(bedsShort).build()
+        );
+        Optional<String> tag = Optional.of(
+                OnboardingPaths.batchTag(OnboardingPaths.HUNTER_GATHERER_BATCH)
+        );
+        return quests.questBatches.getAll().stream()
+                .filter(q -> q.pathBatch().equals(tag))
+                .toList();
+    }
+
     @Test
     void hunterGathererJobChangeQuestIsOnboardingAndFillsTheGuarantee() {
-        TownQuests quests = new TownQuests();
-        quests.addHunterGatherer(view());
+        TownQuests quests = questsWithDayOneBatches();
 
-        MCQuestBatch batch = quests.questBatches.getAllBatches().iterator().next();
-        MCQuest hunterQuest = batch.getAll().stream()
+        MCQuest hunterQuest = hunterGatherer(quests, 1).stream()
                 .filter(q -> q.getType() == Quest.QuestType.JOB_CHANGE)
                 .findFirst()
                 .orElseThrow();
+
         assertTrue(hunterQuest.isOnboarding(),
                 "the first-hunter batch must be onboarding-flagged like the other tutorial batches");
         assertEquals(new JobID("hunter", "sword"),
@@ -48,119 +62,24 @@ class TownQuestsHunterGathererOnboardingTest {
 
     @Test
     void bedroomQuest_usesTheStandardRoomTooltip() {
-        TownQuests quests = new TownQuests();
-        quests.addHunterGatherer(view());
-
-        MCQuestBatch batch = quests.questBatches.getAllBatches().iterator().next();
-        MCQuest bedroomQuest = batch.getAll().stream()
+        MCQuest bedroomQuest = hunterGatherer(questsWithDayOneBatches(), 1).stream()
                 .filter(q -> SpecialQuests.BEDROOM.equals(q.getWantedId()))
                 .findFirst()
                 .orElseThrow();
+
         assertNull(bedroomQuest.getFlavorText(), "the bedroom quest must not override the room tooltip");
     }
 
     @Test
     void hunterGathererBatch_carriesABedroom_whenTheTownLacksABed() {
-        TownQuests quests = new TownQuests();
-        quests.addHunterGatherer(view());
-
-        MCQuestBatch batch = quests.questBatches.getAllBatches().iterator().next();
-        assertTrue(batch.getAll().stream().anyMatch(q -> SpecialQuests.BEDROOM.equals(q.getWantedId())));
+        assertTrue(hunterGatherer(questsWithDayOneBatches(), 1).stream()
+                .anyMatch(q -> SpecialQuests.BEDROOM.equals(q.getWantedId())));
     }
 
     @Test
     void hunterGathererBatch_skipsTheBedroom_whenAnOpenQuestAlreadyAsksForIt() {
         // Villager 1's arrival already posted its bedroom quest.
-        TownQuests quests = new TownQuests();
-        quests.addHunterGatherer(view(0));
-
-        MCQuestBatch batch = quests.questBatches.getAllBatches().iterator().next();
-        assertTrue(batch.getAll().stream().noneMatch(q -> SpecialQuests.BEDROOM.equals(q.getWantedId())));
-    }
-
-    private static TutorialTownView view() {
-        return view(1);
-    }
-
-    private static TutorialTownView view(int bedroomQuestsNeeded) {
-        return new TutorialTownView() {
-            @Override
-            public int bedroomQuestsNeeded() {
-                return bedroomQuestsNeeded;
-            }
-
-            @Override
-            public void provisionArrival(
-                    ca.bradj.questown.town.quests.MCReward reward,
-                    java.util.Collection<net.minecraft.resources.ResourceLocation> wanted,
-                    java.util.function.Consumer<net.minecraft.resources.ResourceLocation> addRoomQuest
-            ) {
-            }
-            @Override
-            public void revealSkill(ca.bradj.questown.jobs.JobID skill) {
-            }
-            @Override
-            public void showPathsComingSoonToNewPlayers() {
-            }
-            @Override
-            public int villagerCount() {
-                return 2;
-            }
-
-            @Override
-            public boolean questDone(QuestPath.QuestRef ref) {
-                return false;
-            }
-
-            @Override
-            public boolean anyVillagerOnRoot(String rootId) {
-                return false;
-            }
-
-            @Override
-            public boolean tutorialBopGranted() {
-                return true;
-            }
-
-            @Override
-            public void grantBop(int amount) {
-            }
-
-            @Override
-            public void markTutorialBopGranted() {
-            }
-
-            @Override
-            public void broadcastMessage(String message) {
-            }
-
-            @Override
-            public void broadcastTutorialToast(String titleKey, String descriptionKey) {
-            }
-
-            @Override
-            public void broadcastPathStartedToast(String nameKey, ResourceLocation iconItem) {
-            }
-
-            @Override
-            public void fireTutorialTrigger(TutorialTrigger.Triggers trigger) {
-            }
-
-
-            @Override
-            public ResourceLocation getRoomForJob(JobID job) {
-                return new ResourceLocation("job_room");
-            }
-
-            @Override
-            public MCReward makeReward(BatchReward reward) {
-                return new NoOpReward();
-            }
-
-            @Override
-            public MCReward makeReward(String phaseName) {
-                return new NoOpReward();
-            }
-        };
+        assertTrue(hunterGatherer(questsWithDayOneBatches(), 0).stream()
+                .noneMatch(q -> SpecialQuests.BEDROOM.equals(q.getWantedId())));
     }
 }
