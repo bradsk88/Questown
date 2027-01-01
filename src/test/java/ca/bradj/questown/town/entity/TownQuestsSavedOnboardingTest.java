@@ -4,6 +4,7 @@ import ca.bradj.questown.town.quests.MCQuest;
 import ca.bradj.questown.town.quests.MCQuestBatch;
 import ca.bradj.questown.town.quests.Quest;
 import ca.bradj.questown.town.quests.paths.OnboardingPaths;
+import ca.bradj.questown.town.quests.paths.QuestPath;
 import net.minecraft.SharedConstants;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -16,6 +17,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static ca.bradj.questown.town.entity.OnboardingTagAssertions.assertAllTaggedAs;
 import static ca.bradj.questown.town.entity.TutorialPhaseFixtures.batchOf;
@@ -122,6 +124,27 @@ class TownQuestsSavedOnboardingTest {
         assertEquals(Optional.empty(), procedural.getAll().get(0).pathBatch());
         assertEquals(Set.of(), saved.skipped());
         assertFalse(saved.needsConversion());
+    }
+
+    @Test
+    void convert_waitsForTheOnboardingFile_soATownLoadedWithoutItConvertsLater() {
+        AtomicReference<Optional<QuestPath>> file =
+                new AtomicReference<>(OnboardingFilesOnDisk.onboarding());
+        TownQuests town = questsSavedBeforeTheTags(file::get);
+        List<MCQuestBatch> saved = town.questBatches.getAllBatches();
+        file.set(Optional.empty());
+
+        town.convertSavedOnboardingIfDue(view(), null);
+
+        assertTrue(savedOnboarding(town).needsConversion(), "not converted");
+        assertEquals(saved, town.questBatches.getAllBatches(), "untouched");
+
+        file.set(OnboardingFilesOnDisk.onboarding());
+        town.convertSavedOnboardingIfDue(view(), null);
+
+        assertFalse(savedOnboarding(town).needsConversion(), "converted");
+        LegacyOnboarding.beatsIn(town.questBatches.getAllBatches())
+                .forEach((id, b) -> assertAllTaggedAs(id, b.getAll()));
     }
 
     @Test

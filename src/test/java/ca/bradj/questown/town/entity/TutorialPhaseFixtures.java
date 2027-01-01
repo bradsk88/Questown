@@ -107,7 +107,13 @@ final class TutorialPhaseFixtures {
 
     /** The cook and miner job changes are done as well. */
     static TownQuests questsWithTwoJobChangesDone() {
-        TownQuests quests = questsAtPhase2_5();
+        return questsWithTwoJobChangesDone(OnboardingFilesOnDisk::onboarding);
+    }
+
+    private static TownQuests questsWithTwoJobChangesDone(
+            Supplier<Optional<QuestPath>> onboardingFile
+    ) {
+        TownQuests quests = questsAtPhase2_5(onboardingFile);
 
         TestTutorialTownView view = TestTutorialTownView.builder()
                 .villagerCount(3)
@@ -157,7 +163,13 @@ final class TutorialPhaseFixtures {
 
     /** A town through the miner beat, as a save from before the tags. */
     static TownQuests questsSavedBeforeTheTags() {
-        TownQuests town = questsWithTwoJobChangesDone();
+        return questsSavedBeforeTheTags(OnboardingFilesOnDisk::onboarding);
+    }
+
+    static TownQuests questsSavedBeforeTheTags(
+            Supplier<Optional<QuestPath>> onboardingFile
+    ) {
+        TownQuests town = questsWithTwoJobChangesDone(onboardingFile);
         town.questBatches.getAll().forEach(q -> q.setPathBatch(null));
         return town;
     }

@@ -44,14 +44,12 @@ final class LegacyOnboarding {
      */
     static Set<String> convert(
             MCQuestBatches batches,
-            Optional<QuestPath> onboarding,
+            QuestPath onboarding,
             Consumer<String> repost
     ) {
         Map<String, MCQuestBatch> beats = beatsIn(batches.getAllBatches());
         beats.forEach((id, batch) -> convertBeat(batches, id, batch, repost));
-        Set<String> skipped = onboarding
-                .map(p -> skippedUpstream(p, beats.keySet()))
-                .orElse(Set.of());
+        Set<String> skipped = skippedUpstream(onboarding, beats.keySet());
         QT.QUESTS_LOGGER.info(
                 "Converted saved onboarding: beats {}, counted done {}",
                 beats.keySet(), skipped

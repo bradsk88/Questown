@@ -659,7 +659,8 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
      * Once per town saved before its beats carried onboarding.json tags:
      * its beats are tagged, an open one replaced by the beat's current
      * builder's batch (see {@link LegacyOnboarding#convert}). A town with
-     * no onboarding beat is left with none.
+     * no onboarding beat is left with none. With no onboarding file loaded
+     * the town waits, so its beats convert on a later tick that has one.
      */
     void convertSavedOnboardingIfDue(
             TutorialTownView view,
@@ -668,9 +669,13 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         if (!onboardingSave.needsConversion()) {
             return;
         }
+        Optional<QuestPath> onboarding = onboardingPath.get();
+        if (onboarding.isEmpty()) {
+            return;
+        }
         onboardingSave.markConverted(LegacyOnboarding.convert(
                 questBatches,
-                onboardingPath.get(),
+                onboarding.get(),
                 batchId -> repostBeat(view, flag, batchId)
         ));
         if (flag != null) {

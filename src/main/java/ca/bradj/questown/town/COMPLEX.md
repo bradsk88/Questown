@@ -232,8 +232,10 @@ flowchart LR
   loader logs it once at load (missing, rejected, another id, or a second
   file with the same id); the miner gate then returns `SKIPPED` and posts
   nothing.
-- **A town saved before the tags is converted once, on its first tick**
-  (`convertSavedOnboardingIfDue`, `onboarding_format` < 2).
+- **A town saved before the tags is converted once, on its first tick
+  with the onboarding file loaded** (`convertSavedOnboardingIfDue`,
+  `onboarding_format` < 2). Without the file it stays unconverted, so the
+  next start with a good file converts it.
   `LegacyOnboarding.convert` finds each beat's batch by its key quest; a
   done batch is tagged in place, an open one is declined and its beat
   re-posted by the beat's current builder (`TownQuests.repostBeat`), so a
