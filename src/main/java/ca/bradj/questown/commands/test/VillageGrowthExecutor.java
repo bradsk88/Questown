@@ -7,10 +7,12 @@ import ca.bradj.questown.integration.minecraft.MCContainer;
 import ca.bradj.questown.integration.minecraft.MCTownItem;
 import ca.bradj.questown.items.TownWand;
 import ca.bradj.questown.jobs.JobID;
+import ca.bradj.questown.jobs.PickableRoots;
 import ca.bradj.questown.jobs.ServerJobsRegistry;
 import ca.bradj.questown.jobs.leaver.ContainerTarget;
 import ca.bradj.questown.mobs.visitor.TownieNeed;
 import ca.bradj.questown.mobs.visitor.VisitorMobEntity;
+import ca.bradj.questown.town.SchoolRooms;
 import ca.bradj.questown.town.TownContainers;
 import ca.bradj.questown.town.entity.TownFlagBlockEntity;
 import ca.bradj.questown.town.entity.TownFlags;
@@ -1026,33 +1028,104 @@ public final class VillageGrowthExecutor {
 
     /**
      * Spend a Block of Progress on a villager while a JOB_CHANGE quest is open - the
-     * player's change-job-tab spend (owner path: spendBopToRequestJobChange). The second
+     * player's change-profession pick (owner path: JobRootChangeMessage). The second
      * villager waits on the raw-food quest, which only a
      * hunter completes, so the onboarding hunter job change is on the growth path.
      */
     private boolean spendBopOnOpenJobChange() {
-        boolean openJobChange = flag.getQuestHandle().getAllQuestsWithRewards().stream()
-                .map(AbstractMap.SimpleEntry::getKey)
-                .anyMatch(q -> q.getType() == Quest.QuestType.JOB_CHANGE && !q.isComplete());
-        if (!openJobChange || flag.getBlocksOfProgress() <= 0) {
+        if (flag.getBlocksOfProgress() <= 0) {
             return false;
         }
         // Spend on a villager the change-profession tab red-dots (TownQuests.wantsJobChangeFrom:
         // still a gatherer) - what a player picks - not whoever is first, which re-roled the hunter.
         for (LivingEntity v : flag.getVillagerHandle().entities()) {
-            if (!flag.wantsJobChangeFrom(((VisitorMobEntity) v).getJobId())) {
+            VisitorMobEntity villager = (VisitorMobEntity) v;
+            if (!flag.wantsJobChangeFrom(villager.getJobId())) {
                 continue;
             }
-            TownFlagBlockEntity.JobChangeResult r = flag.spendBopToRequestJobChange(v.getUUID());
-            msg("Spent a BOP on townie " + shortId((VisitorMobEntity) v) + " for the open job-change quest: " + r);
-            check("bop-spent-for-job-change", r == TownFlagBlockEntity.JobChangeResult.REQUESTED);
-            if (r == TownFlagBlockEntity.JobChangeResult.REQUESTED) {
-                bopJobChangeVillager = v.getUUID();
+            java.util.Optional<String> root = offeredQuestRoot(villager);
+            if (root.isEmpty()) {
+                logJobChangeUnpickable(villager);
+                continue;
             }
+            pickQuestRoot(villager, root.get());
             return true;
         }
         return false;
     }
+
+    /**
+     * The open job-change quest root that the villager's change-profession
+     * tab or a school's lectern offers, as a player sees them.
+     */
+    private java.util.Optional<String> offeredQuestRoot(
+            VisitorMobEntity villager
+    ) {
+        String currentRoot = villager.getJobId().rootId();
+        return QuestRootPick.offered(
+                openJobChangeRoots(villager),
+                currentRoot,
+                flag.hidesJobChangeFrom(villager.getJobId()),
+                flag.discoveredAtSchool(currentRoot),
+                SchoolRooms.hasSchool(flag)
+        );
+    }
+
+    /**
+     * The roots of the open job-change quests this villager may complete:
+     * unowned ones and its own.
+     */
+    private List<String> openJobChangeRoots(VisitorMobEntity villager) {
+        return flag.getQuestHandle().getAllQuestsWithRewards().stream()
+                .map(AbstractMap.SimpleEntry::getKey)
+                .filter(q -> q.getType() == Quest.QuestType.JOB_CHANGE)
+                .filter(q -> !q.isComplete())
+                .filter(q -> q.getOwner() == null
+                        || q.getOwner().equals(villager.getVUID()))
+                .map(q -> JobID.fromRL(q.getWantedId()).rootId())
+                .distinct()
+                .toList();
+    }
+
+    /**
+     * The pick a player's click sends: the quest's root, paid from the
+     * flag's pool, as JobRootChangeMessage#spendBopAndRequest does.
+     */
+    private void pickQuestRoot(VisitorMobEntity villager, String root) {
+        java.util.Optional<PickableRoots.Pick> pick = PickableRoots.resolve(
+                root, ServerJobsRegistry.getAllRootJobs()
+        );
+        boolean spent = pick.isPresent() && flag.takeOldestBop().isPresent();
+        check("bop-spent-for-job-change", spent);
+        if (!spent) {
+            msg("FAIL no BOP spent on townie " + shortId(villager)
+                    + " for " + root + " (registered root: "
+                    + pick.isPresent() + ")");
+            return;
+        }
+        java.util.Optional<JobID> taken = flag.requestJobRootChange(
+                villager.getUUID(), false, pick.get().job()
+        );
+        msg("Spent a BOP on townie " + shortId(villager)
+                + " for the open job-change quest, picked " + root
+                + ": takes " + taken.map(JobID::toString).orElse("nothing"));
+        bopJobChangeVillager = villager.getUUID();
+    }
+
+    /** Once per change in reason, so a wait for a school logs one line. */
+    private void logJobChangeUnpickable(VisitorMobEntity villager) {
+        String line = openJobChangeRoots(villager) + " for "
+                + villager.getJobId().rootId() + ", school "
+                + SchoolRooms.hasSchool(flag);
+        if (line.equals(lastJobChangeUnpickable)) {
+            return;
+        }
+        lastJobChangeUnpickable = line;
+        msg("KNOWN open job-change quests, a BOP in hand, no tab offers "
+                + "their root: " + line);
+    }
+
+    private String lastJobChangeUnpickable = "";
 
     /**
      * Spend a Block of Progress on a skill while a SKILL_UNLOCK quest is open (the cook batch's
