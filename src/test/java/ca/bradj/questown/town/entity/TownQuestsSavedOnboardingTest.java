@@ -19,7 +19,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 
-import static ca.bradj.questown.town.entity.OnboardingTagAssertions.assertAllTaggedAs;
+import static ca.bradj.questown.town.entity.OnboardingTagAssertions.assertEveryBeatTagged;
 import static ca.bradj.questown.town.entity.TutorialPhaseFixtures.batchOf;
 import static ca.bradj.questown.town.entity.TutorialPhaseFixtures.questsSavedBeforeTheTags;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -87,8 +87,7 @@ class TownQuestsSavedOnboardingTest {
 
         town.convertSavedOnboardingIfDue(view(), null);
 
-        LegacyOnboarding.beatsIn(town.questBatches.getAllBatches())
-                .forEach((id, b) -> assertAllTaggedAs(id, b.getAll()));
+        assertEveryBeatTagged(town);
     }
 
     @Test
@@ -127,7 +126,7 @@ class TownQuestsSavedOnboardingTest {
     }
 
     @Test
-    void convert_waitsForTheOnboardingFile_soATownLoadedWithoutItConvertsLater() {
+    void convert_waitsForTheOnboardingFile_thenConvertsLater() {
         AtomicReference<Optional<QuestPath>> file =
                 new AtomicReference<>(OnboardingFilesOnDisk.onboarding());
         TownQuests town = questsSavedBeforeTheTags(file::get);
@@ -143,8 +142,7 @@ class TownQuestsSavedOnboardingTest {
         town.convertSavedOnboardingIfDue(view(), null);
 
         assertFalse(savedOnboarding(town).needsConversion(), "converted");
-        LegacyOnboarding.beatsIn(town.questBatches.getAllBatches())
-                .forEach((id, b) -> assertAllTaggedAs(id, b.getAll()));
+        assertEveryBeatTagged(town);
     }
 
     @Test

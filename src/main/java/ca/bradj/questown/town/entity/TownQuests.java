@@ -660,7 +660,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
      * its beats are tagged, an open one replaced by the beat's current
      * builder's batch (see {@link LegacyOnboarding#convert}). A town with
      * no onboarding beat is left with none. With no onboarding file loaded
-     * the town waits, so its beats convert on a later tick that has one.
+     * the town stays unconverted until a server start that loads one.
      */
     void convertSavedOnboardingIfDue(
             TutorialTownView view,
