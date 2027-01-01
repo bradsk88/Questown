@@ -141,6 +141,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
     static MCQuestBatch campfireBatch(TownInterface town) {
         MCQuestBatch fireQuest = new MCQuestBatch(null, null, new MCInstantReward(town, new CampfireReadyReward(town)));
         fireQuest.addNewQuest(null, SpecialQuests.CAMPFIRE);
+        tagOnboardingBeat(fireQuest, "campfire");
         return fireQuest;
     }
 
@@ -158,6 +159,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         );
         MCQuestBatch gateBatch = gate.withRewardUponCompletion(gateReward);
         markOnboarding(gateBatch);
+        tagOnboardingBeat(gateBatch, "gate");
         return gateBatch;
     }
 
@@ -184,6 +186,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         MCQuestBatch qb = q.withRewardUponCompletion(
                 new MCInstantReward(t, new AddBasicsBatchReward(t)));
         markOnboarding(qb);
+        tagOnboardingBeat(qb, "empty_room");
         return qb;
     }
 
@@ -217,6 +220,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
                         new MCInstantReward(t, new PostFirstWorkRequestQuestReward(t))
                 ));
         markOnboarding(qb);
+        tagOnboardingBeat(qb, "basics");
         return qb;
     }
 
@@ -230,8 +234,10 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         UUID batchUUID = UUID.randomUUID();
         MCQuestBatch.Inputs q = new MCQuestBatch.Inputs(batchUUID, null);
         q.addNewQuest(MCQuest.firstWorkRequest(batchUUID, null));
-        return q.withRewardUponCompletion(
+        MCQuestBatch qb = q.withRewardUponCompletion(
                 new MCInstantReward(t, new GrantBlockOfProgressReward(t, 1)));
+        tagOnboardingBeat(qb, "first_work_request");
+        return qb;
     }
 
     /** Completes the first-work-request quest when the player posts a request. */
@@ -931,6 +937,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         q.addNewQuest(roomQuest(batchUUID, SpecialQuests.BEDROOM));
         MCQuestBatch qq = q.withRewardUponCompletion(view.makeReward(TutorialTownView.PHASE_EMPTY_ROOMS));
         markOnboarding(qq);
+        tagOnboardingBeat(qq, "bedroom");
         questBatches.add(qq);
         QT.QUESTS_LOGGER.info("Tutorial bedroom batch added (a new bedroom before the cook batch)");
     }
@@ -1182,7 +1189,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
 
     /**
      * Posts the miner beat from the onboarding file's miner batch, with the
-     * miner's own reward and no path tag. False when the file did not load;
+     * miner's own reward and its onboarding tag. False when the file did not load;
      * {@link OnboardingPaths} has logged why.
      */
     boolean postMinerBeatIfLoaded(TutorialTownView view) {
@@ -1200,6 +1207,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
                 )
         );
         PathBatches.revealSkills(view, batch);
+        tagOnboardingBeat(qq, batch.id());
         questBatches.add(qq);
         QT.QUESTS_LOGGER.debug(
                 "Tutorial batch #2.5 (miner) was added to town: {}",
@@ -1353,6 +1361,16 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
 
     private void notifyNewQuests(TutorialTownView view) {
         view.broadcastMessage(NEW_QUESTS_NOTICE);
+    }
+
+    /**
+     * Tags every quest of a Java-built beat with its onboarding.json
+     * batch, so a beat posted by Java counts as posted and done for the
+     * file's {@code opens_after} and {@code quests_done}.
+     */
+    private static void tagOnboardingBeat(MCQuestBatch batch, String beatId) {
+        String tag = OnboardingPaths.batchTag(beatId);
+        batch.getAll().forEach(q -> q.setPathBatch(tag));
     }
 
     /** Marks a batch's quests as onboarding: they complete on any room that contains the wanted recipe. */
@@ -1521,6 +1539,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         MCQuestBatch qq = q.withRewardUponCompletion(view.makeReward(TutorialTownView.PHASE_HUNTER_GATHERER));
         // Onboarding-flagged, so the job change gets the promised job.
         markOnboarding(qq);
+        tagOnboardingBeat(qq, "hunter_gatherer");
         questBatches.add(qq);
         QT.QUESTS_LOGGER.debug("Tutorial batch #1.5 was added to town: {}", qq.toNiceString());
     }
@@ -1558,6 +1577,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         MCQuestBatch qq = q.withRewardUponCompletion(view.makeReward(TutorialTownView.PHASE_COOK_JOB));
         // Onboarding-flagged.
         markOnboarding(qq);
+        tagOnboardingBeat(qq, "cook");
         questBatches.add(qq);
         QT.QUESTS_LOGGER.debug("Tutorial batch #2 was added to town: {}", qq.toNiceString());
     }
@@ -1619,6 +1639,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
 
         MCQuestBatch qq = q.withRewardUponCompletion(view.makeReward(TutorialTownView.PHASE_JOB_CHANGE_FOOD));
         markOnboarding(qq);
+        tagOnboardingBeat(qq, "cook_follow_up");
         questBatches.add(qq);
         QT.QUESTS_LOGGER.info("Cook follow-up batch posted (cooked food + cook skill + coal) on cook unlock");
     }

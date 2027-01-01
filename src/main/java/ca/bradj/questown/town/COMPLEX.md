@@ -216,10 +216,11 @@ flowchart LR
   that batch's one `job_change` names. With the file missing or rejected,
   both are false: onboarding stops at the miner beat and the paths never
   open.
-- **Onboarding files never reach `QuestPaths.all()`.** A beat's quests carry
-  no `pathBatch` tag and get the beat's own `reward`, not
-  `PHASE_PATH_END`. A tag would make `VillageGrowthExecutor`'s
-  `pathStarterPosted` see the fork at the miner beat.
+- **Onboarding never reaches `QuestPaths.all()`.** Every beat's quests,
+  Java-built or not, carry the tag `questown:onboarding/<batch id>`, and
+  get the beat's own reward, not `PHASE_PATH_END`. No curated path owns
+  that tag, so `VillageGrowthExecutor`'s fork and loot checks, which read
+  only curated tags (`QuestPaths.isCurated`), ignore onboarding.
 - **Both kinds build through `TownQuests.onboardingBatch`**, which calls
   `PathBatches.build` and then flags the quests as onboarding and adds an
   arrival batch's room quests. So the school quest (#535) still comes

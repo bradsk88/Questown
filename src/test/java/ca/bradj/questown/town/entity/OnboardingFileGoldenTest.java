@@ -62,19 +62,24 @@ class OnboardingFileGoldenTest {
         Bootstrap.bootStrap();
     }
 
-    /** A quest as the player sees it, less its batch and owner. */
+    /**
+     * A quest as the player sees it, and the onboarding beat its tag
+     * names, less its batch and owner.
+     */
     record Asked(
             Quest.QuestType type,
             ResourceLocation wanted,
             int count,
             Optional<ResourceLocation> from,
             String flavorText,
-            boolean onboarding
+            boolean onboarding,
+            Optional<String> beatTag
     ) {
         static Asked of(MCQuest q) {
             return new Asked(
                     q.getType(), q.getWantedId(), q.getCountNeeded(),
-                    q.fromRecipeID(), q.getFlavorText(), q.isOnboarding()
+                    q.fromRecipeID(), q.getFlavorText(), q.isOnboarding(),
+                    q.pathBatch()
             );
         }
     }
@@ -157,9 +162,9 @@ class OnboardingFileGoldenTest {
     }
 
     /**
-     * The file's batch built now in {@code quests}' town, with the effects
-     * a path batch's posting has: its on_post, then the new-quests notice
-     * when due.
+     * The file's batch built now in {@code quests}' town, tagged, with the
+     * effects a path batch's posting has: its on_post, then the new-quests
+     * notice when due.
      */
     private static Posted fromFile(
             TownQuests quests,
@@ -170,6 +175,8 @@ class OnboardingFileGoldenTest {
         MCQuestBatch built = quests.onboardingBatch(
                 view, batch, PathBatches.reward(view, onboarding(), batch)
         );
+        String tag = onboarding().batchTag(batch);
+        built.getAll().forEach(q -> q.setPathBatch(tag));
         TestTutorialTownView effects = view(0, 0).build();
         PathBatches.runOnPost(effects, batch.onPost());
         if (batch.onPost().noticeDue()) {
@@ -347,6 +354,25 @@ class OnboardingFileGoldenTest {
         assertEquals(
                 b.java().blocksOfProgress(), b.file().blocksOfProgress(), beat
         );
+    }
+
+    /**
+     * The tags let the file's waits read beats Java posted: the follow-up
+     * waits on the cook job change of the Java-built cook batch.
+     */
+    @Test
+    void aJavaPostedCookBatch_meetsTheFollowUpsQuestsDone() {
+        TownQuests town = TutorialPhaseFixtures.questsAtPhase2_5();
+        TestTutorialTownView view = view(2, 0).build();
+        town.addTutorialBatches(view);
+        completeAll(town, JobID.toRL(TownQuests.ONBOARDING_COOK_JOB));
+        QuestPath.QuestRef cookJobChange = onboarding()
+                .batch("cook_follow_up").orElseThrow()
+                .when().questsDone().get(0);
+
+        assertEquals(true, PathBatches.isDone(
+                view, town.questBatches.getAll(), cookJobChange
+        ));
     }
 
     @Test
