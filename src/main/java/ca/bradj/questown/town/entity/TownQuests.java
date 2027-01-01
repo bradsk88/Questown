@@ -118,6 +118,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
 
     private final Supplier<Optional<QuestPath>> onboardingPath;
     private final OnboardingMinerBeat minerBeat;
+    final OnboardingSave onboardingSave = new OnboardingSave();
 
     TownQuests() {
         this(OnboardingPaths::path);
@@ -136,12 +137,13 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
     ) {
         quests.questBatches.add(campfireBatch(town));
         quests.questBatches.add(gateBatch(town));
+        quests.onboardingSave.markConverted(Set.of());
     }
 
     static MCQuestBatch campfireBatch(TownInterface town) {
         MCQuestBatch fireQuest = new MCQuestBatch(null, null, new MCInstantReward(town, new CampfireReadyReward(town)));
         fireQuest.addNewQuest(null, SpecialQuests.CAMPFIRE);
-        tagOnboardingBeat(fireQuest, "campfire");
+        tagOnboardingBeat(fireQuest, LegacyOnboarding.CAMPFIRE);
         return fireQuest;
     }
 
@@ -159,7 +161,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         );
         MCQuestBatch gateBatch = gate.withRewardUponCompletion(gateReward);
         markOnboarding(gateBatch);
-        tagOnboardingBeat(gateBatch, "gate");
+        tagOnboardingBeat(gateBatch, LegacyOnboarding.GATE);
         return gateBatch;
     }
 
@@ -186,7 +188,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         MCQuestBatch qb = q.withRewardUponCompletion(
                 new MCInstantReward(t, new AddBasicsBatchReward(t)));
         markOnboarding(qb);
-        tagOnboardingBeat(qb, "empty_room");
+        tagOnboardingBeat(qb, LegacyOnboarding.EMPTY_ROOM);
         return qb;
     }
 
@@ -220,7 +222,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
                         new MCInstantReward(t, new PostFirstWorkRequestQuestReward(t))
                 ));
         markOnboarding(qb);
-        tagOnboardingBeat(qb, "basics");
+        tagOnboardingBeat(qb, LegacyOnboarding.BASICS);
         return qb;
     }
 
@@ -236,7 +238,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         q.addNewQuest(MCQuest.firstWorkRequest(batchUUID, null));
         MCQuestBatch qb = q.withRewardUponCompletion(
                 new MCInstantReward(t, new GrantBlockOfProgressReward(t, 1)));
-        tagOnboardingBeat(qb, "first_work_request");
+        tagOnboardingBeat(qb, LegacyOnboarding.FIRST_WORK_REQUEST);
         return qb;
     }
 
@@ -627,6 +629,10 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
     }
 
     public void tick(TownInterface town) {
+        convertSavedOnboardingIfDue(
+                TownFlagTutorialAdapter.from(this.town.getUnsafe(), questBatches),
+                this.town.getUnsafe()
+        );
         retireJobUnlockQuests();
         QuestBackfiller.backfill(this, town, this.town::getUnsafe);
         postCookFollowUpIfDue(TownFlagTutorialAdapter.from(this.town.getUnsafe(), questBatches));
@@ -722,6 +728,77 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         }
 
         pendingQuests = pop; // Can't grow more (at the moment) and not needed. Push back for next tick.
+    }
+
+    /**
+     * Once per town saved before its beats carried onboarding.json tags:
+     * a done beat's batch is tagged as it is; an open one is replaced by
+     * this build's batch for that beat, tagged, its progress dropped. The
+     * beats upstream of a found one that have no batch count as done. A
+     * town with no onboarding beat is left with none.
+     */
+    void convertSavedOnboardingIfDue(
+            TutorialTownView view,
+            @Nullable TownFlagBlockEntity flag
+    ) {
+        if (!onboardingSave.needsConversion()) {
+            return;
+        }
+        Map<String, MCQuestBatch> beats =
+                LegacyOnboarding.beatsIn(questBatches.getAllBatches());
+        beats.forEach((id, batch) -> convertBeat(view, flag, id, batch));
+        Set<String> skipped = onboardingPath.get()
+                .map(p -> LegacyOnboarding.skippedUpstream(p, beats.keySet()))
+                .orElse(Set.of());
+        onboardingSave.markConverted(skipped);
+        if (flag != null) {
+            flag.setChanged();
+        }
+        QT.QUESTS_LOGGER.info(
+                "Converted saved onboarding: beats {}, counted done {}",
+                beats.keySet(), skipped
+        );
+    }
+
+    private void convertBeat(
+            TutorialTownView view,
+            @Nullable TownFlagBlockEntity flag,
+            String beatId,
+            MCQuestBatch batch
+    ) {
+        if (batch.getAll().stream().allMatch(Quest::isComplete)) {
+            tagOnboardingBeat(batch, beatId);
+            return;
+        }
+        questBatches.decline(batch);
+        repostBeat(view, flag, beatId);
+    }
+
+    /**
+     * Posts {@code beatId}'s batch as this build builds it, with none of
+     * the notices, grants or triggers of its first posting.
+     */
+    private void repostBeat(
+            TutorialTownView view,
+            @Nullable TownFlagBlockEntity flag,
+            String beatId
+    ) {
+        switch (beatId) {
+            case LegacyOnboarding.CAMPFIRE -> questBatches.add(campfireBatch(flag));
+            case LegacyOnboarding.GATE -> questBatches.add(gateBatch(flag));
+            case LegacyOnboarding.EMPTY_ROOM -> questBatches.add(emptyRoomBatch(flag));
+            case LegacyOnboarding.BASICS -> questBatches.add(basicsBatch(flag, questBatches));
+            case LegacyOnboarding.FIRST_WORK_REQUEST -> questBatches.add(firstWorkRequestBatch(flag));
+            case LegacyOnboarding.HUNTER_GATHERER -> addHunterGatherer(view);
+            case LegacyOnboarding.BEDROOM -> addNewcomerBedroomBatch(view);
+            case LegacyOnboarding.COOK -> addQuestsForJobChangeAndFood(view);
+            case LegacyOnboarding.COOK_FOLLOW_UP -> addCookFollowUpBatch(view);
+            case LegacyOnboarding.MINER -> postMinerBeatIfLoaded(view);
+            default -> QT.QUESTS_LOGGER.error(
+                    "No builder for onboarding beat {}; its batch is dropped",
+                    beatId
+            );
+        }
     }
 
     /** Withdraws the open JOB_UNLOCK quests left in older saves. A top-need batch keeps its room quest. */
@@ -937,7 +1014,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         q.addNewQuest(roomQuest(batchUUID, SpecialQuests.BEDROOM));
         MCQuestBatch qq = q.withRewardUponCompletion(view.makeReward(TutorialTownView.PHASE_EMPTY_ROOMS));
         markOnboarding(qq);
-        tagOnboardingBeat(qq, "bedroom");
+        tagOnboardingBeat(qq, LegacyOnboarding.BEDROOM);
         questBatches.add(qq);
         QT.QUESTS_LOGGER.info("Tutorial bedroom batch added (a new bedroom before the cook batch)");
     }
@@ -1539,7 +1616,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         MCQuestBatch qq = q.withRewardUponCompletion(view.makeReward(TutorialTownView.PHASE_HUNTER_GATHERER));
         // Onboarding-flagged, so the job change gets the promised job.
         markOnboarding(qq);
-        tagOnboardingBeat(qq, "hunter_gatherer");
+        tagOnboardingBeat(qq, LegacyOnboarding.HUNTER_GATHERER);
         questBatches.add(qq);
         QT.QUESTS_LOGGER.debug("Tutorial batch #1.5 was added to town: {}", qq.toNiceString());
     }
@@ -1577,7 +1654,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         MCQuestBatch qq = q.withRewardUponCompletion(view.makeReward(TutorialTownView.PHASE_COOK_JOB));
         // Onboarding-flagged.
         markOnboarding(qq);
-        tagOnboardingBeat(qq, "cook");
+        tagOnboardingBeat(qq, LegacyOnboarding.COOK);
         questBatches.add(qq);
         QT.QUESTS_LOGGER.debug("Tutorial batch #2 was added to town: {}", qq.toNiceString());
     }
@@ -1639,7 +1716,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
 
         MCQuestBatch qq = q.withRewardUponCompletion(view.makeReward(TutorialTownView.PHASE_JOB_CHANGE_FOOD));
         markOnboarding(qq);
-        tagOnboardingBeat(qq, "cook_follow_up");
+        tagOnboardingBeat(qq, LegacyOnboarding.COOK_FOLLOW_UP);
         questBatches.add(qq);
         QT.QUESTS_LOGGER.info("Cook follow-up batch posted (cooked food + cook skill + coal) on cook unlock");
     }
