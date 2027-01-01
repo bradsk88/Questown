@@ -100,8 +100,6 @@ class TownFlagTutorialAdapter implements TutorialTownView {
             // A path's last batch: back to the procedural quests, which nothing else would ask for.
             case TutorialTownView.PHASE_PATH_END ->
                     proceduralBatchNextMorning();
-            // The miner batch brings villager 4, the one a path's first job change uses.
-            case TutorialTownView.PHASE_MINER -> arrivalOnly();
             case TutorialTownView.PHASE_NEW_JOB_ROOM ->
                     proceduralBatchNextMorning();
             default -> new AddBatchOfQuestsForVisitorReward(flag, null);

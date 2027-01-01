@@ -16,7 +16,6 @@ public interface TutorialTownView extends TownFacts {
     String PHASE_PATH = "path";
     String PHASE_PATH_ARRIVAL = "pathArrival";
     String PHASE_PATH_END = "pathEnd";
-    String PHASE_MINER = "miner";
     String PHASE_NEW_JOB_ROOM = "newJobRoom";
     String PHASE_4A = "phase4a";
     String PHASE_4B = "phase4b";

@@ -122,6 +122,25 @@ final class TutorialPhaseFixtures {
     }
 
     /**
+     * The cook and its follow-up are done with two villagers: the miner
+     * beat waits for a third.
+     */
+    static TownQuests questsBeforeTheMinerBeat() {
+        return questsBeforeTheMinerBeat(OnboardingFilesOnDisk.townQuests());
+    }
+
+    private static TownQuests questsBeforeTheMinerBeat(TownQuests blankTown) {
+        TownQuests quests = questsAtPhase2_5(blankTown);
+        TestTutorialTownView.Builder cookTown = facts(quests, 2)
+                .villagerRoots("cook");
+        quests.postOnboardingBatchesIfDue(cookTown.build());
+        completeBeat(quests, OnboardingPaths.COOK_BATCH);
+        quests.postOnboardingBatchesIfDue(cookTown.build());
+        completeBeat(quests, OnboardingPaths.COOK_FOLLOW_UP_BATCH);
+        return quests;
+    }
+
+    /**
      * The cook, its follow-up and the miner beat are done as well: the
      * town is at the fork.
      */
@@ -132,14 +151,10 @@ final class TutorialPhaseFixtures {
     private static TownQuests questsWithTwoJobChangesDone(
             TownQuests blankTown
     ) {
-        TownQuests quests = questsAtPhase2_5(blankTown);
-        TestTutorialTownView.Builder threeVillagers = facts(quests, 3)
-                .villagerRoots("cook");
-        quests.postOnboardingBatchesIfDue(threeVillagers.build());
-        completeBeat(quests, OnboardingPaths.COOK_BATCH);
-        quests.postOnboardingBatchesIfDue(threeVillagers.build());
-        completeBeat(quests, OnboardingPaths.COOK_FOLLOW_UP_BATCH);
-        quests.postOnboardingBatchesIfDue(threeVillagers.build());
+        TownQuests quests = questsBeforeTheMinerBeat(blankTown);
+        quests.postOnboardingBatchesIfDue(
+                facts(quests, 3).villagerRoots("cook").build()
+        );
         completeMinerBeat(quests);
         return quests;
     }

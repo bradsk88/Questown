@@ -1,13 +1,10 @@
 package ca.bradj.questown.town.entity;
 
 import ca.bradj.questown.core.VillagerUUID;
-import ca.bradj.questown.core.advancements.TutorialTrigger;
 import ca.bradj.questown.jobs.JobID;
 import ca.bradj.questown.mc.Compat;
 import ca.bradj.questown.town.SchoolQuests;
-import ca.bradj.questown.town.quests.MCReward;
 import ca.bradj.questown.town.quests.MCQuest;
-import ca.bradj.questown.town.quests.MCQuestBatch;
 import ca.bradj.questown.town.quests.Quest;
 import ca.bradj.questown.town.quests.paths.BatchReward;
 import ca.bradj.questown.town.quests.paths.OnboardingPaths;
@@ -20,13 +17,15 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
+import static ca.bradj.questown.town.entity.TutorialPhaseFixtures.facts;
+import static ca.bradj.questown.town.entity.TutorialPhaseFixtures.questsBeforeTheMinerBeat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** The miner lesson after the cook: the mineshaft, pickaxes, some coal, and a job change to miner. */
+/** The miner beat, the onboarding file's last batch, as the engine posts it after the cook. */
 class TownQuestsMinerOnboardingTest {
 
     private static final ResourceLocation MINE_ROOM = new ResourceLocation("block_room/block.questown.mineshaft");
@@ -39,146 +38,55 @@ class TownQuestsMinerOnboardingTest {
         Bootstrap.bootStrap();
     }
 
+    /** A third villager: the miner beat posts through {@code view}. */
+    private static TestTutorialTownView minerView(TownQuests quests) {
+        return facts(quests, 3).villagerRoots("cook").roomForJob(MINE_ROOM).build();
+    }
+
+    private static List<MCQuest> minerQuests(TownQuests quests) {
+        Optional<String> tag = Optional.of(OnboardingPaths.batchTag(OnboardingPaths.MINER_BATCH));
+        return quests.questBatches.getAll().stream()
+                .filter(q -> q.pathBatch().equals(tag))
+                .toList();
+    }
+
+    private static List<MCQuest> postedMinerQuests() {
+        TownQuests quests = questsBeforeTheMinerBeat();
+        quests.postOnboardingBatchesIfDue(minerView(quests));
+        return minerQuests(quests);
+    }
+
+    @Test
+    void theMinerBeat_waitsForAThirdVillager() {
+        TownQuests quests = questsBeforeTheMinerBeat();
+
+        quests.postOnboardingBatchesIfDue(facts(quests, 2).villagerRoots("cook").build());
+
+        assertEquals(List.of(), minerQuests(quests));
+    }
+
     @Test
     void minerBatchIsOnboardingAndFillsTheGuarantee() {
-        TownQuests quests = OnboardingFilesOnDisk.townQuests();
-        quests.postMinerBeatIfLoaded(view());
+        TownQuests quests = questsBeforeTheMinerBeat();
+        quests.postOnboardingBatchesIfDue(minerView(quests));
 
-        MCQuestBatch batch = quests.questBatches.getAllBatches().iterator().next();
-        MCQuest minerQuest = batch.getAll().stream()
+        MCQuest minerQuest = minerQuests(quests).stream()
                 .filter(q -> q.getType() == Quest.QuestType.JOB_CHANGE)
                 .findFirst()
                 .orElseThrow();
         assertTrue(minerQuest.isOnboarding(),
                 "the post-cook miner batch must be onboarding-flagged like the other tutorial batches");
-        assertEquals(new JobID("miner", "coal"),
+        assertEquals(MINER,
                 quests.onboardingJobChangeGuarantee(VillagerUUID.random()).orElseThrow(),
                 "an open post-cook miner quest must fill the BOP-spend guarantee slot");
     }
 
     @Test
-    void minerBatchNamesTheRoomThePickaxesAndTheCoal() {
-        TownQuests quests = OnboardingFilesOnDisk.townQuests();
-        quests.postMinerBeatIfLoaded(view());
-
-        MCQuestBatch batch = quests.questBatches.getAllBatches().iterator().next();
-
-        assertTrue(batch.getAll().stream()
-                .anyMatch(SchoolQuests::isSchoolQuest));
-        MCQuest roomQuest = batch.getAll().stream()
-                .filter(q -> q.getType() == Quest.QuestType.ROOM)
-                .filter(q -> !SchoolQuests.isSchoolQuest(q))
-                .findFirst()
-                .orElseThrow();
-        assertEquals(MINE_ROOM, roomQuest.getWantedId());
-
-        assertTrue(batch.getAll().stream().anyMatch(q -> q.getType() == Quest.QuestType.ITEM
-                && Compat.getItemId(Items.WOODEN_PICKAXE).equals(q.getWantedId())
-                && q.getCountNeeded() == 4));
-
-        // A LOOT quest for coal, counted as the miner brings it back.
-        assertTrue(batch.getAll().stream().anyMatch(q -> q.getType() == Quest.QuestType.LOOT
-                && Compat.getItemId(Items.COAL).equals(q.getWantedId())
-                && q.getCountNeeded() == 3));
-    }
-
-    private static TutorialTownView view() {
-        return new TutorialTownView() {
-            @Override
-            public int bedroomQuestsNeeded() {
-                return 0;
-            }
-            @Override
-            public void provisionArrival(
-                    ca.bradj.questown.town.quests.MCReward reward,
-                    java.util.Collection<net.minecraft.resources.ResourceLocation> wanted,
-                    java.util.function.Consumer<net.minecraft.resources.ResourceLocation> addRoomQuest
-            ) {
-            }
-            @Override
-            public void revealSkill(ca.bradj.questown.jobs.JobID skill) {
-            }
-            @Override
-            public void showPathsComingSoonToNewPlayers() {
-            }
-            @Override
-            public int villagerCount() {
-                return 4;
-            }
-
-            @Override
-            public boolean questDone(QuestPath.QuestRef ref) {
-                return false;
-            }
-
-            @Override
-            public boolean anyVillagerOnRoot(String rootId) {
-                return false;
-            }
-
-            @Override
-            public void grantBop(int amount) {
-            }
-
-            @Override
-            public void broadcastMessage(String message) {
-            }
-
-            @Override
-            public void broadcastTutorialToast(String titleKey, String descriptionKey) {
-            }
-
-            @Override
-            public void broadcastPathStartedToast(String nameKey, ResourceLocation iconItem) {
-            }
-
-            @Override
-            public void fireTutorialTrigger(TutorialTrigger.Triggers trigger) {
-            }
-
-
-            @Override
-            public ResourceLocation getRoomForJob(JobID job) {
-                assertEquals(new JobID("miner", "coal"), job, "the miner beat asks for the miner's own room");
-                return MINE_ROOM;
-            }
-
-            @Override
-            public MCReward makeReward(BatchReward reward) {
-                return new NoOpReward();
-            }
-
-            @Override
-            public MCReward makeReward(String phaseName) {
-                return new NoOpReward();
-            }
-        };
-    }
-
-    private record Asked(
-            Quest.QuestType type,
-            ResourceLocation wanted,
-            int count,
-            String flavorText
-    ) {
-        static Asked of(MCQuest quest) {
-            return new Asked(
-                    quest.getType(),
-                    quest.getWantedId(),
-                    quest.getCountNeeded(),
-                    quest.getFlavorText()
-            );
-        }
-    }
-
-    @Test
     void minerBatch_asksForASchool_thenTheMinersFourQuests_inOrder() {
-        TownQuests quests = OnboardingFilesOnDisk.townQuests();
-        quests.postMinerBeatIfLoaded(view());
-
         MCQuest school = SchoolQuests
                 .schoolFirst(UUID.randomUUID(), MINER, false)
                 .orElseThrow();
+
         assertEquals(List.of(
                 Asked.of(school),
                 new Asked(
@@ -207,25 +115,20 @@ class TownQuestsMinerOnboardingTest {
                         1,
                         "Craft one and place it somewhere nearby"
                 )
-        ), quests.questBatches.getAll().stream().map(Asked::of).toList());
+        ), postedMinerQuests().stream().map(Asked::of).toList());
     }
 
     @Test
-    void minerBatch_paysItsOwnReward_notAPathsEnd_andCarriesTheOnboardingTag() {
-        TownQuests quests = OnboardingFilesOnDisk.townQuests();
-        TestTutorialTownView view = TestTutorialTownView.builder()
-                .roomForJob(MINE_ROOM)
-                .build();
+    void minerBatch_paysItsOwnReward_notAPathsEnd() {
+        TownQuests quests = questsBeforeTheMinerBeat();
+        TestTutorialTownView view = minerView(quests);
 
-        quests.postMinerBeatIfLoaded(view);
+        quests.postOnboardingBatchesIfDue(view);
 
         assertEquals(List.of(), view.getRewardPhaseNames());
         assertEquals(
                 List.of(new BatchReward(true, 0, false, false)),
                 view.getBatchRewards()
-        );
-        OnboardingTagAssertions.assertAllTaggedAs(
-                OnboardingPaths.MINER_BATCH, quests.questBatches.getAll()
         );
     }
 
@@ -238,22 +141,33 @@ class TownQuestsMinerOnboardingTest {
     }
 
     @Test
-    void withNoMinerFileLoaded_theBeatPostsNothing_andWaits() {
-        TownQuests quests = new TownQuests();
-
-        assertFalse(quests.postMinerBeatIfLoaded(view()));
-        assertEquals(0, quests.questBatches.getAll().size());
-    }
-
-    @Test
     void aTownAsksForOneSchool_notOnePerJobChange() {
-        TownQuests quests = OnboardingFilesOnDisk.townQuests();
-        quests.postMinerBeatIfLoaded(view());
-        quests.postMinerBeatIfLoaded(view());
+        TownQuests quests = questsBeforeTheMinerBeat();
+        QuestPath onboarding = OnboardingFilesOnDisk.onboarding().orElseThrow();
+        QuestPath.Batch miner = OnboardingFilesOnDisk.batch(OnboardingPaths.MINER_BATCH);
+
+        quests.postOnboardingBatch(minerView(quests), onboarding, miner);
+        quests.postOnboardingBatch(minerView(quests), onboarding, miner);
 
         long schools = quests.questBatches.getAll().stream()
                 .filter(SchoolQuests::isSchoolQuest)
                 .count();
         assertEquals(1, schools);
+    }
+
+    private record Asked(
+            Quest.QuestType type,
+            ResourceLocation wanted,
+            int count,
+            String flavorText
+    ) {
+        static Asked of(MCQuest quest) {
+            return new Asked(
+                    quest.getType(),
+                    quest.getWantedId(),
+                    quest.getCountNeeded(),
+                    quest.getFlavorText()
+            );
+        }
     }
 }

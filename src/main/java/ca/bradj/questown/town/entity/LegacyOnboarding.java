@@ -64,11 +64,16 @@ final class LegacyOnboarding {
             Consumer<String> repost
     ) {
         if (batch.getAll().stream().allMatch(Quest::isComplete)) {
-            OnboardingBeatBatches.tag(batch, batchId);
+            tag(batch, batchId);
             return;
         }
         batches.decline(batch);
         repost.accept(batchId);
+    }
+
+    private static void tag(MCQuestBatch batch, String batchId) {
+        String batchTag = OnboardingPaths.batchTag(batchId);
+        batch.getAll().forEach(q -> q.setPathBatch(batchTag));
     }
 
     /**

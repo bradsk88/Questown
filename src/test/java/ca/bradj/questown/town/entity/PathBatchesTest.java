@@ -53,42 +53,6 @@ class PathBatchesTest {
                 .orElseThrow();
     }
 
-    static Stream<Arguments> batchesByJobChanges() {
-        return Stream.of(
-                Arguments.of(
-                        "one job change names the job",
-                        "{\"job_change\": \"miner/coal\"},"
-                                + " {\"room\": \"questown:farm\"}",
-                        Optional.of(new JobID("miner", "coal"))
-                ),
-                Arguments.of(
-                        "no job change names none",
-                        "{\"room\": \"questown:farm\"}",
-                        Optional.empty()
-                ),
-                Arguments.of(
-                        "two job changes leave it ambiguous",
-                        "{\"job_change\": \"miner/coal\"},"
-                                + " {\"job_change\": \"crafter/stick\"}",
-                        Optional.empty()
-                )
-        );
-    }
-
-    @ParameterizedTest(name = "{0}")
-    @MethodSource("batchesByJobChanges")
-    void onlyJobChangedTo_namesAJobOnlyWhenOneJobChangeLeavesNoDoubt(
-            String reason,
-            String quests,
-            Optional<JobID> expected
-    ) {
-        assertEquals(
-                expected,
-                PathBatches.onlyJobChangedTo(batch(quests)),
-                reason
-        );
-    }
-
     private static MCQuestBatch build(QuestPath.Batch batch) {
         return PathBatches.build(
                 TestTutorialTownView.builder().build(),

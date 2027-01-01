@@ -117,7 +117,6 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
     private @Nullable QuestBatchSeed pendingQuests = null;
 
     private final Supplier<Optional<QuestPath>> onboardingPath;
-    private final OnboardingMinerBeat minerBeat;
     private final OnboardingSave onboardingSave = new OnboardingSave();
 
     TownQuests() {
@@ -126,7 +125,6 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
 
     TownQuests(Supplier<Optional<QuestPath>> onboardingPath) {
         this.onboardingPath = onboardingPath;
-        this.minerBeat = new OnboardingMinerBeat(onboardingPath, questBatches);
         questBatches.addChangeListener(this);
     }
 
@@ -677,26 +675,12 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
             QuestPath onboarding,
             String batchId
     ) {
-        switch (batchId) {
-            case OnboardingPaths.MINER_BATCH -> repostMinerBeat(view);
-            default -> onboarding.batch(batchId).ifPresentOrElse(
-                    b -> addPathBatchQuests(view, onboarding, b),
-                    () -> QT.QUESTS_LOGGER.error(
-                            "No onboarding batch {}; its saved batch is"
-                                    + " dropped",
-                            batchId
-                    )
-            );
-        }
-    }
-
-    private void repostMinerBeat(TutorialTownView view) {
-        if (postMinerBeatIfLoaded(view)) {
-            return;
-        }
-        QT.QUESTS_LOGGER.error(
-                "The onboarding file did not load; the open miner beat is"
-                        + " dropped"
+        onboarding.batch(batchId).ifPresentOrElse(
+                b -> addPathBatchQuests(view, onboarding, b),
+                () -> QT.QUESTS_LOGGER.error(
+                        "No onboarding batch {}; its saved batch is dropped",
+                        batchId
+                )
         );
     }
 
@@ -832,29 +816,6 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         return Tutorial.DONE;
     }
 
-    /** The miner lesson after the cook: the mineshaft, pickaxes, some coal, and a job change to miner. */
-    private @Nullable Tutorial tryPhase2_7_miner(TutorialTownView view) {
-        if (jobChangesComplete() < 2) {
-            return Tutorial.SKIPPED;
-        }
-        if (view.villagerCount() < 3) {
-            return Tutorial.SKIPPED;
-        }
-        if (minerBeatPosted()) {
-            // Posted once.
-            return null;
-        }
-        if (questBatches.includes(q -> !q.isComplete() && q.getType() == Quest.QuestType.JOB_CHANGE)) {
-            // Wait for the open job change to land first.
-            return null;
-        }
-        if (!postMinerBeatIfLoaded(view)) {
-            return Tutorial.SKIPPED;
-        }
-        notifyNewQuests(view);
-        return Tutorial.APPLIED;
-    }
-
     /**
      * Posts each onboarding.json batch that is due: its turn has come by
      * {@code opens_after} and its {@code when} holds. Runs every tick. A
@@ -904,19 +865,12 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         return ids;
     }
 
-    /**
-     * Posts one due onboarding batch: from the file, or through its Java
-     * gate for the miner beat, which Java still builds.
-     */
+    /** Posts one due onboarding batch with its on_post and notice. */
     void postOnboardingBatch(
             TutorialTownView view,
             QuestPath path,
             QuestPath.Batch batch
     ) {
-        if (OnboardingPaths.MINER_BATCH.equals(batch.id())) {
-            tryPhase2_7_miner(view);
-            return;
-        }
         addPathBatch(view, path, batch);
         if (batch.onPost().noticeDue()) {
             notifyNewQuests(view);
@@ -978,9 +932,20 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
     // Paths whose finishing advancement fired this session.
     private final Set<String> announcedPaths = new HashSet<>();
 
-    /** True once the onboarding miner batch is done; the paths start here. */
+    /**
+     * True once the onboarding file's last batch (the miner beat) is done;
+     * the paths start here.
+     */
     boolean atTheFork() {
-        return minerBeat.isComplete();
+        return onboardingPath.get().map(this::lastOnboardingBatchDone)
+                .orElse(false);
+    }
+
+    private boolean lastOnboardingBatchDone(QuestPath onboarding) {
+        Set<String> done = onboardingBatchIds(onboarding, true);
+        return onboarding.batches().stream()
+                .filter(onboarding::isLast)
+                .anyMatch(b -> done.contains(b.id()));
     }
 
     /**
@@ -1177,39 +1142,6 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         return questBatches.includes(SchoolQuests::isSchoolQuest);
     }
 
-    private boolean minerBeatPosted() {
-        return minerBeat.isPosted();
-    }
-
-    /**
-     * Posts the miner beat from the onboarding file's miner batch, with
-     * the miner's own reward and its onboarding tag. False when the file
-     * did not load; {@link OnboardingPaths} has logged why.
-     */
-    boolean postMinerBeatIfLoaded(TutorialTownView view) {
-        Optional<QuestPath.Batch> miner = onboardingPath.get()
-                .flatMap(p -> p.batch(OnboardingPaths.MINER_BATCH));
-        if (miner.isEmpty()) {
-            return false;
-        }
-        QuestPath.Batch batch = miner.get();
-        MCQuestBatch qq = onboardingBatch(
-                view,
-                batch,
-                PathBatches.ownRewardOr(
-                        view, batch, TutorialTownView.PHASE_MINER
-                )
-        );
-        PathBatches.revealSkills(view, batch);
-        OnboardingBeatBatches.tag(qq, batch.id());
-        questBatches.add(qq);
-        QT.QUESTS_LOGGER.debug(
-                "Tutorial batch #2.5 (miner) was added to town: {}",
-                qq.toNiceString()
-        );
-        return true;
-    }
-
     /** After the cook: a room quest for the job that makes the town's most-needed item. Skipped when nothing can make it; one at a time. */
     private @Nullable Tutorial tryPhase2_75_topNeedUnlock(TutorialTownView view) {
         if (jobChangesComplete() < 2) {
@@ -1341,8 +1273,12 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
 
 
 
+    static final String NEW_QUESTS_NOTICE =
+            "New quests are available! Right-click the town flag to see"
+                    + " them.";
+
     private void notifyNewQuests(TutorialTownView view) {
-        view.broadcastMessage(OnboardingBeatBatches.NEW_QUESTS_NOTICE);
+        view.broadcastMessage(NEW_QUESTS_NOTICE);
     }
 
     /** Marks a batch's quests as onboarding: they complete on any room that contains the wanted recipe. */

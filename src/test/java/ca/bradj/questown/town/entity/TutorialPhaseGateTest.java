@@ -668,7 +668,6 @@ class TutorialPhaseGateTest {
                 TutorialTownView.PHASE_PATH,
                 TutorialTownView.PHASE_PATH_ARRIVAL,
                 TutorialTownView.PHASE_PATH_END,
-                TutorialTownView.PHASE_MINER,
                 TutorialTownView.PHASE_NEW_JOB_ROOM,
                 TutorialTownView.PHASE_4A,
                 TutorialTownView.PHASE_4B,

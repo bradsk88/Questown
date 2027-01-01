@@ -187,60 +187,65 @@ flowchart LR
     Start["JobFileEvents<br/>(server start)"]
     L1["QuestPaths.LISTENER<br/>questown_paths/"]
     L2["OnboardingPaths.LISTENER<br/>questown_onboarding/"]
-    All["QuestPaths.all()<br/>(curated paths, the fork)"]
+    All["QuestPaths.all()<br/>(curated paths)"]
     ById["OnboardingPaths.path()<br/>(one file, every beat)"]
-    Gate["TownQuests.tryPhase2_7_miner<br/>(Java gate)"]
-    Post["postMinerBeatIfLoaded"]
-    Build["TownQuests.onboardingBatch<br/>(PathBatches.build)"]
-    Path["addPathBatch"]
-    Start --> L1
-    Start --> L2
-    L1 --> All
-    L2 --> ById
-    Gate --> Post
-    ById --> Post
-    Post --> Build
-    All --> Path --> Build
+    Flag["setUpQuestsForNewlyPlacedFlag<br/>(the starters)"]
+    Tick["TownQuests.tick:<br/>postOnboardingBatchesIfDue"]
+    Fork["atTheFork:<br/>the file's last batch done"]
+    Paths["postPathBatchesIfDue"]
+    Build["addPathBatch<br/>(onboardingBatch, on_post, tag)"]
+    Start --> L1 --> All
+    Start --> L2 --> ById
+    ById --> Flag --> Build
+    ById --> Tick --> Build
+    Tick --> Fork --> Paths
+    All --> Paths --> Build
 ```
 
-- **One file holds every beat; Java still posts all but the miner's.**
-  `onboarding.json` lists every beat in chain order, each with its
-  `opens_after`, `when`, `reward` and `on_post`. The Java builders
-  (`OnboardingBeatBatches` and `TownQuests`) post campfire through cook
-  follow-up, and `OnboardingFileGoldenTest` holds each file batch equal to
-  its Java beat:
-  quests in order (type, id, count, from, flavor text, onboarding flag),
-  reward, and posting effects, less the Java rewards that post the next
-  Java beat. The miner beat's gate stays in Java (`tryPhase2_7_miner`) and
-  its quests come from the file's `miner` batch. A posted beat is found
-  (`minerBeatPosted`, `atTheFork`, via `OnboardingMinerBeat`) by the job
-  that batch's one `job_change` names. With the file missing or rejected,
-  both are false: onboarding stops at the miner beat and the paths never
-  open.
-- **Onboarding never reaches `QuestPaths.all()`.** Every beat's quests,
-  Java-built or not, carry the tag `questown:onboarding/<batch id>`, and
-  get the beat's own reward, not `PHASE_PATH_END`. No curated path owns
-  that tag, so `VillageGrowthExecutor`'s fork and loot checks, which read
-  only curated tags (`QuestPaths.isCurated`), ignore onboarding.
-- **Both kinds build through `TownQuests.onboardingBatch`**, which calls
-  `PathBatches.build` and then flags the quests as onboarding and adds an
-  arrival batch's room quests. So the school quest (#535) still comes
-  ahead of the miner job change, flavor text comes from `flavor_text`, and
-  `room_for_job` asks for the job's own room through `getRoomForJob`, as
-  the Java beat did.
-- **A file that did not load stops onboarding at the miner beat.** The
-  loader logs it once at load (missing, rejected, another id, or a second
-  file with the same id); the miner gate then returns `SKIPPED` and posts
+- **One file holds every beat, and the engine posts each.** A new flag
+  gets the file's starters (campfire, gate). Every tick,
+  `postOnboardingBatchesIfDue` posts each batch whose `opens_after` are
+  done and whose `when` holds, with its `on_post` and, unless the batch
+  turns it off or has a message, the new-quests notice. A town with no
+  onboarding batch posted (one from before onboarding) gets none.
+  `OnboardingFileGoldenTest` holds each posting equal to the golden file
+  recorded from the Java builder that posted it before: quests in order
+  (type, id, count, from, flavor text, onboarding flag, tag), reward, and
+  posting effects.
+- **No quest request moves onboarding on.** Onboarding rewards give only
+  their gifts (a villager, Blocks of Progress, the camp toast); a request
+  that arrives before the fork waits in `addTutorialBatches` until
+  `pastOnboarding()`. The saved day-one rewards (`add_empty_room_batch`,
+  `add_basics_batch`, `post_first_work_request_quest`) still load and do
   nothing.
+- **The fork is the file's last batch done** (`atTheFork`, the miner
+  beat). There the curated starters post, and `pastOnboarding()` turns
+  true. With no curated path loaded, the Java fallback (top need, crafter,
+  supply chain) runs from quest requests after the fork.
+- **The file's flags take over the quest-id readers.** The second
+  villager waits on the quests marked `holds_arrivals` (the raw food);
+  the job board's bubble ends with `ends_board_bubble` (the first work
+  request); the camp-ready toast runs from the campfire batch's done until
+  its `camp_nights_until` batch (the gate) is. A beat counted done at
+  conversion counts as done for each.
+- **Onboarding never reaches `QuestPaths.all()`.** Every beat's quests
+  carry the tag `questown:onboarding/<batch id>` and get the beat's own
+  reward, not `PHASE_PATH_END`. No curated path owns that tag, so
+  `VillageGrowthExecutor`'s fork and loot checks, which read only curated
+  tags (`QuestPaths.isCurated`), ignore onboarding.
+- **A file that did not load means no onboarding.** The loader logs it
+  once at load (missing, rejected, another id, or a second file with the
+  same id); new flags then get no quests and the engine posts nothing.
 - **A town saved before the tags is converted once, on its first tick
   with the onboarding file loaded** (`convertSavedOnboardingIfDue`,
   `onboarding_format` < 2). Without the file it stays unconverted, so the
   next start with a good file converts it.
   `LegacyOnboarding.convert` finds each beat's batch by its key quest; a
   done batch is tagged in place, an open one is declined and its beat
-  re-posted by the beat's current builder (`TownQuests.repostBeat`), so a
-  town never holds two batches for one beat. Beats upstream of a found one with no
-  batch of their own are saved in `onboarding_skipped`. A new flag starts
-  converted; a town with no beat is left untagged.
+  re-posted from the file (`TownQuests.repostBeat`, with no `on_post`), so
+  a town never holds two batches for one beat. Beats upstream of a found
+  one with no batch of their own are saved in `onboarding_skipped` and
+  count as posted and done. A new flag starts converted; a town with no
+  beat is left untagged.
 - Like path files, these load once at server start; `/reload` does not
   reload them.

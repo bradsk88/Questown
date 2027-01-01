@@ -40,13 +40,6 @@ class OnboardingPathsTest {
                 ONE_JOB_CHANGE + ", {\"room\": \"questown:bakery\"}"
         );
         QuestPath otherId = onboarding("questown:miner", ONE_JOB_CHANGE);
-        QuestPath noJobChange = onboarding(
-                OnboardingPaths.ID, "{\"room\": \"questown:farm\"}"
-        );
-        QuestPath twoJobChanges = onboarding(
-                OnboardingPaths.ID,
-                ONE_JOB_CHANGE + ", {\"job_change\": \"crafter/stick\"}"
-        );
         QuestPath noMinerBatch = QuestPathParser.parse(new Gson().fromJson(
                 """
                 {"id": "%s", "batches": [
@@ -62,12 +55,8 @@ class OnboardingPathsTest {
                 Arguments.of("a file with another id, such as the old miner"
                                 + " beat's, is dropped",
                         List.of(otherId), Optional.empty()),
-                Arguments.of("a miner batch with no job change names no job",
-                        List.of(noJobChange), Optional.empty()),
-                Arguments.of("a miner batch with two job changes names two",
-                        List.of(twoJobChanges), Optional.empty()),
-                Arguments.of("a file with no miner batch names no miner job",
-                        List.of(noMinerBatch), Optional.empty())
+                Arguments.of("any batches the path format accepts are kept",
+                        List.of(noMinerBatch), Optional.of(noMinerBatch))
         );
     }
 

@@ -21,6 +21,7 @@ import static ca.bradj.questown.town.entity.TutorialPhaseFixtures.facts;
 import static ca.bradj.questown.town.entity.TutorialPhaseFixtures.newTownQuests;
 import static ca.bradj.questown.town.entity.TutorialPhaseFixtures.questsSavedBeforeTheTags;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -108,5 +109,16 @@ class TownQuestsOnboardingEngineTest {
                 q -> TagsInit.Items.VILLAGER_COOKED_FOOD.location()
                         .equals(q.getWantedId())
         ), "the cook follow-up, upstream of the saved miner");
+    }
+
+    @Test
+    void theFork_comesWhenTheFilesLastBatch_theMiner_isDone() {
+        TownQuests town = TutorialPhaseFixtures.questsBeforeTheMinerBeat();
+        town.postOnboardingBatchesIfDue(facts(town, 3).villagerRoots("cook").build());
+        assertFalse(town.atTheFork(), "the miner beat is open");
+
+        TutorialPhaseFixtures.completeMinerBeat(town);
+
+        assertTrue(town.atTheFork());
     }
 }

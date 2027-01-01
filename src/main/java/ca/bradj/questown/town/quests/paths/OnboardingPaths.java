@@ -25,7 +25,6 @@ public final class OnboardingPaths {
     public static final String BEDROOM_BATCH = "bedroom";
     public static final String COOK_BATCH = "cook";
     public static final String COOK_FOLLOW_UP_BATCH = "cook_follow_up";
-    /** The batch whose one job change names the miner beat's job. */
     public static final String MINER_BATCH = "miner";
 
     private static volatile Optional<QuestPath> loaded = Optional.empty();
@@ -60,34 +59,15 @@ public final class OnboardingPaths {
     }
 
     /**
-     * The rules the onboarding file adds to the path format's: its id is
-     * {@link #ID}, and its miner batch holds exactly one job change.
+     * The rule the onboarding file adds to the path format's: its id is
+     * {@link #ID}.
      */
     static List<String> errors(QuestPath path) {
         if (!ID.equals(path.id())) {
             return List.of(path.id() + ": the onboarding directory holds"
                     + " only " + ID);
         }
-        return minerBatchErrors(path);
-    }
-
-    private static List<String> minerBatchErrors(QuestPath path) {
-        Optional<QuestPath.Batch> miner = path.batch(MINER_BATCH);
-        if (miner.isEmpty()) {
-            return List.of(path.id() + ": no " + MINER_BATCH + " batch");
-        }
-        long jobChanges = countJobChanges(miner.get());
-        if (jobChanges == 1) {
-            return List.of();
-        }
-        return List.of(path.id() + ": the miner batch holds one"
-                + " job_change quest, got " + jobChanges);
-    }
-
-    private static long countJobChanges(QuestPath.Batch batch) {
-        return batch.quests().stream()
-                .filter(s -> s.kind() == QuestPath.Kind.JOB_CHANGE)
-                .count();
+        return List.of();
     }
 
     /** Keeps the first valid onboarding file and logs every file it drops. */

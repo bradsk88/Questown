@@ -82,21 +82,6 @@ final class PathBatches {
                 && asked.getWantedId().equals(quest.getWantedId());
     }
 
-    /**
-     * The job of the batch's job change. Empty unless the batch holds
-     * exactly one, so no job change is silently dropped.
-     */
-    static Optional<JobID> onlyJobChangedTo(QuestPath.Batch batch) {
-        List<JobID> jobs = batch.quests().stream()
-                .filter(s -> s.kind() == QuestPath.Kind.JOB_CHANGE)
-                .map(PathBatches::job)
-                .toList();
-        if (jobs.size() != 1) {
-            return Optional.empty();
-        }
-        return Optional.of(jobs.get(0));
-    }
-
     static void revealSkills(TutorialTownView view, QuestPath.Batch batch) {
         batch.quests().stream()
                 .filter(QuestPath.Step::namesOneSkill)

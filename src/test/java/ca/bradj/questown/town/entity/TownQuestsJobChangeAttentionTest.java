@@ -1,5 +1,6 @@
 package ca.bradj.questown.town.entity;
 
+import ca.bradj.questown.town.quests.paths.OnboardingPaths;
 import ca.bradj.questown.jobs.JobID;
 import ca.bradj.questown.town.quests.MCQuest;
 import ca.bradj.questown.town.quests.MCQuestBatch;
@@ -74,6 +75,7 @@ class TownQuestsJobChangeAttentionTest {
             miner = miner.completed(null);
         }
         miner.setOnboarding(true);
+        miner.setPathBatch(OnboardingPaths.batchTag(OnboardingPaths.MINER_BATCH));
         inputs.addNewQuest(miner);
         quests.addBatch(inputs.withRewardUponCompletion(new NoOpReward()));
         return quests;

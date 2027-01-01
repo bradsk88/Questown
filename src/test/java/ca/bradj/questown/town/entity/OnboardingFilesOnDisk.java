@@ -36,8 +36,11 @@ final class OnboardingFilesOnDisk {
     }
 
     static JobID onboardingMinerJob() {
-        return PathBatches.onlyJobChangedTo(batch(OnboardingPaths.MINER_BATCH))
-                .orElseThrow();
+        String job = batch(OnboardingPaths.MINER_BATCH).quests().stream()
+                .filter(s -> s.kind() == QuestPath.Kind.JOB_CHANGE)
+                .findFirst().orElseThrow().id();
+        String[] parts = job.split("/");
+        return new JobID(parts[0], parts[1]);
     }
 
     static QuestPath.Batch batch(String id) {
