@@ -291,6 +291,46 @@ class TownQuestsCuratedPathsTest {
         ), view.getMessagesSent(), "no new-quests notice");
     }
 
+    private static final QuestPath QUIET = QuestPathParser.parse(
+            new Gson().fromJson("""
+                    {"id": "questown:quiet", "batches": [
+                      {"id": "start",
+                       "on_post": {"new_quests_notice": false},
+                       "quests": [{"room": "questown:farm"}]}]}""",
+                    JsonObject.class));
+
+    private static final QuestPath UNFLAGGED = QuestPathParser.parse(
+            new Gson().fromJson("""
+                    {"id": "questown:unflagged", "batches": [
+                      {"id": "start", "onboarding_flag": false,
+                       "quests": [{"room": "questown:farm"}]}]}""",
+                    JsonObject.class));
+
+    @Test
+    void aBatchWithTheOnboardingFlagOff_postsPlainQuests_asTheCampfireIs() {
+        TownQuests quests = townWithMinerBeat(true);
+        quests.curatedPaths = () -> List.of(UNFLAGGED);
+
+        quests.postPathBatchesIfDue(view());
+
+        assertTrue(quests.questBatches.getAll().stream()
+                .filter(q -> q.pathBatch().isPresent())
+                .noneMatch(MCQuest::isOnboarding));
+    }
+
+    @Test
+    void aBatchWithTheNoticeOff_postsWithNoNotice_asTheTownGateDoes() {
+        TownQuests quests = townWithMinerBeat(true);
+        quests.curatedPaths = () -> List.of(QUIET);
+        TestTutorialTownView view = view();
+
+        quests.postPathBatchesIfDue(view);
+
+        assertEquals(List.of(
+                "message.questown.cosmetic_crafting_unlocked"
+        ), view.getMessagesSent());
+    }
+
     @Test
     void aBatchWithNoMessage_getsTheNewQuestsNotice_soThePlayerHearsOfIt() {
         TownQuests quests = townWithMinerBeat(true);

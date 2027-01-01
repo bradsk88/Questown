@@ -1026,9 +1026,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
             );
         }
         addPathBatch(view, path, batch);
-        return new PathPosting(
-                batch.isStarter(), batch.onPost().message().isEmpty()
-        );
+        return new PathPosting(batch.isStarter(), batch.onPost().noticeDue());
     }
 
     /**
@@ -1124,9 +1122,10 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
     }
 
     /**
-     * A path-format batch as onboarding quests, so a job change gets the
-     * promised job when a Block of Progress is spent on the villager. An
-     * arrival batch also gets the room quests its newcomer needs.
+     * A path-format batch, as onboarding quests unless the batch turns its
+     * onboarding flag off: a job change then gets the promised job when a
+     * Block of Progress is spent on the villager. An arrival batch also
+     * gets the room quests its newcomer needs.
      */
     private MCQuestBatch onboardingBatch(
             TutorialTownView view,
@@ -1142,7 +1141,9 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         if (batch.arrival()) {
             provisionArrival(view, qq);
         }
-        markOnboarding(qq);
+        if (batch.onboardingFlag()) {
+            markOnboarding(qq);
+        }
         return qq;
     }
 

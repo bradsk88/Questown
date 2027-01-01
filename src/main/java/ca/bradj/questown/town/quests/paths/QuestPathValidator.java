@@ -33,6 +33,7 @@ public final class QuestPathValidator {
                     + ": no starter batch (one with no opens_after)");
         }
         errors.addAll(opensAfterErrors(path, byId));
+        errors.addAll(campNightsErrors(path, byId));
         for (QuestPath.Batch b : path.batches()) {
             errors.addAll(PathConditionsValidator.errors(path, b, byId));
             errors.addAll(BatchOutcomesValidator.errors(path.batchTag(b), b));
@@ -75,6 +76,23 @@ public final class QuestPathValidator {
             if (reachesItself(b.id(), b.id(), byId, new HashSet<>())) {
                 errors.add(path.batchTag(b) + ": opens_after cycle");
             }
+        }
+        return errors;
+    }
+
+    /** The camp nights end with another of the path's batches. */
+    private static List<String> campNightsErrors(
+            QuestPath path,
+            Map<String, QuestPath.Batch> byId
+    ) {
+        List<String> errors = new ArrayList<>();
+        for (QuestPath.Batch b : path.batches()) {
+            b.campNightsUntil()
+                    .filter(until -> until.equals(b.id())
+                            || !byId.containsKey(until))
+                    .ifPresent(until -> errors.add(path.batchTag(b)
+                            + ": camp_nights_until wants another batch of"
+                            + " the path, got " + until));
         }
         return errors;
     }

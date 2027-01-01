@@ -60,7 +60,8 @@ class BatchOutcomesParserTest {
                           "path_toast": {
                             "name": "questown.path.feeding_the_village",
                             "icon": "minecraft:cooked_mutton"},
-                          "message": "Build a room.", "grant_bop": 3},""",
+                          "message": "Build a room.", "grant_bop": 3,
+                          "new_quests_notice": false},""",
                         new OnPost(
                                 ImmutableList.of(
                                         "first_room_upgrade", "chapter_2"
@@ -70,7 +71,8 @@ class BatchOutcomesParserTest {
                                         "minecraft:cooked_mutton"
                                 )),
                                 Optional.of("Build a room."),
-                                3
+                                3,
+                                false
                         )),
                 Arguments.of("no key, so older path files post silently",
                         "",
