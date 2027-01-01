@@ -1,0 +1,5 @@
+quest AskedQuest[type=ROOM, wanted=questown:special_quest.town_gate, count=1, from=Optional.empty, flavorText=Craft a welcome mat and place it at your town's gate., onboarding=true, beatTag=Optional[questown:onboarding/gate]]
+gives [next_morning:SpawnVisitorReward]
+triggers []
+messages []
+blocks_of_progress 0

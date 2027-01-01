@@ -13,7 +13,6 @@ import java.util.function.Consumer;
 
 public interface TutorialTownView extends TownFacts {
 
-    String PHASE_KICKOFF = "kickoff";
     String PHASE_HUNTER_GATHERER = "hunterGatherer";
     String PHASE_EMPTY_ROOMS = "emptyRooms";
     String PHASE_JOB_CHANGE_FOOD = "jobChangeAndFood";

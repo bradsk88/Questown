@@ -26,7 +26,6 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import java.util.function.Consumer;
 
 import static ca.bradj.questown.town.entity.TownQuests.defaultQuestCompletionRewards;
@@ -106,9 +105,10 @@ class TownFlagTutorialAdapter implements TutorialTownView {
     @Override
     public MCReward makeReward(String phaseName) {
         return switch (phaseName) {
-            case TutorialTownView.PHASE_KICKOFF -> new MCInstantReward(flag, new AddBatchOfQuestsForVisitorReward(flag, null));
             // Villagers 2 and 3 always arrive, so the miner lesson is always reached.
-            case TutorialTownView.PHASE_HUNTER_GATHERER, TutorialTownView.PHASE_JOB_CHANGE_FOOD -> arrivalWithQuestBatch();
+            case TutorialTownView.PHASE_HUNTER_GATHERER, TutorialTownView.PHASE_JOB_CHANGE_FOOD -> arrivalOnly();
+            // The onboarding file says when the next beat posts.
+            case TutorialTownView.PHASE_EMPTY_ROOMS -> new MCRewardList(flag);
             // The cook-job batch pays the Block of Progress the cook skill costs.
             case TutorialTownView.PHASE_COOK_JOB -> new MCInstantReward(flag, new GrantBlockOfProgressReward(flag, 1));
             // Path batches: some bring a villager, with no quest batch of its own.
@@ -186,16 +186,5 @@ class TownFlagTutorialAdapter implements TutorialTownView {
     private MCReward arrivalOnly() {
         return new MCDelayedReward(flag, new SpawnVisitorReward(flag, VillagerUUID.random()));
     }
-
-    /** A morning arrival with its quest batch, which belongs to the villager who arrives. */
-    private MCReward arrivalWithQuestBatch() {
-        VillagerUUID nextVisitorUUID = VillagerUUID.random();
-        return new MCRewardList(
-                flag,
-                new MCDelayedReward(flag, new SpawnVisitorReward(flag, nextVisitorUUID)),
-                new AddBatchOfQuestsForVisitorReward(flag, UUID.fromString(VillagerUUID.getStringUUID(nextVisitorUUID)))
-        );
-    }
-
 
 }

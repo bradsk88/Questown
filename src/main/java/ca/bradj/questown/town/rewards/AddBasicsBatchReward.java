@@ -1,5 +1,6 @@
 package ca.bradj.questown.town.rewards;
 
+import ca.bradj.questown.QT;
 import ca.bradj.questown.core.init.RewardsInit;
 import ca.bradj.questown.town.interfaces.TownInterface;
 import ca.bradj.questown.town.quests.MCReward;
@@ -8,7 +9,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
 
-/** Posts the basics batch (job board and storeroom). */
+/** Once posted the basics batch (job board and storeroom); kept so saved towns load. */
 public class AddBasicsBatchReward extends MCReward {
 
     public static final String ID = "add_basics_batch";
@@ -23,20 +24,18 @@ public class AddBasicsBatchReward extends MCReward {
         this.town = entity;
     }
 
-    public AddBasicsBatchReward(
-            @NotNull TownInterface entity
-    ) {
-        this(RewardsInit.BASICS_BATCH.get(), entity);
-    }
-
+    /** The onboarding file posts the basics beat, so a saved reward does nothing. */
     @Override
     protected @NotNull RewardApplier getApplier() {
-        return () -> town.getQuestHandle().addBasicsBatch();
+        return () -> QT.QUESTS_LOGGER.debug(
+                "Saved basics reward applied; the onboarding file posts"
+                        + " that beat"
+        );
     }
 
     @Override
     public boolean addsQuestsWhenApplied() {
-        return true;
+        return false;
     }
 
     @Override

@@ -1,7 +1,5 @@
 package ca.bradj.questown.town.entity;
 
-import ca.bradj.questown.jobs.JobID;
-import ca.bradj.questown.town.quests.paths.OnboardingPaths;
 import ca.bradj.questown.town.quests.paths.QuestPath;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
@@ -11,24 +9,33 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-import java.util.HashSet;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
 
-import static ca.bradj.questown.town.entity.OnboardingBeatPostings.afterTheBasics;
-import static ca.bradj.questown.town.entity.OnboardingBeatPostings.completeAll;
-import static ca.bradj.questown.town.entity.OnboardingBeatPostings.dayOne;
 import static ca.bradj.questown.town.entity.OnboardingBeatPostings.onboarding;
-import static ca.bradj.questown.town.entity.OnboardingBeatPostings.view;
+import static ca.bradj.questown.town.entity.OnboardingBeatPostings.walk;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * Each onboarding.json batch matches the batch the Java builder posts for
- * that beat: the same quests in the same order, the same reward, and the
- * same effects as it posts.
+ * Each onboarding beat, as the engine posts it, matches the golden file
+ * recorded from the batch the Java builder posted for that beat: the same
+ * quests in the same order, the same reward, and the same effects as it
+ * posts.
  */
 class OnboardingFileGoldenTest {
+
+    private static final Path GOLDEN = Path.of(
+            "src", "test", "resources", "onboarding_golden"
+    );
+
+    /** The beats before the hunter-gatherer post the same either way. */
+    private static final Set<String> BEDS_BLIND = Set.of(
+            "campfire", "gate", "empty_room", "basics", "first_work_request"
+    );
 
     @BeforeAll
     static void bootstrap() {
@@ -36,77 +43,45 @@ class OnboardingFileGoldenTest {
         Bootstrap.bootStrap();
     }
 
-    private static Stream<Arguments> labelled(
-            Map<String, JavaAndFileBeat> beats,
-            String suffix
-    ) {
-        return beats.entrySet().stream()
-                .map(e -> Arguments.of(e.getKey() + suffix, e.getValue()));
-    }
-
     static Stream<Arguments> beats() {
         return Stream.of(
-                labelled(dayOne(), ""),
-                labelled(afterTheBasics(1), ", beds short"),
-                labelled(afterTheBasics(0), ", beds enough")
+                labelled(walk(1), "beds_short"),
+                labelled(walk(0), "beds_enough")
         ).flatMap(s -> s);
     }
 
-    @ParameterizedTest(name = "{0}")
-    @MethodSource("beats")
-    void theFilesBatch_asksForWhatTheJavaBeatAsksFor(
-            String beat,
-            JavaAndFileBeat b
+    private static Stream<Arguments> labelled(
+            Map<String, BeatPosting> postings,
+            String beds
     ) {
-        assertEquals(b.java().quests(), b.file().quests(), beat);
+        return postings.entrySet().stream()
+                .map(e -> Arguments.of(goldenName(e.getKey(), beds), e.getValue()));
+    }
+
+    private static String goldenName(String batchId, String beds) {
+        if (BEDS_BLIND.contains(batchId)) {
+            return batchId;
+        }
+        return batchId + "-" + beds;
     }
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("beats")
-    void theFilesBatch_givesWhatTheJavaBeatGives(
-            String beat,
-            JavaAndFileBeat b
-    ) {
-        assertEquals(b.java().gives(), b.file().gives(), beat);
-    }
+    void theEnginesPosting_matchesTheJavaBeatsGoldenFile(
+            String golden,
+            BeatPosting posting
+    ) throws IOException {
+        String expected = Files.readString(GOLDEN.resolve(golden + ".txt"));
 
-    @ParameterizedTest(name = "{0}")
-    @MethodSource("beats")
-    void theFilesBatch_postsWithTheJavaBeatsEffects(
-            String beat,
-            JavaAndFileBeat b
-    ) {
-        assertEquals(b.java().triggers(), b.file().triggers(), beat);
-        assertEquals(b.java().messages(), b.file().messages(), beat);
-        assertEquals(
-                b.java().blocksOfProgress(), b.file().blocksOfProgress(), beat
-        );
+        assertEquals(expected, posting.describe(), golden);
     }
 
     @Test
-    void aJavaPostedCookBatch_isTagged_soTheFollowUpsQuestsDoneSeesIt() {
-        TownQuests town = TutorialPhaseFixtures.questsAtPhase2_5();
-        TestTutorialTownView view = view(2, 0).build();
-        town.addTutorialBatches(view);
-        completeAll(town, JobID.toRL(TownQuests.ONBOARDING_COOK_JOB));
-        QuestPath.QuestRef cookJobChange = onboarding()
-                .batch(OnboardingPaths.COOK_FOLLOW_UP_BATCH).orElseThrow()
-                .when().questsDone().get(0);
-
-        assertEquals(true, PathBatches.isDone(
-                view, town.questBatches.getAll(), cookJobChange
-        ));
-    }
-
-    @Test
-    void everyBatchOfTheFile_isComparedWithAJavaBeat_soNoneGoesUnchecked() {
-        Set<String> covered = new HashSet<>(dayOne().keySet());
-        covered.addAll(afterTheBasics(1).keySet());
-
+    void everyBatchOfTheFile_isPostedByTheWalk_soNoneGoesUnchecked() {
         assertEquals(
                 Set.copyOf(onboarding().batches().stream()
                         .map(QuestPath.Batch::id).toList()),
-                covered
+                walk(1).keySet()
         );
     }
 }

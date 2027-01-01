@@ -298,13 +298,13 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
 
     /**
      * The job board's "no requests" bubble only teaches the board: once a player has posted a request
-     * it never returns, even when the board empties. A completed first-work-request quest counts, for
+     * it never returns, even when the board empties. The onboarding quest that ends the bubble counts, for
      * towns saved before the player's posts were recorded.
      */
     private boolean showsNoRequestsBubble() {
         return workHandle.getRequestedResults().isEmpty()
                 && !workHandle.playerHasPosted()
-                && !quests.hasCompletedFirstWorkRequest();
+                && !quests.boardBubbleEnded();
     }
 
     /** Villagers stopped because there is no free storage. */
@@ -901,13 +901,12 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
         this.messages.broadcastTutorialToast(titleKey, descriptionKey);
     }
 
-    /** Shows "Your camp is ready" each night, until the town gate quest is done, to each player who hasn't campfire-slept yet. */
+    /** Shows "Your camp is ready" each night of the onboarding's camp nights, to each player who hasn't campfire-slept yet. */
     public void showCampReadyToastIfDue() {
         if (!(level instanceof ServerLevel sl)) {
             return;
         }
-        // A campfire night is for the first days only: once the gate brings a villager, the town is past it.
-        if (!quests.isCampfireQuestComplete() || quests.isTownGateQuestComplete()) {
+        if (!quests.campNightsDue()) {
             return;
         }
         // Not until vanilla allows sleeping.

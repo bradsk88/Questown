@@ -24,7 +24,7 @@ class TownQuestsGateFlavorTest {
 
     @Test
     void newlyPlacedFlag_gateFlavorIsOneSentence_becauseItReplacesTypeText() {
-        TownQuests quests = new TownQuests();
+        TownQuests quests = OnboardingFilesOnDisk.townQuests();
 
         TownQuests.setUpQuestsForNewlyPlacedFlag(null, quests);
 

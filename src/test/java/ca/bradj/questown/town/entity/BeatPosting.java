@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * What posting a beat did: its batch, what it gives, and its effects. The
@@ -54,6 +55,20 @@ record BeatPosting(
                 Set.copyOf(effects.getMessagesSent()),
                 effects.getBopGranted()
         );
+    }
+
+    /**
+     * The posting as golden-file text: one line per quest, then what it
+     * gives, the triggers, the messages (sorted) and the grant.
+     */
+    String describe() {
+        List<String> lines = new ArrayList<>();
+        quests.forEach(q -> lines.add("quest " + q));
+        lines.add("gives " + gives);
+        lines.add("triggers " + triggers);
+        lines.add("messages " + new TreeSet<>(messages));
+        lines.add("blocks_of_progress " + blocksOfProgress);
+        return String.join("\n", lines) + "\n";
     }
 
     private static List<String> giftsOf(MCReward reward) {

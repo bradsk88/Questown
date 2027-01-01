@@ -169,30 +169,9 @@ public class TownQuestsHandle implements QuestsHolder {
     }
 
     @Override
-    public void addEmptyRoomBatch() {
-        TownFlagBlockEntity t = unsafeGetTown();
-        t.quests.addEmptyRoomBatch();
-        t.setChanged();
-    }
-
-    @Override
     public void provisionBedsOnArrival() {
         TownFlagBlockEntity t = unsafeGetTown();
         t.quests.provisionBedsOnArrival(t);
-        t.setChanged();
-    }
-
-    @Override
-    public void addBasicsBatch() {
-        TownFlagBlockEntity t = unsafeGetTown();
-        t.quests.addBasicsBatch();
-        t.setChanged();
-    }
-
-    @Override
-    public void addFirstWorkRequestBatch() {
-        TownFlagBlockEntity t = unsafeGetTown();
-        t.quests.addFirstWorkRequestBatch();
         t.setChanged();
     }
 

@@ -33,19 +33,11 @@ public interface QuestsHolder {
 
     void addBatchOfQuestsForVisitor(@Nullable VillagerUUID visitorUUID);
 
-    void addEmptyRoomBatch();
-
     /** After a new villager arrives: bedroom quests for the beds the town lacks. */
     void provisionBedsOnArrival();
 
     /** Discards a batch as the remove button does. False when there is no such open batch. */
     boolean removeBatch(UUID batchID);
-
-    /** Posts the basics batch (job board and storeroom), when the empty-room quest completes. */
-    void addBasicsBatch();
-
-    /** Posts day 2's first-work-request quest, when the basics batch completes. */
-    void addFirstWorkRequestBatch();
 
     Collection<MCQuestBatch> getAllBatchesForVillager(UUID uuid);
 

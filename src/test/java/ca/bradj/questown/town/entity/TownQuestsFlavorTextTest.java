@@ -51,28 +51,25 @@ class TownQuestsFlavorTextTest {
     private static List<MCQuest> postedByHunterGatherer() {
         TownQuests quests = questsWithDayOneBatches();
         completeBasics(quests);
-        quests.addTutorialBatches(
-                TestTutorialTownView.builder().villagerCount(2).build());
+        quests.postOnboardingBatchesIfDue(facts(quests, 2).build());
         return quests.questBatches.getAll();
     }
 
     private static List<MCQuest> postedByCookJobBatch() {
         TownQuests quests = questsAtPhase2_5();
-        quests.addTutorialBatches(
-                TestTutorialTownView.builder().villagerCount(3).build());
+        quests.postOnboardingBatchesIfDue(facts(quests, 3).build());
         return quests.questBatches.getAll();
     }
 
     private static List<MCQuest> postedByCookFollowUp() {
         TownQuests quests = questsAtPhase2_5();
-        TestTutorialTownView view = TestTutorialTownView.builder()
-                .villagerCount(2)
+        TestTutorialTownView view = facts(quests, 2)
                 .villagerRoots("hunter", "cook")
                 .build();
-        quests.addTutorialBatches(view);
+        quests.postOnboardingBatchesIfDue(view);
         quests.questBatches.markRecipeAsComplete(
                 null, JobID.toRL(TownQuests.ONBOARDING_COOK_JOB));
-        quests.postCookFollowUpIfDue(view);
+        quests.postOnboardingBatchesIfDue(view);
         return quests.questBatches.getAll();
     }
 

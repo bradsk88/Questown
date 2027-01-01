@@ -1,0 +1,5 @@
+quest AskedQuest[type=ROOM, wanted=questown:bedroom, count=1, from=Optional.empty, flavorText=null, onboarding=true, beatTag=Optional[questown:onboarding/bedroom]]
+gives []
+triggers []
+messages [New quests are available! Right-click the town flag to see them.]
+blocks_of_progress 0

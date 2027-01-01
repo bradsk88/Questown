@@ -27,6 +27,8 @@ class TestTutorialTownView implements TutorialTownView {
     private int bedroomQuestsNeeded;
     private java.util.Set<String> villagerRoots;
     private java.util.Set<QuestPath.QuestRef> questsDone;
+    /** The town whose own quests also answer {@link #questDone}. */
+    private TownQuests questsOf;
     private boolean tutorialBopGranted;
     private int bopGranted;
     private final List<String> messagesSent = new ArrayList<>();
@@ -71,7 +73,12 @@ class TestTutorialTownView implements TutorialTownView {
 
     @Override
     public boolean questDone(QuestPath.QuestRef ref) {
-        return questsDone.contains(ref);
+        if (questsDone.contains(ref)) {
+            return true;
+        }
+        return questsOf != null && PathBatches.isDone(
+                this, questsOf.questBatches.getAll(), ref
+        );
     }
 
     @Override
@@ -170,6 +177,7 @@ class TestTutorialTownView implements TutorialTownView {
         private java.util.Set<String> villagerRoots = java.util.Set.of();
         private java.util.Set<QuestPath.QuestRef> questsDone =
                 java.util.Set.of();
+        private TownQuests questsOf;
         private boolean tutorialBopGranted = false;
         private ResourceLocation roomForJob = new ResourceLocation("questown", "farm");
         private boolean realRewards = false;
@@ -191,6 +199,12 @@ class TestTutorialTownView implements TutorialTownView {
 
         Builder questsDone(QuestPath.QuestRef... refs) {
             this.questsDone = java.util.Set.of(refs);
+            return this;
+        }
+
+        /** Answers {@code quests_done} from {@code town}'s quests too. */
+        Builder questsDoneIn(TownQuests town) {
+            this.questsOf = town;
             return this;
         }
 
@@ -217,6 +231,7 @@ class TestTutorialTownView implements TutorialTownView {
             view.bedroomQuestsNeeded = bedroomQuestsNeeded;
             view.villagerRoots = villagerRoots;
             view.questsDone = questsDone;
+            view.questsOf = questsOf;
             view.tutorialBopGranted = tutorialBopGranted;
             view.roomForJob = roomForJob;
             if (realRewards) {

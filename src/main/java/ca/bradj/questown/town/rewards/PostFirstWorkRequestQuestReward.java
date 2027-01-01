@@ -2,7 +2,6 @@ package ca.bradj.questown.town.rewards;
 
 import ca.bradj.questown.QT;
 import ca.bradj.questown.core.init.RewardsInit;
-import ca.bradj.questown.town.entity.TownFlagBlockEntity;
 import ca.bradj.questown.town.interfaces.TownInterface;
 import ca.bradj.questown.town.quests.MCReward;
 import net.minecraft.nbt.CompoundTag;
@@ -10,7 +9,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
 
-/** Posts day 2's first-work-request quest. With no villager yet, it waits for the morning. */
+/** Once posted day 2's first-work-request quest; kept so saved towns load. */
 public class PostFirstWorkRequestQuestReward extends MCReward {
 
     public static final String ID = "post_first_work_request_quest";
@@ -25,27 +24,21 @@ public class PostFirstWorkRequestQuestReward extends MCReward {
         this.town = entity;
     }
 
-    public PostFirstWorkRequestQuestReward(
-            @NotNull TownInterface entity
-    ) {
-        this(RewardsInit.FIRST_WORK_REQUEST.get(), entity);
-    }
-
+    /**
+     * The onboarding file posts the first-work-request beat, so a saved
+     * reward, one waiting in a morning's rewards too, does nothing.
+     */
     @Override
     protected @NotNull RewardApplier getApplier() {
-        return () -> {
-            if (!((TownFlagBlockEntity) town).hasVillagers()) {
-                QT.QUESTS_LOGGER.info("First-work-request quest deferred to the next morning: no villager yet");
-                town.addMorningReward(new PostFirstWorkRequestQuestReward(town));
-                return;
-            }
-            town.getQuestHandle().addFirstWorkRequestBatch();
-        };
+        return () -> QT.QUESTS_LOGGER.debug(
+                "Saved first-work-request reward applied; the onboarding"
+                        + " file posts that beat"
+        );
     }
 
     @Override
     public boolean addsQuestsWhenApplied() {
-        return true;
+        return false;
     }
 
     @Override

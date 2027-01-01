@@ -120,8 +120,8 @@ public final class OnboardingPaths {
         QT.QUESTS_LOGGER.error(
                 "Onboarding file {} did not load from questown_onboarding"
                         + " (it ships with the mod; check data packs and"
-                        + " earlier errors). Onboarding stops at the miner"
-                        + " beat.",
+                        + " earlier errors). Towns get no onboarding"
+                        + " quests.",
                 ID
         );
     }
