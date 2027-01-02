@@ -1,5 +1,6 @@
 package ca.bradj.questown.town.quests.paths;
 
+import com.google.common.collect.ImmutableSet;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import org.junit.jupiter.api.Assertions;
@@ -9,6 +10,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import java.util.Optional;
 import java.util.stream.Stream;
 
 class QuestPathParserTest {
@@ -22,6 +24,15 @@ class QuestPathParserTest {
         return parse("""
                 {"id": "x", "batches": [{"id": "a", "quests": [%s]}]}"""
                 .formatted(questJson)).batches().get(0).quests().get(0);
+    }
+
+    private static QuestPath.Batch firstBatch(String batchKeys) {
+        return parse("""
+                {"id": "x", "batches": [
+                  {"id": "a", %s "quests": [{"room": "questown:farm"}]},
+                  {"id": "b", "opens_after": ["a"],
+                   "quests": [{"room": "questown:bakery"}]}]}"""
+                .formatted(batchKeys)).batches().get(0);
     }
 
     @Test
@@ -123,5 +134,102 @@ class QuestPathParserTest {
             QuestPath.Step expected
     ) {
         Assertions.assertEquals(expected, onlyStep(questJson), reason);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(delimiter = '|', value = {
+            "absent, so curated batches stay onboarding quests | '' | true",
+            "off, as for the campfire | \"onboarding_flag\": false, | false",
+            "on, as written | \"onboarding_flag\": true, | true"
+    })
+    void parse_readsOnboardingFlag_defaultingOn(
+            String reason,
+            String batchKeys,
+            boolean expected
+    ) {
+        Assertions.assertEquals(
+                expected, firstBatch(batchKeys).onboardingFlag(), reason
+        );
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(delimiter = '|', value = {
+            "named, as the batch that ends them"
+                    + " | \"camp_nights_until\": \"b\", | b",
+            "absent, so the batch starts no camp nights | '' |"
+    })
+    void parse_readsCampNightsUntil(
+            String reason,
+            String batchKeys,
+            String expected
+    ) {
+        Assertions.assertEquals(
+                Optional.ofNullable(expected),
+                firstBatch(batchKeys).campNightsUntil(),
+                reason
+        );
+    }
+
+    static Stream<Arguments> questFlags() {
+        return Stream.of(
+                Arguments.of(
+                        "arrivals wait on the raw-food quest",
+                        "\"holds_arrivals\": true",
+                        ImmutableSet.of(QuestPath.StepFlag.HOLDS_ARRIVALS)
+                ),
+                Arguments.of(
+                        "the board bubble ends with the first request",
+                        "\"ends_board_bubble\": true",
+                        ImmutableSet.of(QuestPath.StepFlag.ENDS_BOARD_BUBBLE)
+                ),
+                Arguments.of(
+                        "a flag written false is not set",
+                        "\"holds_arrivals\": false",
+                        ImmutableSet.of()
+                ),
+                Arguments.of(
+                        "no flag key, as for most quests",
+                        "\"count\": 1",
+                        ImmutableSet.of()
+                )
+        );
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("questFlags")
+    void parse_setsAQuestFlagOnlyWhenWrittenTrue(
+            String reason,
+            String flagKey,
+            ImmutableSet<QuestPath.StepFlag> expected
+    ) {
+        QuestPath.Step step = onlyStep(
+                "{\"loot\": \"minecraft:beef\", %s}".formatted(flagKey)
+        );
+
+        Assertions.assertEquals(expected, step.flags(), reason);
+    }
+
+    static Stream<Arguments> nonBooleanFlags() {
+        return Stream.of(
+                Arguments.of("a quest flag written as a number", """
+                        {"id": "x", "batches": [{"id": "a", "quests": [
+                          {"loot": "minecraft:beef",
+                           "holds_arrivals": 1}]}]}"""),
+                Arguments.of("an onboarding flag written as text", """
+                        {"id": "x", "batches": [{"id": "a",
+                          "onboarding_flag": "no",
+                          "quests": [{"room": "questown:farm"}]}]}""")
+        );
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("nonBooleanFlags")
+    void parse_rejectsAFlagThatIsNotABoolean_soATypoCannotReadAsFalse(
+            String reason,
+            String pathJson
+    ) {
+        Assertions.assertThrows(
+                IllegalArgumentException.class, () -> parse(pathJson), reason
+        );
     }
 }

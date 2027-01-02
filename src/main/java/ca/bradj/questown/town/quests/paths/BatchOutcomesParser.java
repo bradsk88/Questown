@@ -18,7 +18,8 @@ final class BatchOutcomesParser {
             "visitor", "grant_bop", "camp_ready_toast", "procedural_batch"
     );
     private static final Set<String> ON_POST_KEYS = Set.of(
-            "triggers", "path_toast", "message", "grant_bop"
+            "triggers", "path_toast", "message", "grant_bop",
+            "new_quests_notice"
     );
     /** The only arrival time a reward offers: the next morning's. */
     private static final String NEXT_MORNING = "next_morning";
@@ -54,7 +55,8 @@ final class BatchOutcomesParser {
                 triggers(where, onPost),
                 pathToast(onPost),
                 PathJson.optionalString(onPost, "message"),
-                PathJson.countOrZero(onPost, "grant_bop")
+                PathJson.countOrZero(onPost, "grant_bop"),
+                PathJson.trueUnlessFalse(onPost, "new_quests_notice")
         );
     }
 

@@ -1,0 +1,53 @@
+package ca.bradj.questown.town.entity;
+
+import ca.bradj.questown.town.quests.paths.OnboardingPaths;
+import ca.bradj.questown.town.quests.paths.QuestPath;
+import ca.bradj.questown.town.quests.paths.QuestPathParser;
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+
+import java.io.IOException;
+import java.io.Reader;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Stream;
+
+final class OnboardingFilesOnDisk {
+
+    private static final Path DIRECTORY = Path.of(
+            "src", "main", "resources", "data", "questown",
+            "questown_onboarding"
+    );
+
+    private OnboardingFilesOnDisk() {
+    }
+
+    static Optional<QuestPath> onboarding() {
+        return all().stream()
+                .filter(p -> p.id().equals(OnboardingPaths.ID))
+                .findFirst();
+    }
+
+    private static List<QuestPath> all() {
+        try (Stream<Path> files = Files.list(DIRECTORY)) {
+            return files.filter(f -> f.toString().endsWith(".json"))
+                    .map(OnboardingFilesOnDisk::parse)
+                    .toList();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static QuestPath parse(Path file) {
+        try (Reader r = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+            JsonObject json = new Gson().fromJson(r, JsonObject.class);
+            return QuestPathParser.parse(json);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+}
