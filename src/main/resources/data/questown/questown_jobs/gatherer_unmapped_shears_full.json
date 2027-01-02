@@ -33,7 +33,7 @@
     {
       "type": "core_state",
       "state": "EXTRACTING_PRODUCT",
-      "rules": ["prefer_requested_loot"]
+      "rules": ["prefer_requested_loot", "eat_consumed_food"]
     },
     {
       "type": "global",

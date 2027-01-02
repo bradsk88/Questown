@@ -111,3 +111,20 @@ flowchart TD
   `TownState.VillagerData`. When a town hides and restores a villager,
   the town copy restores the meal along with the journal. A new job
   starts its own record on the first insert.
+
+## Hunger at the end of a work cycle
+
+A villager eats when a work cycle that used up food finishes: the diners'
+meal and a trip's packed `#questown:villager_food`. The rule is
+`eat_consumed_food` on EXTRACTING_PRODUCT, run by the `afterCycleCompleted`
+hook (`CycleCompletedHook`, once per cycle from
+`AbstractWorldInteraction.tryExtractProduct`). It is not an `afterExtract`
+rule because `PostExtractHook` runs once per extracted unit: the old
+`hunger_fill_half` on a half-day trip fired per loot item, so a hunter with
+two items came back full. Each item the cycle inserted (realtime:
+`WorkToUndo.itemsInserted`) is eaten by `FoodValues.fillOf`: the
+`#questown:villager_half_meals` tag (`#questown:villager_raw_food`) fills half, any other villager food fills
+fully. In a warp nothing is eaten, as warp extraction feeds no one.
+
+- `first_hunter_raw_food` adds mutton when the Hunter generates results.
+  The meal rule runs once when the trip finishes.

@@ -34,7 +34,7 @@
     {
       "type": "core_state",
       "state": "EXTRACTING_PRODUCT",
-      "rules": ["prefer_requested_loot", "first_hunter_raw_food"]
+      "rules": ["prefer_requested_loot", "first_hunter_raw_food", "eat_consumed_food"]
     },
     {
       "type": "global",
