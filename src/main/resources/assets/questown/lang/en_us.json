@@ -134,6 +134,7 @@
   "tooltips.economics": "Economics",
   "questown.menu.economics.view.all": "View: all time",
   "questown.menu.economics.view.recent": "View: past day",
+  "questown.menu.economics.needed_for_quest": "Needed for a quest",
   "gui.flag_bop.tooltip": "Blocks of Progress on the town flag: %s. Unlock spends one.",
   "gui.hand_bop.tooltip": "A pick spends a Block of Progress from your hand.",
   "tooltips.blocks_of_progress": "Blocks of Progress",

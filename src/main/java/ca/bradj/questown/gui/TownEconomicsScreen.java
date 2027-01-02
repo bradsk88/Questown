@@ -7,8 +7,10 @@ import ca.bradj.questown.core.network.EconomicsUpdate;
 import ca.bradj.questown.core.network.QuestownNetwork;
 import ca.bradj.questown.mc.Compat;
 import com.google.common.collect.ImmutableList;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.crafting.Ingredient;
 import org.lwjgl.glfw.GLFW;
@@ -40,7 +42,10 @@ public class TownEconomicsScreen extends AbstractPagedCardScreen<TownEconomicsMe
 
     @Override
     protected ImmutableList<ItemEconomicsData> cardsData() {
-        return showRecent ? lastUpdate.recent() : lastUpdate.data();
+        return EconomicsCardOrder.order(
+                showRecent ? lastUpdate.recent() : lastUpdate.data(),
+                lastUpdate.neededForQuest()
+        );
     }
 
     private final IconButton previousView = GuiArt.iconButton(
@@ -87,6 +92,17 @@ public class TownEconomicsScreen extends AbstractPagedCardScreen<TownEconomicsMe
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
+    private static boolean isNeededForQuest(ItemEconomicsData data) {
+        return lastUpdate.neededForQuest().contains(data.ingredientKey());
+    }
+
+    private static Component neededForQuestLabel() {
+        return Compat.translatableStyled(
+                "questown.menu.economics.needed_for_quest",
+                Style.EMPTY.applyFormat(ChatFormatting.DARK_BLUE)
+        );
+    }
+
     @Override
     protected void renderScreenExtras(
             RenderContext ctx,
@@ -124,17 +140,36 @@ public class TownEconomicsScreen extends AbstractPagedCardScreen<TownEconomicsMe
         for (Card<ItemEconomicsData> card : cards()) {
             int x = card.coords().leftX();
             int y = card.coords().topY();
-            if (UtilClean.isCoordInBox(mouseX, mouseY, x, y, CARD_WIDTH, cardHeight)) {
-                Ingredient ingr = Ingredients.fromString(card.data().ingredientKey());
-                Component itemName = Ingredients.getName(ingr);
-                int timesNeeded = card.data().timesNeeded();
-                List<Component> lines = List.of(showRecent
-                        ? ItemEconomicsData.neededTooltip(itemName, timesNeeded)
-                        : ItemEconomicsData.neededAllTimeTooltip(itemName, timesNeeded)
-                );
+            boolean hovered = UtilClean.isCoordInBox(
+                    mouseX, mouseY, x, y, CARD_WIDTH, cardHeight
+            );
+            if (!hovered) {
+                continue;
+            }
+            List<Component> lines = tooltipLines(card);
+            if (!lines.isEmpty()) {
                 renderTooltipWithDynamicWrapping(ctx, mouseX, mouseY, lines);
             }
         }
+    }
+
+    private List<Component> tooltipLines(Card<ItemEconomicsData> card) {
+        int timesNeeded = card.data().timesNeeded();
+        if (timesNeeded == 0) {
+            return List.of();
+        }
+        Ingredient item = Ingredients.fromString(card.data().ingredientKey());
+        return List.of(timesNeededLine(Ingredients.getName(item), timesNeeded));
+    }
+
+    private static Component timesNeededLine(
+            Component itemName,
+            int timesNeeded
+    ) {
+        if (showRecent) {
+            return ItemEconomicsData.neededTooltip(itemName, timesNeeded);
+        }
+        return ItemEconomicsData.neededAllTimeTooltip(itemName, timesNeeded);
     }
 
     @Override
@@ -168,6 +203,10 @@ public class TownEconomicsScreen extends AbstractPagedCardScreen<TownEconomicsMe
         String count = Integer.toString(data.timesNeeded());
         int countX = c.rightXPadded() - font.width(count);
         ctx.darkText(Compat.literal(count), countX, textY);
+        int secondLineY = textY + font.lineHeight + 2;
+        if (isNeededForQuest(data)) {
+            ctx.darkText(neededForQuestLabel(), textX, secondLineY);
+        }
     }
 
     private static int getIconY(CardCoordinates coords) {
