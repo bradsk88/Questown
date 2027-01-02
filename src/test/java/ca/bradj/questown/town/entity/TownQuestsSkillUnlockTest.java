@@ -59,7 +59,7 @@ class TownQuestsSkillUnlockTest {
     void unlockingACookSkill_completesTheQuest() {
         TownQuests quests = townWithCookSkillQuest();
 
-        quests.markSkillUnlocked(new JobID("cook", "fish"));
+        quests.markSkillUnlocked(new JobID("cook", "cod"));
 
         assertTrue(skillQuest(quests).isComplete());
     }
@@ -94,10 +94,11 @@ class TownQuestsSkillUnlockTest {
         UUID batchUUID = UUID.randomUUID();
         MCQuestBatch.Inputs inputs = new MCQuestBatch.Inputs(batchUUID, null);
         inputs.addNewQuest(MCQuest.skillUnlock(batchUUID, null, COOK_TREE));
-        inputs.addNewQuest(MCQuest.jobChange(batchUUID, null, TownQuests.ONBOARDING_COOK_JOB));
+        JobID cookJob = OnboardingFilesOnDisk.onboardingCookJob();
+        inputs.addNewQuest(MCQuest.jobChange(batchUUID, null, cookJob));
         quests.questBatches.add(inputs.withRewardUponCompletion(new NoOpReward()));
 
-        quests.questBatches.markRecipeAsComplete(null, JobID.toRL(TownQuests.ONBOARDING_COOK_JOB));
+        quests.questBatches.markRecipeAsComplete(null, JobID.toRL(cookJob));
 
         assertFalse(skillQuest(quests).isComplete());
     }

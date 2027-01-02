@@ -14,7 +14,6 @@ import ca.bradj.questown.core.materials.WallType;
 import ca.bradj.questown.core.network.OpenDormantFlagMessage;
 import ca.bradj.questown.core.network.OpenFlagMenuMessage;
 import ca.bradj.questown.core.network.QuestownNetwork;
-import ca.bradj.questown.gui.FlagTabsEmbedding;
 import ca.bradj.questown.core.Config;
 import ca.bradj.questown.mc.Compat;
 import ca.bradj.questown.town.entity.TownFlags;
@@ -187,8 +186,6 @@ public class TownFlagBlock extends BaseEntityBlock {
             out.putInt(zTag, inTag.getInt(zTag));
         });
     }
-
-
 
     /**
      * A flag-linked block placed from an item with no (or a dead) flag link drops back as an item.
@@ -423,17 +420,14 @@ public class TownFlagBlock extends BaseEntityBlock {
             }
         }
 
-        if (entity.isInitialized()) {
-            FlagTabsEmbedding.FlagInfo info = entity.getInfo();
-            String tab = entity.initialFlagTabFor((ServerPlayer) player);
-            entity.menus.showUI((ServerPlayer) player, tab, info, entity.getBlocksOfProgress());
-            // TODO: Opening a flag tab counted for the helper chicken's "look at the flag" lesson. For its implementation see #409, #410, #411 and #412.
-        } else {
+        if (!entity.isInitialized()) {
             if (!entity.isInitializing()) {
                 entity.initializeFreshFlag(true);
             }
             player.displayClientMessage(Compat.translatable("messages.town_flag.loading"), false);
+            return InteractionResult.sidedSuccess(false);
         }
+        entity.showFlagMenu((ServerPlayer) player);
         return InteractionResult.sidedSuccess(false);
     }
 

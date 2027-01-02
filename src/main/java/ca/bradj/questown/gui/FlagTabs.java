@@ -18,7 +18,10 @@ import java.util.function.Function;
 
 public class FlagTabs extends Tabs implements SubUI {
 
+    static final String GIFT_TAB_KEY = "tooltips.gift";
+
     public FlagTabs(
+            @Nullable Runnable giftScreenFn,
             @Nullable Runnable questsScreenFn,
             @Nullable Runnable villagerScreenFn,
             @Nullable Runnable econScreenFn,
@@ -28,7 +31,11 @@ public class FlagTabs extends Tabs implements SubUI {
             FlagTabsEmbedding.FlagInfo showBOPTab,
             @Nullable String activeTabKey
     ) {
-        super(build(questsScreenFn, villagerScreenFn, econScreenFn, bopScreenFn, craftingScreenFn, settingsScreenFn, showBOPTab, activeTabKey));
+        super(build(
+                giftScreenFn, questsScreenFn, villagerScreenFn, econScreenFn,
+                bopScreenFn, craftingScreenFn, settingsScreenFn, showBOPTab,
+                activeTabKey
+        ));
     }
 
     private static boolean isSelected(String titleKey, @Nullable String activeTabKey) {
@@ -36,6 +43,7 @@ public class FlagTabs extends Tabs implements SubUI {
     }
 
     private static @NotNull ImmutableList<Tab> build(
+            @Nullable Runnable giftScreenFn,
             @Nullable Runnable questsScreenFn,
             @Nullable Runnable villagerScreenFn,
             @Nullable Runnable econScreenFn,
@@ -46,6 +54,9 @@ public class FlagTabs extends Tabs implements SubUI {
             @Nullable String activeTabKey
     ) {
         ImmutableList.Builder<Tab> b = ImmutableList.builder();
+        if (fi.showGiftTab()) {
+            b.add(giftTab(giftScreenFn, activeTabKey));
+        }
         if (fi.showVillagersTab()) {
             b.add(new Tab(
                     (rc, x, y) -> Compat.renderItemAndDecorations(rc.gui(), Items.PLAYER_HEAD.getDefaultInstance(), x + 10, y + 7),
@@ -74,7 +85,7 @@ public class FlagTabs extends Tabs implements SubUI {
                     setScreen(econScreenFn),
                     "tooltips.economics",
                     isSelected("tooltips.economics", activeTabKey),
-                    fi.bonusFoodAvailable()
+                    false
             ));
         }
         if (fi.showBlockOfProgressTab()) {
@@ -107,6 +118,19 @@ public class FlagTabs extends Tabs implements SubUI {
                 false
         ));
         return b.build();
+    }
+
+    private static Tab giftTab(
+            @Nullable Runnable giftScreenFn,
+            @Nullable String activeTabKey
+    ) {
+        return new Tab(
+                (rc, x, y) -> GiftTabIcon.draw(rc, x + 10, y + 7),
+                setScreen(giftScreenFn),
+                GIFT_TAB_KEY,
+                isSelected(GIFT_TAB_KEY, activeTabKey),
+                true
+        );
     }
 
     private static Runnable setScreen(Runnable s) {
@@ -143,6 +167,7 @@ public class FlagTabs extends Tabs implements SubUI {
             return null;
         };
         return new FlagTabs(
+                factory.apply(OpenFlagMenuMessage.GIFT),
                 factory.apply(OpenFlagMenuMessage.QUESTS),
                 factory.apply(OpenFlagMenuMessage.VILLAGERS),
                 factory.apply(OpenFlagMenuMessage.ECONOMICS),
@@ -158,9 +183,11 @@ public class FlagTabs extends Tabs implements SubUI {
 
     public static ImmutableList<TabDecision> computeTabDecisions(FlagTabsEmbedding.FlagInfo fi) {
         ImmutableList.Builder<TabDecision> b = ImmutableList.builder();
+        boolean showGiftTab = fi.showGiftTab();
+        b.add(new TabDecision(GIFT_TAB_KEY, showGiftTab, showGiftTab));
         b.add(new TabDecision("tooltips.villagers", fi.showVillagersTab(), fi.villagersTabAttention()));
         b.add(new TabDecision("tooltips.quests", fi.showQuestsTab(), fi.questsTabAttention()));
-        b.add(new TabDecision("tooltips.economics", fi.showEconTab(), fi.bonusFoodAvailable()));
+        b.add(new TabDecision("tooltips.economics", fi.showEconTab(), false));
         b.add(new TabDecision("tooltips.blocks_of_progress", fi.showBlockOfProgressTab(), fi.bopTabAttention()));
         b.add(new TabDecision("tooltips.crafting", true, false));
         b.add(new TabDecision("tooltips.settings", true, false));
@@ -168,17 +195,21 @@ public class FlagTabs extends Tabs implements SubUI {
     }
 
     /**
-     * The tab a flag click opens on. A full flag opens the Blocks of Progress tab. Otherwise the first
-     * tab with a red dot, in the order villagers, Blocks of Progress, quests, economics; with no red
-     * dot, villagers.
+     * The tab a flag click opens on. While the gift tab is shown, the gift
+     * tab. Otherwise a full flag opens the Blocks of Progress tab, then the
+     * first tab with a red dot, in the order villagers, Blocks of Progress,
+     * quests; with no red dot, villagers.
      */
     static String initialFlagTab(
+            boolean showGiftTab,
             boolean bopFull,
             boolean villagersTabAttention,
             boolean bopTabUnseen,
-            boolean questsTabAttention,
-            boolean economicsTabAttention
+            boolean questsTabAttention
     ) {
+        if (showGiftTab) {
+            return OpenFlagMenuMessage.GIFT;
+        }
         if (bopFull) {
             return OpenFlagMenuMessage.BOP;
         }
@@ -190,9 +221,6 @@ public class FlagTabs extends Tabs implements SubUI {
         }
         if (questsTabAttention) {
             return OpenFlagMenuMessage.QUESTS;
-        }
-        if (economicsTabAttention) {
-            return OpenFlagMenuMessage.ECONOMICS;
         }
         return OpenFlagMenuMessage.VILLAGERS;
     }
@@ -207,11 +235,11 @@ public class FlagTabs extends Tabs implements SubUI {
             boolean preSelectBopTab
     ) {
         return initialFlagTab(
+                info.showGiftTab(),
                 info.bopFull(),
                 info.villagersTabAttention(),
                 info.bopTabAttention() && preSelectBopTab,
-                info.questsTabAttention(),
-                info.showEconTab() && info.bonusFoodAvailable()
+                info.questsTabAttention()
         );
     }
 
@@ -233,6 +261,7 @@ public class FlagTabs extends Tabs implements SubUI {
 
     public static Collection<String> allExcept(String except) {
         ImmutableList<String> all = ImmutableList.of(
+                OpenFlagMenuMessage.GIFT,
                 OpenFlagMenuMessage.VILLAGERS,
                 OpenFlagMenuMessage.QUESTS,
                 OpenFlagMenuMessage.ECONOMICS,

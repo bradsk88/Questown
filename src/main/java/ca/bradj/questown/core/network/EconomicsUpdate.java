@@ -15,11 +15,13 @@ import java.util.List;
 public record EconomicsUpdate(
         ImmutableList<ItemEconomicsData> data,
         /** The same, over the past in-game day; empty if not sent. */
-        ImmutableList<ItemEconomicsData> recent
+        ImmutableList<ItemEconomicsData> recent,
+        /** Ingredient keys of the items an open quest waits on. */
+        ImmutableList<String> neededForQuest
 ) {
 
     public EconomicsUpdate(ImmutableList<ItemEconomicsData> data) {
-        this(data, ImmutableList.of());
+        this(data, ImmutableList.of(), ImmutableList.of());
     }
 
     public static void encode(
@@ -28,6 +30,7 @@ public record EconomicsUpdate(
     ) {
         writeItems(buffer, msg.data);
         writeItems(buffer, msg.recent);
+        buffer.writeCollection(msg.neededForQuest, FriendlyByteBuf::writeUtf);
     }
 
     private static void writeItems(FriendlyByteBuf buffer, ImmutableList<ItemEconomicsData> items) {
@@ -42,7 +45,13 @@ public record EconomicsUpdate(
     public static EconomicsUpdate decode(FriendlyByteBuf buffer) {
         List<ItemEconomicsData> l = buffer.readCollection(ArrayList::new, b -> new ItemEconomicsData(b.readUtf(), b.readInt()));
         List<ItemEconomicsData> r = buffer.readCollection(ArrayList::new, b -> new ItemEconomicsData(b.readUtf(), b.readInt()));
-        return new EconomicsUpdate(ImmutableList.copyOf(l), ImmutableList.copyOf(r));
+        List<String> needed = buffer.readCollection(
+                ArrayList::new, FriendlyByteBuf::readUtf
+        );
+        return new EconomicsUpdate(
+                ImmutableList.copyOf(l), ImmutableList.copyOf(r),
+                ImmutableList.copyOf(needed)
+        );
     }
 
     public void handle(

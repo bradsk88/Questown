@@ -1,6 +1,5 @@
 package ca.bradj.questown.gui;
 
-import ca.bradj.questown.town.crafting.TownCraftingRecipe;
 import ca.bradj.questown.blocks.RoomBlock;
 import ca.bradj.questown.town.special.SpecialQuests;
 import ca.bradj.questown.core.Coordinate;
@@ -297,68 +296,80 @@ public class QuestsScreen<C extends AbstractQuestsContainer> extends AbstractPag
             return null;
         }
 
-        // Room-block cards (welcome mat, empty room, job board, mineshaft) always say how to place them
-        // and that a click opens crafting.
-        if (recipe.getType() == Quest.QuestType.ROOM && opensCrafting(recipe.getWantedId())) {
-            String key;
-            if (SpecialQuests.TOWN_GATE.equals(recipe.getWantedId())) {
-                key = "menu.quests.roomblock.welcome_mat";
-            } else if (SpecialQuests.JOB_BOARD.equals(recipe.getWantedId())) {
-                key = "menu.quests.roomblock.job_board";
-            } else if (TownCraftingRecipe.MINESHAFT_QUEST.equals(
-                    recipe.getWantedId()
-            )) {
-                key = "menu.quests.roomblock.mineshaft";
-            } else {
-                key = "menu.quests.roomblock.empty_room";
-            }
-            return ImmutableList.of(
-                    Compat.translatable(key),
-                    Compat.translatableStyled(
-                            "menu.quests.roomblock.click_crafting",
-                            Style.EMPTY.applyFormat(ChatFormatting.GRAY)));
-        }
-
-        if (recipe.getType() == Quest.QuestType.JOB_CHANGE) {
-            return jobChangeTooltip(recipe, villagersTabShown);
-        }
-
-        if (recipe.getType() == Quest.QuestType.SKILL_UNLOCK) {
-            return withVillagersHint(skillUnlockTooltip(recipe), villagersTabShown);
-        }
-
-        if (QuestCardClicks.opensItemJobs(recipe.getType())) {
-            return withItemJobsHint(cardText(recipe));
-        }
-        return cardText(recipe);
+        return QuestCardTooltip.cardLines(
+                flavorLines(recipe),
+                typeLines(recipe),
+                clickHintLines(recipe, villagersTabShown)
+        );
     }
 
-    /** The card's flavor text, else the text its quest type gives it. */
-    private static List<Component> cardText(UIQuest recipe) {
-        if (QuestCardTooltip.hasFlavorText(recipe)) {
-            return withRoomNote(recipe, Compat.literal(recipe.getFlavorText()));
+    private static List<Component> flavorLines(UIQuest recipe) {
+        if (!QuestCardTooltip.showsFlavorText(recipe)) {
+            return ImmutableList.of();
         }
+        return withRoomNote(recipe, Compat.literal(recipe.getFlavorText()));
+    }
+
+    /** The text a card gets from its Quest.QuestType; null for UNKNOWN. */
+    private static @Nullable List<Component> typeLines(UIQuest recipe) {
         return switch (recipe.getType()) {
             case ITEM -> renderItemQuestTooltip(recipe);
             case LOOT -> renderLootQuestTooltip(recipe);
-            case ROOM -> {
-                if (SpecialQuests.CAMPFIRE.equals(recipe.getWantedId())) {
-                    yield ImmutableList.of(Compat.translatable("menu.quests.campfire_quest"));
-                }
-                // Other room blocks: the quest is about placing the block.
-                if (SpecialQuests.JOB_BOARD.equals(recipe.getWantedId())
-                        || RoomBlock.isBlockRoom(recipe.getWantedId())) {
-                    yield ImmutableList.of(Compat.translatable(
-                            "menu.quests.roomblock.town", RoomRecipes.getName(recipe.getWantedId())));
-                }
-                yield withRoomNote(recipe, Compat.translatable(RoomQuestTooltipKeys.forQuest(recipe.fromRecipe)));
-            }
+            case ROOM -> roomTypeLines(recipe);
             case JOB_CHANGE -> renderJobQuestTooltip(recipe);
             case JOB_UNLOCK -> renderJobUnlockTooltip(recipe);
-            case CONCURRENT_JOBS -> ImmutableList.of(Compat.literal("Have all listed jobs active at the same time"));
-            case FIRST_WORK_REQUEST, SKILL_UNLOCK, VILLAGER_LEVEL -> ImmutableList.of();
+            case SKILL_UNLOCK -> skillUnlockTooltip(recipe);
+            case CONCURRENT_JOBS -> ImmutableList.of(Compat.literal(
+                    "Have all listed jobs active at the same time"
+            ));
+            case FIRST_WORK_REQUEST, VILLAGER_LEVEL -> ImmutableList.of();
             case UNKNOWN -> null;
         };
+    }
+
+    /** A room block's card says how to place its block. */
+    private static List<Component> roomTypeLines(UIQuest recipe) {
+        ResourceLocation wantedId = recipe.getWantedId();
+        if (QuestCardClicks.isCraftedRoomBlock(recipe.getType(), wantedId)) {
+            return ImmutableList.of(Compat.translatable(
+                    RoomQuestTooltipKeys.forCraftedRoomBlock(wantedId)
+            ));
+        }
+        if (SpecialQuests.CAMPFIRE.equals(wantedId)) {
+            return ImmutableList.of(
+                    Compat.translatable("menu.quests.campfire_quest")
+            );
+        }
+        if (SpecialQuests.JOB_BOARD.equals(wantedId)
+                || RoomBlock.isBlockRoom(wantedId)) {
+            return ImmutableList.of(Compat.translatable(
+                    "menu.quests.roomblock.town",
+                    RoomRecipes.getName(wantedId)
+            ));
+        }
+        return withRoomNote(recipe, Compat.translatable(
+                RoomQuestTooltipKeys.forQuest(recipe.fromRecipe)
+        ));
+    }
+
+    private static List<Component> clickHintLines(
+            UIQuest recipe,
+            boolean villagersTabShown
+    ) {
+        return QuestCardClicks.clickHintKey(
+                        recipe.getType(),
+                        recipe.getWantedId(),
+                        villagersTabShown
+                )
+                .map(QuestsScreen::grayHintLine)
+                .<List<Component>>map(ImmutableList::of)
+                .orElse(ImmutableList.of());
+    }
+
+    private static Component grayHintLine(String key) {
+        return Compat.translatableStyled(
+                key, Style.EMPTY.applyFormat(ChatFormatting.GRAY)
+        );
     }
 
     private static ImmutableList<Component> renderItemQuestTooltip(UIQuest recipe) {
@@ -384,41 +395,18 @@ public class QuestsScreen<C extends AbstractQuestsContainer> extends AbstractPag
         return target.isPresent();
     }
 
-    private static List<Component> withItemJobsHint(List<Component> base) {
-        return ImmutableList.<Component>builder()
-                .addAll(base)
-                .add(Compat.translatableStyled(
-                        "menu.quests.item.click_item_jobs",
-                        Style.EMPTY.applyFormat(ChatFormatting.GRAY)))
-                .build();
-    }
-
-    /** The card's text, plus a grey click hint once the villagers tab exists. */
-    private static List<Component> jobChangeTooltip(UIQuest recipe, boolean villagersTabShown) {
-        List<Component> base = QuestCardTooltip.hasFlavorText(recipe)
-                ? ImmutableList.of(Compat.literal(recipe.getFlavorText()))
-                : renderJobQuestTooltip(recipe);
-        return withVillagersHint(base, villagersTabShown);
-    }
-
-    /** A skill card opens the villager's skills tab, like a job-change card. */
+    /** A locked skill card says how far off it is, not what it is. */
     private static List<Component> skillUnlockTooltip(UIQuest recipe) {
-        if (recipe.getLockedUntilLevel() != null) {
-            // A blank skill card says how far off it is, not what it is.
-            return ImmutableList.of(Compat.translatable(
-                    "menu.quests.skill_unlock.locked",
-                    Compat.translatable("jobs." + MCQuest.skillTreeRoot(recipe.getWantedId())),
-                    recipe.getLockedUntilLevel()
-            ));
+        if (recipe.getLockedUntilLevel() == null) {
+            return ImmutableList.of();
         }
-        if (recipe.getFlavorText() != null && !recipe.getFlavorText().isEmpty()) {
-            return ImmutableList.of(Compat.literal(recipe.getFlavorText()));
-        }
-        return ImmutableList.of();
-    }
-
-    private static boolean opensVillagersTab(Quest.QuestType type) {
-        return type == Quest.QuestType.JOB_CHANGE || type == Quest.QuestType.SKILL_UNLOCK;
+        return ImmutableList.of(Compat.translatable(
+                "menu.quests.skill_unlock.locked",
+                Compat.translatable(
+                        "jobs." + MCQuest.skillTreeRoot(recipe.getWantedId())
+                ),
+                recipe.getLockedUntilLevel()
+        ));
     }
 
     /** The tooltip line, plus the room quest's grey note when it has one (the first storeroom: no stacking). */
@@ -428,18 +416,6 @@ public class QuestsScreen<C extends AbstractQuestsContainer> extends AbstractPag
             return ImmutableList.of(line);
         }
         return ImmutableList.of(line, Compat.translatableStyled(note, Style.EMPTY.applyFormat(ChatFormatting.GRAY)));
-    }
-
-    private static List<Component> withVillagersHint(List<Component> base, boolean villagersTabShown) {
-        if (!villagersTabShown) {
-            return base;
-        }
-        return ImmutableList.<Component>builder()
-                .addAll(base)
-                .add(Compat.translatableStyled(
-                        "menu.quests.job_change.click_villagers",
-                        Style.EMPTY.applyFormat(ChatFormatting.GRAY)))
-                .build();
     }
 
     private static ImmutableList<Component> renderJobQuestTooltip(UIQuest recipe) {
@@ -650,13 +626,6 @@ public class QuestsScreen<C extends AbstractQuestsContainer> extends AbstractPag
     }
 
     /** Quests done at the flag's crafting tab: the card opens it. */
-    static boolean opensCrafting(ResourceLocation wantedId) {
-        return SpecialQuests.TOWN_GATE.equals(wantedId)
-                || SpecialQuests.EMPTY_ROOM.equals(wantedId)
-                || SpecialQuests.JOB_BOARD.equals(wantedId)
-                || TownCraftingRecipe.MINESHAFT_QUEST.equals(wantedId);
-    }
-
     private boolean openTabForClickedCard(double mouseX, double mouseY) {
         for (Card<UIQuest> card : cards()) {
             CardCoordinates c = card.coords();
@@ -667,11 +636,11 @@ public class QuestsScreen<C extends AbstractQuestsContainer> extends AbstractPag
             if (quest == null) {
                 continue;
             }
-            if (opensCrafting(quest.getWantedId())
+            if (QuestCardClicks.opensCrafting(quest.getWantedId())
                     && this.tabs instanceof Tabs tabs && tabs.openTab("tooltips.crafting")) {
                 return true;
             }
-            if (opensVillagersTab(quest.getType())
+            if (QuestCardClicks.opensVillagersTab(quest.getType())
                     && this.tabs instanceof Tabs tabs && tabs.openTab(VILLAGERS_TAB)) {
                 return true;
             }

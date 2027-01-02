@@ -1,0 +1,5 @@
+quest AskedQuest[type=ROOM, wanted=questown:empty_room, count=1, from=Optional.empty, flavorText=Build a room: four walls and a door. Use your town wand to register the door., onboarding=true, pathBatch=Optional[questown:onboarding/empty_room]]
+rewards []
+triggers []
+messages [New quest is available: build a small room and register its door.]
+blocks_of_progress 0

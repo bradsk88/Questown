@@ -1,6 +1,7 @@
 package ca.bradj.questown.core.network;
 
 import ca.bradj.questown.QT;
+import ca.bradj.questown.gui.BopSource;
 import ca.bradj.questown.gui.BopTransactionSyncer;
 import ca.bradj.questown.gui.JobChangeConfirmMenu;
 import ca.bradj.questown.gui.RootChoices;
@@ -19,18 +20,20 @@ import java.util.UUID;
 
 /**
  * A player's pick on the change-profession screen. The server checks the
- * pick against the menu it opened, so the packet carries only the choice.
+ * pick and its Block of Progress against the menu it opened.
  *
- * @param fromFlag spend the flag's oldest Block of Progress instead of the
- *                 one in the menu's slot
- * @param root     the root to switch to; one of {@link PickableRoots#ROOTS},
- *                 or {@link PickableRoots#SCHOOL} from a promised-or-random
- *                 change-root tab
+ * @param shownBopSource the Block of Progress the screen showed the pick
+ *                       spending; the server rejects a pick whose own
+ *                       choice differs
+ * @param root           the root to switch to: a root the menu's
+ *                       change-root tab offers, or
+ *                       {@link PickableRoots#RANDOM} for a random new one
+ *                       at a school
  */
 public record JobRootChangeMessage(
         BlockPos flagPos,
         UUID villagerUUID,
-        boolean fromFlag,
+        BopSource shownBopSource,
         String root
 ) {
 
@@ -42,126 +45,173 @@ public record JobRootChangeMessage(
     ) {
         buffer.writeBlockPos(msg.flagPos);
         buffer.writeUUID(msg.villagerUUID);
-        buffer.writeBoolean(msg.fromFlag());
+        buffer.writeEnum(msg.shownBopSource());
         buffer.writeUtf(msg.root(), MAX_ROOT_LENGTH);
     }
 
     public static JobRootChangeMessage decode(FriendlyByteBuf buffer) {
         BlockPos flagPos = buffer.readBlockPos();
         UUID uuid = buffer.readUUID();
-        boolean fromFlag = buffer.readBoolean();
+        BopSource shown = buffer.readEnum(BopSource.class);
         String root = buffer.readUtf(MAX_ROOT_LENGTH);
-        return new JobRootChangeMessage(flagPos, uuid, fromFlag, root);
+        return new JobRootChangeMessage(flagPos, uuid, shown, root);
     }
 
     public void handle(
             Channel.Context ctx
     ) {
-        ctx.enqueueWork(() -> {
-            ServerPlayer sender = (ServerPlayer) ctx.sender();
-            Optional<JobChangeConfirmMenu> menu = openMenu(sender);
-            if (menu.isEmpty()) {
-                QT.GUI_LOGGER.error(
-                        "{} has no change-profession menu open for {}; "
-                                + "job root not changed",
-                        sender.getName().getString(), villagerUUID
-                );
-                return;
-            }
-            if (!(sender.serverLevel().getBlockEntity(flagPos)
-                    instanceof TownFlagBlockEntity flag)) {
-                QT.GUI_LOGGER.error(
-                        "No flag at position {}. Job root will not be changed.",
-                        flagPos
-                );
-                return;
-            }
-            if (offersPromisedOrRandom(menu.get())) {
-                requestPromisedOrRandom(sender, flag);
-                return;
-            }
-            if (!canPickStarterRoot(flag, menu.get())) {
-                return;
-            }
-            Optional<JobID> picked = PickableRoots.find(
-                    root, ServerJobsRegistry.getAllRootJobs()
+        ctx.enqueueWork(() -> handleOnServer((ServerPlayer) ctx.sender()));
+    }
+
+    private void handleOnServer(ServerPlayer sender) {
+        Optional<JobChangeConfirmMenu> menu = openMenu(sender);
+        if (menu.isEmpty()) {
+            QT.GUI_LOGGER.error(
+                    "{} has no change-profession menu open for {}; "
+                            + "job root not changed",
+                    sender.getName().getString(), villagerUUID
             );
-            if (picked.isEmpty()) {
-                QT.GUI_LOGGER.error(
-                        "No root job {} in the job registry; "
-                                + "job root of {} not changed",
-                        root, villagerUUID
-                );
-                return;
-            }
-            spendBopAndRequest(sender, flag, picked);
-        });
+            return;
+        }
+        Optional<TownFlagBlockEntity> flag = flagAt(sender);
+        if (flag.isEmpty()) {
+            return;
+        }
+        JobRootPickCheck check = check(flag.get(), menu.get());
+        if (check != JobRootPickCheck.TAKEN) {
+            logRefusal(check, flag.get(), menu.get());
+            return;
+        }
+        Optional<PickableRoots.Pick> pick = resolvePick();
+        if (pick.isEmpty()) {
+            return;
+        }
+        spendBopAndRequest(sender, flag.get(), menu.get(), pick.get().job());
+    }
+
+    private Optional<TownFlagBlockEntity> flagAt(ServerPlayer sender) {
+        if (sender.level().getBlockEntity(flagPos)
+                instanceof TownFlagBlockEntity flag) {
+            return Optional.of(flag);
+        }
+        QT.GUI_LOGGER.error(
+                "No flag at {} for {}'s job change; the flag may have been "
+                        + "removed with the menu open. Job root not changed",
+                flagPos, villagerUUID
+        );
+        return Optional.empty();
+    }
+
+    private Optional<PickableRoots.Pick> resolvePick() {
+        Optional<PickableRoots.Pick> pick = PickableRoots.resolve(
+                root, ServerJobsRegistry.getAllRootJobs()
+        );
+        if (pick.isEmpty()) {
+            QT.GUI_LOGGER.error(
+                    "No root job {} in the job registry; "
+                            + "job root of {} not changed",
+                    root, villagerUUID
+            );
+        }
+        return pick;
     }
 
     private void spendBopAndRequest(
             ServerPlayer sender,
             TownFlagBlockEntity flag,
+            JobChangeConfirmMenu menu,
             Optional<JobID> picked
     ) {
-        if (!spendBop(sender, flag)) {
+        if (!spendBop(sender, flag, menu.bopSource(), menu)) {
             QT.GUI_LOGGER.info(
-                    "No Block of Progress to spend; "
+                    "No Block of Progress to spend from {}; "
                             + "job root of {} not changed",
-                    villagerUUID
+                    shownBopSource, villagerUUID
             );
             return;
         }
         flag.requestJobRootChange(villagerUUID, sender.isCreative(), picked);
     }
 
-    private static boolean offersPromisedOrRandom(JobChangeConfirmMenu menu) {
-        return menu.changeRootTab.rootChoices()
-                == RootChoices.PROMISED_OR_RANDOM;
-    }
-
-    private void requestPromisedOrRandom(
-            ServerPlayer sender,
-            TownFlagBlockEntity flag
-    ) {
-        if (!canPickPromisedOrRandom(flag)) {
-            return;
-        }
-        spendBopAndRequest(sender, flag, Optional.empty());
-    }
-
-    /**
-     * False when the town lost its school while the menu was open, or when
-     * the client, out of sync, sent a root other than the one button's.
-     */
-    private boolean canPickPromisedOrRandom(TownFlagBlockEntity flag) {
-        boolean townHasSchool = SchoolRooms.hasSchool(flag);
-        if (PickableRoots.canPickAtSchool(root, townHasSchool)) {
-            return true;
-        }
-        QT.GUI_LOGGER.error(
-                "Promised-or-random menu sent root {} for {} (town {} "
-                        + "has a school: {}); job root not changed",
-                root, villagerUUID, flagPos, townHasSchool
-        );
-        return false;
-    }
-
-    private boolean canPickStarterRoot(
+    private JobRootPickCheck check(
             TownFlagBlockEntity flag,
             JobChangeConfirmMenu menu
     ) {
-        Optional<String> promised = flag.promisedJobChange(villagerUUID)
-                .map(JobID::rootId);
-        String current = menu.currentRoot();
-        if (PickableRoots.canPick(root, promised, current)) {
-            return true;
-        }
-        QT.GUI_LOGGER.error(
-                "Root {} is not on offer for {} (promised {}, "
-                        + "current {}); job root not changed",
-                root, villagerUUID, promised, current
+        boolean atSchool = isAtSchool(menu);
+        return JobRootPickCheck.of(
+                flag.hasVillager(villagerUUID),
+                atSchool,
+                flag.hidesJobChangeFrom(menu.currentJob()),
+                isOffered(flag, menu.currentRoot(), atSchool),
+                shownBopSource,
+                menu.bopSource()
         );
-        return false;
+    }
+
+    private static boolean isAtSchool(JobChangeConfirmMenu menu) {
+        return menu.changeRootTab.rootChoices()
+                == RootChoices.DISCOVERED_OR_RANDOM;
+    }
+
+    private boolean isOffered(
+            TownFlagBlockEntity flag,
+            String currentRoot,
+            boolean atSchool
+    ) {
+        if (!atSchool) {
+            return PickableRoots.canPickStarter(root, currentRoot);
+        }
+        return PickableRoots.canPickAtSchool(
+                root,
+                flag.discoveredAtSchool(currentRoot),
+                SchoolRooms.hasSchool(flag)
+        );
+    }
+
+    private void logRefusal(
+            JobRootPickCheck check,
+            TownFlagBlockEntity flag,
+            JobChangeConfirmMenu menu
+    ) {
+        switch (check) {
+            case VILLAGER_NOT_IN_TOWN -> QT.GUI_LOGGER.error(
+                    "Job change asked for {}, who is no longer in town {} "
+                            + "(left with the menu open?); "
+                            + "job root not changed",
+                    villagerUUID, flagPos
+            );
+            case CHANGE_TAB_HIDDEN -> QT.GUI_LOGGER.error(
+                    "Client sent a root pick for {} but the server hides its "
+                            + "change-profession tab (client out of sync); "
+                            + "job root not changed",
+                    villagerUUID
+            );
+            case ROOT_NOT_OFFERED -> logRootNotOffered(flag, menu);
+            case BOP_SOURCE_CHANGED -> QT.GUI_LOGGER.error(
+                    "The screen showed a Block of Progress from {} but the "
+                            + "server has one from {}, so the pick would pay "
+                            + "from a source the player didn't see; job root "
+                            + "of {} not changed",
+                    shownBopSource, menu.bopSource(), villagerUUID
+            );
+            case TAKEN -> {
+            }
+        }
+    }
+
+    private void logRootNotOffered(
+            TownFlagBlockEntity flag,
+            JobChangeConfirmMenu menu
+    ) {
+        String currentRoot = menu.currentRoot();
+        QT.GUI_LOGGER.error(
+                "Root {} is not on offer for {} (at school: {}, current {}, "
+                        + "has a school: {}, discovered {}); the client's "
+                        + "buttons are out of sync. Job root not changed",
+                root, villagerUUID, isAtSchool(menu), currentRoot,
+                SchoolRooms.hasSchool(flag),
+                flag.discoveredAtSchool(currentRoot)
+        );
     }
 
     private Optional<JobChangeConfirmMenu> openMenu(ServerPlayer sender) {
@@ -176,13 +226,18 @@ public record JobRootChangeMessage(
         return Optional.of(menu);
     }
 
-    private boolean spendBop(
+    private static boolean spendBop(
             ServerPlayer sender,
-            TownFlagBlockEntity flag
+            TownFlagBlockEntity flag,
+            BopSource source,
+            JobChangeConfirmMenu menu
     ) {
-        if (fromFlag) {
-            return flag.takeOldestBop().isPresent();
-        }
-        return !BopTransactionSyncer.syncConsumedBOP(sender).isEmpty();
+        return switch (source) {
+            case SLOT -> !BopTransactionSyncer.syncConsumedBOP(sender)
+                    .isEmpty();
+            case HAND -> menu.takeHandBop();
+            case FLAG -> flag.takeOldestBop().isPresent();
+            case NONE -> false;
+        };
     }
 }

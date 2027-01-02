@@ -1106,6 +1106,24 @@ by tag. The tag must be one the loader fills: Forge (1.19.2, 1.20.1) fills `forg
 Forge is empty, which made every glass-walled room's door `NOT_ENCLOSED`. Panes also pass as
 `IronBarsBlock`. Pinned by the `flag/glass_wall_room` autotest.
 
+## When curated quests appear
+
+On each tick at the fork, `TownQuests.postPathBatchesIfDue` checks the
+unposted batches whose `opens_after` prerequisites are complete.
+`QuestPathProgress.toPost` holds a batch until its `when` conditions
+hold. A waiting batch keeps the path unfinished. The default is no wait.
+
+- `villagers_at_least` checks the current villager count.
+- `villager_on_root` checks whether a villager works on that job root.
+- `beds_short_at_least` counts missing beds after allowing for bedroom
+  quests already open.
+- `quests_done` waits for each named quest in another batch of this
+  path. The rest of that batch may still be open.
+
+When the batch posts, `PathBatches` includes only quests whose own
+`when` holds then. A skipped quest never joins that batch and reveals
+no skill. At least one quest must be unconditional.
+
 ## Who hears the flag
 
 ```mermaid
@@ -1133,3 +1151,64 @@ flowchart LR
 - TownMessages' BroadcastPacer logs `Broadcasting message` only for a line
   it sends at once; a queued line (`Queued broadcast`) is sent later without
   a log line.
+
+## Onboarding beats from questown_onboarding/onboarding.json
+
+```mermaid
+flowchart LR
+    Start["JobFileEvents<br/>(server start)"]
+    L1["QuestPaths.LISTENER<br/>questown_paths/"]
+    L2["OnboardingPaths.LISTENER<br/>questown_onboarding/"]
+    All["QuestPaths.all()<br/>(curated paths)"]
+    ById["OnboardingPaths.path()<br/>(one file, every beat)"]
+    Flag["setUpQuestsForNewlyPlacedFlag<br/>(the starters)"]
+    Tick["TownQuests.tick:<br/>postOnboardingBatchesIfDue"]
+    Fork["atTheFork:<br/>the file's last batch done"]
+    Paths["postPathBatchesIfDue"]
+    Build["addPathBatch<br/>(pathQuestBatch, on_post, tag)"]
+    Start --> L1 --> All
+    Start --> L2 --> ById
+    ById --> Flag --> Build
+    ById --> Tick --> Build
+    Tick --> Fork --> Paths
+    All --> Paths --> Build
+```
+
+- **One file holds every beat, and the engine posts each.** A new flag
+  gets the file's starters (campfire, gate). Every tick,
+  `postOnboardingBatchesIfDue` posts each batch whose `opens_after` are
+  done and whose `when` holds, with its `on_post` and, unless the batch
+  turns it off or has a message, the new-quests notice. A town with no
+  onboarding batch posted (one from before onboarding) gets none.
+  `OnboardingFileGoldenTest` holds each posting equal to its golden file
+  under `src/test/resources/onboarding_golden` (its quests, reward and
+  posting effects).
+- **No quest request moves onboarding on.** Onboarding rewards give only
+  their gifts (a villager, Blocks of Progress, the camp toast); a request
+  that arrives before the fork waits in `addTutorialBatches` until
+  `pastOnboarding()`. The saved day-one rewards (`add_empty_room_batch`,
+  `add_basics_batch`, `post_first_work_request_quest`) still load and do
+  nothing.
+- **The fork is the file's last batch done** (`atTheFork`, the miner
+  beat). There the curated starters post, and `pastOnboarding()` turns
+  true. With no curated path loaded, the Java fallback (top need, crafter,
+  supply chain) runs from quest requests after the fork.
+- **The file's flags drive three checks.** `TownQuests.isArrivalGateOpen`:
+  villagers after the first wait on the quests marked `holds_arrivals`
+  (the raw food). `TownQuests.boardBubbleEnded`: the job board's bubble
+  ends with `ends_board_bubble` (the first work request).
+  `TownQuests.campNightsDue`: the camp-ready toast runs from the campfire
+  batch's done until its `camp_nights_until` batch (the gate) is.
+- **Onboarding never reaches `QuestPaths.all()`.** Every beat's quests
+  carry the tag `questown:onboarding/<batch id>` and get the beat's own
+  reward, not `PHASE_PATH_END`. No curated path owns that tag, so
+  `VillageGrowthExecutor`'s fork and loot checks, which read only curated
+  tags (`QuestPaths.isCurated`), ignore onboarding.
+- **A file that did not load means no onboarding.** The loader logs it
+  once at load (missing, rejected or another id); new flags then get no
+  quests and the engine posts nothing. A second file with the same id is
+  dropped and logged; the first stays loaded.
+- **Old saves are not converted.** Only beats posted by this build carry
+  the tags; a town saved before them keeps its untagged batches.
+- Like path files, these load once at server start; `/reload` does not
+  reload them.

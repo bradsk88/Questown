@@ -18,6 +18,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.NotNull;
 
@@ -43,7 +44,7 @@ public class TownFlagTileData {
     private static final String NBT_HEALSPOTS = String.format("%s_heal_spots", Questown.MODID);
     private static final String NBT_BLOCKS_OF_PROGRESS_STORED = String.format("%s_bops_stored", Questown.MODID);
     private static final String NBT_BLOCK_ROOMS = QTNBT.keyify("block_rooms");
-    private static final String NBT_BONUS_GIVEN = QTNBT.keyify("bonus_given");
+    private static final String NBT_FREE_GIFT_CLAIMED = QTNBT.keyify("bonus_given");
     private static final String NBT_ECONOMICS = QTNBT.keyify("economics");
     private static final String NBT_FIRST_HUNTER_LOOT_GUARANTEE_FIRED = QTNBT.keyify(
             "first_hunter_loot_guarantee_fired"
@@ -52,6 +53,8 @@ public class TownFlagTileData {
     private static final String NBT_VILLAGERS_TAB_SEEN = QTNBT.keyify("villagers_tab_seen");
     private static final String NBT_QUESTS_SEEN = QTNBT.keyify("quests_seen");
     private static final String NBT_BOP_WITHDRAWN = QTNBT.keyify("bop_withdrawn");
+    private static final String NBT_ROLLED_ROOTS = QTNBT.keyify("rolled_roots");
+    private static final String ROLLED_ROOTS_LIST = "roots";
 
     public static Map<String, InitPair> initialize() {
 
@@ -67,13 +70,14 @@ public class TownFlagTileData {
         b.put(NBT_HEALSPOTS, initHealSpots());
         b.put(NBT_BLOCK_ROOMS, initBlockRooms());
         b.put(NBT_BLOCKS_OF_PROGRESS_STORED, initBlocksOfProgress());
-        b.put(NBT_BONUS_GIVEN, initBonusGiven());
+        b.put(NBT_FREE_GIFT_CLAIMED, initFreeGiftClaimed());
         b.put(NBT_ECONOMICS, initEconomics());
         b.put(NBT_FIRST_HUNTER_LOOT_GUARANTEE_FIRED, initFirstHunterLootGuaranteeFired());
         b.put(NBT_BOARD_AUTO_REQUEST, initBoardAutoRequest());
         b.put(NBT_VILLAGERS_TAB_SEEN, initVillagersTabSeen());
         b.put(NBT_QUESTS_SEEN, initQuestsSeen());
         b.put(NBT_BOP_WITHDRAWN, initBopWithdrawn());
+        b.put(NBT_ROLLED_ROOTS, initRolledRoots());
         return b.build();
     }
 
@@ -96,6 +100,33 @@ public class TownFlagTileData {
                 },
                 flag -> flag.bopWithdrawn = false
         );
+    }
+
+    private static InitPair initRolledRoots() {
+        return new InitPair(
+                (tag, flag) -> {
+                    flag.restoreRolledRoots(rolledRootsFrom(tag));
+                    return true;
+                },
+                flag -> flag.restoreRolledRoots(List.of())
+        );
+    }
+
+    static List<String> rolledRootsFrom(CompoundTag tag) {
+        ListTag roots = tag.getList(ROLLED_ROOTS_LIST, Tag.TAG_STRING);
+        List<String> saved = new ArrayList<>();
+        for (int i = 0; i < roots.size(); i++) {
+            saved.add(roots.getString(i));
+        }
+        return saved;
+    }
+
+    static CompoundTag rolledRootsTag(Collection<String> roots) {
+        CompoundTag t = new CompoundTag();
+        ListTag list = new ListTag();
+        roots.forEach(r -> list.add(StringTag.valueOf(r)));
+        t.put(ROLLED_ROOTS_LIST, list);
+        return t;
     }
 
     private static InitPair initVillagersTabSeen() {
@@ -151,14 +182,14 @@ public class TownFlagTileData {
         );
     }
 
-    private static InitPair initBonusGiven() {
+    private static InitPair initFreeGiftClaimed() {
         return new InitPair(
                 (tag, flag) -> {
-                    flag.givenBonusFood = tag.getBoolean("value");
+                    flag.freeGiftClaimed = tag.getBoolean("value");
                     return true;
                 },
                 flag -> {
-                    flag.givenBonusFood = false;
+                    flag.freeGiftClaimed = false;
                 }
         );
     }
@@ -354,13 +385,14 @@ public class TownFlagTileData {
         write(t, NBT_HEALSPOTS, TownHealingHandle.SERIALIZER.serialize(flag.getVillagers(), currentTick));
         write(t, NBT_BLOCK_ROOMS, flag.serializeBlockRooms());
         write(t, NBT_BLOCKS_OF_PROGRESS_STORED, flag.serializeBOP());
-        write(t, NBT_BONUS_GIVEN, flag.serializeBonusGiven());
+        write(t, NBT_FREE_GIFT_CLAIMED, flag.serializeFreeGiftClaimed());
         write(t, NBT_ECONOMICS, flag.serializeEconomics());
         write(t, NBT_FIRST_HUNTER_LOOT_GUARANTEE_FIRED, flag.serializeFirstHunterLootGuaranteeFired());
         write(t, NBT_BOARD_AUTO_REQUEST, flag.serializeBoardAutoRequest());
         write(t, NBT_VILLAGERS_TAB_SEEN, flag.serializeVillagersTabSeen());
         write(t, NBT_QUESTS_SEEN, flag.serializeQuestsSeen());
         write(t, NBT_BOP_WITHDRAWN, flag.serializeBopWithdrawn());
+        write(t, NBT_ROLLED_ROOTS, flag.serializeRolledRoots());
     }
 
     private static CompoundTag seatingMarkersTag(

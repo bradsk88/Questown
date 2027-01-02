@@ -1,5 +1,6 @@
 package ca.bradj.questown.town;
 
+import ca.bradj.questown.core.VillagerUUID;
 import ca.bradj.questown.jobs.JobID;
 import ca.bradj.questown.jobs.ServerJobsRegistry;
 import ca.bradj.questown.jobs.Works;
@@ -9,6 +10,7 @@ import ca.bradj.questown.mobs.visitor.VisitorMobEntity;
 import ca.bradj.questown.town.entity.TownFlagBlockEntity;
 import ca.bradj.questown.town.interfaces.VillagerHolder;
 import com.google.common.collect.ImmutableList;
+import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -42,6 +44,42 @@ public final class TownSkills {
                 skills.addAll(villagers.getUnlockableSkills(vme.getUUID()));
             }
         }
+        return skills.build();
+    }
+
+    /**
+     * The jobs the villagers can work now: see {@link #workableSkills}.
+     */
+    static ImmutableSet<JobID> unlockedOfVillagers(
+            VillagerHolder villagers,
+            Collection<? extends VisitorMobEntity> villagerEntities
+    ) {
+        ImmutableMap<VillagerUUID, ImmutableSet<JobID>> unlocked =
+                villagers.getUnlockedJobs();
+        ImmutableSet.Builder<JobID> skills = ImmutableSet.builder();
+        for (VisitorMobEntity villager : villagerEntities) {
+            skills.addAll(workableSkills(
+                    villager.getJobId(),
+                    unlocked.getOrDefault(
+                            VillagerUUID.from(villager.getUUID()),
+                            ImmutableSet.of()
+                    )
+            ));
+        }
+        return skills.build();
+    }
+
+    /**
+     * A villager's current job and the skills they have unlocked on its tree.
+     * Skills left behind on a tree from before a job change are left out.
+     */
+    static ImmutableSet<JobID> workableSkills(
+            JobID currentJob,
+            Collection<JobID> unlocked
+    ) {
+        ImmutableSet.Builder<JobID> skills = ImmutableSet.builder();
+        skills.add(currentJob);
+        unlocked.stream().filter(currentJob::sameRoot).forEach(skills::add);
         return skills.build();
     }
 

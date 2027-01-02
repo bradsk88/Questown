@@ -27,21 +27,6 @@ public class VillagerAdvancements {
         return all;
     }
 
-    /**
-     * The icon of a root's own job (a top-level job in {@link #all}), or
-     * empty while the client hasn't heard of the job or its icon.
-     */
-    public static ItemStack rootIcon(String root) {
-        for (JobRelationship top : all) {
-            JobID job = top.id();
-            boolean isRoot = job != null && job.rootId().equals(root);
-            if (isRoot && icons.containsKey(job)) {
-                return getIcon(job);
-            }
-        }
-        return ItemStack.EMPTY;
-    }
-
     public static void registerOnClientSide(JobID id, JobID parentID) {
         // TODO[Performance]: audit performance
         Supplier<JobID> lambda = () -> addToParentOrReturn(id, parentID, all);

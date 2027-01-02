@@ -1,0 +1,8 @@
+quest AskedQuest[type=LOOT, wanted=questown:villager_cooked_food, count=5, from=Optional.empty, flavorText=Have your cook make five meals from raw food., onboarding=true, pathBatch=Optional[questown:onboarding/cook_follow_up]]
+quest AskedQuest[type=SKILL_UNLOCK, wanted=questown:skill_unlock/cook, count=1, from=Optional.empty, flavorText=Once your cook levels up, open its skills tab and spend a Block of Progress on any skill., onboarding=true, pathBatch=Optional[questown:onboarding/cook_follow_up]]
+quest AskedQuest[type=ITEM, wanted=minecraft:coal, count=5, from=Optional.empty, flavorText=The cook's furnace needs fuel. Place 5 coal in your store room chest., onboarding=true, pathBatch=Optional[questown:onboarding/cook_follow_up]]
+quest AskedQuest[type=ROOM, wanted=questown:big_bedroom, count=1, from=Optional[questown:bedroom], flavorText=null, onboarding=true, pathBatch=Optional[questown:onboarding/cook_follow_up]]
+rewards [next_morning:SpawnVisitorReward]
+triggers []
+messages [New quests are available! Right-click the town flag to see them.]
+blocks_of_progress 0

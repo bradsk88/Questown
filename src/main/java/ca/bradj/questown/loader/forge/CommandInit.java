@@ -28,7 +28,6 @@ import ca.bradj.questown.commands.VillagerStatsCommand;
 import ca.bradj.questown.commands.FlagPlaceDoorCommand;
 import ca.bradj.questown.commands.FlagPlacePlayerCommand;
 import ca.bradj.questown.commands.FlagShutdownCommand;
-import ca.bradj.questown.commands.FreeFoodCommand;
 import ca.bradj.questown.commands.FreezeCommand;
 import ca.bradj.questown.commands.LogDataCommand;
 import ca.bradj.questown.commands.LookRoomCommand;
@@ -92,7 +91,6 @@ public class CommandInit {
         FlagBuildRoomCommand.register(event.getDispatcher());
         QtDevClickCommand.register(event.getDispatcher(), event.getBuildContext());
         FlagPlacePlayerCommand.register(event.getDispatcher());
-        FreeFoodCommand.register(event.getDispatcher());
         SupplySwordCommand.register(event.getDispatcher());
         LookRoomCommand.register(event.getDispatcher());
         ChangeJobCommand.register(event.getDispatcher());

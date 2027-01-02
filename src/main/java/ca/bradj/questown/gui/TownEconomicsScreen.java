@@ -3,11 +3,11 @@ package ca.bradj.questown.gui;
 import ca.bradj.questown.mc.IconButton;
 import ca.bradj.questown.core.UtilClean;
 import ca.bradj.questown.core.network.AddWorkFromUIMessage;
-import ca.bradj.questown.core.network.ClaimFreeFoodMessage;
 import ca.bradj.questown.core.network.EconomicsUpdate;
 import ca.bradj.questown.core.network.QuestownNetwork;
 import ca.bradj.questown.mc.Compat;
 import com.google.common.collect.ImmutableList;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
@@ -15,16 +15,12 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.crafting.Ingredient;
 import org.lwjgl.glfw.GLFW;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import static ca.bradj.questown.gui.PagedCardScreen.*;
 
 public class TownEconomicsScreen extends AbstractPagedCardScreen<TownEconomicsMenu, ItemEconomicsData> {
     private final FlagTabs tabs;
-
-    // The free food is claimed from the food card.
-    private static final String FOOD_NEED_KEY = "#questown:villager_food";
 
     public static EconomicsUpdate lastUpdate = new EconomicsUpdate(ImmutableList.of());
 
@@ -46,7 +42,10 @@ public class TownEconomicsScreen extends AbstractPagedCardScreen<TownEconomicsMe
 
     @Override
     protected ImmutableList<ItemEconomicsData> cardsData() {
-        return EconomicsCardOrder.order(showRecent ? lastUpdate.recent() : lastUpdate.data(), bonusFoodAvailable(), FOOD_NEED_KEY);
+        return EconomicsCardOrder.order(
+                showRecent ? lastUpdate.recent() : lastUpdate.data(),
+                lastUpdate.neededForQuest()
+        );
     }
 
     private final IconButton previousView = GuiArt.iconButton(
@@ -94,16 +93,15 @@ public class TownEconomicsScreen extends AbstractPagedCardScreen<TownEconomicsMe
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
-    // The flag info is a snapshot from when the menu opened,
-    // so a claim made here takes the link away now.
-    private boolean bonusFoodClaimed = false;
-
-    private boolean bonusFoodAvailable() {
-        return !bonusFoodClaimed && menu.getFlagInfo().bonusFoodAvailable();
+    private static boolean isNeededForQuest(ItemEconomicsData data) {
+        return lastUpdate.neededForQuest().contains(data.ingredientKey());
     }
 
-    private boolean isFoodCard(Card<ItemEconomicsData> card) {
-        return FOOD_NEED_KEY.equals(card.data().ingredientKey());
+    private static Component neededForQuestLabel() {
+        return Compat.translatableStyled(
+                "questown.menu.economics.needed_for_quest",
+                Style.EMPTY.applyFormat(ChatFormatting.DARK_BLUE)
+        );
     }
 
     @Override
@@ -143,20 +141,36 @@ public class TownEconomicsScreen extends AbstractPagedCardScreen<TownEconomicsMe
         for (Card<ItemEconomicsData> card : cards()) {
             int x = card.coords().leftX();
             int y = card.coords().topY();
-            if (UtilClean.isCoordInBox(mouseX, mouseY, x, y, CARD_WIDTH, cardHeight)) {
-                Ingredient ingr = Ingredients.fromString(card.data().ingredientKey());
-                Component itemName = Ingredients.getName(ingr);
-                int timesNeeded = card.data().timesNeeded();
-                List<Component> lines = new ArrayList<>(List.of(showRecent
-                        ? ItemEconomicsData.neededTooltip(itemName, timesNeeded)
-                        : ItemEconomicsData.neededAllTimeTooltip(itemName, timesNeeded)
-                ));
-                if (bonusFoodAvailable() && isFoodCard(card)) {
-                    lines.add(Compat.translatable("questown.menu.free_food_card.tooltip"));
-                }
+            boolean hovered = UtilClean.isCoordInBox(
+                    mouseX, mouseY, x, y, CARD_WIDTH, cardHeight
+            );
+            if (!hovered) {
+                continue;
+            }
+            List<Component> lines = tooltipLines(card);
+            if (!lines.isEmpty()) {
                 renderTooltipWithDynamicWrapping(ctx, mouseX, mouseY, lines);
             }
         }
+    }
+
+    private List<Component> tooltipLines(Card<ItemEconomicsData> card) {
+        int timesNeeded = card.data().timesNeeded();
+        if (timesNeeded == 0) {
+            return List.of();
+        }
+        Ingredient item = Ingredients.fromString(card.data().ingredientKey());
+        return List.of(timesNeededLine(Ingredients.getName(item), timesNeeded));
+    }
+
+    private static Component timesNeededLine(
+            Component itemName,
+            int timesNeeded
+    ) {
+        if (showRecent) {
+            return ItemEconomicsData.neededTooltip(itemName, timesNeeded);
+        }
+        return ItemEconomicsData.neededAllTimeTooltip(itemName, timesNeeded);
     }
 
     @Override
@@ -166,7 +180,7 @@ public class TownEconomicsScreen extends AbstractPagedCardScreen<TownEconomicsMe
             int mouseX,
             int mouseY
     ) {
-        renderDataAndIcons(ctx, card.coords(), card.data(), mouseX, mouseY, card);
+        renderDataAndIcons(ctx, card.coords(), card.data(), mouseX, mouseY);
         return null;
     }
 
@@ -175,8 +189,7 @@ public class TownEconomicsScreen extends AbstractPagedCardScreen<TownEconomicsMe
             CardCoordinates c,
             ItemEconomicsData data,
             int mouseX,
-            int mouseY,
-            Card<ItemEconomicsData> card
+            int mouseY
     ) {
         int iconX = getIconX(c);
         int iconY = getIconY(c);
@@ -191,11 +204,9 @@ public class TownEconomicsScreen extends AbstractPagedCardScreen<TownEconomicsMe
         String count = Integer.toString(data.timesNeeded());
         int countX = c.rightXPadded() - font.width(count);
         ctx.darkText(Compat.literal(count), countX, textY);
-        // While the free food is unclaimed, the food card says so.
-        if (bonusFoodAvailable() && isFoodCard(card)) {
-            int claimY = textY + font.lineHeight + 2;
-            ctx.darkText(Compat.translatableStyled("questown.menu.free_food_card",
-                    Style.EMPTY.applyFormat(net.minecraft.ChatFormatting.RED)), textX, claimY);
+        int secondLineY = textY + font.lineHeight + 2;
+        if (isNeededForQuest(data)) {
+            ctx.darkText(neededForQuestLabel(), textX, secondLineY);
         }
     }
 
@@ -247,14 +258,6 @@ public class TownEconomicsScreen extends AbstractPagedCardScreen<TownEconomicsMe
     ) {
         for (Card<ItemEconomicsData> card : isOverViewToggle(mouseX, mouseY) ? List.<Card<ItemEconomicsData>>of() : cards()) {
             CardCoordinates c = card.coords();
-            // While the free food is unclaimed, a click on the food card claims it.
-            if (bonusFoodAvailable() && isFoodCard(card)
-                    && p_97750_ == 0
-                    && UtilClean.isCoordInBox(mouseX, mouseY, c.leftX(), c.topY(), CARD_WIDTH, cardHeight)) {
-                QuestownNetwork.sendToServer(new ClaimFreeFoodMessage(menu.getFlagInfo().flagPos()));
-                bonusFoodClaimed = true;
-                return true;
-            }
             if (UtilClean.isCoordInBox(mouseX, mouseY, getIconX(c), getIconY(c), 16, 16)) {
                 Ingredient ing = Ingredients.fromString(card.data().ingredientKey());
                 AddWorkFromUIMessage.Action inquired = AddWorkFromUIMessage.Action.INQUIRED;

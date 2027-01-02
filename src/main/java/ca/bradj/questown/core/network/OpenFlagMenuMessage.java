@@ -13,6 +13,7 @@ import java.util.Optional;
 
 public record OpenFlagMenuMessage(FlagTabsEmbedding.FlagInfo flag, String type) {
 
+    public static final String GIFT = "gift";
     public static final String QUESTS = "quests";
     public static final String VILLAGERS = "villagers";
     public static final String ECONOMICS = "economics";
