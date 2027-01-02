@@ -98,7 +98,7 @@ final class PathConditionsValidator {
         }
         QuestPath.Step q = ref.quest();
         return Optional.of("quests_done: batch " + ref.batchId()
-                + " has no " + QuestPathParser.keyOf(q.kind()) + " " + q.id()
+                + " has no " + q.kind().jsonKey() + " " + q.id()
                 + " with the count, level and from this entry names");
     }
 

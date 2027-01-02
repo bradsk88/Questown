@@ -203,24 +203,22 @@ flowchart LR
     All --> Path --> Build
 ```
 
-- **The gate stays in Java; the quests and the miner's job are data.** When
-  a beat posts (`tryPhase2_7_miner`: two job changes done, three villagers,
-  no open job change) is unchanged. A posted beat is found
-  (`minerBeatPosted`, `atTheFork`, via `OnboardingMinerBeat`) by the job
-  its file's one `job_change` names. The shipped file names the job the
-  old Java constant held, so a world saved mid-onboarding needs no
-  migration. With the miner file missing or rejected, both are false:
-  onboarding stops at the miner beat and the paths never open.
+- **The gate is Java; the quests and the miner's job are data.**
+  `tryPhase2_7_miner` posts the beat once two job changes are done, the
+  town has three villagers and no job change is open. `minerBeatPosted`
+  and `atTheFork` find the beat through `OnboardingMinerBeat`, by the job
+  its file's one `job_change` names. The shipped file names `miner/coal`,
+  the job older saves hold, so those saves load without migration. With
+  the miner file missing or rejected, both are false: onboarding stops at
+  the miner beat and the paths never open.
 - **Onboarding files never reach `QuestPaths.all()`.** A beat's quests carry
   no `pathBatch` tag and get the beat's own reward phase, not
   `PHASE_PATH_END`. A tag would make `VillageGrowthExecutor`'s
   `pathStarterPosted` see the fork at the miner beat.
 - **Both kinds build through `TownQuests.onboardingBatch`**, which calls
-  `PathBatches.build` and then flags the quests as onboarding and adds an
-  arrival batch's room quests. So the school quest (#535) still comes
-  ahead of the miner job change, flavor text comes from `flavor_text`, and
-  `room_for_job` asks for the job's own room through `getRoomForJob`, as
-  the Java beat did.
+  `PathBatches.build`, flags the quests as onboarding and adds an arrival
+  batch's room quests. Each job change is led by its school quest, and
+  `room_for_job` asks for the room `getRoomForJob` names.
 - **A beat that did not load waits.** The loader logs it once at load
   (missing, rejected, or a second file with the same id); the gate then
   returns `SKIPPED` and posts nothing, so onboarding stops at that beat.
