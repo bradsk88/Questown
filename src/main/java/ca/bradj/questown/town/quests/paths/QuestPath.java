@@ -16,6 +16,8 @@ public record QuestPath(String id, ImmutableList<Batch> batches) {
             ImmutableList<String> opensAfter,
             boolean arrival,
             PathConditions when,
+            Optional<BatchReward> reward,
+            OnPost onPost,
             ImmutableList<Step> quests
     ) {
         public boolean isStarter() {
@@ -95,6 +97,20 @@ public record QuestPath(String id, ImmutableList<Batch> batches) {
     /** The tag a posted batch's quests carry: {@code <path id>/<batch id>}. */
     public String batchTag(Batch batch) {
         return tag(id, batch.id());
+    }
+
+    /** Whether {@code batchTag} names one of this path's batches. */
+    boolean ownsBatchTag(String batchTag) {
+        return batchIdIn(batchTag).isPresent();
+    }
+
+    /** The id of this path's batch that {@code batchTag} names, if any. */
+    public Optional<String> batchIdIn(String batchTag) {
+        String prefix = tag(id, "");
+        if (!batchTag.startsWith(prefix)) {
+            return Optional.empty();
+        }
+        return Optional.of(batchTag.substring(prefix.length()));
     }
 
     static String tag(String pathId, String batchId) {

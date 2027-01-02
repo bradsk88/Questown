@@ -70,6 +70,8 @@ public final class QuestPathParser {
                 opensAfter(where, json),
                 PathJson.isTrue(json, "arrival"),
                 PathConditionsParser.whenOf(pathId, where, json),
+                BatchOutcomesParser.rewardOf(where, json),
+                BatchOutcomesParser.onPostOf(where, json),
                 quests(pathId, where, json)
         );
     }

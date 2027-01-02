@@ -245,6 +245,63 @@ class TownQuestsCuratedPathsTest {
                 quests.pathBatchIds(WAITS_FOR_FIVE, false));
     }
 
+    private static final QuestPath OWN_OUTCOMES = QuestPathParser.parse(
+            new Gson().fromJson("""
+                    {"id": "questown:own", "batches": [
+                      {"id": "start",
+                       "reward": {"grant_bop": 1},
+                       "on_post": {"triggers": ["chapter_2"],
+                         "path_toast": {"name": "questown.path.x",
+                                        "icon": "minecraft:cooked_mutton"},
+                         "message": "Build a kitchen.", "grant_bop": 3},
+                       "quests": [{"room": "questown:farm"}]}]}""",
+                    JsonObject.class));
+
+    @Test
+    void aBatchsOwnReward_replacesTheCuratedDefault() {
+        TownQuests quests = townWithMinerBeat(true);
+        quests.curatedPaths = () -> List.of(OWN_OUTCOMES);
+        TestTutorialTownView view = view();
+
+        quests.postPathBatchesIfDue(view);
+
+        assertEquals(List.of(), view.getRewardPhaseNames());
+        assertEquals(
+                List.of(OWN_OUTCOMES.batches().get(0).reward().orElseThrow()),
+                view.getBatchRewards()
+        );
+    }
+
+    @Test
+    void onPost_runsOnceAsTheBatchPosts_withItsMessageForTheNotice() {
+        TownQuests quests = townWithMinerBeat(true);
+        quests.curatedPaths = () -> List.of(OWN_OUTCOMES);
+        TestTutorialTownView view = view();
+
+        quests.postPathBatchesIfDue(view);
+        quests.postPathBatchesIfDue(view);
+
+        assertEquals(1, view.getTriggersFired().stream()
+                .filter(TutorialTrigger.Triggers.Chapter2::equals).count());
+        assertEquals(3, view.getBopGranted());
+        assertEquals(List.of(
+                "path_started:questown.path.x:minecraft:cooked_mutton",
+                "Build a kitchen.",
+                "message.questown.cosmetic_crafting_unlocked"
+        ), view.getMessagesSent(), "no new-quests notice");
+    }
+
+    @Test
+    void aBatchWithNoMessage_getsTheNewQuestsNotice_soThePlayerHearsOfIt() {
+        TownQuests quests = townWithMinerBeat(true);
+        TestTutorialTownView view = view();
+
+        quests.postPathBatchesIfDue(view);
+
+        assertTrue(view.getMessagesSent().stream()
+                .anyMatch(m -> m.startsWith("New quests are available")));
+    }
+
     @Test
     void thePathStep_waitsForTheFork() {
         assertEquals(TownQuests.Tutorial.SKIPPED, townWithMinerBeat(false).tryCuratedPaths(view()));

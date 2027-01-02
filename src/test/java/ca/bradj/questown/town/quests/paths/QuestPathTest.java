@@ -5,6 +5,8 @@ import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.List;
 import java.util.Set;
@@ -166,6 +168,22 @@ class QuestPathTest {
         Assertions.assertFalse(QuestPathProgress.finished(p, Set.of("start"), Set.of("start")));
         Assertions.assertFalse(QuestPathProgress.finished(p, all, Set.of("start", "armor", "weapons_1")));
         Assertions.assertTrue(QuestPathProgress.finished(p, all, all));
+    }
+
+    @ParameterizedTest(name = "{2}")
+    @CsvSource({
+            "questown:outfitter/armor, true, its own batch",
+            "questown:onboarding/cook, false, another path's batch",
+            "questown:outfitter_plus/armor, false, a longer path id"
+    })
+    void ownsBatchTag_onlyItsOwn_soALongerPathIdIsNotMistakenForIt(
+            String batchTag,
+            boolean expected,
+            String reason
+    ) {
+        Assertions.assertEquals(
+                expected, parse(OUTFITTER_SHAPE).ownsBatchTag(batchTag), reason
+        );
     }
 
     private static List<String> turnHasCome(

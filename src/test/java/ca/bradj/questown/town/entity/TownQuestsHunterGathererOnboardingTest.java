@@ -8,6 +8,7 @@ import ca.bradj.questown.town.quests.MCQuest;
 import ca.bradj.questown.town.quests.MCQuestBatch;
 import ca.bradj.questown.town.quests.Quest;
 import ca.bradj.questown.town.special.SpecialQuests;
+import ca.bradj.questown.town.quests.paths.BatchReward;
 import ca.bradj.questown.town.quests.paths.QuestPath;
 import net.minecraft.SharedConstants;
 import net.minecraft.resources.ResourceLocation;
@@ -152,6 +153,11 @@ class TownQuestsHunterGathererOnboardingTest {
             @Override
             public ResourceLocation getRoomForJob(JobID job) {
                 return new ResourceLocation("job_room");
+            }
+
+            @Override
+            public MCReward makeReward(BatchReward reward) {
+                return new NoOpReward();
             }
 
             @Override

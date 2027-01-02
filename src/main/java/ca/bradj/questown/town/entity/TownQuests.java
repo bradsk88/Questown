@@ -956,34 +956,69 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         return minerBeat.isComplete();
     }
 
-    /** Posts every path batch that is due: starters at the fork, then each batch whose prerequisites are done. Runs every tick. */
+    /**
+     * Posts every path batch that is due: starters at the fork, then each
+     * batch whose prerequisites are done. Runs every tick. A batch with its
+     * own message says that instead of the new-quests notice.
+     */
     void postPathBatchesIfDue(TutorialTownView view) {
         if (!atTheFork()) {
             return;
         }
-        boolean postedAny = false;
-        boolean postedStarter = false;
+        PathPosting posting = PathPosting.NONE;
         for (QuestPath path : curatedPaths.get()) {
-            Set<String> posted = pathBatchIds(path, false);
-            Set<String> done = pathBatchIds(path, true);
-            ImmutableList<QuestPath.Batch> due =
-                    QuestPathProgress.toPost(path, posted, done, view);
-            for (QuestPath.Batch b : due) {
-                if (b.isStarter()) {
-                    view.fireTutorialTrigger(TutorialTrigger.Triggers.TutorialComplete);
-                    postedStarter = true;
-                }
-                addPathBatch(view, path, b);
-                postedAny = true;
-            }
-            announceIfFinished(view, path, posted, done);
+            posting = posting.and(postDueBatches(view, path));
         }
-        if (postedStarter) {
+        if (posting.starter()) {
             announceCosmeticUnlock(view);
         }
-        if (postedAny) {
+        if (posting.noticeDue()) {
             notifyNewQuests(view);
         }
+    }
+
+    /**
+     * What a tick's posting calls for once every path has posted: the
+     * cosmetic unlock after a starter, the new-quests notice after a batch
+     * with no message of its own.
+     */
+    private record PathPosting(boolean starter, boolean noticeDue) {
+        static final PathPosting NONE = new PathPosting(false, false);
+
+        PathPosting and(PathPosting other) {
+            return new PathPosting(
+                    starter || other.starter,
+                    noticeDue || other.noticeDue
+            );
+        }
+    }
+
+    private PathPosting postDueBatches(TutorialTownView view, QuestPath path) {
+        Set<String> posted = pathBatchIds(path, false);
+        Set<String> done = pathBatchIds(path, true);
+        PathPosting posting = PathPosting.NONE;
+        for (QuestPath.Batch b
+                : QuestPathProgress.toPost(path, posted, done, view)) {
+            posting = posting.and(postPathBatch(view, path, b));
+        }
+        announceIfFinished(view, path, posted, done);
+        return posting;
+    }
+
+    private PathPosting postPathBatch(
+            TutorialTownView view,
+            QuestPath path,
+            QuestPath.Batch batch
+    ) {
+        if (batch.isStarter()) {
+            view.fireTutorialTrigger(
+                    TutorialTrigger.Triggers.TutorialComplete
+            );
+        }
+        addPathBatch(view, path, batch);
+        return new PathPosting(
+                batch.isStarter(), batch.onPost().message().isEmpty()
+        );
     }
 
     /**
@@ -1030,12 +1065,13 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
 
     /** The ids of {@code path}'s batches this town has posted, or only those completed. */
     Set<String> pathBatchIds(QuestPath path, boolean completeOnly) {
-        String prefix = path.id() + "/";
         Map<String, Boolean> allComplete = new HashMap<>();
         for (MCQuest q : questBatches.getAll()) {
             q.pathBatch()
-             .filter(t -> t.startsWith(prefix))
-             .ifPresent(t -> allComplete.merge(t.substring(prefix.length()), q.isComplete(), Boolean::logicalAnd));
+             .flatMap(path::batchIdIn)
+             .ifPresent(id -> allComplete.merge(
+                     id, q.isComplete(), Boolean::logicalAnd
+             ));
         }
         if (!completeOnly) {
             return allComplete.keySet();
@@ -1058,9 +1094,10 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         MCQuestBatch qq = onboardingBatch(
                 view,
                 batch,
-                PathBatches.curatedRewardPhase(path, batch)
+                PathBatches.reward(view, path, batch)
         );
         PathBatches.revealSkills(view, batch);
+        PathBatches.runOnPost(view, batch.onPost());
         String tag = path.batchTag(batch);
         qq.getAll().forEach(quest -> quest.setPathBatch(tag));
         questBatches.add(qq);
@@ -1084,12 +1121,12 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
     private MCQuestBatch onboardingBatch(
             TutorialTownView view,
             QuestPath.Batch batch,
-            String rewardPhase
+            MCReward reward
     ) {
         MCQuestBatch qq = PathBatches.build(
                 view,
                 batch,
-                rewardPhase,
+                reward,
                 schoolQuestPosted()
         );
         if (batch.arrival()) {
@@ -1122,7 +1159,9 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         MCQuestBatch qq = onboardingBatch(
                 view,
                 batch,
-                TutorialTownView.PHASE_MINER
+                PathBatches.ownRewardOr(
+                        view, batch, TutorialTownView.PHASE_MINER
+                )
         );
         PathBatches.revealSkills(view, batch);
         questBatches.add(qq);

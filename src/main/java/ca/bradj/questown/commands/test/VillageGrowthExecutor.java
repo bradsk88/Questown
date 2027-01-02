@@ -16,6 +16,7 @@ import ca.bradj.questown.town.entity.TownFlagBlockEntity;
 import ca.bradj.questown.town.entity.TownFlags;
 import ca.bradj.questown.town.quests.MCQuest;
 import ca.bradj.questown.town.quests.Quest;
+import ca.bradj.questown.town.quests.paths.QuestPaths;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -42,6 +43,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -627,14 +629,18 @@ public final class VillageGrowthExecutor {
     private long questsOffPath() {
         return flag.getAllQuestsWithRewards().stream()
                    .map(AbstractMap.SimpleEntry::getKey)
-                   .filter(q -> q.pathBatch().isEmpty())
+                   .filter(q -> curatedBatch(q).isEmpty())
                    .count();
     }
 
     private boolean pathStarterPosted() {
         return flag.getAllQuestsWithRewards().stream()
                    .map(AbstractMap.SimpleEntry::getKey)
-                   .anyMatch(q -> q.pathBatch().isPresent());
+                   .anyMatch(q -> curatedBatch(q).isPresent());
+    }
+
+    private static Optional<String> curatedBatch(MCQuest q) {
+        return q.pathBatch().filter(QuestPaths::isCurated);
     }
 
     // ---- player actions (real mechanisms only) ----
@@ -1314,7 +1320,7 @@ public final class VillageGrowthExecutor {
      * player's remove-batch button does; the town posts a replacement next morning.
      */
     private boolean discardUnbuildable(MCQuest q) {
-        if (q.pathBatch().isPresent()) {
+        if (curatedBatch(q).isPresent()) {
             // A player can't discard a path batch (not discardable), and the engine would post it
             // again at once: a room the driver can't build is a driver gap, so it fails loudly.
             msg("FAIL path room quest " + q.getWantedId() + " does not fit a spare building");
@@ -1404,7 +1410,9 @@ public final class VillageGrowthExecutor {
     private boolean requestPathLoot() {
         for (AbstractMap.SimpleEntry<MCQuest, ?> e : flag.getQuestHandle().getAllQuestsWithRewards()) {
             MCQuest q = e.getKey();
-            if (q.getType() != Quest.QuestType.LOOT || q.pathBatch().isEmpty()) {
+            boolean curatedLoot = q.getType() == Quest.QuestType.LOOT
+                    && curatedBatch(q).isPresent();
+            if (!curatedLoot) {
                 continue;
             }
             if (q.isComplete()) {
