@@ -1,12 +1,28 @@
 package ca.bradj.questown.town.quests.paths;
 
 import com.google.common.collect.ImmutableList;
+import com.google.common.collect.ImmutableMap;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
-/** Reads one path file. Each quest has one of {@code room}, {@code job_change}, {@code loot} (with {@code count}), {@code skill}, {@code level} (with {@code at}). */
+import java.util.Arrays;
+import java.util.List;
+import java.util.function.Function;
+
+/**
+ * Reads one path file. Each quest names exactly one {@link QuestPath.Kind}
+ * by its key, with an optional {@code flavor_text}.
+ */
 public final class QuestPathParser {
+
+    private static final ImmutableMap<String, QuestPath.Kind> KIND_BY_KEY =
+            Arrays.stream(QuestPath.Kind.values()).collect(
+                    ImmutableMap.toImmutableMap(
+                            QuestPath.Kind::jsonKey,
+                            Function.identity()
+                    )
+            );
 
     private QuestPathParser() {
     }
@@ -35,35 +51,77 @@ public final class QuestPathParser {
     }
 
     private static QuestPath.Step step(String where, JsonObject json) {
-        if (json.has("room")) {
-            return new QuestPath.Step(QuestPath.Kind.ROOM, string(json, "room"), 1);
+        QuestPath.Step step = stepWithoutFlavorText(where, json);
+        if (!json.has("flavor_text")) {
+            return step;
         }
-        if (json.has("job_change")) {
-            return new QuestPath.Step(QuestPath.Kind.JOB_CHANGE, string(json, "job_change"), 1);
+        return step.withFlavorText(string(where, json, "flavor_text"));
+    }
+
+    private static QuestPath.Step stepWithoutFlavorText(
+            String where,
+            JsonObject json
+    ) {
+        List<String> keys = KIND_BY_KEY.keySet().stream()
+                .filter(json::has)
+                .toList();
+        if (keys.size() != 1) {
+            String known = String.join(", ", KIND_BY_KEY.keySet());
+            throw new IllegalArgumentException(where
+                    + ": a quest needs exactly one of " + known
+                    + ": " + json);
         }
-        if (json.has("skill")) {
-            return new QuestPath.Step(QuestPath.Kind.SKILL, string(json, "skill"), 1);
+        String key = keys.get(0);
+        QuestPath.Kind kind = KIND_BY_KEY.get(key);
+        return new QuestPath.Step(
+                kind,
+                string(where, json, key),
+                count(where, kind, json)
+        );
+    }
+
+    private static int count(
+            String where,
+            QuestPath.Kind kind,
+            JsonObject json
+    ) {
+        return switch (kind) {
+            case ITEM, LOOT -> json.has("count")
+                    ? json.get("count").getAsInt()
+                    : 1;
+            case LEVEL -> levelToReach(where, json);
+            case ROOM, ROOM_FOR_JOB, JOB_CHANGE, SKILL -> 1;
+        };
+    }
+
+    private static int levelToReach(String where, JsonObject json) {
+        if (!json.has("at")) {
+            throw new IllegalArgumentException(
+                    where + ": a level quest needs \"at\": " + json
+            );
         }
-        if (json.has("item")) {
-            int count = json.has("count") ? json.get("count").getAsInt() : 1;
-            return new QuestPath.Step(QuestPath.Kind.ITEM, string(json, "item"), count);
+        return json.get("at").getAsInt();
+    }
+
+    private static String string(String where, JsonObject json, String key) {
+        try {
+            return string(json, key);
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalArgumentException(
+                    where + ": " + ex.getMessage(), ex
+            );
         }
-        if (json.has("loot")) {
-            int count = json.has("count") ? json.get("count").getAsInt() : 1;
-            return new QuestPath.Step(QuestPath.Kind.LOOT, string(json, "loot"), count);
-        }
-        if (json.has("level")) {
-            if (!json.has("at")) {
-                throw new IllegalArgumentException(where + ": a level quest needs \"at\": " + json);
-            }
-            return new QuestPath.Step(QuestPath.Kind.LEVEL, string(json, "level"), json.get("at").getAsInt());
-        }
-        throw new IllegalArgumentException(where + ": a quest needs one of room, job_change, skill, item, loot, level: " + json);
     }
 
     private static String string(JsonObject json, String key) {
         if (!json.has(key)) {
             throw new IllegalArgumentException("missing \"" + key + "\" in " + json);
+        }
+        if (!json.get(key).isJsonPrimitive()
+                || !json.get(key).getAsJsonPrimitive().isString()) {
+            throw new IllegalArgumentException(
+                    "\"" + key + "\" is not a string in " + json
+            );
         }
         return json.get(key).getAsString();
     }

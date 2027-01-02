@@ -34,7 +34,7 @@ final class PathBatches {
                 SchoolQuests.schoolFirst(batchUUID, job(s), schoolQuestPosted)
                         .ifPresent(q::addNewQuest);
             }
-            q.addNewQuest(quest(batchUUID, s));
+            q.addNewQuest(quest(view, batchUUID, s));
         }
         return q.withRewardUponCompletion(view.makeReward(rewardPhase));
     }
@@ -60,11 +60,23 @@ final class PathBatches {
     }
 
     private static MCQuest quest(
+            TutorialTownView view,
+            UUID batchUUID,
+            QuestPath.Step s
+    ) {
+        MCQuest quest = questWithDefaultFlavorText(view, batchUUID, s);
+        s.flavorText().ifPresent(quest::setFlavorText);
+        return quest;
+    }
+
+    private static MCQuest questWithDefaultFlavorText(
+            TutorialTownView view,
             UUID batchUUID,
             QuestPath.Step s
     ) {
         return switch (s.kind()) {
             case ROOM -> MCQuest.standalone(batchUUID, null, location(s));
+            case ROOM_FOR_JOB -> roomForJob(view, batchUUID, job(s));
             case JOB_CHANGE -> jobChange(batchUUID, job(s));
             case ITEM -> MCQuest.item(batchUUID, null, location(s), s.count());
             case LOOT -> MCQuest.loot(batchUUID, null, location(s), s.count());
@@ -73,6 +85,14 @@ final class PathBatches {
                     batchUUID, null, s.id(), s.count()
             );
         };
+    }
+
+    private static MCQuest roomForJob(
+            TutorialTownView view,
+            UUID batchUUID,
+            JobID job
+    ) {
+        return MCQuest.standalone(batchUUID, null, view.getRoomForJob(job));
     }
 
     private static MCQuest jobChange(UUID batchUUID, JobID job) {

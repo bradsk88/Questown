@@ -2,6 +2,9 @@ package ca.bradj.questown.town.quests.paths;
 
 import com.google.common.collect.ImmutableList;
 
+import java.util.Locale;
+import java.util.Optional;
+
 /** A curated quest path: batches of quests opened after onboarding. A batch with no {@code opensAfter} is a starter; any other posts once the batches it names are done. Loaded from {@code data/<ns>/questown_paths/}. */
 public record QuestPath(String id, ImmutableList<Batch> batches) {
 
@@ -12,11 +15,49 @@ public record QuestPath(String id, ImmutableList<Batch> batches) {
     }
 
     public enum Kind {
-        ROOM, JOB_CHANGE, ITEM, LOOT, SKILL, LEVEL
+        ROOM,
+        /** The room a job ({@code root/job}) works in. */
+        ROOM_FOR_JOB,
+        JOB_CHANGE,
+        ITEM,
+        LOOT,
+        SKILL,
+        LEVEL;
+
+        /** True when the quest's id is a {@code root/job}. */
+        boolean namesAJob() {
+            return switch (this) {
+                case ROOM_FOR_JOB, JOB_CHANGE, SKILL -> true;
+                case ROOM, ITEM, LOOT, LEVEL -> false;
+            };
+        }
+
+        /** The key that names this kind in a path file. */
+        String jsonKey() {
+            return name().toLowerCase(Locale.ROOT);
+        }
     }
 
-    /** One quest: a room recipe, a job ({@code root/job}), an item with a count, or a job root and the level to reach. */
-    public record Step(Kind kind, String id, int count) {
+    /**
+     * One quest of a {@link Kind}. The id is a room recipe, an item, a
+     * {@code root/job} or a job root; the count is how many items, or the
+     * level to reach. The flavor text, when given, replaces the quest's
+     * default.
+     */
+    public record Step(
+            Kind kind,
+            String id,
+            int count,
+            Optional<String> flavorText
+    ) {
+
+        Step(Kind kind, String id, int count) {
+            this(kind, id, count, Optional.empty());
+        }
+
+        Step withFlavorText(String text) {
+            return new Step(kind, id, count, Optional.of(text));
+        }
     }
 
     /** The path's last batch in file order. Path files list their final batch last, the one that opens after every other. */
