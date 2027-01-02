@@ -43,6 +43,14 @@ public final class OnboardingPaths {
     }
 
     /**
+     * The tag an onboarding beat's quests carry, {@code <id>/<batch id>},
+     * whoever posts the beat: it names the file's batch for that beat.
+     */
+    public static String batchTag(String batchId) {
+        return QuestPath.tag(ID, batchId);
+    }
+
+    /**
      * The rule the onboarding file adds to the path format's: its id is
      * {@link #ID}.
      */
@@ -90,7 +98,8 @@ public final class OnboardingPaths {
         QT.QUESTS_LOGGER.error(
                 "Onboarding file {} did not load from questown_onboarding"
                         + " (it ships with the mod;"
-                        + " check data packs and earlier errors).",
+                        + " check data packs and earlier errors)."
+                        + " Towns get no onboarding quests.",
                 ID
         );
     }

@@ -1,5 +1,6 @@
 package ca.bradj.questown.town.entity;
 
+import ca.bradj.questown.jobs.JobID;
 import ca.bradj.questown.town.quests.paths.OnboardingPaths;
 import ca.bradj.questown.town.quests.paths.QuestPath;
 import ca.bradj.questown.town.quests.paths.QuestPathParser;
@@ -32,6 +33,27 @@ final class OnboardingFilesOnDisk {
 
     static TownQuests townQuests() {
         return new TownQuests(OnboardingFilesOnDisk::onboarding);
+    }
+
+    static JobID onboardingMinerJob() {
+        return jobChangedToIn(OnboardingPaths.MINER_BATCH);
+    }
+
+    /** The job the onboarding file's cook batch changes a villager to. */
+    static JobID onboardingCookJob() {
+        return jobChangedToIn(OnboardingPaths.COOK_BATCH);
+    }
+
+    private static JobID jobChangedToIn(String batchId) {
+        String job = batch(batchId).quests().stream()
+                .filter(s -> s.kind() == QuestPath.Kind.JOB_CHANGE)
+                .findFirst().orElseThrow().id();
+        String[] parts = job.split("/");
+        return new JobID(parts[0], parts[1]);
+    }
+
+    static QuestPath.Batch batch(String id) {
+        return onboarding().flatMap(p -> p.batch(id)).orElseThrow();
     }
 
     static Optional<QuestPath> onboarding() {
