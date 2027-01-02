@@ -26,8 +26,25 @@ public final class QuestPathValidator {
     }
 
     public static List<String> errors(QuestPath path) {
-        List<String> errors = new ArrayList<>();
         Map<String, QuestPath.Batch> byId = new HashMap<>();
+        List<String> errors = new ArrayList<>(batchShapeErrors(path, byId));
+        if (path.batches().stream().noneMatch(QuestPath.Batch::isStarter)) {
+            errors.add(path.id()
+                    + ": no starter batch (one with no opens_after)");
+        }
+        errors.addAll(opensAfterErrors(path, byId));
+        for (QuestPath.Batch b : path.batches()) {
+            errors.addAll(PathConditionsValidator.errors(path, b, byId));
+        }
+        return errors;
+    }
+
+    /** Fills {@code byId} with the path's batches as it checks them. */
+    private static List<String> batchShapeErrors(
+            QuestPath path,
+            Map<String, QuestPath.Batch> byId
+    ) {
+        List<String> errors = new ArrayList<>();
         for (QuestPath.Batch b : path.batches()) {
             if (byId.put(b.id(), b) != null) {
                 errors.add(path.id() + ": duplicate batch id " + b.id());
@@ -39,17 +56,21 @@ public final class QuestPathValidator {
                 errors.addAll(stepErrors(path.batchTag(b), s));
             }
         }
-        if (path.batches().stream().noneMatch(QuestPath.Batch::isStarter)) {
-            errors.add(path.id() + ": no starter batch (one with no opens_after)");
-        }
+        return errors;
+    }
+
+    private static List<String> opensAfterErrors(
+            QuestPath path,
+            Map<String, QuestPath.Batch> byId
+    ) {
+        List<String> errors = new ArrayList<>();
         for (QuestPath.Batch b : path.batches()) {
             for (String after : b.opensAfter()) {
                 if (!byId.containsKey(after)) {
-                    errors.add(path.batchTag(b) + ": opens_after names unknown batch " + after);
+                    errors.add(path.batchTag(b)
+                            + ": opens_after names unknown batch " + after);
                 }
             }
-        }
-        for (QuestPath.Batch b : path.batches()) {
             if (reachesItself(b.id(), b.id(), byId, new HashSet<>())) {
                 errors.add(path.batchTag(b) + ": opens_after cycle");
             }

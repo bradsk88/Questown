@@ -108,6 +108,11 @@ class TownQuestsMinerOnboardingTest {
             }
 
             @Override
+            public boolean questDone(QuestPath.QuestRef ref) {
+                return false;
+            }
+
+            @Override
             public boolean anyVillagerOnRoot(String rootId) {
                 return false;
             }

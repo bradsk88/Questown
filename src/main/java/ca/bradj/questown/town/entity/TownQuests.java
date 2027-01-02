@@ -966,7 +966,9 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         for (QuestPath path : curatedPaths.get()) {
             Set<String> posted = pathBatchIds(path, false);
             Set<String> done = pathBatchIds(path, true);
-            for (QuestPath.Batch b : QuestPathProgress.toPost(path, posted, done)) {
+            ImmutableList<QuestPath.Batch> due =
+                    QuestPathProgress.toPost(path, posted, done, view);
+            for (QuestPath.Batch b : due) {
                 if (b.isStarter()) {
                     view.fireTutorialTrigger(TutorialTrigger.Triggers.TutorialComplete);
                     postedStarter = true;
