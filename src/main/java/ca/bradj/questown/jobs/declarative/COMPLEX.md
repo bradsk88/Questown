@@ -5,7 +5,8 @@
 An insert step takes the ingredient from the villager first and runs the
 step's post-insert rules after. A rule that can't place the item
 (`insert_into_slot_N` with no container, or a taken slot;
-`add_item_to_container` with no free slot) refuses the insert instead of
+`add_item_to_container` with no free slot, or
+`dress_display` when the display cannot take the item) refuses the insert instead of
 dropping it on the floor or losing it.
 
 ```mermaid
