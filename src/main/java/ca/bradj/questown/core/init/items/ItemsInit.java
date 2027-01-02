@@ -203,6 +203,11 @@ public class ItemsInit {
             WorldlySeeds::new
     );
 
+    public static final Holder<Item> VILLAGER_SNACK = ITEMS.register(
+            VillagerSnack.ITEM_ID,
+            VillagerSnack::new
+    );
+
     // Vanilla items
 
     public static final Holder<Item> SAPLING_TESTER_BLOCK = ITEMS.register(

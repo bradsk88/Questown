@@ -25,11 +25,11 @@ public class DressDisplaySpecialRule extends JobPhaseModifier implements QTNativ
         ItemStack item = event.inserted();
         List<ItemStack> slots = event.world().getDisplaySlots(ws);
         int slot = DisplayFit.slotFor(slots, item);
-        if (slot == DisplayFit.NO_SLOT || !event.world().setDisplaySlot(ws, slot, item.copyWithCount(1))) {
-            // The villager no longer has the item: drop it rather than lose it.
-            event.world().dropItem(ws, item.copyWithCount(1));
-            QT.JOB_LOGGER.error("No free display slot for {} @ {} (slots {}): dropped it there", item, ws, slots);
-            return ctxOut;
+        if (slot == DisplayFit.NO_SLOT || !event.world().setDisplaySlot(
+                ws, slot, item.copyWithCount(1)
+        )) {
+            QT.JOB_LOGGER.debug("Display at {} refused {}. Returning it to the villager", ws, item);
+            return event.refuseInsert().apply(ctxOut == null ? ctxInput : ctxOut);
         }
         QT.JOB_LOGGER.info("Displayed {} on the display at {} (slot {})", item, ws, slot);
         return ctxOut;

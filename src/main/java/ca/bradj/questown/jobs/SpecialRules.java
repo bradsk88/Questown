@@ -63,12 +63,13 @@ public class SpecialRules {
     // cleared. For example, LIE_ON_WORKSPOT sets the villager to the sleeping
     // pose on top of their workspot.
     public static final String CLEAR_POSE = "clear_pose";
-    // If this rule is active during the extraction stage of a job, the
-    // Fills half of a villager's fullness, up to the maximum.
-    public static final String HUNGER_FILL_HALF = "hunger_fill_half";
-    // If this rule is active during the extraction stage of a job, the
-    // villager's hunger will be filled up to 100%.
-    public static final String HUNGER_FILL = "hunger_fill";
+    // Applied at extraction: once per finished cycle, the villager eats each
+    // food item the cycle used up (a meal on the table, a trip's packed food),
+    // by that item's own fill value.
+    public static final String EAT_CONSUMED_FOOD = "eat_consumed_food";
+    // Applied on insert: the work block owes one more extraction in the
+    // villager snack conversion's form.
+    public static final String MARK_SNACK_BATCH = "mark_snack_batch";
 
     // Applied at extraction: gives the villager the matching eating mood.
     public static final String APPLY_COMFORTABLE_EATING = "apply_comfortable_eating";

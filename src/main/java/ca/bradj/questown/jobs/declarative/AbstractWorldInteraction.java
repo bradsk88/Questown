@@ -568,6 +568,7 @@ public abstract class AbstractWorldInteraction<
                 }
             }
             if (town != null) {
+                town = cycleCompletedHook(inputs, town);
                 town = getResetFunc(inputs, position).apply(town);
                 triggerCompletionAdvancement(inputs, position);
                 town = onJobCompleted(inputs, town);
@@ -581,6 +582,24 @@ public abstract class AbstractWorldInteraction<
 
     protected abstract void triggerCompletionAdvancement(EXTRA inputs,
                                                          POS position
+    );
+
+    private TOWN cycleCompletedHook(
+            EXTRA inputs,
+            TOWN town
+    ) {
+        Collection<String> rules = specialRules.get(ProductionStatus.EXTRACTING_PRODUCT);
+        if (rules == null || rules.isEmpty()) {
+            return town;
+        }
+        @Nullable TOWN hooked = cycleCompletedHook(town, rules, inputs);
+        return hooked == null ? town : hooked;
+    }
+
+    protected abstract @Nullable TOWN cycleCompletedHook(
+            TOWN town,
+            Collection<String> rules,
+            EXTRA inputs
     );
 
     private void preStateChangeHooks(

@@ -65,12 +65,8 @@ public final class QuestownSpecialRules {
         );
         // See description in SpecialRules
         SpecialRulesRegistry.registerSpecialRule(
-                Questown.ResourceLocation(SpecialRules.HUNGER_FILL_HALF),
-                new FillHungerSpecialRule(0.5f)
-        );
-        SpecialRulesRegistry.registerSpecialRule(
-                Questown.ResourceLocation(SpecialRules.HUNGER_FILL),
-                new FillHungerSpecialRule(1f)
+                Questown.ResourceLocation(SpecialRules.EAT_CONSUMED_FOOD),
+                new EatConsumedFoodSpecialRule(FoodValues::fillOf)
         );
         SpecialRulesRegistry.registerSpecialRule(
                 Questown.ResourceLocation(SpecialRules.APPLY_COMFORTABLE_EATING),
@@ -151,7 +147,11 @@ public final class QuestownSpecialRules {
         );
         SpecialRulesRegistry.registerSpecialRule(
                 Questown.ResourceLocation("take_from_slot_2"),
-                new TakeFromSlotSpecialRule(2)
+                new TakeFromSlotSpecialRule(2, ExtractConversion.VILLAGER_SNACKS)
+        );
+        SpecialRulesRegistry.registerSpecialRule(
+                Questown.ResourceLocation(SpecialRules.MARK_SNACK_BATCH),
+                new MarkExtractConversionSpecialRule(ExtractConversion.VILLAGER_SNACKS)
         );
         SpecialRulesRegistry.registerSpecialRule(
                 Questown.ResourceLocation(SpecialRules.RANDOM_SHORT_LIVED_WORKSPOT_PREFER_SOCIAL),

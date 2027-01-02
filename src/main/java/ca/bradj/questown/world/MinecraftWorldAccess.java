@@ -316,6 +316,9 @@ public class MinecraftWorldAccess implements QTWorldAccess {
         if (!c.getItem(slot).isEmpty()) {
             return false;
         }
+        if (slot == 0 && c instanceof AbstractFurnaceBlockEntity furnace) {
+            PendingConversions.limitToOutput(furnace.getPersistentData(), c.getItem(2).getCount());
+        }
         c.setItem(slot, item);
         return true;
     }
@@ -327,6 +330,41 @@ public class MinecraftWorldAccess implements QTWorldAccess {
             return ItemStack.EMPTY;
         }
         return c.removeItem(slot, count);
+    }
+
+    @Override
+    public void addPendingConversion(BlockPos pos, String conversionId) {
+        BlockEntity be = level.getBlockEntity(pos);
+        if (be == null) {
+            QT.BLOCK_LOGGER.error(
+                    "No block entity at {} to hold pending {}: the load will "
+                            + "come out unconverted",
+                    pos,
+                    conversionId
+            );
+            return;
+        }
+        PendingConversions.add(be.getPersistentData(), conversionId);
+        be.setChanged();
+    }
+
+    @Override
+    public boolean trySpendPendingConversion(
+            BlockPos pos,
+            String conversionId
+    ) {
+        BlockEntity be = level.getBlockEntity(pos);
+        if (be == null) {
+            return false;
+        }
+        boolean spent = PendingConversions.trySpend(
+                be.getPersistentData(),
+                conversionId
+        );
+        if (spent) {
+            be.setChanged();
+        }
+        return spent;
     }
 
     @Override

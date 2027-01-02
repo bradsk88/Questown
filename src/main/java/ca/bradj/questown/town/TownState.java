@@ -5,6 +5,7 @@ import ca.bradj.questown.jobs.ImmutableSnapshot;
 import ca.bradj.questown.jobs.Item;
 import ca.bradj.questown.jobs.ProductionTimeWarper;
 import ca.bradj.questown.jobs.leaver.ContainerTarget;
+import ca.bradj.questown.mobs.visitor.VisitorMobEntity;
 import ca.bradj.questown.town.interfaces.ImmutableWorkStateContainer;
 import ca.bradj.questown.town.workstatus.State;
 import com.google.common.collect.ImmutableList;
@@ -318,6 +319,11 @@ public abstract class TownState<
         public final UUID uuid;
         public final double xPosition, yPosition, zPosition;
         public final ImmutableSnapshot<I, ?> journal;
+        /**
+         * What the villager put into the live game's work block. A warp carries it
+         * unchanged: a warp works its own block states, never the live ones.
+         */
+        public final @Nullable VisitorMobEntity.WorkToUndo workToUndo;
         private final List<Effect> effects = new ArrayList<>();
 
         public VillagerData(
@@ -327,11 +333,23 @@ public abstract class TownState<
                 ImmutableSnapshot<I, ?> journal,
                 UUID uuid
         ) {
+            this(xPosition, yPosition, zPosition, journal, uuid, null);
+        }
+
+        public VillagerData(
+                double xPosition,
+                double yPosition,
+                double zPosition,
+                ImmutableSnapshot<I, ?> journal,
+                UUID uuid,
+                @Nullable VisitorMobEntity.WorkToUndo workToUndo
+        ) {
             this.xPosition = xPosition;
             this.yPosition = yPosition;
             this.zPosition = zPosition;
             this.journal = journal;
             this.uuid = uuid;
+            this.workToUndo = workToUndo;
         }
 
         @Override
@@ -356,7 +374,7 @@ public abstract class TownState<
 
             return new VillagerData<>(
                     xPosition, yPosition, zPosition,
-                    (ImmutableSnapshot) journal.withSetItem(itemIndex, item), uuid
+                    (ImmutableSnapshot) journal.withSetItem(itemIndex, item), uuid, workToUndo
             );
         }
 
@@ -368,14 +386,14 @@ public abstract class TownState<
             int idx = journal.items().indexOf(first.get());
             return new VillagerData<>(
                     xPosition, yPosition, zPosition,
-                    (ImmutableSnapshot) journal.withSetItem(idx, value), uuid
+                    (ImmutableSnapshot) journal.withSetItem(idx, value), uuid, workToUndo
             );
         }
 
         public VillagerData<I> withItems(ImmutableList<I> items) {
             return new VillagerData<>(
                     xPosition, yPosition, zPosition,
-                    (ImmutableSnapshot) journal.withItems(items), uuid
+                    (ImmutableSnapshot) journal.withItems(items), uuid, workToUndo
             );
         }
 
