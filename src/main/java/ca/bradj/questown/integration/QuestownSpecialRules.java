@@ -69,14 +69,6 @@ public final class QuestownSpecialRules {
                 new EatConsumedFoodSpecialRule(FoodValues::fillOf)
         );
         SpecialRulesRegistry.registerSpecialRule(
-                Questown.ResourceLocation(SpecialRules.HUNGER_FILL_HALF),
-                new FillHungerSpecialRule(0.5f)
-        );
-        SpecialRulesRegistry.registerSpecialRule(
-                Questown.ResourceLocation(SpecialRules.HUNGER_FILL),
-                new FillHungerSpecialRule(1f)
-        );
-        SpecialRulesRegistry.registerSpecialRule(
                 Questown.ResourceLocation(SpecialRules.APPLY_COMFORTABLE_EATING),
                 new ApplyMoodEffectSpecialRule(
                         ca.bradj.questown.town.MoodEffects.COMFORTABLE_EATING,

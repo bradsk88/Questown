@@ -50,7 +50,8 @@ public class GathererUnmappedShovelWorkHalfDay extends NewLeaverWork {
     );
     public static final ImmutableMap<ProductionStatus, Collection<String>> SPECIAL_RULES = ImmutableMap.of(
             ProductionStatus.fromJobBlockStatus(BLOCK_STATE_NEED_ROAM), ImmutableList.of(SpecialRules.REMOVE_FROM_WORLD),
-            ProductionStatus.FACTORY.waitingForTimedState(), ImmutableList.of(SpecialRules.REMOVE_FROM_WORLD)
+            ProductionStatus.FACTORY.waitingForTimedState(), ImmutableList.of(SpecialRules.REMOVE_FROM_WORLD),
+            ProductionStatus.EXTRACTING_PRODUCT, ImmutableList.of(SpecialRules.EAT_CONSUMED_FOOD)
     );
 
     public GathererUnmappedShovelWorkHalfDay() {
