@@ -105,6 +105,34 @@ class QuestPathTest {
     }
 
     @Test
+    void validator_flagsARoomForJobThatNamesNoJob_sinceItNeedsRootSlashJob() {
+        QuestPath p = parse("""
+                {"id": "x", "batches": [{"id": "a", "quests": [
+                  {"room_for_job": "miner"}]}]}""");
+
+        Assertions.assertTrue(QuestPathValidator.errors(p).stream()
+                .anyMatch(e -> e.contains("root/job")));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(delimiter = '|', value = {
+            "a room id with a capital | {\"room\": \"questown:Farm\"}",
+            "an item id with a space | {\"item\": \"minecraft:oak log\"}",
+            "a job with a capital | {\"job_change\": \"Miner/coal\"}",
+    })
+    void validator_flagsAnIdTheGameCannotRead_soTheFileIsSkippedAtLoad(
+            String reason,
+            String quest
+    ) {
+        QuestPath p = parse("""
+                {"id": "x", "batches": [{"id": "a", "quests": [%s]}]}"""
+                .formatted(quest));
+
+        Assertions.assertTrue(QuestPathValidator.errors(p).stream()
+                .anyMatch(e -> e.contains("not a valid resource id")), reason);
+    }
+
+    @Test
     void validator_flagsALevelQuestNamingAJobInsteadOfARoot() {
         QuestPath p = parse("""
                 {"id": "x", "batches": [{"id": "a", "quests": [{"level": "crafter/stick", "at": 3}]}]}""");

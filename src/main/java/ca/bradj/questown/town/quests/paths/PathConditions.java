@@ -23,7 +23,7 @@ public record PathConditions(
     public boolean metBy(TownFacts town) {
         return enoughVillagers(town)
                 && villagerOnRootMet(town)
-                && questsDone.stream().allMatch(town::questDone)
+                && questsDoneMet(town)
                 && enoughBedsShort(town);
     }
 
@@ -34,6 +34,10 @@ public record PathConditions(
 
     private boolean villagerOnRootMet(TownFacts town) {
         return villagerOnRoot.map(town::anyVillagerOnRoot).orElse(true);
+    }
+
+    private boolean questsDoneMet(TownFacts town) {
+        return questsDone.stream().allMatch(town::questDone);
     }
 
     private boolean enoughBedsShort(TownFacts town) {

@@ -12,43 +12,47 @@ import java.util.Optional;
 import java.util.function.Function;
 
 /**
- * Finds the onboarding miner beat among a town's quest batches by the job
- * its onboarding file's one job change names. With no loaded miner file,
- * the beat is never posted and never complete.
+ * The onboarding miner beat, read from its onboarding file and found among
+ * a town's quest batches by the job its one job change names. With no
+ * loaded miner file, the beat is never posted and never complete.
  */
 final class OnboardingMinerBeat {
 
     private final Function<String, Optional<QuestPath>> onboardingPaths;
-    private final MCQuestBatches questBatches;
 
-    OnboardingMinerBeat(
-            Function<String, Optional<QuestPath>> onboardingPaths,
-            MCQuestBatches questBatches
-    ) {
+    OnboardingMinerBeat(Function<String, Optional<QuestPath>> onboardingPaths) {
         this.onboardingPaths = onboardingPaths;
-        this.questBatches = questBatches;
+    }
+
+    /** Empty when the miner file did not load. */
+    Optional<QuestPath.Batch> batch() {
+        return onboardingPaths.apply(OnboardingPaths.MINER_ID)
+                .map(beat -> beat.batches().get(0));
     }
 
     /** Empty when the miner file did not load. */
     Optional<ResourceLocation> job() {
-        return onboardingPaths.apply(OnboardingPaths.MINER_ID)
-                .map(beat -> beat.batches().get(0))
-                .flatMap(PathBatches::onlyJobChangedTo)
+        return batch()
+                .flatMap(PathBatches::jobOfOnlyJobChange)
                 .map(JobID::toRL);
     }
 
-    boolean isPosted() {
+    boolean isPosted(MCQuestBatches questBatches) {
         return job()
                 .map(job -> questBatches.includes(q -> asksForJob(q, job)))
                 .orElse(false);
     }
 
-    boolean isComplete() {
-        return job().map(this::onboardingBatchForJobIsComplete)
+    boolean isComplete(MCQuestBatches questBatches) {
+        return job()
+                .map(job -> onboardingBatchIsComplete(questBatches, job))
                 .orElse(false);
     }
 
-    private boolean onboardingBatchForJobIsComplete(ResourceLocation job) {
+    private static boolean onboardingBatchIsComplete(
+            MCQuestBatches questBatches,
+            ResourceLocation job
+    ) {
         return questBatches.getAllBatches().stream()
                 .filter(b -> b.getAll().stream().anyMatch(
                         q -> q.isOnboarding() && asksForJob(q, job)
