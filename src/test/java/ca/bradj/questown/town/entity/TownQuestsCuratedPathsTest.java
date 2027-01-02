@@ -219,6 +219,29 @@ class TownQuestsCuratedPathsTest {
         assertEquals(2, view.getComingSoonOffers());
     }
 
+    private static final QuestPath WAITS_FOR_FIVE = QuestPathParser.parse(
+            new Gson().fromJson("""
+                    {"id": "questown:five", "batches": [
+                      {"id": "start", "when": {"villagers_at_least": 5},
+                       "quests": [{"room": "questown:farm"}]}]}""",
+                    JsonObject.class));
+
+    @Test
+    void aBatchWithAWhen_waitsAtTheForkUntilItHolds() {
+        TownQuests quests = townWithMinerBeat(true);
+        quests.curatedPaths = () -> List.of(WAITS_FOR_FIVE);
+
+        quests.postPathBatchesIfDue(view());
+        assertEquals(Set.of(), quests.pathBatchIds(WAITS_FOR_FIVE, false),
+                "four villagers");
+
+        quests.postPathBatchesIfDue(
+                TestTutorialTownView.builder().villagerCount(5).build()
+        );
+        assertEquals(Set.of("start"),
+                quests.pathBatchIds(WAITS_FOR_FIVE, false));
+    }
+
     @Test
     void thePathStep_waitsForTheFork() {
         assertEquals(TownQuests.Tutorial.SKIPPED, townWithMinerBeat(false).tryCuratedPaths(view()));

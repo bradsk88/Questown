@@ -157,7 +157,8 @@ class QuestPathTest {
                 {"id": "x", "batches": [
                   {"id": "a", "opens_after": ["b"],
                    "quests": [{"job_change": "crafter"}]},
-                  {"id": "b", "opens_after": ["a", "zzz"], "quests": [{"loot": "minecraft:stick", "count": 0}]}
+                  {"id": "b", "opens_after": ["a", "zzz"],
+                   "quests": [{"loot": "minecraft:stick", "count": 0}]}
                 ]}""");
 
         List<String> errors = QuestPathValidator.errors(p);
@@ -173,12 +174,16 @@ class QuestPathTest {
     void progress_startersFirst_thenBranchesInParallel_thenTheirFollowUps() {
         QuestPath p = parse(OUTFITTER_SHAPE);
 
-        Assertions.assertEquals(List.of("start"), ids(QuestPathProgress.toPost(p, Set.of(), Set.of())));
-        Assertions.assertEquals(List.of(), ids(QuestPathProgress.toPost(p, Set.of("start"), Set.of())));
+        Set<String> start = Set.of("start");
+        Set<String> branches = Set.of("start", "armor", "weapons_1");
+
+        Assertions.assertEquals(List.of("start"),
+                turnHasCome(p, Set.of(), Set.of()));
+        Assertions.assertEquals(List.of(), turnHasCome(p, start, Set.of()));
         Assertions.assertEquals(List.of("armor", "weapons_1"),
-                ids(QuestPathProgress.toPost(p, Set.of("start"), Set.of("start"))));
+                turnHasCome(p, start, start));
         Assertions.assertEquals(List.of("weapons_2"),
-                ids(QuestPathProgress.toPost(p, Set.of("start", "armor", "weapons_1"), Set.of("start", "weapons_1"))));
+                turnHasCome(p, branches, Set.of("start", "weapons_1")));
     }
 
     @Test
@@ -191,6 +196,14 @@ class QuestPathTest {
         Assertions.assertFalse(QuestPathProgress.finished(p, Set.of("start"), Set.of("start")));
         Assertions.assertFalse(QuestPathProgress.finished(p, all, Set.of("start", "armor", "weapons_1")));
         Assertions.assertTrue(QuestPathProgress.finished(p, all, all));
+    }
+
+    private static List<String> turnHasCome(
+            QuestPath p,
+            Set<String> posted,
+            Set<String> complete
+    ) {
+        return ids(QuestPathProgress.turnHasCome(p, posted, complete));
     }
 
     private static List<String> ids(List<QuestPath.Batch> batches) {

@@ -11,6 +11,7 @@ import ca.bradj.questown.jobs.JobID;
 import ca.bradj.questown.jobs.ServerJobsRegistry;
 import ca.bradj.questown.mc.Compat;
 import ca.bradj.questown.town.quests.*;
+import ca.bradj.questown.town.quests.paths.QuestPath;
 import ca.bradj.questown.town.rewards.AddBatchOfQuestsForVisitorReward;
 import ca.bradj.questown.town.rewards.GrantBlockOfProgressReward;
 import ca.bradj.questown.town.rewards.SpawnVisitorReward;
@@ -130,6 +131,11 @@ class TownFlagTutorialAdapter implements TutorialTownView {
     @Override
     public int bedroomQuestsNeeded() {
         return TownQuests.bedroomQuestsNeeded(flag, questBatches);
+    }
+
+    @Override
+    public boolean questDone(QuestPath.QuestRef ref) {
+        return PathBatches.isDone(this, questBatches.getAll(), ref);
     }
 
     @Override

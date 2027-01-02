@@ -3,13 +3,14 @@ package ca.bradj.questown.town.entity;
 import ca.bradj.questown.core.advancements.TutorialTrigger;
 import ca.bradj.questown.jobs.JobID;
 import ca.bradj.questown.town.quests.MCReward;
+import ca.bradj.questown.town.quests.paths.TownFacts;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.Collection;
 import java.util.function.Consumer;
 
 
-public interface TutorialTownView {
+public interface TutorialTownView extends TownFacts {
 
     String PHASE_KICKOFF = "kickoff";
     String PHASE_HUNTER_GATHERER = "hunterGatherer";
@@ -24,11 +25,6 @@ public interface TutorialTownView {
     String PHASE_4A = "phase4a";
     String PHASE_4B = "phase4b";
     String PHASE_5 = "phase5";
-
-    int villagerCount();
-
-    /** Whether a villager's current job is on {@code rootId}. */
-    boolean anyVillagerOnRoot(String rootId);
 
     boolean tutorialBopGranted();
 
@@ -51,9 +47,6 @@ public interface TutorialTownView {
 
     /** Adds the bed and storage quests a villager-bringing {@code reward} needs. */
     void provisionArrival(MCReward reward, Collection<ResourceLocation> wanted, Consumer<ResourceLocation> addRoomQuest);
-
-    /** Bedroom quests still to post: the beds the town lacks, less the bedroom quests already open. */
-    int bedroomQuestsNeeded();
 
     /** Reveals {@code skill} so the skills tab can offer it once its level and parent allow. */
     void revealSkill(JobID skill);
