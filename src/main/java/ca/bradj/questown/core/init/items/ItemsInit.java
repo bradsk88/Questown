@@ -196,6 +196,11 @@ public class ItemsInit {
             () -> new HospitalBedItem(BlocksInit.HOSPITAL_BED.get(), Questown.DEFAULT_ITEM_PROPS.stacksTo(1))
     );
 
+    public static final Holder<Item> VILLAGER_SNACK = ITEMS.register(
+            VillagerSnack.ITEM_ID,
+            VillagerSnack::new
+    );
+
     // Vanilla items
 
     public static final Holder<Item> SAPLING_TESTER_BLOCK = ITEMS.register(

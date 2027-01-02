@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "questown:villager_snack",
     "#questown:villager_raw_food"
   ]
 }
