@@ -71,26 +71,29 @@ flowchart TD
 
 ## A job block's progress belongs to its job (2027-01-01)
 
-Jobs can share a job block (every blacksmith recipe uses the `blacksmiths_table`), and a block's
-progress is a state number, an ingredient count and the work left. Two jobs whose steps line up
-(wooden shovel and wooden sword: a stick, then planks, then work) could finish each other's work, and
-the shovel job made a shovel from the sword's materials. Progress now names the job that made it
-(`State.owner`), and other jobs leave the block alone until it is fresh again.
+Jobs can share a job block (every blacksmith recipe uses the
+`blacksmiths_table`), and a block's progress is a state number, an
+ingredient count and the work left. Two jobs whose steps line up (wooden
+shovel and wooden sword: a stick, then planks, then work) could finish
+each other's work, and the shovel job made a shovel from the sword's
+materials. Progress now names the job that made it (`State.job`), and
+other jobs leave the block alone until it is fresh again.
 
 ```mermaid
 flowchart TD
-    A[job writes a state through JobOwnedWorkStates] --> B{state fresh?}
-    B -->|no| C[state owned by this job]
-    B -->|yes| D[state has no owner]
+    A[job writes through JobScopedWorkStatuses] --> B{state fresh?}
+    B -->|no| C[state names this job]
+    B -->|yes| D[state names no job]
     C --> E[another job looks at the block]
-    E --> F[DeclarativeJobTickerDependencies.isJobBlock and canClaim, JobOwnedWorkStates.canClaim: false]
+    E --> F[isJobBlock / canClaim: false]
     F --> G[that job picks another block or waits]
-    C --> H[owner extracts: block reset to fresh, owner cleared]
+    C --> H[job extracts: block fresh, names no job]
 ```
 
-- A state with no owner (a fresh block, or progress from before owners existed) is open to every
-  job, as before.
-- Work states are not saved with the town, so a reload starts every block fresh, owner included.
-- A block whose owner job nobody holds any more is freed by the stuck reset
-  (`AbstractWorkStatusStore.reseedStuckBlocks`, 20,000 ticks, materials lost), but a finished product
-  is never reset: it waits for its own job.
+- A state that names no job (a fresh block, or a seeded state such as
+  `State.seededOrFresh` makes) is open to every job.
+- Work states are not saved with the town, so a reload starts every
+  block fresh.
+- A block whose job nobody holds any more is freed by the stuck reset
+  (`AbstractWorkStatusStore.reseedStuckBlocks`, 20,000 ticks, materials
+  lost), but a finished product is never reset: it waits for its job.

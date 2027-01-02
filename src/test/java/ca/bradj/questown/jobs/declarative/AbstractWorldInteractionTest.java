@@ -203,7 +203,10 @@ class AbstractWorldInteractionTest {
         state = wi.getJobBlockState(null, arbitrarySpot(0).jobBlock());
         Assertions.assertFalse(wi.extracted);
 
-        Assertions.assertEquals(State.fresh().incrProcessing().ownedBy(TestWorldInteraction.DEFAULT_JOB_ID), state);
+        State expected = State.fresh()
+                .incrProcessing()
+                .workedBy(TestWorldInteraction.DEFAULT_JOB_ID);
+        Assertions.assertEquals(expected, state);
         Assertions.assertTrue(inserted.get());
     }
 
@@ -540,7 +543,10 @@ class AbstractWorldInteractionTest {
         Assertions.assertFalse(wi.extracted); // Not Extracted
         Assertions.assertTrue(inserted.get()); // Inserted
         Assertions.assertNotNull(state);
-        Assertions.assertEquals(State.fresh().incrProcessing().ownedBy(TestWorldInteraction.DEFAULT_JOB_ID), state);
+        State expected = State.fresh()
+                .incrProcessing()
+                .workedBy(TestWorldInteraction.DEFAULT_JOB_ID);
+        Assertions.assertEquals(expected, state);
     }
 
     /** Working a block tells the store which state is this job's product, so the stuck reset leaves it for collection. */

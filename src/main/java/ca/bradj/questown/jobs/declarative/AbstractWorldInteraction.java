@@ -24,6 +24,7 @@ import java.util.*;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 public abstract class AbstractWorldInteraction<
         EXTRA, POS, INNER_ITEM extends Item<INNER_ITEM>, HELD_ITEM extends HeldItem<HELD_ITEM, INNER_ITEM>,
@@ -101,7 +102,7 @@ public abstract class AbstractWorldInteraction<
             protected ImmutableWorkStateContainer<POS, TOWN> getWorkStatuses(
                     EXTRA extra
             ) {
-                return self.jobWorkStates(extra);
+                return self.jobWorkStatuses(extra);
             }
 
             @Override
@@ -134,7 +135,7 @@ public abstract class AbstractWorldInteraction<
                     State bs,
                     int nextStepTime
             ) {
-                return self.jobWorkStates(extra).setJobBlockStateWithTimer(bp, bs, nextStepTime);
+                return self.jobWorkStatuses(extra).setJobBlockStateWithTimer(bp, bs, nextStepTime);
             }
 
             @Override
@@ -143,7 +144,7 @@ public abstract class AbstractWorldInteraction<
                     POS bp,
                     State bs
             ) {
-                return self.jobWorkStates(extra).setJobBlockState(bp, bs);
+                return self.jobWorkStatuses(extra).setJobBlockState(bp, bs);
             }
 
             @Override
@@ -332,9 +333,14 @@ public abstract class AbstractWorldInteraction<
             EXTRA extra
     );
 
-    /** The work states as this job sees them: what it writes is its own, and blocks other jobs own can't be claimed. */
-    private ImmutableWorkStateContainer<POS, TOWN> jobWorkStates(EXTRA extra) {
-        return new JobOwnedWorkStates<>(getWorkStatuses(extra), jobId);
+    /**
+     * The work statuses as this job sees them: what it writes names this
+     * job, and blocks whose progress names another job can't be claimed.
+     */
+    private ImmutableWorkStateContainer<POS, TOWN> jobWorkStatuses(
+            EXTRA extra
+    ) {
+        return new JobScopedWorkStatuses<>(getWorkStatuses(extra), jobId);
     }
 
     /** Tells the live work store which state is this job's finished product, so its stuck reset leaves it alone. */
@@ -412,7 +418,9 @@ public abstract class AbstractWorldInteraction<
         if (!isReady(extra)) {
             return null;
         }
-        boolean canClaim = jobWorkStates(extra).canClaim(workSpot.jobBlock(), () -> this.claimSpots.apply(extra));
+        Supplier<Claim> claim = () -> this.claimSpots.apply(extra);
+        boolean canClaim = jobWorkStatuses(extra)
+                .canClaim(workSpot.jobBlock(), claim);
 
         ticksSinceLastAction++;
         if (ticksSinceLastAction < interval) {
@@ -433,7 +441,7 @@ public abstract class AbstractWorldInteraction<
             return vNull;
         }
 
-        ImmutableWorkStateContainer<POS, TOWN> workStatuses = jobWorkStates(extra);
+        ImmutableWorkStateContainer<POS, TOWN> workStatuses = jobWorkStatuses(extra);
         rememberMaxState(extra, workSpot.jobBlock(), maxState);
         State jobBlockState = workStatuses.getJobBlockState(workSpot.jobBlock());
 

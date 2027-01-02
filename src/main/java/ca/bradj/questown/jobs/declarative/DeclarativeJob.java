@@ -578,13 +578,22 @@ public class DeclarativeJob extends
         ImmutableList<RoomRecipeMatch<MCRoom>> roomsWithState = DeclarativeJobs.roomsWithState(
                 ImmutableList.copyOf(rooms),
                 this::isJobBlock,
-                bp -> Integer.valueOf(state).equals(JobBlock.getState(ws::getJobBlockState, bp))
-                        && State.isOpenTo(ws.getJobBlockState(bp), getId())
+                bp -> isAtStateAndOpenToThisJob(ws, bp, state)
         );
         if (roomsWithState.isEmpty()) {
             return WithReason.always(false, rooms.size() + " rooms match " + location.baseRoom() + " but none have job blocks at state " + state);
         }
         return WithReason.always(true, roomsWithState.size() + " rooms have job blocks at state " + state);
+    }
+
+    private boolean isAtStateAndOpenToThisJob(
+            WorkStatusHandle<BlockPos, MCHeldItem> ws,
+            BlockPos bp,
+            int state
+    ) {
+        Integer blockState = JobBlock.getState(ws::getJobBlockState, bp);
+        return Integer.valueOf(state).equals(blockState)
+                && JobScopedWorkStatuses.isOpenTo(ws, bp, getId());
     }
 
     /** {@link #hasRoomsAtState} without the slot check, for a warp, which fills the slots itself. */
@@ -608,8 +617,7 @@ public class DeclarativeJob extends
         ImmutableList<RoomRecipeMatch<MCRoom>> roomsWithState = DeclarativeJobs.roomsWithState(
                 ImmutableList.copyOf(rooms),
                 bp -> location.isJobBlock().test(ctx.withPos(bp)),
-                bp -> Integer.valueOf(state).equals(JobBlock.getState(ws::getJobBlockState, bp))
-                        && State.isOpenTo(ws.getJobBlockState(bp), getId())
+                bp -> isAtStateAndOpenToThisJob(ws, bp, state)
         );
         if (roomsWithState.isEmpty()) {
             return WithReason.always(false, rooms.size() + " rooms match " + location.baseRoom() + " but none have job blocks at state " + state + " (slot ignored)");

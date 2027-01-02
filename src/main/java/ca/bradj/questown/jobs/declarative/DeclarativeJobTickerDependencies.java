@@ -67,13 +67,15 @@ public class DeclarativeJobTickerDependencies implements
         return isUsableJobBlock(blockPos);
     }
 
-    /** A job block this job may work: one whose progress belongs to no other job. */
+    /** A job block this job may work: its progress names no other job. */
     private boolean isUsableJobBlock(BlockPos blockPos) {
         return job.isJobBlock(blockPos) && isOpenToThisJob(blockPos);
     }
 
     private boolean isOpenToThisJob(BlockPos blockPos) {
-        return State.isOpenTo(getWorkStatusHandle(town).getJobBlockState(blockPos), job.getId());
+        return JobScopedWorkStatuses.isOpenTo(
+                getWorkStatusHandle(town), blockPos, job.getId()
+        );
     }
 
     @Override
@@ -143,7 +145,9 @@ public class DeclarativeJobTickerDependencies implements
 
     @Override
     public boolean canClaim(BlockPos blockPos) {
-        return isOpenToThisJob(blockPos) && getWorkStatusHandle(town).canClaim(blockPos, job.getClaimSupplier());
+        return isOpenToThisJob(blockPos)
+                && getWorkStatusHandle(town)
+                .canClaim(blockPos, job.getClaimSupplier());
     }
 
     @Override

@@ -1,5 +1,6 @@
 package ca.bradj.questown.jobs.declarative;
 
+import ca.bradj.questown.QT;
 import ca.bradj.questown.jobs.JobID;
 import ca.bradj.questown.town.Claim;
 import ca.bradj.questown.town.interfaces.ImmutableWorkStateContainer;
@@ -10,13 +11,23 @@ import org.jetbrains.annotations.Nullable;
 import java.util.function.Supplier;
 
 /**
- * One job's view of a work-state store. Every state the job writes carries the job as its owner, and a block
- * whose progress another job owns can't be claimed, so jobs whose steps line up never finish each other's work.
+ * One job's view of a work status store. Every state the job writes names
+ * the job, and a block whose progress names another job can't be claimed,
+ * so jobs whose steps line up never finish each other's work.
  */
-record JobOwnedWorkStates<POS, TOWN>(
+record JobScopedWorkStatuses<POS, TOWN>(
         ImmutableWorkStateContainer<POS, TOWN> store,
         JobID job
 ) implements ImmutableWorkStateContainer<POS, TOWN> {
+
+    /** Whether the progress stored at {@code pos} leaves it free for {@code job}. */
+    static <POS> boolean isOpenTo(
+            ImmutableWorkStateContainer<POS, ?> store,
+            POS pos,
+            JobID job
+    ) {
+        return State.isOpenTo(store.getJobBlockState(pos), job);
+    }
 
     @Override
     public @Nullable State getJobBlockState(POS bp) {
@@ -33,7 +44,7 @@ record JobOwnedWorkStates<POS, TOWN>(
             POS bp,
             State bs
     ) {
-        return store.setJobBlockState(bp, bs.ownedBy(job));
+        return store.setJobBlockState(bp, stamped(bp, bs));
     }
 
     @Override
@@ -42,7 +53,20 @@ record JobOwnedWorkStates<POS, TOWN>(
             State bs,
             int ticksToNextState
     ) {
-        return store.setJobBlockStateWithTimer(bp, bs.ownedBy(job), ticksToNextState);
+        return store.setJobBlockStateWithTimer(
+                bp, stamped(bp, bs), ticksToNextState
+        );
+    }
+
+    private State stamped(
+            POS bp,
+            State bs
+    ) {
+        JobID previous = bs.job();
+        if (previous != null && !previous.equals(job)) {
+            QT.logBug("{} wrote over {}'s progress at {}", job, previous, bp);
+        }
+        return bs.workedBy(job);
     }
 
     @Override
@@ -68,6 +92,7 @@ record JobOwnedWorkStates<POS, TOWN>(
             POS position,
             Supplier<Claim> makeClaim
     ) {
-        return State.isOpenTo(store.getJobBlockState(position), job) && store.canClaim(position, makeClaim);
+        return isOpenTo(store, position, job)
+                && store.canClaim(position, makeClaim);
     }
 }

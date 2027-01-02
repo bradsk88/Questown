@@ -15,19 +15,22 @@ public class State {
     // internalSetWorkLeft so that the 10x scaling is preserved.
     private final int workLeft;
 
-    /** The job whose work this is, or null when any job may continue it (a fresh block, or progress from before owners were kept). */
-    private final @Nullable JobID owner;
+    /**
+     * The job whose work this is, or null when any job may continue it: a
+     * fresh or seeded state, or one written without a job.
+     */
+    private final @Nullable JobID job;
 
     private State(
             int processingState,
             int ingredientCounts,
             int workLeft,
-            @Nullable JobID owner
+            @Nullable JobID job
     ) {
         this.processingState = processingState;
         this.ingredientCount = ingredientCounts;
         this.workLeft = workLeft;
-        this.owner = owner;
+        this.job = job;
     }
 
     public static State fresh() {
@@ -38,7 +41,10 @@ public class State {
         return new State(s, 0, 0, null);
     }
 
-    /** Whether {@code job} may work a block in {@code state}: a block with no state, or no owner, is open to every job. */
+    /**
+     * Whether {@code job} may work a block in {@code state}. A block with no
+     * state, or whose state names no job, is open to every job.
+     */
     public static boolean isOpenTo(
             @Nullable State state,
             JobID job
@@ -59,35 +65,38 @@ public class State {
     }
 
     public State setProcessing(int s) {
-        return new State(s, ingredientCount, workLeft, owner);
+        return new State(s, ingredientCount, workLeft, job);
     }
 
     public State setWorkLeft(int newVal) {
-        return new State(processingState, ingredientCount, newVal * 10, owner);
+        return new State(processingState, ingredientCount, newVal * 10, job);
     }
 
     private State internalSetWorkLeft(int newVal) {
-        return new State(processingState, ingredientCount, newVal, owner);
+        return new State(processingState, ingredientCount, newVal, job);
     }
 
     public State setCount(int count) {
-        return new State(processingState, count, workLeft, owner);
+        return new State(processingState, count, workLeft, job);
     }
 
-    /** This state as {@code job}'s work, so other jobs leave the block alone. A fresh state stays ownerless. */
-    public State ownedBy(JobID job) {
+    /**
+     * This state as {@code worker}'s work, so other jobs leave the block
+     * alone. A fresh state names no job: any job may start it.
+     */
+    public State workedBy(JobID worker) {
         if (isFresh()) {
             return fresh();
         }
-        return new State(processingState, ingredientCount, workLeft, job);
+        return new State(processingState, ingredientCount, workLeft, worker);
     }
 
-    public @Nullable JobID owner() {
-        return owner;
+    public @Nullable JobID job() {
+        return job;
     }
 
-    public boolean isOpenTo(JobID job) {
-        return owner == null || owner.equals(job);
+    private boolean isOpenTo(JobID worker) {
+        return job == null || job.equals(worker);
     }
 
     @Override
@@ -96,7 +105,7 @@ public class State {
                 "processingState=" + processingState +
                 ", ingredientCount=" + ingredientCount +
                 ", workLeft=" + (0.1f * workLeft) +
-                ", owner=" + owner +
+                ", job=" + job +
                 '}';
     }
 
@@ -105,7 +114,7 @@ public class State {
                 "state=" + processingState +
                 ", ingCount=" + ingredientCount +
                 ", workLeft=" + (0.1f * workLeft) +
-                (owner == null ? "" : ", owner=" + owner) +
+                (job == null ? "" : ", job=" + job) +
                 ']';
     }
 
@@ -126,7 +135,7 @@ public class State {
         return internalSetWorkLeft(Math.max(workLeft - amountOf10, 0));
     }
 
-    /** Whether no work has been done here: state 0, nothing inserted, no work left. The owner is not part of it. */
+    /** Whether no work has been done here, whichever job last worked it. */
     public boolean isFresh() {
         return processingState == 0 && ingredientCount == 0 && workLeft == 0;
     }
@@ -155,11 +164,11 @@ public class State {
         return processingState == state.processingState
                 && ingredientCount == state.ingredientCount
                 && workLeft == state.workLeft
-                && Objects.equals(owner, state.owner);
+                && Objects.equals(job, state.job);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(processingState, ingredientCount, workLeft, owner);
+        return Objects.hash(processingState, ingredientCount, workLeft, job);
     }
 }

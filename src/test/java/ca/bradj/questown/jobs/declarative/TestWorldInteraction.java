@@ -31,7 +31,7 @@ import java.util.function.Supplier;
 public class TestWorldInteraction extends
         AbstractWorldInteraction<Void, Position, GathererJournalTest.TestItem, GathererJournalTest.TestItem, Boolean> {
 
-    public static final JobID DEFAULT_JOB_ID = new JobID("test", "test");
+    static final JobID DEFAULT_JOB_ID = new JobID("test", "test");
 
     private final ValidatedInventoryHandle<GathererJournalTest.TestItem> inventory;
     private Iterable<GathererJournalTest.TestItem> results = ImmutableList.of();
@@ -144,7 +144,7 @@ public class TestWorldInteraction extends
         );
     }
 
-    public TestWorldInteraction(
+    private TestWorldInteraction(
             JobID jobId,
             int maxState,
             ImmutableMap<Integer, MonoPredicateCollection<GathererJournalTest.TestItem>> toolsRequiredAtStates,
