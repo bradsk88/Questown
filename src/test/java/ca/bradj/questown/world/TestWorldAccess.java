@@ -31,6 +31,7 @@ public class TestWorldAccess implements QTWorldAccess {
     private final Set<BlockPos> itemUsedOnBlock = new HashSet<>();
     // Container contents: pos -> list of slots (each slot is an ItemStack)
     private final Map<BlockPos, List<ItemStack>> containers = new HashMap<>();
+    private final Map<BlockPos, Map<String, Integer>> pendingConversions = new HashMap<>();
     // Smelting simulation
     private final Map<net.minecraft.world.item.Item, net.minecraft.world.item.Item> smeltRecipes = new HashMap<>();
     private final Map<BlockPos, Integer> smeltProgress = new HashMap<>();
@@ -226,6 +227,30 @@ public class TestWorldAccess implements QTWorldAccess {
             return false;
         }
         slots.set(slot, item);
+        return true;
+    }
+
+    public int getPendingConversions(BlockPos pos, String conversionId) {
+        return pendingConversions.getOrDefault(pos, Map.of())
+                                 .getOrDefault(conversionId, 0);
+    }
+
+    @Override
+    public void addPendingConversion(BlockPos pos, String conversionId) {
+        pendingConversions.computeIfAbsent(pos, p -> new HashMap<>())
+                          .merge(conversionId, 1, Integer::sum);
+    }
+
+    @Override
+    public boolean trySpendPendingConversion(
+            BlockPos pos,
+            String conversionId
+    ) {
+        int pending = getPendingConversions(pos, conversionId);
+        if (pending <= 0) {
+            return false;
+        }
+        pendingConversions.get(pos).put(conversionId, pending - 1);
         return true;
     }
 

@@ -11,6 +11,7 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.Collection;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Function;
 
 import static ca.bradj.questown.jobs.declarative.PrePostHooks.processMulti;
@@ -28,8 +29,14 @@ public class PostInsertHook {
             UUID inserter
     ) {
         ImmutableList<JobPhaseModifier> appliers = SpecialRulesRegistry.getRuleAppliers(rules);
-        AfterInsertItemEvent<TOWN> bxEvent = new AfterInsertItemEvent<>(
-                world, item, position, bopClearer, refuseInsert, inserter);
-        return processMulti(town, appliers, (o, a) -> a.afterInsertItem(o, bxEvent));
+        AtomicBoolean refused = new AtomicBoolean();
+        Function<TOWN, TOWN> refuse = current -> {
+            refused.set(true);
+            return refuseInsert.apply(current);
+        };
+        AfterInsertItemEvent<TOWN> event = new AfterInsertItemEvent<>(
+                world, item, position, bopClearer, refuse, inserter);
+        return processMulti(town, appliers, (current, rule) ->
+                refused.get() ? null : rule.afterInsertItem(current, event));
     }
 }

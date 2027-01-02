@@ -1,6 +1,8 @@
 package ca.bradj.questown.jobs.declarative;
 
+import ca.bradj.questown.InventoryFullStrategy;
 import ca.bradj.questown.QT;
+import ca.bradj.questown.mobs.visitor.ItemAcceptor;
 import ca.bradj.questown.integration.minecraft.MCContainer;
 import ca.bradj.questown.integration.minecraft.MCHeldItem;
 import ca.bradj.questown.integration.minecraft.MCTownItem;
@@ -343,15 +345,26 @@ public class TimeWarpWorldInteraction extends
             Inputs inputs,
             BlockPos position
     ) {
-        Item insertedItem = null; // TODO: Support inserted item history?
         return PreExtractHook.run(
-                town, rules, resolveWorld(inputs), (ctx, i, s) -> {
-                    Inputs in = new Inputs(ctx, inputs.level(), inputs.vUUID());
-                    return tryGiveItems(in, ImmutableList.of(i), position);
-                }, position, insertedItem, () -> {
-                },
-                () -> roomPositions
+                town, rules, resolveWorld(inputs), warpRecipient(inputs, position),
+                position, null, () -> {}, () -> roomPositions
         );
+    }
+
+    private ItemAcceptor<MCTownState> warpRecipient(Inputs inputs, BlockPos position) {
+        return new ItemAcceptor<>() {
+            @Override
+            public boolean canAccept(MCTownState town, int count) {
+                return ProductionTimeWarper.getHeldItems(town, villagerIndex).stream()
+                        .filter(MCHeldItem::isEmpty).count() >= count;
+            }
+
+            @Override
+            public MCTownState tryGiveItem(MCTownState town, MCHeldItem item, InventoryFullStrategy strategy) {
+                Inputs in = new Inputs(town, inputs.level(), inputs.vUUID());
+                return tryGiveItems(in, ImmutableList.of(item), position);
+            }
+        };
     }
 
     /**

@@ -105,13 +105,6 @@ flowchart TD
   (`AbstractWorkStatusStore.reseedStuckBlocks`, 20,000 ticks, materials
   lost), but a finished product is never reset: it waits for its job.
 
-## Saved work
-
-- `WorkToUndoSerializer` saves inserted items on the villager and in
-  `TownState.VillagerData`. When a town hides and restores a villager,
-  the town copy restores the meal along with the journal. A new job
-  starts its own record on the first insert.
-
 ## Hunger at the end of a work cycle
 
 A villager eats when a work cycle that used up food finishes: the diners'
@@ -123,8 +116,32 @@ rule because `PostExtractHook` runs once per extracted unit: the old
 `hunger_fill_half` on a half-day trip fired per loot item, so a hunter with
 two items came back full. Each item the cycle inserted (realtime:
 `WorkToUndo.itemsInserted`) is eaten by `FoodValues.fillOf`: the
-`#questown:villager_half_meals` tag (`#questown:villager_raw_food`) fills half, any other villager food fills
+`#questown:villager_half_meals` tag (villager snack +
+`#questown:villager_raw_food`) fills half, any other villager food fills
 fully. In a warp nothing is eaten, as warp extraction feeds no one.
 
+```mermaid
+flowchart LR
+    Load["cook/snack inserts raw meat<br/>insert_into_slot_0 + mark_snack_batch"] --> Owed["furnace owes 1 villager_snacks<br/>(BlockEntity persistent data)"]
+    Owed --> Smelt["vanilla smelting: cooked meat in slot 2"]
+    Smelt --> Take["cook/extract take_from_slot_2<br/>spends 1 owed load"]
+    Take --> Give["3 villager_snack, one tryGiveItem each"]
+    Give --> Eat["diner or packing trip<br/>eat_consumed_food: snack +0.5"]
+```
+
+- After a refusal, `PostInsertHook` skips the remaining rules so that an
+  unsuccessful insert cannot turn another meal into snacks.
+- The furnace tracks the number of snack batches. Vanilla smelting drops
+  item data, and two loads of the same meat stack in slot 2, so each
+  extraction spends one load.
+- `WarpWorldAccess` copies the owed counts with the container snapshot and
+  writes them back.
+- `WorkToUndoSerializer` saves inserted items on the villager and in
+  `TownState.VillagerData`. When a town hides and restores a villager,
+  the town copy restores the meal along with the journal. A new job
+  starts its own record on the first insert.
 - `first_hunter_raw_food` adds mutton when the Hunter generates results.
   The meal rule runs once when the trip finishes.
+- A warp leaves the meat in the furnace if the villager cannot carry the
+  whole batch. Before a new load, the furnace limits earlier pending
+  batches to the amount of output still present.

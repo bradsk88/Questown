@@ -45,6 +45,61 @@ class SnackAndPackedFoodDataTest {
     }
 
     @Test
+    void snackJob_isACookStarter_soEveryNewCookCanMakeSnacks() {
+        JsonObject job = readJson(JOBS_PATH + "cook_snack.json");
+
+        Assertions.assertEquals("cook/snack", job.get("id").getAsString());
+        Assertions.assertTrue(job.get("unlocked_with_root_job").getAsBoolean());
+        Assertions.assertEquals("cook/extract", job.get("parent").getAsString());
+    }
+
+    @Test
+    void snackJob_loadsAnyRawMeatIntoTheFurnace_andMarksTheLoadAsSnacks() {
+        JsonObject job = readJson(JOBS_PATH + "cook_snack.json");
+        JsonObject loadState = job.getAsJsonArray("work_states")
+                                  .get(1)
+                                  .getAsJsonObject();
+
+        Assertions.assertEquals(
+                "#questown:villager_snack_meat",
+                loadState.get("ingredients").getAsString()
+        );
+        Assertions.assertEquals(
+                List.of("insert_into_slot_0", "mark_snack_batch"),
+                rulesAt(job, "processing_state", "1")
+        );
+    }
+
+    static Stream<Arguments> designedTags() {
+        return Stream.of(
+                Arguments.of("villager_snack_meat", List.of(
+                        "minecraft:beef",
+                        "minecraft:porkchop",
+                        "minecraft:mutton",
+                        "minecraft:chicken",
+                        "minecraft:rabbit"
+                )),
+                Arguments.of("villager_half_meals", List.of(
+                        "questown:villager_snack",
+                        "#questown:villager_raw_food"
+                ))
+        );
+    }
+
+    @ParameterizedTest(name = "#questown:{0}")
+    @MethodSource("designedTags")
+    void tag_holdsExactlyItsDesignedValues(String tag, List<String> expected) {
+        Assertions.assertEquals(expected, tagValues(tag));
+    }
+
+    @Test
+    void snack_isVillagerFood_soHuntersCanPackIt() {
+        Assertions.assertTrue(
+                tagValues("villager_food").contains("questown:villager_snack")
+        );
+    }
+
+    @Test
     void everyTripThatPacksFood_eatsItOnReturn_andNoneUsesAFixedHungerFill()
             throws IOException {
         List<JsonObject> packers = jobsPackingFood();

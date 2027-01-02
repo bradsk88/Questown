@@ -88,7 +88,7 @@ class JobExperienceFieldTest {
             }
         }
         Assertions.assertEquals(
-                10, declared.size(), "cook and baker job files"
+                11, declared.size(), "cook and baker job files"
         );
         declared.forEach((name, xp) -> {
             int want = COOK_SUPPORT_STEPS.contains(name) ? 0 : 200;
