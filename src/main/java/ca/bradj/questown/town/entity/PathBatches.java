@@ -1,9 +1,12 @@
 package ca.bradj.questown.town.entity;
 
+import ca.bradj.questown.core.advancements.TutorialTrigger;
 import ca.bradj.questown.jobs.JobID;
 import ca.bradj.questown.town.SchoolQuests;
 import ca.bradj.questown.town.quests.MCQuest;
 import ca.bradj.questown.town.quests.MCQuestBatch;
+import ca.bradj.questown.town.quests.MCReward;
+import ca.bradj.questown.town.quests.paths.OnPost;
 import ca.bradj.questown.town.quests.paths.QuestPath;
 import net.minecraft.resources.ResourceLocation;
 
@@ -27,7 +30,7 @@ final class PathBatches {
     static MCQuestBatch build(
             TutorialTownView view,
             QuestPath.Batch batch,
-            String rewardPhase,
+            MCReward reward,
             boolean schoolQuestPosted
     ) {
         UUID batchUUID = UUID.randomUUID();
@@ -39,7 +42,7 @@ final class PathBatches {
             }
             q.addNewQuest(quest(view, batchUUID, s));
         }
-        return q.withRewardUponCompletion(view.makeReward(rewardPhase));
+        return q.withRewardUponCompletion(reward);
     }
 
     private static List<QuestPath.Step> questsToPost(
@@ -85,10 +88,56 @@ final class PathBatches {
     }
 
     /**
+     * The batch's own {@code reward}, else the reward of its place in a
+     * curated path ({@link #curatedRewardPhase}).
+     */
+    static MCReward reward(
+            TutorialTownView view,
+            QuestPath path,
+            QuestPath.Batch batch
+    ) {
+        return ownRewardOr(view, batch, curatedRewardPhase(path, batch));
+    }
+
+    /** The batch's own {@code reward}, else {@code phaseName}'s. */
+    static MCReward ownRewardOr(
+            TutorialTownView view,
+            QuestPath.Batch batch,
+            String phaseName
+    ) {
+        return batch.reward()
+                .map(view::makeReward)
+                .orElseGet(() -> view.makeReward(phaseName));
+    }
+
+    static void runOnPost(TutorialTownView view, OnPost onPost) {
+        onPost.triggers().stream()
+                .map(PathBatches::validatedTrigger)
+                .forEach(view::fireTutorialTrigger);
+        onPost.pathToast().ifPresent(t -> view.broadcastPathStartedToast(
+                t.nameKey(), new ResourceLocation(t.icon())
+        ));
+        onPost.message().ifPresent(view::broadcastMessage);
+        if (onPost.blocksOfProgress() > 0) {
+            view.grantBop(onPost.blocksOfProgress());
+        }
+    }
+
+    /** A trigger id that QuestPathValidator has already checked. */
+    private static TutorialTrigger.Triggers validatedTrigger(String id) {
+        return TutorialTrigger.Triggers.fromId(id).orElseThrow(
+                () -> new IllegalStateException("unvalidated trigger " + id)
+        );
+    }
+
+    /**
      * The last batch asks for the next procedural batch, which waits until
      * the path is finished.
      */
-    static String curatedRewardPhase(QuestPath path, QuestPath.Batch batch) {
+    private static String curatedRewardPhase(
+            QuestPath path,
+            QuestPath.Batch batch
+    ) {
         if (path.isLast(batch)) {
             return TutorialTownView.PHASE_PATH_END;
         }
