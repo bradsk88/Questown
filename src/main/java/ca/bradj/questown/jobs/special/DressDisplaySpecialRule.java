@@ -5,6 +5,7 @@ import ca.bradj.questown.integration.jobs.JobPhaseModifier;
 import ca.bradj.questown.integration.jobs.QTNativeRule;
 import ca.bradj.questown.integration.jobs.AfterInsertItemEvent;
 import ca.bradj.questown.integration.jobs.BeforeChooseWorkSpotEvent;
+import ca.bradj.questown.mc.Compat;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -25,7 +26,10 @@ public class DressDisplaySpecialRule extends JobPhaseModifier implements QTNativ
         ItemStack item = event.inserted();
         List<ItemStack> slots = event.world().getDisplaySlots(ws);
         int slot = DisplayFit.slotFor(slots, item);
-        if (slot == DisplayFit.NO_SLOT || !event.world().setDisplaySlot(ws, slot, ca.bradj.questown.mc.Compat.copyWithCount(item, 1))) {
+        if (slot == DisplayFit.NO_SLOT || !event.world().setDisplaySlot(
+                ws, slot, Compat.copyWithCount(item, 1)
+        )) {
+            QT.JOB_LOGGER.debug("Display at {} refused {}. Returning it to the villager", ws, item);
             return event.refuseInsert().apply(ctxOut == null ? ctxInput : ctxOut);
         }
         QT.JOB_LOGGER.info("Displayed {} on the display at {} (slot {})", item, ws, slot);

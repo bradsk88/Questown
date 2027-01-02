@@ -58,9 +58,24 @@ class DressDisplaySpecialRuleTest {
         assertTrue(world.dropped.isEmpty());
     }
 
+    @Test
+    void occupiedBootSlotReturnsBootsEvenWhenTheRestOfTheStandIsEmpty() {
+        TestWorldAccess world = new TestWorldAccess();
+        ItemStack original = new ItemStack(Items.LEATHER_BOOTS);
+        world.setDisplay(BlockPos.ZERO, List.of(original, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY));
+
+        assertEquals(true, insert(world, new ItemStack(Items.IRON_BOOTS)));
+        assertSame(original, world.getDisplaySlots(BlockPos.ZERO).get(0));
+        assertTrue(world.dropped.isEmpty());
+    }
+
     private Boolean insert(TestWorldAccess world) {
+        return insert(world, new ItemStack(Items.STONE_SWORD));
+    }
+
+    private Boolean insert(TestWorldAccess world, ItemStack item) {
         return new DressDisplaySpecialRule().afterInsertItem(false, new AfterInsertItemEvent<>(
-                world, new ItemStack(Items.STONE_SWORD), new WorkedSpot<>(BlockPos.ZERO, 1),
+                world, item, new WorkedSpot<>(BlockPos.ZERO, 1),
                 ctx -> ctx, ctx -> !ctx, UUID.randomUUID()
         ));
     }
