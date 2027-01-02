@@ -2301,6 +2301,10 @@ public class TestBlueprintRegistry {
         ), 0, 100);
         return cookRealtimeBlueprint(supplies, expected, 4200)
                 .withSetupHook((level, flagPos, town, output) -> {
+                    if (new ItemStack(ItemsInit.VILLAGER_SNACK.get()).isEdible()) {
+                        output.msg("Players should not be able to eat Villager Snacks");
+                        return false;
+                    }
                     town.getQuestHandle().addLootQuest(snack, 15);
                     town.requestWorkFromPlayer(WorkRequest.of(ItemsInit.VILLAGER_SNACK.get()));
                     return true;
