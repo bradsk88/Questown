@@ -68,7 +68,7 @@ class QuestPathDataTest {
     }
 
     @Test
-    void everyOnboardingFile_hasTheOnboardingIdAndOneMinerJobChange()
+    void everyOnboardingFile_hasItsIdAndOneMinerJobChange_soMinerNamesOneJob()
             throws IOException {
         List<String> problems = new ArrayList<>();
         for (Path f : files(DATA.resolve("questown_onboarding"))) {
@@ -91,7 +91,7 @@ class QuestPathDataTest {
     }
 
     @Test
-    void theOnboardingFilesBatches_areTheNamedBeats()
+    void theOnboardingFilesBatches_areTheNamedBeats_soJavaLookupsFindThem()
             throws IOException {
         Assertions.assertEquals(
                 Set.of(

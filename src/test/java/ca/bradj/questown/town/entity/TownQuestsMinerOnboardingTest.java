@@ -29,6 +29,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** The miner lesson after the cook: the mineshaft, pickaxes, some coal, and a job change to miner. */
 class TownQuestsMinerOnboardingTest {
 
+    /** A visitor next morning; no Blocks of Progress, toast or batch. */
+    private static final BatchReward MINER_OWN_REWARD =
+            new BatchReward(true, 0, false, false);
+
     private static final ResourceLocation MINE_ROOM = new ResourceLocation("block_room/block.questown.mineshaft");
 
     private static final JobID MINER = new JobID("miner", "coal");
@@ -231,10 +235,7 @@ class TownQuestsMinerOnboardingTest {
         quests.postMinerBeatIfLoaded(view);
 
         assertEquals(List.of(), view.getRewardPhaseNames());
-        assertEquals(
-                List.of(new BatchReward(true, 0, false, false)),
-                view.getBatchRewards()
-        );
+        assertEquals(List.of(MINER_OWN_REWARD), view.getBatchRewards());
         OnboardingTagAssertions.assertAllTaggedAs(
                 OnboardingPaths.MINER_BATCH, quests.questBatches.getAll()
         );

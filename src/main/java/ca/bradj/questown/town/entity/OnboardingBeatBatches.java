@@ -19,17 +19,15 @@ import ca.bradj.questown.town.special.SpecialQuests;
 import java.util.UUID;
 
 /**
- * The first day's onboarding beats as Java builds them, each tagged with
- * its onboarding.json batch.
+ * The early onboarding beats as Java builds them, each tagged with its
+ * onboarding.json batch.
  */
 final class OnboardingBeatBatches {
 
     static final String EMPTY_ROOM_MESSAGE =
-            "New quest is available: build a small room and register its"
-                    + " door.";
+            "New quest is available: build a small room and register its door.";
     static final String NEW_QUESTS_NOTICE =
-            "New quests are available! Right-click the town flag to see"
-                    + " them.";
+            "New quests are available! Right-click the town flag to see them.";
 
     private OnboardingBeatBatches() {
     }
@@ -65,7 +63,8 @@ final class OnboardingBeatBatches {
         return new MCRewardList(
                 town,
                 new MCDelayedReward(
-                        town, new SpawnVisitorReward(town, VillagerUUID.random())
+                        town,
+                        new SpawnVisitorReward(town, VillagerUUID.random())
                 ),
                 new MCInstantReward(town, new AddEmptyRoomBatchReward(town))
         );
@@ -142,9 +141,9 @@ final class OnboardingBeatBatches {
     }
 
     /**
-     * Tags every quest of a Java-built beat with its onboarding.json
-     * batch, so a beat posted by Java counts as posted and done for the
-     * file's {@code opens_after} and {@code quests_done}.
+     * Tags every quest of the batch with its onboarding.json batch tag, so
+     * the beat counts as posted and done for the file's
+     * {@code opens_after} and {@code quests_done}, whoever built it.
      */
     static void tag(MCQuestBatch batch, String batchId) {
         String batchTag = OnboardingPaths.batchTag(batchId);

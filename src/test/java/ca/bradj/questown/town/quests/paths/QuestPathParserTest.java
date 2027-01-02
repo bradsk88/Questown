@@ -154,7 +154,7 @@ class QuestPathParserTest {
 
     @ParameterizedTest(name = "{0}")
     @CsvSource(delimiter = '|', value = {
-            "absent, so curated batches stay onboarding quests | | true",
+            "absent, so curated batches stay onboarding quests | '' | true",
             "off, as for the campfire | \"onboarding_flag\": false, | false",
             "on, as written | \"onboarding_flag\": true, | true"
     })
@@ -163,18 +163,27 @@ class QuestPathParserTest {
             String batchKeys,
             boolean expected
     ) {
-        String keys = batchKeys == null ? "" : batchKeys;
-
         Assertions.assertEquals(
-                expected, firstBatch(keys).onboardingFlag(), reason
+                expected, firstBatch(batchKeys).onboardingFlag(), reason
         );
     }
 
-    @Test
-    void parse_readsCampNightsUntil_asTheBatchThatEndsThem() {
-        QuestPath.Batch batch = firstBatch("\"camp_nights_until\": \"b\",");
-
-        Assertions.assertEquals(Optional.of("b"), batch.campNightsUntil());
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(delimiter = '|', value = {
+            "named, as the batch that ends them"
+                    + " | \"camp_nights_until\": \"b\", | b",
+            "absent, so the batch starts no camp nights | '' |"
+    })
+    void parse_readsCampNightsUntil(
+            String reason,
+            String batchKeys,
+            String expected
+    ) {
+        Assertions.assertEquals(
+                Optional.ofNullable(expected),
+                firstBatch(batchKeys).campNightsUntil(),
+                reason
+        );
     }
 
     static Stream<Arguments> questFlags() {

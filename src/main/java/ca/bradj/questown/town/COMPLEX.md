@@ -191,7 +191,7 @@ flowchart LR
     ById["OnboardingPaths.path()<br/>(one file, every beat)"]
     Gate["TownQuests.tryPhase2_7_miner<br/>(Java gate)"]
     Post["postMinerBeatIfLoaded"]
-    Build["TownQuests.onboardingBatch<br/>(PathBatches.build)"]
+    Build["TownQuests.pathQuestBatch<br/>(PathBatches.build)"]
     Path["addPathBatch"]
     Start --> L1
     Start --> L2
@@ -204,14 +204,12 @@ flowchart LR
 ```
 
 - **One file holds every beat; Java still posts all but the miner's.**
-  `onboarding.json` lists every beat in chain order, each with its
-  `opens_after`, `when`, `reward` and `on_post`. The Java builders
+  `onboarding.json` lists every beat in chain order, each a batch in the
+  path format (`QuestPath.Batch`). The Java builders
   (`OnboardingBeatBatches` and `TownQuests`) post campfire through cook
   follow-up, and `OnboardingFileGoldenTest` holds each file batch equal to
-  its Java beat:
-  quests in order (type, id, count, from, flavor text, onboarding flag),
-  reward, and posting effects, less the Java rewards that post the next
-  Java beat. The miner beat's gate stays in Java (`tryPhase2_7_miner`) and
+  its Java beat (its quests, reward and posting effects), less the Java
+  rewards that post the next Java beat. The miner beat's gate stays in Java (`tryPhase2_7_miner`) and
   its quests come from the file's `miner` batch. A posted beat is found
   (`minerBeatPosted`, `atTheFork`, via `OnboardingMinerBeat`) by the job
   that batch's one `job_change` names. With the file missing or rejected,
@@ -222,16 +220,16 @@ flowchart LR
   get the beat's own reward, not `PHASE_PATH_END`. No curated path owns
   that tag, so `VillageGrowthExecutor`'s fork and loot checks, which read
   only curated tags (`QuestPaths.isCurated`), ignore onboarding.
-- **Both kinds build through `TownQuests.onboardingBatch`**, which calls
-  `PathBatches.build` and then flags the quests as onboarding and adds an
-  arrival batch's room quests. So the school quest (#535) still comes
+- **Both kinds build through `TownQuests.pathQuestBatch`**, which calls
+  `PathBatches.build`, flags the quests as onboarding unless the batch's
+  `onboarding_flag` is off, and adds an arrival batch's room quests. So the school quest (#535) still comes
   ahead of the miner job change, flavor text comes from `flavor_text`, and
   `room_for_job` asks for the job's own room through `getRoomForJob`, as
   the Java beat did.
 - **A file that did not load stops onboarding at the miner beat.** The
-  loader logs it once at load (missing, rejected, another id, or a second
-  file with the same id); the miner gate then returns `SKIPPED` and posts
-  nothing.
+  loader logs it once at load (missing, rejected or another id); the miner
+  gate then returns `SKIPPED` and posts nothing. A second file with the
+  same id is dropped and logged; the first stays loaded.
 - **Old saves are not converted.** Only beats posted by this build carry
   the tags; a town saved before them keeps its untagged batches.
 - Like path files, these load once at server start; `/reload` does not

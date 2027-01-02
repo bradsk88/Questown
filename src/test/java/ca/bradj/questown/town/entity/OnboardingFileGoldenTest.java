@@ -20,14 +20,11 @@ import static ca.bradj.questown.town.entity.OnboardingBeatPostings.afterTheBasic
 import static ca.bradj.questown.town.entity.OnboardingBeatPostings.completeAll;
 import static ca.bradj.questown.town.entity.OnboardingBeatPostings.dayOne;
 import static ca.bradj.questown.town.entity.OnboardingBeatPostings.onboarding;
-import static ca.bradj.questown.town.entity.OnboardingBeatPostings.view;
+import static ca.bradj.questown.town.entity.OnboardingBeatPostings.viewBuilder;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * Each onboarding.json batch matches the batch the Java builder posts for
- * that beat: the same quests in the same order, the same reward, and the
- * same effects as it posts.
- */
+/** A golden comparison of onboarding.json against the Java beat builders. */
 class OnboardingFileGoldenTest {
 
     @BeforeAll
@@ -63,11 +60,11 @@ class OnboardingFileGoldenTest {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("beats")
-    void theFilesBatch_givesWhatTheJavaBeatGives(
+    void theFilesBatch_rewardsWhatTheJavaBeatRewards(
             String beat,
             JavaAndFileBeat b
     ) {
-        assertEquals(b.java().gives(), b.file().gives(), beat);
+        assertEquals(b.java().rewards(), b.file().rewards(), beat);
     }
 
     @ParameterizedTest(name = "{0}")
@@ -86,14 +83,14 @@ class OnboardingFileGoldenTest {
     @Test
     void aJavaPostedCookBatch_isTagged_soTheFollowUpsQuestsDoneSeesIt() {
         TownQuests town = TutorialPhaseFixtures.questsAtPhase2_5();
-        TestTutorialTownView view = view(2, 0).build();
+        TestTutorialTownView view = viewBuilder(2, 0).build();
         town.addTutorialBatches(view);
         completeAll(town, JobID.toRL(TownQuests.ONBOARDING_COOK_JOB));
         QuestPath.QuestRef cookJobChange = onboarding()
                 .batch(OnboardingPaths.COOK_FOLLOW_UP_BATCH).orElseThrow()
                 .when().questsDone().get(0);
 
-        assertEquals(true, PathBatches.isDone(
+        assertTrue(PathBatches.isDone(
                 view, town.questBatches.getAll(), cookJobChange
         ));
     }

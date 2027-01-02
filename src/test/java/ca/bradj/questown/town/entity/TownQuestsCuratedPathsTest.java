@@ -313,9 +313,11 @@ class TownQuestsCuratedPathsTest {
 
         quests.postPathBatchesIfDue(view());
 
-        assertTrue(quests.questBatches.getAll().stream()
+        List<MCQuest> posted = quests.questBatches.getAll().stream()
                 .filter(q -> q.pathBatch().isPresent())
-                .noneMatch(MCQuest::isOnboarding));
+                .toList();
+        assertFalse(posted.isEmpty(), "the unflagged batch posted");
+        assertTrue(posted.stream().noneMatch(MCQuest::isOnboarding));
     }
 
     @Test

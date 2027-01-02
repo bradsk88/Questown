@@ -18,14 +18,14 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * What posting a beat did: its batch, what it gives, and its effects. The
- * Java rewards that post the next Java-built beat are left out of what it
- * gives: the file opens each beat with {@code opens_after} and
+ * What posting a beat did: its batch, its rewards, and its effects. The
+ * Java rewards that post the next Java-built beat are left out of its
+ * rewards: the file opens each beat with {@code opens_after} and
  * {@code when} instead.
  */
 record BeatPosting(
         List<AskedQuest> quests,
-        List<String> gives,
+        List<String> rewards,
         List<TutorialTrigger.Triggers> triggers,
         Set<String> messages,
         int blocksOfProgress
@@ -49,21 +49,21 @@ record BeatPosting(
     ) {
         return new BeatPosting(
                 batch.getAll().stream().map(AskedQuest::of).toList(),
-                giftsOf(reward),
+                rewardsOf(reward),
                 effects.getTriggersFired(),
                 Set.copyOf(effects.getMessagesSent()),
                 effects.getBopGranted()
         );
     }
 
-    private static List<String> giftsOf(MCReward reward) {
+    private static List<String> rewardsOf(MCReward reward) {
         List<String> parts = new ArrayList<>();
-        collectGifts(reward, "now", parts);
+        collectRewards(reward, "now", parts);
         parts.sort(String::compareTo);
         return parts;
     }
 
-    private static void collectGifts(
+    private static void collectRewards(
             MCReward reward,
             String timing,
             List<String> parts
@@ -71,13 +71,13 @@ record BeatPosting(
         String when = timingOf(reward).orElse(timing);
         if (reward instanceof MCRewardContainer container) {
             container.getContainedRewards()
-                    .forEach(r -> collectGifts(r, when, parts));
+                    .forEach(r -> collectRewards(r, when, parts));
             return;
         }
         if (POSTS_THE_NEXT_JAVA_BEAT.contains(reward.getClass())) {
             return;
         }
-        parts.add(when + ":" + giftName(reward));
+        parts.add(when + ":" + rewardName(reward));
     }
 
     private static Optional<String> timingOf(MCReward reward) {
@@ -90,8 +90,8 @@ record BeatPosting(
         return Optional.empty();
     }
 
-    /** A Block of Progress grant by its amount; other gifts by kind. */
-    private static String giftName(MCReward reward) {
+    /** A Block of Progress grant by its amount; other rewards by kind. */
+    private static String rewardName(MCReward reward) {
         if (reward instanceof GrantBlockOfProgressReward) {
             return reward.toNiceString();
         }

@@ -34,7 +34,10 @@ final class OnboardingBeatPostings {
         return OnboardingFilesOnDisk.onboarding().orElseThrow();
     }
 
-    static TestTutorialTownView.Builder view(int villagers, int bedsShort) {
+    static TestTutorialTownView.Builder viewBuilder(
+            int villagers,
+            int bedsShort
+    ) {
         return TestTutorialTownView.builder()
                 .villagerCount(villagers)
                 .bedroomQuestsNeeded(bedsShort)
@@ -52,8 +55,15 @@ final class OnboardingBeatPostings {
 
     static Map<String, JavaAndFileBeat> dayOne() {
         TownQuests town = OnboardingFilesOnDisk.townQuests();
-        TestTutorialTownView view = view(0, 0).realRewards().build();
+        TestTutorialTownView view = viewBuilder(0, 0).realRewards().build();
         Map<String, JavaAndFileBeat> beats = new LinkedHashMap<>();
+        javaDayOneBeats().forEach((id, posting) -> beats.put(
+                id, new JavaAndFileBeat(posting, fromFile(town, view, id))
+        ));
+        return beats;
+    }
+
+    private static Map<String, BeatPosting> javaDayOneBeats() {
         Map<String, BeatPosting> java = new LinkedHashMap<>();
         java.put(OnboardingPaths.CAMPFIRE_BATCH,
                 javaDayOne(OnboardingBeatBatches.campfire(null)));
@@ -65,16 +75,13 @@ final class OnboardingBeatPostings {
         ));
         java.put(OnboardingPaths.BASICS_BATCH, javaDayOne(
                 OnboardingBeatBatches.basics(
-                        null, view(0, 0).realRewards().build()
+                        null, viewBuilder(0, 0).realRewards().build()
                 ),
                 OnboardingBeatBatches.NEW_QUESTS_NOTICE
         ));
         java.put(OnboardingPaths.FIRST_WORK_REQUEST_BATCH,
                 javaDayOne(OnboardingBeatBatches.firstWorkRequest(null)));
-        java.forEach((id, posting) -> beats.put(
-                id, new JavaAndFileBeat(posting, fromFile(town, view, id))
-        ));
-        return beats;
+        return java;
     }
 
     /**
@@ -85,28 +92,29 @@ final class OnboardingBeatPostings {
         TownQuests town = TutorialPhaseFixtures.questsWithDayOneBatches();
         TutorialPhaseFixtures.completeBasics(town);
         Map<String, JavaAndFileBeat> beats = new LinkedHashMap<>();
-        beats.put(OnboardingPaths.HUNTER_GATHERER_BATCH, javaPosting(
-                town, view(1, bedsShort),
+        beats.put(OnboardingPaths.HUNTER_GATHERER_BATCH, javaAndFileBeat(
+                town, viewBuilder(1, bedsShort),
                 OnboardingPaths.HUNTER_GATHERER_BATCH,
                 town::addTutorialBatches
         ));
         completeHunterGatherer(town);
-        beats.put(OnboardingPaths.BEDROOM_BATCH, javaPosting(
-                town, view(1, bedsShort), OnboardingPaths.BEDROOM_BATCH,
+        beats.put(OnboardingPaths.BEDROOM_BATCH, javaAndFileBeat(
+                town, viewBuilder(1, bedsShort), OnboardingPaths.BEDROOM_BATCH,
                 town::addTutorialBatches
         ));
         completeAll(town, SpecialQuests.BEDROOM);
-        beats.put(OnboardingPaths.COOK_BATCH, javaPosting(
-                town, view(2, bedsShort), OnboardingPaths.COOK_BATCH,
+        beats.put(OnboardingPaths.COOK_BATCH, javaAndFileBeat(
+                town, viewBuilder(2, bedsShort), OnboardingPaths.COOK_BATCH,
                 town::addTutorialBatches
         ));
         completeAll(town, JobID.toRL(TownQuests.ONBOARDING_COOK_JOB));
-        beats.put(OnboardingPaths.COOK_FOLLOW_UP_BATCH, javaPosting(
-                town, view(2, bedsShort), OnboardingPaths.COOK_FOLLOW_UP_BATCH,
+        beats.put(OnboardingPaths.COOK_FOLLOW_UP_BATCH, javaAndFileBeat(
+                town, viewBuilder(2, bedsShort),
+                OnboardingPaths.COOK_FOLLOW_UP_BATCH,
                 town::postCookFollowUpIfDue
         ));
-        beats.put(OnboardingPaths.MINER_BATCH, javaPosting(
-                town, view(3, bedsShort), OnboardingPaths.MINER_BATCH,
+        beats.put(OnboardingPaths.MINER_BATCH, javaAndFileBeat(
+                town, viewBuilder(3, bedsShort), OnboardingPaths.MINER_BATCH,
                 town::addTutorialBatches
         ));
         return beats;
@@ -132,12 +140,12 @@ final class OnboardingBeatPostings {
             String batchId
     ) {
         QuestPath.Batch batch = onboarding().batch(batchId).orElseThrow();
-        MCQuestBatch built = quests.onboardingBatch(
+        MCQuestBatch built = quests.pathQuestBatch(
                 view, batch, PathBatches.reward(view, onboarding(), batch)
         );
         String tag = onboarding().batchTag(batch);
         built.getAll().forEach(q -> q.setPathBatch(tag));
-        TestTutorialTownView effects = view(0, 0).build();
+        TestTutorialTownView effects = viewBuilder(0, 0).build();
         PathBatches.runOnPost(effects, batch.onPost());
         if (batch.onPost().noticeDue()) {
             effects.broadcastMessage(OnboardingBeatBatches.NEW_QUESTS_NOTICE);
@@ -151,7 +159,7 @@ final class OnboardingBeatPostings {
      * its reward and these towns have no flag behind them.
      */
     private static MCReward gameRewardAsked(TestTutorialTownView asked) {
-        TestTutorialTownView game = view(0, 0).realRewards().build();
+        TestTutorialTownView game = viewBuilder(0, 0).realRewards().build();
         if (!asked.getRewardPhaseNames().isEmpty()) {
             return game.makeReward(asked.getRewardPhaseNames().get(0));
         }
@@ -163,14 +171,14 @@ final class OnboardingBeatPostings {
             MCQuestBatch batch,
             String... said
     ) {
-        TestTutorialTownView effects = view(0, 0).build();
+        TestTutorialTownView effects = viewBuilder(0, 0).build();
         for (String message : said) {
             effects.broadcastMessage(message);
         }
         return BeatPosting.of(batch, effects);
     }
 
-    private static JavaAndFileBeat javaPosting(
+    private static JavaAndFileBeat javaAndFileBeat(
             TownQuests town,
             TestTutorialTownView.Builder facts,
             String batchId,
