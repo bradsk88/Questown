@@ -164,6 +164,10 @@ hold. A waiting batch keeps the path unfinished. The default is no wait.
 - `beds_short_at_least` counts missing beds after allowing for bedroom
   quests already open.
 
+When the batch posts, `PathBatches` includes only quests whose own
+`when` holds then. A skipped quest never joins that batch and reveals
+no skill. At least one quest must be unconditional.
+
 ## Who hears the flag
 
 ```mermaid

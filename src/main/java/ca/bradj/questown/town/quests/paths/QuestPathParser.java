@@ -87,7 +87,8 @@ public final class QuestPathParser {
             String where,
             JsonObject json
     ) {
-        QuestPath.Step step = questAskedFor(where, json);
+        QuestPath.Step step = questAskedFor(where, json)
+                .withWhen(PathConditionsParser.whenOf(where, json));
         if (!json.has("flavor_text")) {
             return step;
         }

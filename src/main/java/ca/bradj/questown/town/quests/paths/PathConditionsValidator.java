@@ -2,6 +2,7 @@ package ca.bradj.questown.town.quests.paths;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /** The rules a path file's {@code when} conditions must pass. */
 final class PathConditionsValidator {
@@ -13,8 +14,35 @@ final class PathConditionsValidator {
             QuestPath path,
             QuestPath.Batch batch
     ) {
-        String where = path.batchTag(batch);
-        PathConditions when = batch.when();
+        List<String> errors = new ArrayList<>(
+                conditionErrors(path, batch, batch.when())
+        );
+        for (QuestPath.Step s : batch.quests()) {
+            errors.addAll(conditionErrors(path, batch, s.when()));
+        }
+        couldPostEmptyError(path, batch).ifPresent(errors::add);
+        return errors;
+    }
+
+    private static Optional<String> couldPostEmptyError(
+            QuestPath path,
+            QuestPath.Batch batch
+    ) {
+        boolean everyQuestConditional = batch.quests().stream()
+                .noneMatch(s -> PathConditions.ALWAYS.equals(s.when()));
+        if (batch.quests().isEmpty() || !everyQuestConditional) {
+            return Optional.empty();
+        }
+        return Optional.of(path.batchTag(batch) + ": every quest has a"
+                + " \"when\", so the batch could post with no quests");
+    }
+
+    private static List<String> conditionErrors(
+            QuestPath path,
+            QuestPath.Batch own,
+            PathConditions when
+    ) {
+        String where = path.batchTag(own);
         List<String> errors = new ArrayList<>();
         if (when.villagersAtLeast() < 0) {
             errors.add(where + ": villagers_at_least is below 0");

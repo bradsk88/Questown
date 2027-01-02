@@ -9,7 +9,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.Optional;
 
-/** Reading a path file's {@code when}, on a batch. */
+/** Reading a path file's {@code when}, on a batch or on a quest. */
 class PathConditionsParserTest {
 
     private static QuestPath parse(String json) {
@@ -40,6 +40,25 @@ class PathConditionsParserTest {
                         1
                 ),
                 p.batches().get(1).when()
+        );
+    }
+
+    @Test
+    void parse_readsAQuestsWhen_apartFromItsBatchs() {
+        QuestPath p = parse("""
+                {"id": "x", "batches": [{"id": "a", "quests": [
+                  {"room": "questown:farm"},
+                  {"room": "questown:bedroom",
+                   "when": {"beds_short_at_least": 1}}]}]}""");
+        QuestPath.Batch a = p.batches().get(0);
+
+        Assertions.assertEquals(PathConditions.ALWAYS, a.when());
+        Assertions.assertEquals(
+                PathConditions.ALWAYS, a.quests().get(0).when()
+        );
+        Assertions.assertEquals(
+                PathConditionsTest.bedsShortAtLeast(1),
+                a.quests().get(1).when()
         );
     }
 

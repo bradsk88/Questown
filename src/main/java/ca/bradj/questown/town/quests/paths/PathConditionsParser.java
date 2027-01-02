@@ -4,7 +4,7 @@ import com.google.gson.JsonObject;
 
 import java.util.Set;
 
-/** Reads a batch's {@code when}. */
+/** Reads a batch's or a quest's {@code when}. */
 final class PathConditionsParser {
 
     private static final Set<String> KEYS = Set.of(
