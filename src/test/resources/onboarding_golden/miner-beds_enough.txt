@@ -1,0 +1,9 @@
+quest AskedQuest[type=ROOM, wanted=questown:school, count=1, from=Optional.empty, flavorText=New professions are learned at a school. Build a room with a lectern and a seating marker., onboarding=true, pathBatch=Optional[questown:onboarding/miner]]
+quest AskedQuest[type=JOB_CHANGE, wanted=questown:miner_qt_coal, count=1, from=Optional.empty, flavorText=Your town needs a miner. Make a villager a miner at the school., onboarding=true, pathBatch=Optional[questown:onboarding/miner]]
+quest AskedQuest[type=ITEM, wanted=minecraft:wooden_pickaxe, count=4, from=Optional.empty, flavorText=Craft 4 wooden pickaxes and place them in your store room chest., onboarding=true, pathBatch=Optional[questown:onboarding/miner]]
+quest AskedQuest[type=LOOT, wanted=minecraft:coal, count=3, from=Optional.empty, flavorText=Your miner will bring back coal from its trips., onboarding=true, pathBatch=Optional[questown:onboarding/miner]]
+quest AskedQuest[type=ROOM, wanted=minecraft:block_room/block.questown.mineshaft, count=1, from=Optional.empty, flavorText=Craft one and place it somewhere nearby, onboarding=true, pathBatch=Optional[questown:onboarding/miner]]
+rewards [next_morning:SpawnVisitorReward]
+triggers []
+messages [New quests are available! Right-click the town flag to see them.]
+blocks_of_progress 0

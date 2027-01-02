@@ -1,0 +1,7 @@
+quest AskedQuest[type=JOB_CHANGE, wanted=questown:cook_qt_extract, count=1, from=Optional.empty, flavorText=Your town needs a cook. Teach a villager the cook job., onboarding=true, pathBatch=Optional[questown:onboarding/cook]]
+quest AskedQuest[type=ROOM, wanted=questown:kitchen_small, count=1, from=Optional.empty, flavorText=The cook needs a kitchen. Place a furnace in a room and register the door., onboarding=true, pathBatch=Optional[questown:onboarding/cook]]
+quest AskedQuest[type=ROOM, wanted=questown:store_room_medium, count=1, from=Optional[questown:store_room], flavorText=Put a second chest in your storeroom., onboarding=true, pathBatch=Optional[questown:onboarding/cook]]
+rewards [now:GrantBlockOfProgress[1]]
+triggers [FirstRoomUpgrade, Chapter2]
+messages [New quests are available! Right-click the town flag to see them., path_started:questown.path.feeding_the_village:minecraft:cooked_mutton]
+blocks_of_progress 0
