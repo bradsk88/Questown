@@ -1,0 +1,174 @@
+{
+  "id": "questown:onboarding",
+  "batches": [
+    {
+      "id": "campfire",
+      "onboarding_flag": false,
+      "camp_nights_until": "gate",
+      "on_post": {"new_quests_notice": false},
+      "quests": [
+        {"room": "questown:special_quest.campfire"}
+      ],
+      "reward": {"camp_ready_toast": true}
+    },
+    {
+      "id": "gate",
+      "on_post": {"new_quests_notice": false},
+      "quests": [
+        {
+          "room": "questown:special_quest.town_gate",
+          "flavor_text": "Craft a welcome mat and place it at your town's gate."
+        }
+      ],
+      "reward": {"visitor": "next_morning"}
+    },
+    {
+      "id": "empty_room",
+      "opens_after": ["gate"],
+      "on_post": {
+        "message": "New quest is available: build a small room and register its door."
+      },
+      "quests": [
+        {
+          "room": "questown:empty_room",
+          "flavor_text": "Build a room: four walls and a door. Use your town wand to register the door."
+        }
+      ]
+    },
+    {
+      "id": "basics",
+      "opens_after": ["empty_room"],
+      "quests": [
+        {"room": "questown:job_board"},
+        {
+          "room": "questown:store_room",
+          "flavor_text": "Place a chest in a room with a wand-registered door."
+        }
+      ]
+    },
+    {
+      "id": "first_work_request",
+      "opens_after": ["basics"],
+      "onboarding_flag": false,
+      "when": {"villagers_at_least": 1},
+      "on_post": {"new_quests_notice": false},
+      "quests": [
+        {"work_request": "first", "ends_board_bubble": true}
+      ],
+      "reward": {"grant_bop": 1}
+    },
+    {
+      "id": "hunter_gatherer",
+      "opens_after": ["basics"],
+      "when": {"villagers_at_least": 1},
+      "on_post": {"grant_bop": 3},
+      "quests": [
+        {
+          "loot": "questown:villager_simple_furnace_food_raw",
+          "count": 1,
+          "holds_arrivals": true,
+          "flavor_text": "Your villagers need food. A villager must bring back raw food."
+        },
+        {
+          "item": "minecraft:stone_sword",
+          "count": 4,
+          "flavor_text": "Craft 4 stone swords and place them in your store room chest."
+        },
+        {
+          "job_change": "hunter/sword",
+          "flavor_text": "Right-click a villager and use Blocks of Progress"
+        },
+        {
+          "room": "questown:bedroom",
+          "when": {"beds_short_at_least": 1}
+        }
+      ],
+      "reward": {"visitor": "next_morning"}
+    },
+    {
+      "id": "bedroom",
+      "opens_after": ["hunter_gatherer"],
+      "quests": [
+        {"room": "questown:bedroom"}
+      ]
+    },
+    {
+      "id": "cook",
+      "opens_after": ["bedroom"],
+      "when": {"villagers_at_least": 2},
+      "on_post": {
+        "triggers": ["first_room_upgrade", "chapter_2"],
+        "path_toast": {
+          "name": "questown.path.feeding_the_village",
+          "icon": "minecraft:cooked_mutton"
+        }
+      },
+      "quests": [
+        {
+          "job_change": "cook/extract",
+          "flavor_text": "Your town needs a cook. Teach a villager the cook job."
+        },
+        {
+          "room": "questown:kitchen_small",
+          "flavor_text": "The cook needs a kitchen. Place a furnace in a room and register the door."
+        },
+        {
+          "upgrade": "questown:store_room_medium",
+          "from": "questown:store_room",
+          "flavor_text": "Put a second chest in your storeroom."
+        }
+      ],
+      "reward": {"grant_bop": 1}
+    },
+    {
+      "id": "cook_follow_up",
+      "opens_after": ["bedroom"],
+      "when": {
+        "quests_done": [{"batch": "cook", "job_change": "cook/extract"}],
+        "villager_on_root": "cook"
+      },
+      "quests": [
+        {
+          "loot": "questown:villager_cooked_food",
+          "count": 5,
+          "flavor_text": "Have your cook make five meals from raw food."
+        },
+        {"skill": "cook"},
+        {
+          "item": "minecraft:coal",
+          "count": 5,
+          "flavor_text": "The cook's furnace needs fuel. Place 5 coal in your store room chest."
+        },
+        {"upgrade": "questown:big_bedroom", "from": "questown:bedroom"}
+      ],
+      "reward": {"visitor": "next_morning"}
+    },
+    {
+      "id": "miner",
+      "opens_after": ["cook_follow_up"],
+      "when": {"villagers_at_least": 3},
+      "arrival": true,
+      "quests": [
+        {
+          "job_change": "miner/coal",
+          "flavor_text": "Your town needs a miner. Make a villager a miner at the school."
+        },
+        {
+          "item": "minecraft:wooden_pickaxe",
+          "count": 4,
+          "flavor_text": "Craft 4 wooden pickaxes and place them in your store room chest."
+        },
+        {
+          "loot": "minecraft:coal",
+          "count": 3,
+          "flavor_text": "Your miner will bring back coal from its trips."
+        },
+        {
+          "room_for_job": "miner/coal",
+          "flavor_text": "Craft one and place it somewhere nearby"
+        }
+      ],
+      "reward": {"visitor": "next_morning"}
+    }
+  ]
+}
