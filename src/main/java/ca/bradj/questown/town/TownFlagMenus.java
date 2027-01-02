@@ -95,6 +95,15 @@ public class TownFlagMenus {
         @SuppressWarnings("rawtypes") Collection entities = flag.getVillagerHandle().entities();
 
         @SuppressWarnings("unchecked") ImmutableMap<String, Runnable> showers = ImmutableMap.of(
+                OpenFlagMenuMessage.GIFT,
+                () -> openMenu(
+                        sender, (windowId, inv, p) -> new FlagGiftMenu(
+                                windowId, realFlagInfo
+                        ), uiQuests, realFlagInfo, entities,
+                        flagEntity.depositedBopRootJobs(),
+                        flagEntity::hasVillagerArrivingInMorning,
+                        summary, listBehaviour
+                ),
                 OpenFlagMenuMessage.QUESTS,
                 () -> {
                     triggerAdvancementForAnyFarms(

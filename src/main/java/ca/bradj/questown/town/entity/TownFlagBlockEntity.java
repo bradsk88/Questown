@@ -2407,60 +2407,9 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
         this.firstHunterLootGuaranteeFired = v;
     }
 
-    public static final int BONUS_FOOD_COUNT = 20;
-
-    /** Puts the free food in the first container with room. Returns the carrots placed; 0 with no container. */
-    public int depositBonusCarrots() {
-        ServerLevel sl = getServerLevel();
-        for (ContainerTarget<MCContainer, MCTownItem> target : TownContainers.getAllContainers(this, sl)) {
-            if (sl.getBlockEntity(target.getBlockPos()) instanceof Container c) {
-                ItemStack stack = new ItemStack(Items.CARROT, BONUS_FOOD_COUNT);
-                for (int i = 0; i < c.getContainerSize() && !stack.isEmpty(); i++) {
-                    if (c.getItem(i).isEmpty()) {
-                        c.setItem(i, stack.copy());
-                        stack.setCount(0);
-                    }
-                }
-                c.setChanged();
-                return BONUS_FOOD_COUNT;
-            }
-        }
-        return 0;
-    }
-
-    /** The economics tab's free food: into a container if there is one, else to the player. Counted as given only once placed. */
-    public boolean claimBonusFood(@Nullable ServerPlayer sp) {
-        if (freeGiftClaimed) {
-            if (sp != null) {
-                Compat.sendMessage(sp, Component.translatable("message.questown.bonus_food_only_once"));
-            }
-            return false;
-        }
-        int deposited = depositBonusCarrots();
-        if (deposited > 0) {
-            freeGiftClaimed = true;
-            if (sp != null) {
-                Compat.sendMessage(sp, Component.translatable("message.questown.bonus_food.claimed_container"));
-            }
-            QT.FLAG_LOGGER.info("Bonus food claimed: {} carrots deposited into a registered container at flag {}",
-                    deposited, getBlockPos());
-            return true;
-        }
-        if (sp != null) {
-            sp.getInventory().add(new ItemStack(Items.CARROT, BONUS_FOOD_COUNT));
-            freeGiftClaimed = true;
-            Compat.sendMessage(sp, Component.translatable("message.questown.bonus_food.claimed_inventory"));
-            QT.FLAG_LOGGER.info("Bonus food claimed: {} carrots given to the player (no registered container yet) at flag {}",
-                    BONUS_FOOD_COUNT, getBlockPos());
-            return true;
-        }
-        QT.FLAG_LOGGER.warn("No registered container to deposit bonus food at flag {}", getBlockPos());
-        return false;
-    }
-
     /** Rolls the gift's stacks for the gift tab: none while it is hidden. */
     public ImmutableList<ItemStack> rollGiftTabContents() {
-        if (!getInfo().bonusFoodAvailable()) {
+        if (!getInfo().showGiftTab()) {
             return ImmutableList.of();
         }
         return FreeGift.roll(getServerLevel());
@@ -2484,7 +2433,7 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
         if (freeGiftClaimed) {
             return FreeGift.Availability.CLAIMED;
         }
-        if (getInfo().bonusFoodAvailable()) {
+        if (getInfo().showGiftTab()) {
             return FreeGift.Availability.OFFERED;
         }
         return FreeGift.Availability.NOT_OFFERED;
