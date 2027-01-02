@@ -92,6 +92,17 @@ class QuestPathTest {
     }
 
     @Test
+    void validator_flagsBlankFlavorText_soAQuestCardIsNeverEmpty() {
+        QuestPath p = parse("""
+                {"id": "x", "batches": [{"id": "a", "quests": [
+                  {"loot": "minecraft:coal", "count": 3,
+                   "flavor_text": "  "}]}]}""");
+
+        Assertions.assertTrue(QuestPathValidator.errors(p).stream()
+                .anyMatch(e -> e.contains("blank flavor_text")));
+    }
+
+    @Test
     void validator_flagsALevelQuestNamingAJobInsteadOfARoot() {
         QuestPath p = parse("""
                 {"id": "x", "batches": [{"id": "a", "quests": [{"level": "crafter/stick", "at": 3}]}]}""");

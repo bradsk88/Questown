@@ -7,9 +7,13 @@ import ca.bradj.questown.town.quests.MCQuest;
 import ca.bradj.questown.town.quests.MCQuestBatch;
 import ca.bradj.questown.town.quests.MCQuestBatches;
 import ca.bradj.questown.town.quests.QuestBatch;
+import ca.bradj.questown.town.quests.paths.QuestPath;
 import ca.bradj.questown.town.special.SpecialQuests;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Items;
+
+import java.util.Optional;
+import java.util.function.Function;
 
 /** Towns whose onboarding has reached a given tutorial phase. */
 final class TutorialPhaseFixtures {
@@ -32,14 +36,21 @@ final class TutorialPhaseFixtures {
     }
 
     static TownQuests newTownQuests() {
-        TownQuests quests = new TownQuests();
+        return listenedTo(OnboardingFilesOnDisk.townQuests());
+    }
+
+    private static TownQuests listenedTo(TownQuests quests) {
         quests.questBatches.addChangeListener(NO_OP_LISTENER);
         return quests;
     }
 
     /** The campfire and town gate batches are done. */
     static TownQuests questsWithDayOneBatches() {
-        TownQuests quests = newTownQuests();
+        return questsWithDayOneBatches(OnboardingFilesOnDisk.townQuests());
+    }
+
+    private static TownQuests questsWithDayOneBatches(TownQuests blankTown) {
+        TownQuests quests = listenedTo(blankTown);
         MCQuestBatch camp = new MCQuestBatch(null, null, new NoOpReward());
         camp.addNewQuest(null, SpecialQuests.CAMPFIRE);
         camp.markRecipeAsComplete(null, SpecialQuests.CAMPFIRE);
@@ -62,7 +73,15 @@ final class TutorialPhaseFixtures {
 
     /** The hunter-gatherer batch and the newcomer's bedroom are done. */
     static TownQuests questsAtPhase2_5() {
-        TownQuests quests = questsWithDayOneBatches();
+        return questsAtPhase2_5(OnboardingFilesOnDisk::get);
+    }
+
+    static TownQuests questsAtPhase2_5(
+            Function<String, Optional<QuestPath>> onboardingFiles
+    ) {
+        TownQuests quests = questsWithDayOneBatches(
+                new TownQuests(onboardingFiles)
+        );
         completeBasics(quests);
 
         TestTutorialTownView view = TestTutorialTownView.builder()

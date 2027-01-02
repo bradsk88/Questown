@@ -20,6 +20,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -575,6 +576,28 @@ class TutorialPhaseGateTest {
     }
 
     // ===== Phase 2.5 → Phase 4 (Phase 3 is skipped when tutorial quests have null owners) =====
+
+    @Test
+    void withNoMinerFileLoaded_theMinerPhaseWaits_andPostsNothing() {
+        TownQuests quests = questsAtPhase2_5(id -> Optional.empty());
+        TestTutorialTownView view = TestTutorialTownView.builder()
+                .villagerCount(3)
+                .build();
+        quests.addTutorialBatches(view);
+        quests.questBatches.markRecipeAsComplete(
+                null, JobID.toRL(TownQuests.ONBOARDING_COOK_JOB)
+        );
+        quests.questBatches.markRecipeAsComplete(
+                null, TagsInit.Items.VILLAGER_COOKED_FOOD.location()
+        );
+        int before = quests.questBatches.getAll().size();
+
+        assertEquals(
+                TownQuests.Tutorial.SKIPPED,
+                quests.addTutorialBatches(view)
+        );
+        assertEquals(before, quests.questBatches.getAll().size());
+    }
 
     @Test
     void whenMinerBeatDone_itIsNotPostedAgain() {

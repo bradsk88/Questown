@@ -1,0 +1,170 @@
+package ca.bradj.questown.town.entity;
+
+import ca.bradj.questown.jobs.JobID;
+import ca.bradj.questown.town.SchoolQuests;
+import ca.bradj.questown.town.quests.MCQuest;
+import ca.bradj.questown.town.quests.MCQuestBatch;
+import ca.bradj.questown.town.quests.Quest;
+import ca.bradj.questown.town.quests.paths.QuestPath;
+import ca.bradj.questown.town.quests.paths.QuestPathParser;
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+import net.minecraft.SharedConstants;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.Bootstrap;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Stream;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class PathBatchesTest {
+
+    @BeforeAll
+    static void bootstrap() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+    }
+
+    private static QuestPath.Batch batch(String quests) {
+        return QuestPathParser.parse(new Gson().fromJson("""
+                {"id": "x", "batches": [{"id": "a", "quests": [%s]}]}"""
+                .formatted(quests), JsonObject.class)).batches().get(0);
+    }
+
+    private static MCQuest questOfType(
+            MCQuestBatch batch,
+            Quest.QuestType type
+    ) {
+        return batch.getAll().stream()
+                .filter(q -> q.getType() == type)
+                .filter(q -> !SchoolQuests.isSchoolQuest(q))
+                .findFirst()
+                .orElseThrow();
+    }
+
+    static Stream<Arguments> batchesByJobChanges() {
+        return Stream.of(
+                Arguments.of(
+                        "one job change names the job",
+                        "{\"job_change\": \"miner/coal\"},"
+                                + " {\"room\": \"questown:farm\"}",
+                        Optional.of(new JobID("miner", "coal"))
+                ),
+                Arguments.of(
+                        "no job change names none",
+                        "{\"room\": \"questown:farm\"}",
+                        Optional.empty()
+                ),
+                Arguments.of(
+                        "two job changes leave it ambiguous",
+                        "{\"job_change\": \"miner/coal\"},"
+                                + " {\"job_change\": \"crafter/stick\"}",
+                        Optional.empty()
+                )
+        );
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("batchesByJobChanges")
+    void onlyJobChangedTo_namesAJobOnlyWhenOneJobChangeLeavesNoDoubt(
+            String reason,
+            String quests,
+            Optional<JobID> expected
+    ) {
+        assertEquals(
+                expected,
+                PathBatches.onlyJobChangedTo(batch(quests)),
+                reason
+        );
+    }
+
+    private static MCQuestBatch build(QuestPath.Batch batch) {
+        return PathBatches.build(
+                TestTutorialTownView.builder().build(),
+                batch,
+                TutorialTownView.PHASE_PATH,
+                false
+        );
+    }
+
+    @Test
+    void aStepsFlavorText_replacesTheQuestsText_soAFileCanRewordItsQuest() {
+        MCQuestBatch built = build(batch("""
+                {"loot": "minecraft:stick", "count": 8,
+                 "flavor_text": "Bring back sticks."}"""));
+
+        assertEquals(
+                "Bring back sticks.",
+                questOfType(built, Quest.QuestType.LOOT).getFlavorText()
+        );
+    }
+
+    @Test
+    void anUnsetFlavorText_keepsTheDefault_soUnchangedQuestsReadAsBefore() {
+        MCQuestBatch built = build(batch("""
+                {"job_change": "crafter/stick"}"""));
+
+        assertEquals(
+                SchoolQuests.jobChangeFlavorText(new JobID("crafter", "stick")),
+                questOfType(built, Quest.QuestType.JOB_CHANGE).getFlavorText()
+        );
+    }
+
+    /** A data pack that moves a job to another room moves the quest too. */
+    @Test
+    void aRoomForJob_asksForTheRoomTheJobWorksIn() {
+        ResourceLocation mine = new ResourceLocation("questown", "mine");
+        TestTutorialTownView view = TestTutorialTownView.builder()
+                .roomForJob(mine)
+                .build();
+
+        MCQuestBatch built = PathBatches.build(
+                view,
+                batch("""
+                        {"room_for_job": "miner/coal"}"""),
+                TutorialTownView.PHASE_PATH,
+                false
+        );
+
+        assertEquals(
+                mine,
+                questOfType(built, Quest.QuestType.ROOM).getWantedId()
+        );
+    }
+
+    @Test
+    void aTownWithASchoolQuest_getsNoSecondOne() {
+        MCQuestBatch built = PathBatches.build(
+                TestTutorialTownView.builder().build(),
+                batch("""
+                        {"job_change": "miner/coal"}"""),
+                TutorialTownView.PHASE_PATH,
+                true
+        );
+
+        assertTrue(built.getAll().stream()
+                .noneMatch(SchoolQuests::isSchoolQuest));
+    }
+
+    @Test
+    void revealSkills_revealsOnlySkillSteps_soOtherQuestsUnlockNothing() {
+        TestTutorialTownView view = TestTutorialTownView.builder().build();
+
+        PathBatches.revealSkills(view, batch("""
+                {"skill": "crafter/wooden_shovel"},
+                {"room": "questown:armory"}"""));
+
+        assertEquals(
+                List.of(new JobID("crafter", "wooden_shovel")),
+                view.getRevealedSkills()
+        );
+    }
+}

@@ -9,6 +9,7 @@ import ca.bradj.questown.core.Config;
 import ca.bradj.questown.core.VillagerUUID;
 import ca.bradj.questown.core.advancements.RoomTrigger;
 import ca.bradj.questown.core.advancements.TutorialTrigger;
+import ca.bradj.questown.town.quests.paths.OnboardingPaths;
 import ca.bradj.questown.town.quests.paths.QuestPath;
 import ca.bradj.questown.town.quests.paths.QuestPathProgress;
 import ca.bradj.questown.town.quests.paths.QuestPaths;
@@ -115,7 +116,16 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
     boolean playerDiscardedLastBatch;
     private @Nullable QuestBatchSeed pendingQuests = null;
 
+    private final Function<String, Optional<QuestPath>> onboardingPaths;
+    private final OnboardingMinerBeat minerBeat;
+
     TownQuests() {
+        this(OnboardingPaths::get);
+    }
+
+    TownQuests(Function<String, Optional<QuestPath>> onboardingPaths) {
+        this.onboardingPaths = onboardingPaths;
+        this.minerBeat = new OnboardingMinerBeat(onboardingPaths, questBatches);
         questBatches.addChangeListener(this);
     }
 
@@ -357,7 +367,10 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         return ArrivalProvisions.bedQuestsOnArrival(town.missingBedsWithArrivals(coming + arrivals), openBedQuests);
     }
 
-    private static void provisionArrival(TutorialTownView view, MCQuestBatch batch) {
+    private static void provisionArrival(
+            TutorialTownView view,
+            MCQuestBatch batch
+    ) {
         view.provisionArrival(
                 batch.getReward(),
                 batch.getAll().stream().map(Quest::getWantedId).toList(),
@@ -927,7 +940,9 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
             // Wait for the open job change to land first.
             return null;
         }
-        addMiner(view);
+        if (!postMinerBeatIfLoaded(view)) {
+            return Tutorial.SKIPPED;
+        }
         notifyNewQuests(view);
         return Tutorial.APPLIED;
     }
@@ -938,12 +953,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
 
     /** True once the onboarding miner batch is done; the paths start here. */
     boolean atTheFork() {
-        ResourceLocation minerJob = JobID.toRL(ONBOARDING_MINER_JOB);
-        return questBatches.getAllBatches().stream()
-                .filter(b -> b.getAll().stream().anyMatch(q -> q.isOnboarding()
-                        && q.getType() == Quest.QuestType.JOB_CHANGE
-                        && minerJob.equals(q.getWantedId())))
-                .anyMatch(b -> b.getAll().stream().allMatch(Quest::isComplete));
+        return minerBeat.isComplete();
     }
 
     /** Posts every path batch that is due: starters at the fork, then each batch whose prerequisites are done. Runs every tick. */
@@ -1034,46 +1044,25 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
                           .collect(Collectors.toSet());
     }
 
-    private void addPathBatch(TutorialTownView view, QuestPath path, QuestPath.Batch batch) {
-        UUID batchUUID = UUID.randomUUID();
-        MCQuestBatch.Inputs q = new MCQuestBatch.Inputs(batchUUID, null);
-        for (QuestPath.Step s : batch.quests()) {
-            if (s.kind() == QuestPath.Kind.JOB_CHANGE) {
-                addSchoolFirst(q, batchUUID, pathJob(s.id()));
-            }
-            q.addNewQuest(pathQuest(batchUUID, s));
-            if (s.kind() == QuestPath.Kind.SKILL) {
-                view.revealSkill(pathJob(s.id()));
-            }
-        }
-        // The last batch asks for the next procedural batch, which waits until the path is finished.
-        String phase = path.isLast(batch) ? TutorialTownView.PHASE_PATH_END
-                : batch.arrival() ? TutorialTownView.PHASE_PATH_ARRIVAL : TutorialTownView.PHASE_PATH;
-        MCQuestBatch qq = q.withRewardUponCompletion(view.makeReward(phase));
-        if (batch.arrival()) {
-            provisionArrival(view, qq);
-        }
-        // Tag after adding the arrival's quests, so they count toward the batch.
-        qq.getAll().forEach(quest -> quest.setPathBatch(path.batchTag(batch)));
-        markOnboarding(qq);
+    /**
+     * Every quest is tagged, the arrival's room quests too, so they all
+     * count toward the batch.
+     */
+    private void addPathBatch(
+            TutorialTownView view,
+            QuestPath path,
+            QuestPath.Batch batch
+    ) {
+        MCQuestBatch qq = onboardingBatch(
+                view,
+                batch,
+                PathBatches.curatedRewardPhase(path, batch)
+        );
+        PathBatches.revealSkills(view, batch);
+        String tag = path.batchTag(batch);
+        qq.getAll().forEach(quest -> quest.setPathBatch(tag));
         questBatches.add(qq);
-        QT.QUESTS_LOGGER.info("Quest path batch posted: {}", path.batchTag(batch));
-    }
-
-    private static MCQuest pathQuest(UUID batchUUID, QuestPath.Step s) {
-        return switch (s.kind()) {
-            case ROOM -> MCQuest.standalone(batchUUID, null, new ResourceLocation(s.id()));
-            case JOB_CHANGE -> {
-                JobID jobID = pathJob(s.id());
-                MCQuest job = MCQuest.jobChange(batchUUID, null, jobID);
-                job.setFlavorText(SchoolQuests.jobChangeFlavorText(jobID));
-                yield job;
-            }
-            case ITEM -> MCQuest.item(batchUUID, null, new ResourceLocation(s.id()), s.count());
-            case LOOT -> MCQuest.loot(batchUUID, null, new ResourceLocation(s.id()), s.count());
-            case SKILL -> MCQuest.namedSkillUnlock(batchUUID, null, pathJob(s.id()));
-            case LEVEL -> MCQuest.villagerLevel(batchUUID, null, s.id(), s.count());
-        };
+        QT.QUESTS_LOGGER.info("Quest path batch posted: {}", tag);
     }
 
     private void addSchoolFirst(
@@ -1085,48 +1074,61 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
                 .ifPresent(batch::addNewQuest);
     }
 
+    /**
+     * A path-format batch as onboarding quests, so picking a job-change
+     * quest's root starts that job at the spend. An arrival batch also
+     * gets the room quests its newcomer needs.
+     */
+    private MCQuestBatch onboardingBatch(
+            TutorialTownView view,
+            QuestPath.Batch batch,
+            String rewardPhase
+    ) {
+        MCQuestBatch qq = PathBatches.build(
+                view,
+                batch,
+                rewardPhase,
+                schoolQuestPosted()
+        );
+        if (batch.arrival()) {
+            provisionArrival(view, qq);
+        }
+        markOnboarding(qq);
+        return qq;
+    }
+
     private boolean schoolQuestPosted() {
         return questBatches.includes(SchoolQuests::isSchoolQuest);
     }
 
-    private static JobID pathJob(String rootSlashJob) {
-        String[] parts = rootSlashJob.split("/");
-        return new JobID(parts[0], parts[1]);
-    }
-
     private boolean minerBeatPosted() {
-        ResourceLocation minerJob = JobID.toRL(ONBOARDING_MINER_JOB);
-        return questBatches.includes(q -> q.getType() == Quest.QuestType.JOB_CHANGE
-                && minerJob.equals(q.getWantedId()));
+        return minerBeat.isPosted();
     }
 
-    void addMiner(TutorialTownView view) {
-        UUID batchUUID = UUID.randomUUID();
-        MCQuestBatch.Inputs q = new MCQuestBatch.Inputs(batchUUID, null);
-
-        addSchoolFirst(q, batchUUID, ONBOARDING_MINER_JOB);
-        MCQuest minerJobQuest = MCQuest.jobChange(batchUUID, null, ONBOARDING_MINER_JOB);
-        minerJobQuest.setFlavorText("Your town needs a miner. Teach a villager the miner job so coal stops being hand-fed.");
-        q.addNewQuest(minerJobQuest);
-
-        MCQuest pickaxeQuest = MCQuest.item(batchUUID, null, Compat.getItemId(Items.WOODEN_PICKAXE), 4);
-        pickaxeQuest.setFlavorText("Craft 4 wooden pickaxes and place them in your store room chest. Each miner carries one.");
-        q.addNewQuest(pickaxeQuest);
-
-        // A LOOT quest: three coal, counted as the miner brings it back.
-        MCQuest coalQuest = MCQuest.loot(batchUUID, null, Compat.getItemId(Items.COAL), 3);
-        coalQuest.setFlavorText("Your miner will dig coal so the furnaces keep running. This completes once they have mined 3.");
-        q.addNewQuest(coalQuest);
-
-        MCQuest mineshaftQuest = MCQuest.standalone(batchUUID, null, view.getRoomForJob(new JobID("miner", "coal")));
-        mineshaftQuest.setFlavorText("The miner needs a mineshaft to work in. Craft one at the town flag from stone stairs and place it near the flag.");
-        q.addNewQuest(mineshaftQuest);
-
-        MCQuestBatch qq = q.withRewardUponCompletion(view.makeReward(TutorialTownView.PHASE_MINER));
-        provisionArrival(view, qq);
-        markOnboarding(qq);
+    /**
+     * Posts the miner beat from its onboarding file, with the miner's own
+     * reward and no path tag. False when the file did not load;
+     * {@link OnboardingPaths} has logged why.
+     */
+    boolean postMinerBeatIfLoaded(TutorialTownView view) {
+        Optional<QuestPath> beat =
+                onboardingPaths.apply(OnboardingPaths.MINER_ID);
+        if (beat.isEmpty()) {
+            return false;
+        }
+        QuestPath.Batch batch = beat.get().batches().get(0);
+        MCQuestBatch qq = onboardingBatch(
+                view,
+                batch,
+                TutorialTownView.PHASE_MINER
+        );
+        PathBatches.revealSkills(view, batch);
         questBatches.add(qq);
-        QT.QUESTS_LOGGER.debug("Tutorial batch #2.5 (miner) was added to town: {}", qq.toNiceString());
+        QT.QUESTS_LOGGER.debug(
+                "Tutorial batch #2.5 (miner) was added to town: {}",
+                qq.toNiceString()
+        );
+        return true;
     }
 
     /** After the cook: a room quest for the job that makes the town's most-needed item. Skipped when nothing can make it; one at a time. */
@@ -1418,8 +1420,6 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
     /** The onboarding cook's job: a registered cook job, the root of the cook's progression. */
     public static final JobID ONBOARDING_COOK_JOB = new JobID("cook", "extract");
     static final String FEEDING_THE_VILLAGE_KEY = "questown.path.feeding_the_village";
-
-    static final JobID ONBOARDING_MINER_JOB = new JobID("miner", "coal");
 
     void addHunterGatherer(TutorialTownView view) {
         UUID batchUUID = UUID.randomUUID();

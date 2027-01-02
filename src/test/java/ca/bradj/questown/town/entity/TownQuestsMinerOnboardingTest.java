@@ -9,6 +9,8 @@ import ca.bradj.questown.town.quests.MCReward;
 import ca.bradj.questown.town.quests.MCQuest;
 import ca.bradj.questown.town.quests.MCQuestBatch;
 import ca.bradj.questown.town.quests.Quest;
+import ca.bradj.questown.town.quests.paths.OnboardingPaths;
+import ca.bradj.questown.town.quests.paths.QuestPath;
 import net.minecraft.SharedConstants;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.Bootstrap;
@@ -17,14 +19,18 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The miner lesson after the cook: the mineshaft, pickaxes, some coal, and a job change to miner. */
 class TownQuestsMinerOnboardingTest {
 
     private static final ResourceLocation MINE_ROOM = new ResourceLocation("block_room/block.questown.mineshaft");
+
+    private static final JobID MINER = new JobID("miner", "coal");
 
     @BeforeAll
     static void bootstrap() {
@@ -34,8 +40,8 @@ class TownQuestsMinerOnboardingTest {
 
     @Test
     void minerBatchIsOnboardingAndStartsAtTheSpend() {
-        TownQuests quests = new TownQuests();
-        quests.addMiner(view());
+        TownQuests quests = OnboardingFilesOnDisk.townQuests();
+        quests.postMinerBeatIfLoaded(view());
 
         MCQuestBatch batch = quests.questBatches.getAllBatches().iterator().next();
         MCQuest minerQuest = batch.getAll().stream()
@@ -53,8 +59,8 @@ class TownQuestsMinerOnboardingTest {
 
     @Test
     void minerBatchNamesTheRoomThePickaxesAndTheCoal() {
-        TownQuests quests = new TownQuests();
-        quests.addMiner(view());
+        TownQuests quests = OnboardingFilesOnDisk.townQuests();
+        quests.postMinerBeatIfLoaded(view());
 
         MCQuestBatch batch = quests.questBatches.getAllBatches().iterator().next();
 
@@ -149,11 +155,102 @@ class TownQuestsMinerOnboardingTest {
         };
     }
 
+    private record Asked(
+            Quest.QuestType type,
+            ResourceLocation wanted,
+            int count,
+            String flavorText
+    ) {
+        static Asked of(MCQuest quest) {
+            return new Asked(
+                    quest.getType(),
+                    quest.getWantedId(),
+                    quest.getCountNeeded(),
+                    quest.getFlavorText()
+            );
+        }
+    }
+
+    @Test
+    void minerBatch_asksForASchool_thenTheMinersFourQuests_inOrder() {
+        TownQuests quests = OnboardingFilesOnDisk.townQuests();
+        quests.postMinerBeatIfLoaded(view());
+
+        MCQuest school = SchoolQuests
+                .schoolFirst(UUID.randomUUID(), MINER, false)
+                .orElseThrow();
+        assertEquals(List.of(
+                Asked.of(school),
+                new Asked(
+                        Quest.QuestType.JOB_CHANGE,
+                        JobID.toRL(MINER),
+                        1,
+                        "Your town needs a miner. Make a villager a miner"
+                                + " at the school."
+                ),
+                new Asked(
+                        Quest.QuestType.ITEM,
+                        Compat.getItemId(Items.WOODEN_PICKAXE),
+                        4,
+                        "Craft 4 wooden pickaxes and place them in your store"
+                                + " room chest."
+                ),
+                new Asked(
+                        Quest.QuestType.LOOT,
+                        Compat.getItemId(Items.COAL),
+                        3,
+                        "Your miner will bring back coal from its trips."
+                ),
+                new Asked(
+                        Quest.QuestType.ROOM,
+                        MINE_ROOM,
+                        1,
+                        "Craft one and place it somewhere nearby"
+                )
+        ), quests.questBatches.getAll().stream().map(Asked::of).toList());
+    }
+
+    /**
+     * The miner beat is onboarding, not a curated path, so none of its
+     * quests may carry a path tag.
+     */
+    @Test
+    void minerBatch_paysTheMinersOwnReward_andCarriesNoPathTag() {
+        TownQuests quests = OnboardingFilesOnDisk.townQuests();
+        TestTutorialTownView view = TestTutorialTownView.builder()
+                .roomForJob(MINE_ROOM)
+                .build();
+
+        quests.postMinerBeatIfLoaded(view);
+
+        assertEquals(
+                List.of(TutorialTownView.PHASE_MINER),
+                view.getRewardPhaseNames()
+        );
+        assertTrue(quests.questBatches.getAll().stream()
+                .allMatch(q -> q.pathBatch().isEmpty()));
+    }
+
+    @Test
+    void theMinerFile_isAnArrivalBatch_soTheNewVillagerIsProvisionedFor() {
+        QuestPath beat = OnboardingFilesOnDisk.file(OnboardingPaths.MINER_ID);
+
+        assertTrue(beat.batches().get(0).arrival());
+    }
+
+    @Test
+    void withNoMinerFileLoaded_theBeatPostsNothing_andWaits() {
+        TownQuests quests = new TownQuests();
+
+        assertFalse(quests.postMinerBeatIfLoaded(view()));
+        assertEquals(0, quests.questBatches.getAll().size());
+    }
+
     @Test
     void aTownAsksForOneSchool_notOnePerJobChange() {
-        TownQuests quests = new TownQuests();
-        quests.addMiner(view());
-        quests.addMiner(view());
+        TownQuests quests = OnboardingFilesOnDisk.townQuests();
+        quests.postMinerBeatIfLoaded(view());
+        quests.postMinerBeatIfLoaded(view());
 
         long schools = quests.questBatches.getAll().stream()
                 .filter(SchoolQuests::isSchoolQuest)
