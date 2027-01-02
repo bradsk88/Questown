@@ -2,6 +2,8 @@ package ca.bradj.questown.town.entity;
 
 import ca.bradj.questown.core.advancements.TutorialTrigger;
 import ca.bradj.questown.jobs.JobID;
+import ca.bradj.questown.town.quests.MCQuestBatch;
+import ca.bradj.questown.town.quests.MCQuestBatches;
 import ca.bradj.questown.town.quests.MCReward;
 import ca.bradj.questown.town.quests.paths.BatchReward;
 import ca.bradj.questown.town.quests.paths.QuestPath;
@@ -33,6 +35,41 @@ class TestTutorialTownView implements TutorialTownView {
     private final List<BatchReward> batchRewards = new ArrayList<>();
     private ResourceLocation roomForJob;
     private final List<JobID> revealedSkills = new ArrayList<>();
+    private RewardSource rewards = NO_OP_REWARDS;
+
+    /** Where a test view's rewards come from. */
+    private interface RewardSource {
+        MCReward forPhase(String phaseName);
+
+        MCReward forBatch(BatchReward reward);
+    }
+
+    private static final RewardSource NO_OP_REWARDS = new RewardSource() {
+        @Override
+        public MCReward forPhase(String phaseName) {
+            return new NoOpReward();
+        }
+
+        @Override
+        public MCReward forBatch(BatchReward reward) {
+            return new NoOpReward();
+        }
+    };
+
+    /** The game's rewards, made by {@code game}. */
+    private static RewardSource gameRewards(TutorialTownView game) {
+        return new RewardSource() {
+            @Override
+            public MCReward forPhase(String phaseName) {
+                return game.makeReward(phaseName);
+            }
+
+            @Override
+            public MCReward forBatch(BatchReward reward) {
+                return game.makeReward(reward);
+            }
+        };
+    }
 
     @Override
     public void revealSkill(JobID skill) {
@@ -114,13 +151,13 @@ class TestTutorialTownView implements TutorialTownView {
     @Override
     public MCReward makeReward(String phaseName) {
         rewardPhaseNames.add(phaseName);
-        return new NoOpReward();
+        return rewards.forPhase(phaseName);
     }
 
     @Override
     public MCReward makeReward(BatchReward reward) {
         batchRewards.add(reward);
-        return new NoOpReward();
+        return rewards.forBatch(reward);
     }
 
     List<BatchReward> getBatchRewards() {
@@ -162,6 +199,7 @@ class TestTutorialTownView implements TutorialTownView {
                 java.util.Set.of();
         private boolean tutorialBopGranted = false;
         private ResourceLocation roomForJob = new ResourceLocation("questown", "farm");
+        private boolean realRewards = false;
 
         Builder villagerCount(int count) {
             this.villagerCount = count;
@@ -189,6 +227,12 @@ class TestTutorialTownView implements TutorialTownView {
         }
 
 
+        /** The game's rewards, built with no town behind them. */
+        Builder realRewards() {
+            this.realRewards = true;
+            return this;
+        }
+
         Builder roomForJob(ResourceLocation room) {
             this.roomForJob = room;
             return this;
@@ -202,6 +246,11 @@ class TestTutorialTownView implements TutorialTownView {
             view.questsDone = questsDone;
             view.tutorialBopGranted = tutorialBopGranted;
             view.roomForJob = roomForJob;
+            if (realRewards) {
+                view.rewards = gameRewards(TownFlagTutorialAdapter.from(
+                        null, new MCQuestBatches(MCQuestBatch::new)
+                ));
+            }
             return view;
         }
     }

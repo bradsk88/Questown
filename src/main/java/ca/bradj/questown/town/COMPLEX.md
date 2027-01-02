@@ -179,3 +179,15 @@ flowchart LR
 - TownMessages' BroadcastPacer logs `Broadcasting message` only for a line
   it sends at once; a queued line (`Queued broadcast`) is sent later without
   a log line.
+
+## Comparing onboarding.json with the Java quests
+
+Java still posts every onboarding batch. Each builder tags its quests with
+`questown:onboarding/<batch id>` after adding any arrival room quests.
+The tags let `quests_done` match a quest to its batch. Curated paths
+ignore them. Old saves keep their untagged quests.
+
+`OnboardingFileGoldenTest` reads all ten batches from `onboarding.json`.
+It compares each batch with the Java posting in the same town, including
+the quests in order, the reward and the effects of posting. The server
+still uses the Java builders until the switch to file-driven posting.

@@ -1,6 +1,7 @@
 package ca.bradj.questown.town.quests.paths;
 
 import com.google.common.collect.ImmutableList;
+import com.google.common.collect.ImmutableSet;
 
 import java.util.Locale;
 import java.util.Optional;
@@ -10,12 +11,18 @@ public record QuestPath(String id, ImmutableList<Batch> batches) {
 
     /**
      * A batch posts once the batches it opens after are done and its
-     * {@code when} holds.
+     * {@code when} holds. Its quests are onboarding quests unless
+     * {@code onboardingFlag} is off: they complete on any room holding the
+     * wanted recipe, and picking a job-change quest's root starts that job
+     * at the spend. {@code campNightsUntil} names the batch whose
+     * completion ends the camp-ready nights this batch's completion starts.
      */
     public record Batch(
             String id,
             ImmutableList<String> opensAfter,
             boolean arrival,
+            boolean onboardingFlag,
+            Optional<String> campNightsUntil,
             PathConditions when,
             Optional<BatchReward> reward,
             OnPost onPost,
@@ -70,6 +77,16 @@ public record QuestPath(String id, ImmutableList<Batch> batches) {
     }
 
     /**
+     * A mark on a quest for a town check that reads it.
+     * {@code HOLDS_ARRIVALS} marks the quest the arrival of villagers after
+     * the first waits on. {@code ENDS_BOARD_BUBBLE} marks the quest whose
+     * completion ends the job board's "no requests" bubble.
+     */
+    public enum StepFlag {
+        HOLDS_ARRIVALS, ENDS_BOARD_BUBBLE
+    }
+
+    /**
      * One quest of a {@link Kind}. The id is a room recipe, an item, a
      * {@code root/job} or a job root; the count is how many items, or the
      * level to reach. The flavor text, when given, replaces the quest's
@@ -83,34 +100,53 @@ public record QuestPath(String id, ImmutableList<Batch> batches) {
             int count,
             Optional<String> flavorText,
             Optional<String> from,
-            PathConditions when
+            PathConditions when,
+            ImmutableSet<StepFlag> flags
     ) {
 
         Step(Kind kind, String id, int count) {
             this(
                     kind, id, count, Optional.empty(), Optional.empty(),
-                    PathConditions.ALWAYS
+                    PathConditions.ALWAYS, ImmutableSet.of()
             );
         }
 
         Step withFlavorText(String text) {
-            return new Step(kind, id, count, Optional.of(text), from, when);
+            return new Step(
+                    kind, id, count, Optional.of(text), from, when, flags
+            );
         }
 
         Step withFrom(String room) {
             return new Step(
-                    kind, id, count, flavorText, Optional.of(room), when
+                    kind, id, count, flavorText, Optional.of(room), when, flags
             );
         }
 
         Step withWhen(PathConditions conditions) {
-            return new Step(kind, id, count, flavorText, from, conditions);
+            return new Step(
+                    kind, id, count, flavorText, from, conditions, flags
+            );
+        }
+
+        Step withFlags(ImmutableSet<StepFlag> stepFlags) {
+            return new Step(
+                    kind, id, count, flavorText, from, when, stepFlags
+            );
+        }
+
+        boolean has(StepFlag flag) {
+            return flags.contains(flag);
         }
 
         /** A skill quest that names its skill, rather than any on a root. */
         public boolean namesOneSkill() {
             return kind == Kind.SKILL && id.contains("/");
         }
+    }
+
+    public Optional<Batch> batch(String batchId) {
+        return batches.stream().filter(b -> b.id().equals(batchId)).findFirst();
     }
 
     /** The path's last batch in file order. Path files list their final batch last, the one that opens after every other. */
