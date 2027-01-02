@@ -68,3 +68,32 @@ flowchart TD
 - `VisitorMobEntity` gets a sitter up whenever its pose request is gone,
   since a downtime spell can end without the rule's own stand-up (a meal,
   a job change, a max-ticks switch).
+
+## A job block's progress belongs to its job (2027-01-01)
+
+Jobs can share a job block (every blacksmith recipe uses the
+`blacksmiths_table`), and a block's progress is a state number, an
+ingredient count and the work left. Two jobs whose steps line up (wooden
+shovel and wooden sword: a stick, then planks, then work) could finish
+each other's work, and the shovel job made a shovel from the sword's
+materials. Progress now names the job that made it (`State.job`), and
+other jobs leave the block alone until it is fresh again.
+
+```mermaid
+flowchart TD
+    A[job writes through JobScopedWorkStatuses] --> B{state fresh?}
+    B -->|no| C[state names this job]
+    B -->|yes| D[state names no job]
+    C --> E[another job looks at the block]
+    E --> F[isJobBlock / canClaim: false]
+    F --> G[that job picks another block or waits]
+    C --> H[job extracts: block fresh, names no job]
+```
+
+- A state that names no job (a fresh block, or a seeded state such as
+  `State.seededOrFresh` makes) is open to every job.
+- Work states are not saved with the town, so a reload starts every
+  block fresh.
+- A block whose job nobody holds any more is freed by the stuck reset
+  (`AbstractWorkStatusStore.reseedStuckBlocks`, 20,000 ticks, materials
+  lost), but a finished product is never reset: it waits for its job.
