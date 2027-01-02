@@ -91,7 +91,7 @@ class QuestPathDataTest {
     }
 
     @Test
-    void theOnboardingFilesBatches_areTheBeatsASavedTownCanBeConvertedTo()
+    void theOnboardingFilesBatches_areTheNamedBeats()
             throws IOException {
         Assertions.assertEquals(
                 Set.of(
