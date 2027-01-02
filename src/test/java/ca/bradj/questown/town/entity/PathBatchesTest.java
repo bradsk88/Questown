@@ -17,6 +17,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.List;
@@ -198,5 +199,51 @@ class PathBatchesTest {
                 {"skill": "cook"}"""));
 
         assertEquals(List.of(), view.getRevealedSkills());
+    }
+
+    @ParameterizedTest(name = "{0} bed(s) short -> {1} skill(s)")
+    @CsvSource({
+            "0, 0",
+            "1, 1"
+    })
+    void revealSkills_skipsAQuestItsWhenLeftOut_soNoSkillShowsWithoutIt(
+            int bedsShort,
+            int expectedSkills
+    ) {
+        TestTutorialTownView view = TestTutorialTownView.builder()
+                .bedroomQuestsNeeded(bedsShort)
+                .build();
+
+        PathBatches.revealSkills(view, batch("""
+                {"room": "questown:farm"},
+                {"skill": "cook/extract",
+                 "when": {"beds_short_at_least": 1}}"""));
+
+        assertEquals(expectedSkills, view.getRevealedSkills().size());
+    }
+
+    @ParameterizedTest(name = "{0} bed(s) short -> {1} quest(s)")
+    @CsvSource({
+            "0, 1",
+            "1, 2",
+            "2, 2"
+    })
+    void aQuestsWhen_decidesAtPostTimeWhetherItJoinsTheBatch(
+            int bedsShort,
+            int expectedQuests
+    ) {
+        TestTutorialTownView view = TestTutorialTownView.builder()
+                .bedroomQuestsNeeded(bedsShort)
+                .build();
+        QuestPath.Batch batch = batch("""
+                {"room": "questown:farm"},
+                {"room": "questown:bedroom",
+                 "when": {"beds_short_at_least": 1}}""");
+
+        MCQuestBatch built = PathBatches.build(
+                view, batch, TutorialTownView.PHASE_PATH, false
+        );
+
+        assertEquals(expectedQuests, built.getAll().size());
     }
 }

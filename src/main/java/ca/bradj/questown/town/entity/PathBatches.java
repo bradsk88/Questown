@@ -7,6 +7,7 @@ import ca.bradj.questown.town.quests.MCQuestBatch;
 import ca.bradj.questown.town.quests.paths.QuestPath;
 import net.minecraft.resources.ResourceLocation;
 
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -29,7 +30,7 @@ final class PathBatches {
     ) {
         UUID batchUUID = UUID.randomUUID();
         MCQuestBatch.Inputs q = new MCQuestBatch.Inputs(batchUUID, null);
-        for (QuestPath.Step s : batch.quests()) {
+        for (QuestPath.Step s : questsToPost(view, batch)) {
             if (s.kind() == QuestPath.Kind.JOB_CHANGE) {
                 SchoolQuests.schoolFirst(batchUUID, job(s), schoolQuestPosted)
                         .ifPresent(q::addNewQuest);
@@ -39,8 +40,17 @@ final class PathBatches {
         return q.withRewardUponCompletion(view.makeReward(rewardPhase));
     }
 
+    private static List<QuestPath.Step> questsToPost(
+            TutorialTownView view,
+            QuestPath.Batch batch
+    ) {
+        return batch.quests().stream()
+                .filter(s -> s.when().metBy(view))
+                .toList();
+    }
+
     static void revealSkills(TutorialTownView view, QuestPath.Batch batch) {
-        batch.quests().stream()
+        questsToPost(view, batch).stream()
                 .filter(QuestPath.Step::namesOneSkill)
                 .forEach(s -> view.revealSkill(job(s)));
     }

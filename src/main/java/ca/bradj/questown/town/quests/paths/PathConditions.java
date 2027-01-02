@@ -4,7 +4,8 @@ import java.util.Optional;
 
 /**
  * A path file's {@code when}: what must hold in the town before a batch
- * posts. All specified conditions must hold.
+ * posts, or before a quest joins its batch. Every key must hold; an
+ * absent key always does.
  */
 public record PathConditions(
         int villagersAtLeast,

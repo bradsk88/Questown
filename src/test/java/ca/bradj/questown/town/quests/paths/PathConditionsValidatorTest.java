@@ -3,6 +3,7 @@ package ca.bradj.questown.town.quests.paths;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -54,5 +55,16 @@ class PathConditionsValidatorTest {
                 errors.stream().anyMatch(e -> e.contains(expectedError)),
                 errors.toString()
         );
+    }
+
+    @Test
+    void validator_flagsAllConditionalQuests_sinceTheBatchCouldPostEmpty() {
+        QuestPath p = parse("""
+                {"id": "x", "batches": [{"id": "a", "quests": [
+                  {"room": "questown:bedroom",
+                   "when": {"beds_short_at_least": 1}}]}]}""");
+
+        Assertions.assertTrue(QuestPathValidator.errors(p).stream()
+                .anyMatch(e -> e.contains("no quests")));
     }
 }
