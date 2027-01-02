@@ -4,4 +4,13 @@ package ca.bradj.questown.town.quests.paths;
 public interface TownFacts {
 
     int villagerCount();
+
+    /** Whether a villager's current job is on {@code rootId}. */
+    boolean anyVillagerOnRoot(String rootId);
+
+    /**
+     * Bedroom quests still to post: the beds the town lacks, less the
+     * bedroom quests already open.
+     */
+    int bedroomQuestsNeeded();
 }

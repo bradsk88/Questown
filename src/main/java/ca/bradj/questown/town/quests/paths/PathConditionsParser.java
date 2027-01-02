@@ -7,7 +7,11 @@ import java.util.Set;
 /** Reads a batch's {@code when}. */
 final class PathConditionsParser {
 
-    private static final Set<String> KEYS = Set.of("villagers_at_least");
+    private static final Set<String> KEYS = Set.of(
+            "villagers_at_least",
+            "villager_on_root",
+            "beds_short_at_least"
+    );
 
     private PathConditionsParser() {
     }
@@ -23,7 +27,9 @@ final class PathConditionsParser {
         JsonObject when = PathJson.object(json, "when");
         PathJson.rejectUnknownKeys(where, "when", when, KEYS);
         return new PathConditions(
-                PathJson.countOrZero(when, "villagers_at_least")
+                PathJson.countOrZero(when, "villagers_at_least"),
+                PathJson.optionalString(when, "villager_on_root"),
+                PathJson.countOrZero(when, "beds_short_at_least")
         );
     }
 }

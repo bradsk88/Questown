@@ -3,8 +3,11 @@ package ca.bradj.questown.town.quests.paths;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+
+import java.util.Optional;
 
 /** Reading a path file's {@code when}, on a batch. */
 class PathConditionsParserTest {
@@ -22,6 +25,22 @@ class PathConditionsParserTest {
                   {"id": "next", "when": %s,
                    "quests": [{"room": "questown:bedroom"}]}]}"""
                 .formatted(whenJson));
+    }
+
+    @Test
+    void parse_readsABatchsWhen_everyKey_soAFileCanGateOnTownState() {
+        QuestPath p = withSecondBatchWhen("""
+                {"villagers_at_least": 2,
+                 "villager_on_root": "cook",
+                 "beds_short_at_least": 1}""");
+
+        Assertions.assertEquals(
+                new PathConditions(
+                        2, Optional.of("cook"),
+                        1
+                ),
+                p.batches().get(1).when()
+        );
     }
 
     @ParameterizedTest(name = "{1}")

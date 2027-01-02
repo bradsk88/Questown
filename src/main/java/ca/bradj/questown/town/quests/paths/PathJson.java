@@ -5,6 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.minecraft.util.GsonHelper;
 
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -38,6 +39,13 @@ final class PathJson {
             );
         }
         return json.getAsJsonArray(key);
+    }
+
+    static Optional<String> optionalString(JsonObject json, String key) {
+        if (!json.has(key)) {
+            return Optional.empty();
+        }
+        return Optional.of(string(json, key));
     }
 
     static boolean isTrue(JsonObject json, String key) {

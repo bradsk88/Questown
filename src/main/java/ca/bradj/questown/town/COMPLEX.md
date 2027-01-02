@@ -160,6 +160,9 @@ unposted batches whose `opens_after` prerequisites are complete.
 hold. A waiting batch keeps the path unfinished. The default is no wait.
 
 - `villagers_at_least` checks the current villager count.
+- `villager_on_root` checks whether a villager works on that job root.
+- `beds_short_at_least` counts missing beds after allowing for bedroom
+  quests already open.
 
 ## Who hears the flag
 

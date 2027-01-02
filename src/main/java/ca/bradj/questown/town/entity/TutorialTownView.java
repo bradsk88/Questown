@@ -26,9 +26,6 @@ public interface TutorialTownView extends TownFacts {
     String PHASE_4B = "phase4b";
     String PHASE_5 = "phase5";
 
-    /** Whether a villager's current job is on {@code rootId}. */
-    boolean anyVillagerOnRoot(String rootId);
-
     boolean tutorialBopGranted();
 
     void grantBop(int amount);
@@ -50,9 +47,6 @@ public interface TutorialTownView extends TownFacts {
 
     /** Adds the bed and storage quests a villager-bringing {@code reward} needs. */
     void provisionArrival(MCReward reward, Collection<ResourceLocation> wanted, Consumer<ResourceLocation> addRoomQuest);
-
-    /** Bedroom quests still to post: the beds the town lacks, less the bedroom quests already open. */
-    int bedroomQuestsNeeded();
 
     /** Reveals {@code skill} so the skills tab can offer it once its level and parent allow. */
     void revealSkill(JobID skill);
