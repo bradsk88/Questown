@@ -106,6 +106,14 @@ public abstract class JobPhaseModifier {
         return null;
     }
 
+    /** Called once per finished work cycle, after its products were handed out. */
+    public <CONTEXT> @Nullable CONTEXT afterCycleCompleted(
+            CONTEXT ctxInput,
+            AfterCycleEvent<CONTEXT> event
+    ) {
+        return null;
+    }
+
     public <CONTEXT> @Nullable CONTEXT afterDropLoot(
             CONTEXT ctxInput,
             AfterDropLootEvent event

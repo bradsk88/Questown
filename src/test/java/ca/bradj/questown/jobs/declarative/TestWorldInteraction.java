@@ -375,6 +375,15 @@ public class TestWorldInteraction extends
     }
 
     @Override
+    protected Boolean cycleCompletedHook(
+            Boolean aBoolean,
+            Collection<String> rules,
+            Void inputs
+    ) {
+        return null;
+    }
+
+    @Override
     protected Boolean setJobBlockState(
             @NotNull Void inputs,
             Boolean ts,
