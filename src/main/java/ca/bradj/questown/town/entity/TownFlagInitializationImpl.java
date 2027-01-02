@@ -179,9 +179,9 @@ public class TownFlagInitializationImpl implements TownFlagInitialization {
     }
 
     @Override
-    public CompoundTag serializeBonusGiven() {
+    public CompoundTag serializeFreeGiftClaimed() {
         CompoundTag compoundTag = new CompoundTag();
-        compoundTag.putBoolean("value", flag.givenBonusFood);
+        compoundTag.putBoolean("value", flag.freeGiftClaimed);
         return compoundTag;
     }
 

@@ -18,6 +18,8 @@ import java.util.function.Function;
 
 public class FlagTabs extends Tabs implements SubUI {
 
+    static final String GIFT_TAB_KEY = "tooltips.gift";
+
     public FlagTabs(
             @Nullable Runnable questsScreenFn,
             @Nullable Runnable villagerScreenFn,
