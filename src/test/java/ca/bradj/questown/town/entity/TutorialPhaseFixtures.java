@@ -32,9 +32,31 @@ final class TutorialPhaseFixtures {
     }
 
     static TownQuests newTownQuests() {
-        TownQuests quests = new TownQuests();
+        return listenedTo(OnboardingFilesOnDisk.townQuests());
+    }
+
+    static TownQuests listenedTo(TownQuests quests) {
         quests.questBatches.addChangeListener(NO_OP_LISTENER);
         return quests;
+    }
+
+    /**
+     * A view with {@code villagers} villagers whose {@code quests_done}
+     * reads {@code quests}.
+     */
+    static TestTutorialTownView.Builder facts(
+            TownQuests quests,
+            int villagers
+    ) {
+        return TestTutorialTownView.builder()
+                .villagerCount(villagers)
+                .questsDoneIn(quests);
+    }
+
+    static void complete(TownQuests quests, ResourceLocation... wanted) {
+        for (ResourceLocation id : wanted) {
+            quests.questBatches.markRecipeAsComplete(null, id);
+        }
     }
 
     /** The campfire and town gate batches are done. */

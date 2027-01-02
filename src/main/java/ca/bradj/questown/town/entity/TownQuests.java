@@ -9,6 +9,7 @@ import ca.bradj.questown.core.Config;
 import ca.bradj.questown.core.VillagerUUID;
 import ca.bradj.questown.core.advancements.RoomTrigger;
 import ca.bradj.questown.core.advancements.TutorialTrigger;
+import ca.bradj.questown.town.quests.paths.OnboardingPaths;
 import ca.bradj.questown.town.quests.paths.QuestPath;
 import ca.bradj.questown.town.quests.paths.QuestPathProgress;
 import ca.bradj.questown.town.quests.paths.QuestPaths;
@@ -111,7 +112,14 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
     boolean playerDiscardedLastBatch;
     private @Nullable QuestBatchSeed pendingQuests = null;
 
+    private final Supplier<Optional<QuestPath>> onboardingPath;
+
     TownQuests() {
+        this(OnboardingPaths::path);
+    }
+
+    TownQuests(Supplier<Optional<QuestPath>> onboardingPath) {
+        this.onboardingPath = onboardingPath;
         questBatches.addChangeListener(this);
     }
 
@@ -928,6 +936,70 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         return Tutorial.APPLIED;
     }
 
+    /**
+     * Posts each onboarding.json batch that is due: its turn has come by
+     * {@code opens_after} and its {@code when} holds; a batch already
+     * posted is not posted again. A town with no onboarding batch posted,
+     * one that never had onboarding, gets none.
+     */
+    void postOnboardingBatchesIfDue(TutorialTownView view) {
+        Optional<QuestPath> onboarding = onboardingPath.get();
+        if (onboarding.isEmpty()) {
+            return;
+        }
+        QuestPath path = onboarding.get();
+        Set<String> posted = postedOnboardingBatchIds(path);
+        if (posted.isEmpty()) {
+            return;
+        }
+        postDueOnboardingBatches(
+                view, path, posted, doneOnboardingBatchIds(path)
+        );
+    }
+
+    /** Posts the onboarding file's starters, into a town with none yet. */
+    void postOnboardingStarters(TutorialTownView view) {
+        onboardingPath.get().ifPresent(path -> postDueOnboardingBatches(
+                view, path, Set.of(), Set.of()
+        ));
+    }
+
+    private void postDueOnboardingBatches(
+            TutorialTownView view,
+            QuestPath path,
+            Set<String> posted,
+            Set<String> done
+    ) {
+        for (QuestPath.Batch b
+                : QuestPathProgress.toPost(path, posted, done, view)) {
+            postOnboardingBatch(view, path, b);
+        }
+    }
+
+    private Set<String> postedOnboardingBatchIds(QuestPath path) {
+        return pathBatchIds(path, false);
+    }
+
+    private Set<String> doneOnboardingBatchIds(QuestPath path) {
+        return pathBatchIds(path, true);
+    }
+
+    /**
+     * Posts one onboarding batch with its on_post and, when due, the
+     * new-quests notice. It skips the due checks of
+     * {@link #postOnboardingBatchesIfDue}: callers pass a batch that is due.
+     */
+    void postOnboardingBatch(
+            TutorialTownView view,
+            QuestPath path,
+            QuestPath.Batch batch
+    ) {
+        addPathBatch(view, path, batch);
+        if (batch.onPost().noticeDue()) {
+            notifyNewQuests(view);
+        }
+    }
+
     Supplier<List<QuestPath>> curatedPaths = QuestPaths::all;
     // Paths whose finishing advancement fired this session.
     private final Set<String> announcedPaths = new HashSet<>();
@@ -1082,11 +1154,11 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
                 PathBatches.reward(view, path, batch)
         );
         PathBatches.revealSkills(view, batch);
-        PathBatches.runOnPost(view, batch.onPost());
         String tag = path.batchTag(batch);
         qq.getAll().forEach(quest -> quest.setPathBatch(tag));
         questBatches.add(qq);
         QT.QUESTS_LOGGER.info("Quest path batch posted: {}", tag);
+        PathBatches.runOnPost(view, batch.onPost());
     }
 
     private void addSchoolFirst(
