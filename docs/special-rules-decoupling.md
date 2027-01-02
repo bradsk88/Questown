@@ -121,7 +121,7 @@ an exception if it does not.
 **Jobs affected:**
 - `baker/stock_coal`, `baker/stock_wheat` - uses `add_item_to_container`
 - `cook/stock_fuel`, `cook/stock_ingredients` - uses `add_item_to_container`
-- `cook/fuel`, `cook/fish`, `cook/simple_furnace_food` - uses `insert_into_slot_*`
+- `cook/fuel`, `cook/simple_furnace_food` - uses `insert_into_slot_*`
 - `cook/extract` - uses `questown:take_from_slot_2`
 - `organizer/fetch` - uses `add_item_to_container`
 
