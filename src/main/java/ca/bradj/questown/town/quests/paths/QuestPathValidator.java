@@ -85,7 +85,7 @@ public final class QuestPathValidator {
         }
         if (s.kind() == QuestPath.Kind.WORK_REQUEST
                 && !FIRST_WORK_REQUEST.equals(s.id())) {
-            return Optional.of("work_request wants \"" + FIRST_WORK_REQUEST
+            return Optional.of(key + " wants \"" + FIRST_WORK_REQUEST
                     + "\", got " + s.id());
         }
         return Optional.empty();
@@ -93,18 +93,18 @@ public final class QuestPathValidator {
 
     /** Only an upgrade names the room it is built up from. */
     private static Optional<String> fromError(QuestPath.Step s) {
-        boolean upgrade = s.kind() == QuestPath.Kind.UPGRADE;
-        if (upgrade && s.from().isEmpty()) {
+        if (s.kind() != QuestPath.Kind.UPGRADE) {
+            return s.from().map(
+                    f -> "\"from\" is only for an upgrade, on " + s.id()
+            );
+        }
+        if (s.from().isEmpty()) {
             return Optional.of("upgrade " + s.id() + " needs \"from\"");
         }
-        if (s.from().filter(f -> !ResourceLocation.isValidResourceLocation(f))
-                .isPresent()) {
+        String from = s.from().get();
+        if (!ResourceLocation.isValidResourceLocation(from)) {
             return Optional.of("upgrade " + s.id() + ": \"from\" is not"
-                    + " a room id, got " + s.from().get());
-        }
-        if (!upgrade && s.from().isPresent()) {
-            return Optional.of("\"from\" is only for an upgrade, on "
-                    + s.id());
+                    + " a room id, got " + from);
         }
         return Optional.empty();
     }

@@ -18,7 +18,8 @@ public record QuestPath(String id, ImmutableList<Batch> batches) {
      * works in. {@code UPGRADE} asks for a room built up from another
      * ({@link Step#from()}). {@code SKILL} names one skill
      * ({@code root/job}) or any skill on a job root. {@code WORK_REQUEST}
-     * asks the player to post a request on the job board.
+     * asks the player to post the town's first request on the job board;
+     * its only id is {@code first}.
      */
     public enum Kind {
         ROOM, ROOM_FOR_JOB, UPGRADE, JOB_CHANGE, ITEM, LOOT, SKILL, LEVEL,
@@ -28,7 +29,8 @@ public record QuestPath(String id, ImmutableList<Batch> batches) {
     /**
      * One quest: a room recipe, a job ({@code root/job}), an item with a
      * count, or a job root and the level to reach. The flavor text, when
-     * given, replaces the quest's default flavor text.
+     * given, replaces the quest's default flavor text. {@code from} is the
+     * room an upgrade is built up from.
      */
     public record Step(
             Kind kind,

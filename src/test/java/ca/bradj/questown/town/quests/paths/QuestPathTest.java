@@ -125,7 +125,8 @@ class QuestPathTest {
     void validator_flagsUnknownOpensAfter_cycles_noStarter_badJobIds() {
         QuestPath p = parse("""
                 {"id": "x", "batches": [
-                  {"id": "a", "opens_after": ["b"], "quests": [{"job_change": "crafter"}]},
+                  {"id": "a", "opens_after": ["b"],
+                   "quests": [{"job_change": "crafter"}]},
                   {"id": "b", "opens_after": ["a", "zzz"], "quests": [{"loot": "minecraft:stick", "count": 0}]}
                 ]}""");
 

@@ -2,12 +2,12 @@ package ca.bradj.questown.town.entity;
 
 import ca.bradj.questown.jobs.JobID;
 import ca.bradj.questown.town.SchoolQuests;
-import ca.bradj.questown.town.special.SpecialQuests;
 import ca.bradj.questown.town.quests.MCQuest;
 import ca.bradj.questown.town.quests.MCQuestBatch;
 import ca.bradj.questown.town.quests.Quest;
 import ca.bradj.questown.town.quests.paths.QuestPath;
 import ca.bradj.questown.town.quests.paths.QuestPathParser;
+import ca.bradj.questown.town.special.SpecialQuests;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import net.minecraft.SharedConstants;

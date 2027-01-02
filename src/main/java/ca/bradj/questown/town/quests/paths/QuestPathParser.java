@@ -10,7 +10,8 @@ import java.util.List;
 
 /**
  * Reads one path file. Each quest names exactly one {@link QuestPath.Kind}
- * by its key, with an optional {@code flavor_text}.
+ * by its key, with an optional {@code flavor_text}. An upgrade also names
+ * the room it is built up from with {@code from}.
  */
 public final class QuestPathParser {
 
