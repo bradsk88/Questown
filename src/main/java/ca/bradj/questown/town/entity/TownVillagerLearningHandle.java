@@ -53,23 +53,22 @@ public class TownVillagerLearningHandle {
         boolean changed = delegate.tick(representativeJobs);
         if (!changed) return;
 
-        // Save the new awareness for every villager, so deeper tiers appear.
-        Set<UUID> villagers = new HashSet<>();
-        villagers.addAll(unlockedJobs.keySet());
-        villagers.addAll(jobsKnownToExist.keySet());
-        for (Map.Entry<JobID, ImmutableList<JobID>> pc : delegate.getNextJobAwarenesses().entrySet()) {
-            for (UUID villager : villagers) {
-                for (JobID child : pc.getValue()) {
-                    registerAsKnown(villager, pc.getKey(), child);
-                }
-            }
-        }
+        revealNextAwarenessToAllVillagers();
 
         String tag = DebugLogArgument.AWARENESS_COMPUTE;
         TownInterface.DebugLogger logger = town.getUnsafe().getDebugLogger(QT.FLAG_LOGGER, tag);
         for (Map.Entry<JobID, ImmutableList<JobID>> pc : delegate.getNextJobAwarenesses().entrySet()) {
             String msg = "Computed next awareness for {}: {}";
             logger.log(msg, pc.getKey().toNiceString(), Jobs.getNiceString(pc.getValue()));
+        }
+    }
+
+    /** Lets the job tree show tiers below the starting jobs. */
+    private void revealNextAwarenessToAllVillagers() {
+        for (Map.Entry<JobID, ImmutableList<JobID>> pc : delegate.getNextJobAwarenesses().entrySet()) {
+            for (JobID child : pc.getValue()) {
+                registerAsKnownForAll(pc.getKey(), child);
+            }
         }
     }
 
