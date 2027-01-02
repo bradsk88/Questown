@@ -17,7 +17,7 @@ public interface FlagTabsEmbedding {
             // Open quests the player has not seen on the tab yet.
             boolean questsTabAttention,
             boolean bopFull,
-            boolean bonusFoodAvailable,
+            boolean showGiftTab,
             boolean villagersTabAttention,
             boolean bopTabAttention
     ) {
@@ -57,7 +57,7 @@ public interface FlagTabsEmbedding {
             data.writeBoolean(showBlockOfProgressTab);
             data.writeBoolean(questsTabAttention);
             data.writeBoolean(bopFull);
-            data.writeBoolean(bonusFoodAvailable);
+            data.writeBoolean(showGiftTab);
             data.writeBoolean(villagersTabAttention);
             data.writeBoolean(bopTabAttention);
         }
