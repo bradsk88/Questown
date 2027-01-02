@@ -9,6 +9,7 @@ import ca.bradj.questown.town.quests.MCReward;
 import ca.bradj.questown.town.quests.MCQuest;
 import ca.bradj.questown.town.quests.MCQuestBatch;
 import ca.bradj.questown.town.quests.Quest;
+import ca.bradj.questown.town.quests.paths.BatchReward;
 import ca.bradj.questown.town.quests.paths.QuestPath;
 import net.minecraft.SharedConstants;
 import net.minecraft.resources.ResourceLocation;
@@ -146,6 +147,11 @@ class TownQuestsMinerOnboardingTest {
             public ResourceLocation getRoomForJob(JobID job) {
                 assertEquals(new JobID("miner", "coal"), job, "the miner beat asks for the miner's own room");
                 return MINE_ROOM;
+            }
+
+            @Override
+            public MCReward makeReward(BatchReward reward) {
+                return new NoOpReward();
             }
 
             @Override

@@ -3,6 +3,7 @@ package ca.bradj.questown.town.entity;
 import ca.bradj.questown.core.advancements.TutorialTrigger;
 import ca.bradj.questown.jobs.JobID;
 import ca.bradj.questown.town.quests.MCReward;
+import ca.bradj.questown.town.quests.paths.BatchReward;
 import ca.bradj.questown.town.quests.paths.QuestPath;
 import net.minecraft.resources.ResourceLocation;
 
@@ -29,6 +30,7 @@ class TestTutorialTownView implements TutorialTownView {
     private final List<String> messagesSent = new ArrayList<>();
     private final List<TutorialTrigger.Triggers> triggersFired = new ArrayList<>();
     private final List<String> rewardPhaseNames = new ArrayList<>();
+    private final List<BatchReward> batchRewards = new ArrayList<>();
     private ResourceLocation roomForJob;
     private final List<JobID> revealedSkills = new ArrayList<>();
 
@@ -113,6 +115,16 @@ class TestTutorialTownView implements TutorialTownView {
     public MCReward makeReward(String phaseName) {
         rewardPhaseNames.add(phaseName);
         return new NoOpReward();
+    }
+
+    @Override
+    public MCReward makeReward(BatchReward reward) {
+        batchRewards.add(reward);
+        return new NoOpReward();
+    }
+
+    List<BatchReward> getBatchRewards() {
+        return List.copyOf(batchRewards);
     }
 
     List<String> getMessagesSent() {
