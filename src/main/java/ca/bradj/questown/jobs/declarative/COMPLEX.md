@@ -104,3 +104,10 @@ flowchart TD
 - A block whose job nobody holds any more is freed by the stuck reset
   (`AbstractWorkStatusStore.reseedStuckBlocks`, 20,000 ticks, materials
   lost), but a finished product is never reset: it waits for its job.
+
+## Saved work
+
+- `WorkToUndoSerializer` saves inserted items on the villager and in
+  `TownState.VillagerData`. When a town hides and restores a villager,
+  the town copy restores the meal along with the journal. A new job
+  starts its own record on the first insert.

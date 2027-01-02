@@ -6,6 +6,7 @@ import ca.bradj.questown.jobs.ImmutableSnapshot;
 import ca.bradj.questown.jobs.ServerJobsRegistry;
 import ca.bradj.questown.jobs.leaver.ContainerTarget;
 import ca.bradj.questown.mc.Util;
+import ca.bradj.questown.mobs.visitor.WorkToUndoSerializer;
 import ca.bradj.questown.town.TownContainers;
 import ca.bradj.questown.town.TownState;
 import ca.bradj.questown.town.workstatus.State;
@@ -73,6 +74,7 @@ public class TownStateSerializer {
         vTag.put("journal_items", journalItems);
         vTag.putUUID("UUID", e.uuid);
         vTag.putString("job", ServerJobsRegistry.getStringValue(e.journal.jobId()));
+        WorkToUndoSerializer.write(vTag, e.workToUndo);
         CompoundTag profTag = new CompoundTag();
         return vTag;
     }
@@ -152,7 +154,9 @@ public class TownStateSerializer {
                 vcTag.getString("journal_status"),
                 heldItems
         );
-        return new TownState.VillagerData<>(x, y, z, journal, uuid);
+        return new TownState.VillagerData<>(
+                x, y, z, journal, uuid, WorkToUndoSerializer.read(vcTag)
+        );
     }
 
     private ImmutableList<ContainerTarget<MCContainer, MCTownItem>> loadContainers(
