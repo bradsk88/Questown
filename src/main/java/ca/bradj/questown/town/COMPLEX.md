@@ -193,7 +193,7 @@ flowchart LR
     Tick["TownQuests.tick:<br/>postOnboardingBatchesIfDue"]
     Fork["atTheFork:<br/>the file's last batch done"]
     Paths["postPathBatchesIfDue"]
-    Build["addPathBatch<br/>(onboardingBatch, on_post, tag)"]
+    Build["addPathBatch<br/>(pathQuestBatch, on_post, tag)"]
     Start --> L1 --> All
     Start --> L2 --> ById
     ById --> Flag --> Build
@@ -209,9 +209,8 @@ flowchart LR
   turns it off or has a message, the new-quests notice. A town with no
   onboarding batch posted (one from before onboarding) gets none.
   `OnboardingFileGoldenTest` holds each posting equal to its golden file
-  under `src/test/resources/onboarding_golden`: quests in order (type, id,
-  count, from, flavor text, onboarding flag, tag), reward, and posting
-  effects.
+  under `src/test/resources/onboarding_golden` (its quests, reward and
+  posting effects).
 - **No quest request moves onboarding on.** Onboarding rewards give only
   their gifts (a villager, Blocks of Progress, the camp toast); a request
   that arrives before the fork waits in `addTutorialBatches` until
@@ -234,8 +233,9 @@ flowchart LR
   `VillageGrowthExecutor`'s fork and loot checks, which read only curated
   tags (`QuestPaths.isCurated`), ignore onboarding.
 - **A file that did not load means no onboarding.** The loader logs it
-  once at load (missing, rejected, another id, or a second file with the
-  same id); new flags then get no quests and the engine posts nothing.
+  once at load (missing, rejected or another id); new flags then get no
+  quests and the engine posts nothing. A second file with the same id is
+  dropped and logged; the first stays loaded.
 - **Old saves are not converted.** Only beats posted by this build carry
   the tags; a town saved before them keeps its untagged batches.
 - Like path files, these load once at server start; `/reload` does not

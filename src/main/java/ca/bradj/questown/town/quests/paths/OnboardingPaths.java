@@ -63,6 +63,15 @@ public final class OnboardingPaths {
 
     /** Keeps the first valid onboarding file and logs every file it drops. */
     static void index(ImmutableList<QuestPath> paths) {
+        loaded = firstValid(paths);
+        if (loaded.isEmpty()) {
+            logMissing();
+        }
+    }
+
+    private static Optional<QuestPath> firstValid(
+            ImmutableList<QuestPath> paths
+    ) {
         Optional<QuestPath> kept = Optional.empty();
         for (QuestPath path : paths) {
             List<String> errors = errors(path);
@@ -81,10 +90,7 @@ public final class OnboardingPaths {
             }
             kept = Optional.of(path);
         }
-        loaded = kept;
-        if (kept.isEmpty()) {
-            logMissing();
-        }
+        return kept;
     }
 
     private static void logMissing() {

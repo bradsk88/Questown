@@ -38,8 +38,41 @@ class TestTutorialTownView implements TutorialTownView {
     private final List<BatchReward> batchRewards = new ArrayList<>();
     private ResourceLocation roomForJob;
     private final List<JobID> revealedSkills = new ArrayList<>();
-    /** Makes the game's rewards, rather than no-ops, when set. */
-    private TutorialTownView rewardMaker;
+    private RewardSource rewards = NO_OP_REWARDS;
+
+    /** Where a test view's rewards come from. */
+    private interface RewardSource {
+        MCReward forPhase(String phaseName);
+
+        MCReward forBatch(BatchReward reward);
+    }
+
+    private static final RewardSource NO_OP_REWARDS = new RewardSource() {
+        @Override
+        public MCReward forPhase(String phaseName) {
+            return new NoOpReward();
+        }
+
+        @Override
+        public MCReward forBatch(BatchReward reward) {
+            return new NoOpReward();
+        }
+    };
+
+    /** The game's rewards, made by {@code game}. */
+    private static RewardSource gameRewards(TutorialTownView game) {
+        return new RewardSource() {
+            @Override
+            public MCReward forPhase(String phaseName) {
+                return game.makeReward(phaseName);
+            }
+
+            @Override
+            public MCReward forBatch(BatchReward reward) {
+                return game.makeReward(reward);
+            }
+        };
+    }
 
     @Override
     public void revealSkill(JobID skill) {
@@ -114,19 +147,13 @@ class TestTutorialTownView implements TutorialTownView {
     @Override
     public MCReward makeReward(String phaseName) {
         rewardPhaseNames.add(phaseName);
-        if (rewardMaker != null) {
-            return rewardMaker.makeReward(phaseName);
-        }
-        return new NoOpReward();
+        return rewards.forPhase(phaseName);
     }
 
     @Override
     public MCReward makeReward(BatchReward reward) {
         batchRewards.add(reward);
-        if (rewardMaker != null) {
-            return rewardMaker.makeReward(reward);
-        }
-        return new NoOpReward();
+        return rewards.forBatch(reward);
     }
 
     List<BatchReward> getBatchRewards() {
@@ -220,9 +247,9 @@ class TestTutorialTownView implements TutorialTownView {
                     ));
             view.roomForJob = roomForJob;
             if (realRewards) {
-                view.rewardMaker = TownFlagTutorialAdapter.from(
+                view.rewards = gameRewards(TownFlagTutorialAdapter.from(
                         null, new MCQuestBatches(MCQuestBatch::new)
-                );
+                ));
             }
             return view;
         }

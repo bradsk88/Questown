@@ -1,5 +1,5 @@
-quest AskedQuest[type=FIRST_WORK_REQUEST, wanted=questown:special_quest.first_work_request, count=1, from=Optional.empty, flavorText=Open the job board and post your first work request., onboarding=false, beatTag=Optional[questown:onboarding/first_work_request]]
-gives [now:GrantBlockOfProgress[1]]
+quest AskedQuest[type=FIRST_WORK_REQUEST, wanted=questown:special_quest.first_work_request, count=1, from=Optional.empty, flavorText=Open the job board and post your first work request., onboarding=false, pathBatch=Optional[questown:onboarding/first_work_request]]
+rewards [now:GrantBlockOfProgress[1]]
 triggers []
 messages []
 blocks_of_progress 0

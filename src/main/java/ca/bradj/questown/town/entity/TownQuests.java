@@ -1008,7 +1008,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
             QuestPath path,
             QuestPath.Batch batch
     ) {
-        MCQuestBatch qq = onboardingBatch(
+        MCQuestBatch qq = pathQuestBatch(
                 view,
                 batch,
                 PathBatches.reward(view, path, batch)
@@ -1036,7 +1036,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
      * batch sets its onboarding flag to false. An arrival batch also gets
      * the room quests its newcomer needs.
      */
-    MCQuestBatch onboardingBatch(
+    MCQuestBatch pathQuestBatch(
             TutorialTownView view,
             QuestPath.Batch batch,
             MCReward reward

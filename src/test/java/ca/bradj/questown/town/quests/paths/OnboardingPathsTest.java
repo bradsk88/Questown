@@ -51,8 +51,7 @@ class OnboardingPathsTest {
                         List.of(shipped), Optional.of(shipped)),
                 Arguments.of("a second file with the id is dropped and logged",
                         List.of(shipped, sameId), Optional.of(shipped)),
-                Arguments.of("a file with another id, such as the old miner"
-                                + " beat's, is dropped",
+                Arguments.of("a file with another id is dropped",
                         List.of(otherId), Optional.empty()),
                 Arguments.of("any batches the path format accepts are kept",
                         List.of(noMinerBatch), Optional.of(noMinerBatch))

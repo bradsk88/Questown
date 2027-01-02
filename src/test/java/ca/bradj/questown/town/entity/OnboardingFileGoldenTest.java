@@ -19,11 +19,11 @@ import java.util.stream.Stream;
 import static ca.bradj.questown.town.entity.OnboardingBeatPostings.onboarding;
 import static ca.bradj.questown.town.entity.OnboardingBeatPostings.walk;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Each onboarding beat, as the engine posts it, matches its golden file
- * under {@code onboarding_golden}: the same quests in the same order, the
- * same reward, and the same effects as it posts.
+ * A golden comparison of each onboarding beat, as the engine posts it,
+ * against its file under {@code onboarding_golden}.
  */
 class OnboardingFileGoldenTest {
 

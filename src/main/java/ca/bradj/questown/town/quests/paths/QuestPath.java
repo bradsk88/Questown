@@ -13,9 +13,8 @@ public record QuestPath(String id, ImmutableList<Batch> batches) {
      * {@code when} holds. Its quests are onboarding quests unless
      * {@code onboardingFlag} is off: they complete on any room holding the
      * wanted recipe, and picking a job-change quest's root starts that job
-     * at the spend. From the time it is done until
-     * {@code campNightsUntil}'s batch is, players get the camp-ready toast
-     * at night.
+     * at the spend. {@code campNightsUntil} names the batch whose
+     * completion ends the camp-ready nights this batch's completion starts.
      */
     public record Batch(
             String id,
@@ -56,10 +55,10 @@ public record QuestPath(String id, ImmutableList<Batch> batches) {
     }
 
     /**
-     * What a quest means to the town beyond its own completion.
-     * {@code HOLDS_ARRIVALS}: villagers after the first arrive only once it
-     * is done. {@code ENDS_BOARD_BUBBLE}: once it is done, the job board's
-     * "no requests" bubble stops for good.
+     * A mark on a quest for a town check that reads it.
+     * {@code HOLDS_ARRIVALS} marks the quest the arrival of villagers after
+     * the first waits on. {@code ENDS_BOARD_BUBBLE} marks the quest whose
+     * completion ends the job board's "no requests" bubble.
      */
     public enum StepFlag {
         HOLDS_ARRIVALS, ENDS_BOARD_BUBBLE

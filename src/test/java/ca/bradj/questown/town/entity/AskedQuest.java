@@ -17,7 +17,7 @@ record AskedQuest(
         Optional<ResourceLocation> from,
         String flavorText,
         boolean onboarding,
-        Optional<String> beatTag
+        Optional<String> pathBatch
 ) {
     static AskedQuest of(MCQuest q) {
         return new AskedQuest(

@@ -1,6 +1,6 @@
-quest AskedQuest[type=ROOM, wanted=questown:job_board, count=1, from=Optional.empty, flavorText=null, onboarding=true, beatTag=Optional[questown:onboarding/basics]]
-quest AskedQuest[type=ROOM, wanted=questown:store_room, count=1, from=Optional.empty, flavorText=Place a chest in a room with a wand-registered door., onboarding=true, beatTag=Optional[questown:onboarding/basics]]
-gives []
+quest AskedQuest[type=ROOM, wanted=questown:job_board, count=1, from=Optional.empty, flavorText=null, onboarding=true, pathBatch=Optional[questown:onboarding/basics]]
+quest AskedQuest[type=ROOM, wanted=questown:store_room, count=1, from=Optional.empty, flavorText=Place a chest in a room with a wand-registered door., onboarding=true, pathBatch=Optional[questown:onboarding/basics]]
+rewards []
 triggers []
 messages [New quests are available! Right-click the town flag to see them.]
 blocks_of_progress 0

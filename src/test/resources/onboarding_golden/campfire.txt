@@ -1,5 +1,5 @@
-quest AskedQuest[type=ROOM, wanted=questown:special_quest.campfire, count=1, from=Optional.empty, flavorText=null, onboarding=false, beatTag=Optional[questown:onboarding/campfire]]
-gives [now:CampfireReadyReward]
+quest AskedQuest[type=ROOM, wanted=questown:special_quest.campfire, count=1, from=Optional.empty, flavorText=null, onboarding=false, pathBatch=Optional[questown:onboarding/campfire]]
+rewards [now:CampfireReadyReward]
 triggers []
 messages []
 blocks_of_progress 0

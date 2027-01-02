@@ -74,6 +74,15 @@ class BatchOutcomesParserTest {
                                 3,
                                 false
                         )),
+                Arguments.of("no new_quests_notice key, so the notice is due",
+                        "\"on_post\": {\"grant_bop\": 1},",
+                        new OnPost(
+                                ImmutableList.of(),
+                                Optional.empty(),
+                                Optional.empty(),
+                                1,
+                                true
+                        )),
                 Arguments.of("no key, so older path files post silently",
                         "",
                         OnPost.NOTHING)
@@ -102,7 +111,9 @@ class BatchOutcomesParserTest {
                     + " | \"reward\": {\"camp_ready_toast\": 1},",
             "a trigger that is not an id"
                     + " | \"on_post\": {\"triggers\": [{}]},",
-            "a reward that is not an object | \"reward\": true,"
+            "a reward that is not an object | \"reward\": true,",
+            "a notice flag that is not a boolean would read as false"
+                    + " | \"on_post\": {\"new_quests_notice\": 1},"
     })
     void parse_rejectsAKeyOrValueItCannotHonour(
             String reason,
