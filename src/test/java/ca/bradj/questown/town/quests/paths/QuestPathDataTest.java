@@ -68,7 +68,7 @@ class QuestPathDataTest {
     }
 
     @Test
-    void everyOnboardingFile_hasItsIdAndOneMinerJobChange_soMinerNamesOneJob()
+    void everyOnboardingFile_passesTheOnboardingRules_soNoBeatIsDropped()
             throws IOException {
         List<String> problems = new ArrayList<>();
         for (Path f : files(DATA.resolve("questown_onboarding"))) {

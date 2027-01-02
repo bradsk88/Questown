@@ -83,8 +83,9 @@ final class PathBatches {
                 && asked.getWantedId().equals(quest.getWantedId());
     }
 
+    /** Reveals the skill each posted quest names. */
     static void revealSkills(TutorialTownView view, QuestPath.Batch batch) {
-        batch.quests().stream()
+        questsToPost(view, batch).stream()
                 .filter(QuestPath.Step::namesOneSkill)
                 .forEach(s -> view.revealSkill(job(s)));
     }
@@ -125,7 +126,7 @@ final class PathBatches {
         }
     }
 
-    /** A trigger id the path validator has already checked. */
+    /** A trigger id that QuestPathValidator has already checked. */
     private static TutorialTrigger.Triggers validatedTrigger(String id) {
         return TutorialTrigger.Triggers.fromId(id).orElseThrow(
                 () -> new IllegalStateException("unvalidated trigger " + id)
@@ -213,7 +214,6 @@ final class PathBatches {
     }
 
     private static JobID job(QuestPath.Step s) {
-        String[] parts = s.id().split("/");
-        return new JobID(parts[0], parts[1]);
+        return JobID.fromJSON(s.id());
     }
 }

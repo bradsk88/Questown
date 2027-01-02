@@ -36,6 +36,12 @@ class QuestPathValidatorTest {
                 ),
                 Arguments.of(
                         """
+                        {"room": "questown:bedroom",
+                         "from": "questown:Empty Room"}""",
+                        "only for an upgrade"
+                ),
+                Arguments.of(
+                        """
                         {"upgrade": "questown:big_bedroom",
                          "from": "questown:Empty Room"}""",
                         "is not a room id"
