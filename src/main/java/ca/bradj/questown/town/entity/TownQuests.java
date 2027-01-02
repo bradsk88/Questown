@@ -529,7 +529,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         retireJobUnlockQuests();
         QuestBackfiller.backfill(this, town, this.town::getUnsafe);
         postOnboardingBatchesIfDue(
-                TownFlagTutorialAdapter.from(flag, questBatches)
+                TownFlagTutorialAdapter.from(this.town.getUnsafe(), questBatches)
         );
         postPathBatchesIfDue(TownFlagTutorialAdapter.from(this.town.getUnsafe(), questBatches));
 
@@ -793,26 +793,12 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         }
     }
 
-    /**
-     * The onboarding batches the town has posted; a beat counted done at
-     * conversion counts as posted.
-     */
     private Set<String> postedOnboardingBatchIds(QuestPath path) {
-        return withSkippedBeats(pathBatchIds(path, false));
+        return pathBatchIds(path, false);
     }
 
-    /**
-     * The onboarding batches the town has done; a beat counted done at
-     * conversion counts as done.
-     */
     private Set<String> doneOnboardingBatchIds(QuestPath path) {
-        return withSkippedBeats(pathBatchIds(path, true));
-    }
-
-    private Set<String> withSkippedBeats(Set<String> batchIds) {
-        Set<String> ids = new HashSet<>(batchIds);
-        ids.addAll(onboardingSave.skipped());
-        return ids;
+        return pathBatchIds(path, true);
     }
 
     /**
@@ -830,17 +816,12 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         }
     }
 
-    /**
-     * Whether every onboarding quest carrying {@code flag} is done; a
-     * quest of a beat counted done at conversion counts as done.
-     */
+    /** Whether every onboarding quest carrying {@code flag} is done. */
     private boolean flaggedQuestsDone(
             QuestPath path,
             QuestPath.StepFlag flag
     ) {
-        Set<String> skipped = onboardingSave.skipped();
         return path.batches().stream()
-                .filter(b -> !skipped.contains(b.id()))
                 .allMatch(b -> b.quests().stream()
                         .filter(s -> s.has(flag))
                         .allMatch(s -> onboardingQuestDone(path, b, s)));
@@ -1027,16 +1008,6 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
             QuestPath path,
             QuestPath.Batch batch
     ) {
-        addPathBatchQuests(view, path, batch);
-        PathBatches.runOnPost(view, batch.onPost());
-    }
-
-    /** The batch's quests and reward, tagged, without its on_post. */
-    private void addPathBatchQuests(
-            TutorialTownView view,
-            QuestPath path,
-            QuestPath.Batch batch
-    ) {
         MCQuestBatch qq = onboardingBatch(
                 view,
                 batch,
@@ -1047,6 +1018,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         qq.getAll().forEach(quest -> quest.setPathBatch(tag));
         questBatches.add(qq);
         QT.QUESTS_LOGGER.info("Quest path batch posted: {}", tag);
+        PathBatches.runOnPost(view, batch.onPost());
     }
 
     private void addSchoolFirst(

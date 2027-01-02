@@ -1,22 +1,15 @@
 package ca.bradj.questown.town.entity;
 
-import ca.bradj.questown.core.init.TagsInit;
 import ca.bradj.questown.jobs.JobID;
-import ca.bradj.questown.mc.Compat;
 import ca.bradj.questown.town.quests.MCQuest;
 import ca.bradj.questown.town.quests.MCQuestBatch;
-import ca.bradj.questown.town.quests.MCQuestBatches;
 import ca.bradj.questown.town.quests.QuestBatch;
 import ca.bradj.questown.town.quests.paths.OnboardingPaths;
-import ca.bradj.questown.town.quests.paths.QuestPath;
 import ca.bradj.questown.town.special.SpecialQuests;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.Items;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
-import java.util.function.Supplier;
 
 /** Towns whose onboarding has reached a given tutorial phase. */
 final class TutorialPhaseFixtures {
