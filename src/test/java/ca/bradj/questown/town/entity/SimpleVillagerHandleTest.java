@@ -527,6 +527,45 @@ class SimpleVillagerHandleTest {
         Assertions.assertTrue(handle.isStarving(villager));
     }
 
+    @ParameterizedTest
+    @CsvSource({
+            "1, 2",
+            "10, 2",
+            "11, 1",
+            "21, 0"
+    })
+    void tickHunger_shouldNotifyEachTickAtOrBelowZero_whenFullnessDropsByTen(
+            int initialFullness,
+            int expectedNotifications
+    ) {
+        UUID villager = UUID.randomUUID();
+        SimpleVillagerHandle<String, UUID> handle = new SimpleVillagerHandle<>(
+                new TestDelegator(),
+                new SimpleVillagerHandle.Configs(
+                        100, true, 10, 1, 100, 10, 100, 0.5f, 100, 100, 23000
+                )
+        );
+        handle.initialize(
+                ImmutableMap.of(villager, initialFullness),
+                ImmutableMap.of(),
+                ImmutableMap.of(),
+                ImmutableMap.of(),
+                ImmutableMap.of(),
+                true
+        );
+        handle.register(villager);
+        List<UUID> notifications = new ArrayList<>();
+        handle.addHungryListener(notifications::add);
+
+        handle.tick(Signals.NOON);
+        handle.tick(Signals.NOON);
+
+        Assertions.assertEquals(
+                Collections.nCopies(expectedNotifications, villager),
+                notifications
+        );
+    }
+
     @Test
     public void testTickHungerShouldNotifyHungerListenerAfterTenTicksIfInitializedToZeroFullness() {
         TestDelegator t = new TestDelegator();
