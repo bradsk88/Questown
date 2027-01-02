@@ -227,8 +227,7 @@ flowchart LR
   (the raw food). `TownQuests.boardBubbleEnded`: the job board's bubble
   ends with `ends_board_bubble` (the first work request).
   `TownQuests.campNightsDue`: the camp-ready toast runs from the campfire
-  batch's done until its `camp_nights_until` batch (the gate) is. A beat
-  counted done at conversion counts as done for each.
+  batch's done until its `camp_nights_until` batch (the gate) is.
 - **Onboarding never reaches `QuestPaths.all()`.** Every beat's quests
   carry the tag `questown:onboarding/<batch id>` and get the beat's own
   reward, not `PHASE_PATH_END`. No curated path owns that tag, so
@@ -237,16 +236,7 @@ flowchart LR
 - **A file that did not load means no onboarding.** The loader logs it
   once at load (missing, rejected, another id, or a second file with the
   same id); new flags then get no quests and the engine posts nothing.
-- **A town saved before the tags is converted once, on its first tick
-  with the onboarding file loaded** (`convertSavedOnboardingIfDue`,
-  `onboarding_format` < 2). Without the file it stays unconverted, so the
-  next start with a good file converts it.
-  `LegacyOnboarding.convert` finds each beat's batch by its key quest; a
-  done batch is tagged in place, an open one is declined and its beat
-  re-posted from the file (`TownQuests.repostBeat`, with no `on_post`), so
-  a town never holds two batches for one beat. Beats upstream of a found
-  one with no batch of their own are saved in `onboarding_skipped` and
-  count as posted and done. A new flag starts converted; a town with no
-  beat is left untagged.
+- **Old saves are not converted.** Only beats posted by this build carry
+  the tags; a town saved before them keeps its untagged batches.
 - Like path files, these load once at server start; `/reload` does not
   reload them.

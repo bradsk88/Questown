@@ -46,7 +46,6 @@ import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
 import joptsimple.internal.Strings;
 import net.minecraft.core.NonNullList;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
@@ -117,7 +116,6 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
     private @Nullable QuestBatchSeed pendingQuests = null;
 
     private final Supplier<Optional<QuestPath>> onboardingPath;
-    private final OnboardingSave onboardingSave = new OnboardingSave();
 
     TownQuests() {
         this(OnboardingPaths::path);
@@ -138,7 +136,6 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
             TownQuests quests
     ) {
         quests.postOnboardingStarters(view);
-        quests.onboardingSave.markConverted(Set.of());
     }
 
     /** Completes the first-work-request quest when the player posts a request. */
@@ -529,10 +526,6 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
     }
 
     public void tick(TownInterface town) {
-        TownFlagBlockEntity flag = this.town.getUnsafe();
-        convertSavedOnboardingIfDue(
-                TownFlagTutorialAdapter.from(flag, questBatches), flag
-        );
         retireJobUnlockQuests();
         QuestBackfiller.backfill(this, town, this.town::getUnsafe);
         postOnboardingBatchesIfDue(
@@ -630,60 +623,6 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         }
 
         pendingQuests = pop; // Can't grow more (at the moment) and not needed. Push back for next tick.
-    }
-
-    /**
-     * Once per town saved before its beats carried onboarding.json tags:
-     * its beats are tagged, an open one replaced by the beat's current
-     * builder's batch (see {@link LegacyOnboarding#convert}). A town with
-     * no onboarding beat is left with none. With no onboarding file loaded
-     * the town stays unconverted until a server start that loads one.
-     */
-    void convertSavedOnboardingIfDue(
-            TutorialTownView view,
-            @Nullable TownFlagBlockEntity flag
-    ) {
-        if (!onboardingSave.needsConversion()) {
-            return;
-        }
-        Optional<QuestPath> onboarding = onboardingPath.get();
-        if (onboarding.isEmpty()) {
-            return;
-        }
-        onboardingSave.markConverted(LegacyOnboarding.convert(
-                questBatches,
-                onboarding.get(),
-                batchId -> repostBeat(view, onboarding.get(), batchId)
-        ));
-        if (flag != null) {
-            flag.setChanged();
-        }
-    }
-
-    void saveOnboarding(CompoundTag tag) {
-        onboardingSave.save(tag);
-    }
-
-    void loadOnboarding(CompoundTag tag) {
-        onboardingSave.load(tag);
-    }
-
-    /**
-     * Posts {@code batchId}'s beat as its current builder makes it, with
-     * none of the notices, grants or triggers of its first posting.
-     */
-    private void repostBeat(
-            TutorialTownView view,
-            QuestPath onboarding,
-            String batchId
-    ) {
-        onboarding.batch(batchId).ifPresentOrElse(
-                b -> addPathBatchQuests(view, onboarding, b),
-                () -> QT.QUESTS_LOGGER.error(
-                        "No onboarding batch {}; its saved batch is dropped",
-                        batchId
-                )
-        );
     }
 
     /** Withdraws the open JOB_UNLOCK quests left in older saves. A top-need batch keeps its room quest. */

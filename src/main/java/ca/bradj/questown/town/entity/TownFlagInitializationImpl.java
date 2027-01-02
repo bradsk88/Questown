@@ -96,7 +96,6 @@ public class TownFlagInitializationImpl implements TownFlagInitialization {
         }
         t.put("stacks", stacks);
         t.putInt("completed_procedural_batches", flag.completedProceduralBatches);
-        flag.quests.saveOnboarding(t);
         flag.pathsComingSoon.save(t);
         flag.notificationList.save(t);
         return t;
@@ -120,7 +119,6 @@ public class TownFlagInitializationImpl implements TownFlagInitialization {
         if (tag.contains("completed_procedural_batches")) {
             flag.completedProceduralBatches = tag.getInt("completed_procedural_batches");
         }
-        flag.quests.loadOnboarding(tag);
         flag.pathsComingSoon.load(tag);
         flag.notificationList.load(tag);
         // The full-flag block state can be stale against the loaded count.
