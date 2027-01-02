@@ -35,7 +35,7 @@ final class TutorialPhaseFixtures {
         return listenedTo(OnboardingFilesOnDisk.townQuests());
     }
 
-    private static TownQuests listenedTo(TownQuests quests) {
+    static TownQuests listenedTo(TownQuests quests) {
         quests.questBatches.addChangeListener(NO_OP_LISTENER);
         return quests;
     }

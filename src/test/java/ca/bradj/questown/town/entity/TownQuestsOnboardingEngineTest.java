@@ -3,6 +3,7 @@ package ca.bradj.questown.town.entity;
 import ca.bradj.questown.town.quests.paths.OnboardingPaths;
 import ca.bradj.questown.town.quests.paths.QuestPath;
 import ca.bradj.questown.town.special.SpecialQuests;
+import com.google.common.collect.ImmutableList;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
 import org.junit.jupiter.api.BeforeAll;
@@ -74,6 +75,27 @@ class TownQuestsOnboardingEngineTest {
         assertFalse(town.atTheFork(), "the miner beat is open");
 
         TutorialPhaseFixtures.completeMinerBeat(town);
+
+        assertTrue(town.atTheFork());
+    }
+
+    @Test
+    void aPathEndingAtTheGate_opensTheForkWithoutAMiner() {
+        QuestPath shortPath = new QuestPath(
+                OnboardingPaths.ID,
+                ImmutableList.of(
+                        OnboardingFilesOnDisk.batch(OnboardingPaths.CAMPFIRE_BATCH),
+                        OnboardingFilesOnDisk.batch(OnboardingPaths.GATE_BATCH)
+                )
+        );
+        TownQuests town = TutorialPhaseFixtures.listenedTo(
+                new TownQuests(() -> Optional.of(shortPath))
+        );
+        town.postOnboardingStarters(facts(town, 0).build());
+        complete(town, SpecialQuests.CAMPFIRE);
+        assertFalse(town.atTheFork(), "the gate is still open");
+
+        complete(town, SpecialQuests.TOWN_GATE);
 
         assertTrue(town.atTheFork());
     }
