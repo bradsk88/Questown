@@ -4,12 +4,14 @@ import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import java.util.Set;
 import java.util.stream.Stream;
 
 /** Reading a path file's values, each by the type it must have. */
@@ -32,6 +34,13 @@ class PathJsonTest {
         Assertions.assertEquals(
                 expected, PathJson.isTrue(json(text), "arrival")
         );
+    }
+
+    @Test
+    void rejectUnknownKeys_acceptsAnObjectOfKnownKeys() {
+        Assertions.assertDoesNotThrow(() -> PathJson.rejectUnknownKeys(
+                "x/a", "when", json("{\"a\": 1}"), Set.of("a", "b")
+        ));
     }
 
     static Stream<Arguments> valuesOfTheWrongType() {
@@ -59,6 +68,11 @@ class PathJsonTest {
                 Arguments.of("an array entry that is a number, not a string",
                         (Executable) () -> PathJson.stringIn(
                                 "x/a", "opens_after", new JsonPrimitive(1)
+                        )),
+                Arguments.of("a misspelt key is not dropped",
+                        (Executable) () -> PathJson.rejectUnknownKeys(
+                                "x/a", "when", json("{\"c\": 1}"),
+                                Set.of("a", "b")
                         ))
         );
     }

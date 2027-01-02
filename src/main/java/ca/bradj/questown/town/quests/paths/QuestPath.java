@@ -8,7 +8,17 @@ import java.util.Optional;
 /** A curated quest path: batches of quests opened after onboarding. A batch with no {@code opensAfter} is a starter; any other posts once the batches it names are done. Loaded from {@code data/<ns>/questown_paths/}. */
 public record QuestPath(String id, ImmutableList<Batch> batches) {
 
-    public record Batch(String id, ImmutableList<String> opensAfter, boolean arrival, ImmutableList<Step> quests) {
+    /**
+     * A batch posts once the batches it opens after are done and its
+     * {@code when} holds.
+     */
+    public record Batch(
+            String id,
+            ImmutableList<String> opensAfter,
+            boolean arrival,
+            PathConditions when,
+            ImmutableList<Step> quests
+    ) {
         public boolean isStarter() {
             return opensAfter.isEmpty();
         }
@@ -86,6 +96,10 @@ public record QuestPath(String id, ImmutableList<Batch> batches) {
 
     /** The tag a posted batch's quests carry: {@code <path id>/<batch id>}. */
     public String batchTag(Batch batch) {
-        return id + "/" + batch.id();
+        return tag(id, batch.id());
+    }
+
+    static String tag(String pathId, String batchId) {
+        return pathId + "/" + batchId;
     }
 }
