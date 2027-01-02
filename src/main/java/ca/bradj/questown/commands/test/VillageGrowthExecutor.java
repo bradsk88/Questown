@@ -16,6 +16,7 @@ import ca.bradj.questown.town.entity.TownFlagBlockEntity;
 import ca.bradj.questown.town.entity.TownFlags;
 import ca.bradj.questown.town.quests.MCQuest;
 import ca.bradj.questown.town.quests.Quest;
+import ca.bradj.questown.town.quests.paths.QuestPaths;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -42,6 +43,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -118,6 +120,8 @@ public final class VillageGrowthExecutor {
     private long rosterBeforeReload = 0;
     /** The villager the job-change BOP was spent on; its change is due "in the morning". */
     private @Nullable java.util.UUID bopJobChangeVillager = null;
+    private final QuestJobChangeSpend jobChangeSpend =
+            new QuestJobChangeSpend(this::check, this::msg);
     private boolean awaitingMissedMorning = false;
     private long awaySinceMs = 0;
     private static final long ABSENCE_WALL_MS = 6000;
@@ -627,14 +631,18 @@ public final class VillageGrowthExecutor {
     private long questsOffPath() {
         return flag.getAllQuestsWithRewards().stream()
                    .map(AbstractMap.SimpleEntry::getKey)
-                   .filter(q -> q.pathBatch().isEmpty())
+                   .filter(q -> curatedBatchTag(q).isEmpty())
                    .count();
     }
 
     private boolean pathStarterPosted() {
         return flag.getAllQuestsWithRewards().stream()
                    .map(AbstractMap.SimpleEntry::getKey)
-                   .anyMatch(q -> q.pathBatch().isPresent());
+                   .anyMatch(q -> curatedBatchTag(q).isPresent());
+    }
+
+    private static Optional<String> curatedBatchTag(MCQuest q) {
+        return q.pathBatch().filter(QuestPaths::isCurated);
     }
 
     // ---- player actions (real mechanisms only) ----
@@ -1025,33 +1033,17 @@ public final class VillageGrowthExecutor {
     }
 
     /**
-     * Spend a Block of Progress on a villager while a JOB_CHANGE quest is open - the
-     * player's change-job-tab spend (owner path: spendBopToRequestJobChange). The second
-     * villager waits on the raw-food quest, which only a
-     * hunter completes, so the onboarding hunter job change is on the growth path.
+     * Spend a Block of Progress on a villager while a JOB_CHANGE quest is
+     * open, as a player picks the quest's root. The second villager waits on
+     * the raw-food quest, which only a hunter completes, so the onboarding
+     * hunter job change is on the growth path.
      */
     private boolean spendBopOnOpenJobChange() {
-        boolean openJobChange = flag.getQuestHandle().getAllQuestsWithRewards().stream()
-                .map(AbstractMap.SimpleEntry::getKey)
-                .anyMatch(q -> q.getType() == Quest.QuestType.JOB_CHANGE && !q.isComplete());
-        if (!openJobChange || flag.getBlocksOfProgress() <= 0) {
-            return false;
-        }
-        // Spend on a villager the change-profession tab red-dots (TownQuests.wantsJobChangeFrom:
-        // still a gatherer) - what a player picks - not whoever is first, which re-roled the hunter.
-        for (LivingEntity v : flag.getVillagerHandle().entities()) {
-            if (!flag.wantsJobChangeFrom(((VisitorMobEntity) v).getJobId())) {
-                continue;
-            }
-            TownFlagBlockEntity.JobChangeResult r = flag.spendBopToRequestJobChange(v.getUUID());
-            msg("Spent a BOP on townie " + shortId((VisitorMobEntity) v) + " for the open job-change quest: " + r);
-            check("bop-spent-for-job-change", r == TownFlagBlockEntity.JobChangeResult.REQUESTED);
-            if (r == TownFlagBlockEntity.JobChangeResult.REQUESTED) {
-                bopJobChangeVillager = v.getUUID();
-            }
-            return true;
-        }
-        return false;
+        java.util.Optional<QuestJobChangeSpend.Spend> spend =
+                jobChangeSpend.spend(flag);
+        spend.filter(QuestJobChangeSpend.Spend::taken)
+                .ifPresent(s -> bopJobChangeVillager = s.villager());
+        return spend.isPresent();
     }
 
     /**
@@ -1314,7 +1306,7 @@ public final class VillageGrowthExecutor {
      * player's remove-batch button does; the town posts a replacement next morning.
      */
     private boolean discardUnbuildable(MCQuest q) {
-        if (q.pathBatch().isPresent()) {
+        if (curatedBatchTag(q).isPresent()) {
             // A player can't discard a path batch (not discardable), and the engine would post it
             // again at once: a room the driver can't build is a driver gap, so it fails loudly.
             msg("FAIL path room quest " + q.getWantedId() + " does not fit a spare building");
@@ -1404,7 +1396,9 @@ public final class VillageGrowthExecutor {
     private boolean requestPathLoot() {
         for (AbstractMap.SimpleEntry<MCQuest, ?> e : flag.getQuestHandle().getAllQuestsWithRewards()) {
             MCQuest q = e.getKey();
-            if (q.getType() != Quest.QuestType.LOOT || q.pathBatch().isEmpty()) {
+            boolean curatedLoot = q.getType() == Quest.QuestType.LOOT
+                    && curatedBatchTag(q).isPresent();
+            if (!curatedLoot) {
                 continue;
             }
             if (q.isComplete()) {
@@ -1606,7 +1600,7 @@ public final class VillageGrowthExecutor {
         return rl == null ? null : Loader.itemFromId(rl);
     }
 
-    private static String shortId(VisitorMobEntity v) {
+    static String shortId(VisitorMobEntity v) {
         return v.getUUID().toString().substring(0, 8);
     }
 

@@ -7,6 +7,7 @@ import ca.bradj.questown.town.quests.MCQuest;
 import ca.bradj.questown.town.quests.MCQuestBatch;
 import ca.bradj.questown.town.quests.Quest;
 import ca.bradj.questown.town.quests.QuestBatch;
+import ca.bradj.questown.town.quests.paths.OnboardingPaths;
 import ca.bradj.questown.town.quests.paths.QuestPath;
 import ca.bradj.questown.town.quests.paths.QuestPathParser;
 import com.google.gson.Gson;
@@ -55,17 +56,23 @@ class TownQuestsCuratedPathsTest {
     };
 
     private static TownQuests townWithMinerBeat(boolean minerDone) {
-        TownQuests quests = new TownQuests();
+        TownQuests quests = OnboardingFilesOnDisk.townQuests();
         quests.questBatches.addChangeListener(NO_OP_LISTENER);
         quests.curatedPaths = () -> List.of(OUTFITTER);
         UUID batchUUID = UUID.randomUUID();
         MCQuestBatch.Inputs inputs = new MCQuestBatch.Inputs(batchUUID, null);
-        MCQuest miner = MCQuest.jobChange(batchUUID, null, TownQuests.ONBOARDING_MINER_JOB);
+        JobID minerJob = OnboardingFilesOnDisk.onboardingMinerJob();
+        MCQuest miner = MCQuest.jobChange(batchUUID, null, minerJob);
         miner.setOnboarding(true);
+        miner.setPathBatch(
+                OnboardingPaths.batchTag(OnboardingPaths.MINER_BATCH)
+        );
         inputs.addNewQuest(miner);
         quests.questBatches.add(inputs.withRewardUponCompletion(new NoOpReward()));
         if (minerDone) {
-            quests.questBatches.markRecipeAsComplete(null, JobID.toRL(TownQuests.ONBOARDING_MINER_JOB));
+            quests.questBatches.markRecipeAsComplete(
+                    null, JobID.toRL(minerJob)
+            );
         }
         return quests;
     }
@@ -217,6 +224,130 @@ class TownQuestsCuratedPathsTest {
         quests.postPathBatchesIfDue(view);
 
         assertEquals(2, view.getComingSoonOffers());
+    }
+
+    private static final QuestPath WAITS_FOR_FIVE = QuestPathParser.parse(
+            new Gson().fromJson("""
+                    {"id": "questown:five", "batches": [
+                      {"id": "start", "when": {"villagers_at_least": 5},
+                       "quests": [{"room": "questown:farm"}]}]}""",
+                    JsonObject.class));
+
+    @Test
+    void aBatchWithAWhen_waitsAtTheForkUntilItHolds() {
+        TownQuests quests = townWithMinerBeat(true);
+        quests.curatedPaths = () -> List.of(WAITS_FOR_FIVE);
+
+        quests.postPathBatchesIfDue(view());
+        assertEquals(Set.of(), quests.pathBatchIds(WAITS_FOR_FIVE, false),
+                "four villagers");
+
+        quests.postPathBatchesIfDue(
+                TestTutorialTownView.builder().villagerCount(5).build()
+        );
+        assertEquals(Set.of("start"),
+                quests.pathBatchIds(WAITS_FOR_FIVE, false));
+    }
+
+    private static final QuestPath OWN_OUTCOMES = QuestPathParser.parse(
+            new Gson().fromJson("""
+                    {"id": "questown:own", "batches": [
+                      {"id": "start",
+                       "reward": {"grant_bop": 1},
+                       "on_post": {"triggers": ["chapter_2"],
+                         "path_toast": {"name": "questown.path.x",
+                                        "icon": "minecraft:cooked_mutton"},
+                         "message": "Build a kitchen.", "grant_bop": 3},
+                       "quests": [{"room": "questown:farm"}]}]}""",
+                    JsonObject.class));
+
+    @Test
+    void aBatchsOwnReward_replacesTheCuratedDefault() {
+        TownQuests quests = townWithMinerBeat(true);
+        quests.curatedPaths = () -> List.of(OWN_OUTCOMES);
+        TestTutorialTownView view = view();
+
+        quests.postPathBatchesIfDue(view);
+
+        assertEquals(List.of(), view.getRewardPhaseNames());
+        assertEquals(
+                List.of(OWN_OUTCOMES.batches().get(0).reward().orElseThrow()),
+                view.getBatchRewards()
+        );
+    }
+
+    @Test
+    void onPost_runsOnceAsTheBatchPosts_withItsMessageForTheNotice() {
+        TownQuests quests = townWithMinerBeat(true);
+        quests.curatedPaths = () -> List.of(OWN_OUTCOMES);
+        TestTutorialTownView view = view();
+
+        quests.postPathBatchesIfDue(view);
+        quests.postPathBatchesIfDue(view);
+
+        assertEquals(1, view.getTriggersFired().stream()
+                .filter(TutorialTrigger.Triggers.Chapter2::equals).count());
+        assertEquals(3, view.getBopGranted());
+        assertEquals(List.of(
+                "path_started:questown.path.x:minecraft:cooked_mutton",
+                "Build a kitchen.",
+                "message.questown.cosmetic_crafting_unlocked"
+        ), view.getMessagesSent(), "no new-quests notice");
+    }
+
+    private static final QuestPath QUIET = QuestPathParser.parse(
+            new Gson().fromJson("""
+                    {"id": "questown:quiet", "batches": [
+                      {"id": "start",
+                       "on_post": {"new_quests_notice": false},
+                       "quests": [{"room": "questown:farm"}]}]}""",
+                    JsonObject.class));
+
+    private static final QuestPath UNFLAGGED = QuestPathParser.parse(
+            new Gson().fromJson("""
+                    {"id": "questown:unflagged", "batches": [
+                      {"id": "start", "onboarding_flag": false,
+                       "quests": [{"room": "questown:farm"}]}]}""",
+                    JsonObject.class));
+
+    @Test
+    void aBatchWithTheOnboardingFlagOff_postsPlainQuests_asTheCampfireIs() {
+        TownQuests quests = townWithMinerBeat(true);
+        quests.curatedPaths = () -> List.of(UNFLAGGED);
+
+        quests.postPathBatchesIfDue(view());
+
+        List<MCQuest> posted = quests.questBatches.getAll().stream()
+                .filter(q -> q.pathBatch()
+                        .flatMap(UNFLAGGED::batchIdIn)
+                        .isPresent())
+                .toList();
+        assertFalse(posted.isEmpty(), "the unflagged batch posted");
+        assertTrue(posted.stream().noneMatch(MCQuest::isOnboarding));
+    }
+
+    @Test
+    void aBatchWithTheNoticeOff_postsWithNoNotice_asTheTownGateDoes() {
+        TownQuests quests = townWithMinerBeat(true);
+        quests.curatedPaths = () -> List.of(QUIET);
+        TestTutorialTownView view = view();
+
+        quests.postPathBatchesIfDue(view);
+
+        assertEquals(List.of(
+                "message.questown.cosmetic_crafting_unlocked"
+        ), view.getMessagesSent());
+    }
+
+    @Test
+    void aBatchWithNoMessage_getsTheNewQuestsNotice_soThePlayerHearsOfIt() {
+        TownQuests quests = townWithMinerBeat(true);
+        TestTutorialTownView view = view();
+
+        quests.postPathBatchesIfDue(view);
+
+        assertTrue(view.getMessagesSent().stream()
+                .anyMatch(m -> m.startsWith("New quests are available")));
     }
 
     @Test

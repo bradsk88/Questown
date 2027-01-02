@@ -11,7 +11,6 @@ import ca.bradj.questown.gui.TownQuestsContainer;
 import ca.bradj.questown.gui.TownRemoveQuestsContainer;
 import ca.bradj.questown.gui.UIQuest;
 import ca.bradj.questown.gui.VillagerListBehaviour;
-import ca.bradj.questown.jobs.JobID;
 import ca.bradj.questown.integration.minecraft.MCTownItem;
 import ca.bradj.questown.mc.Compat;
 import ca.bradj.questown.town.UnsafeTown;
@@ -169,30 +168,9 @@ public class TownQuestsHandle implements QuestsHolder {
     }
 
     @Override
-    public void addEmptyRoomBatch() {
-        TownFlagBlockEntity t = unsafeGetTown();
-        t.quests.addEmptyRoomBatch();
-        t.setChanged();
-    }
-
-    @Override
     public void provisionBedsOnArrival() {
         TownFlagBlockEntity t = unsafeGetTown();
         t.quests.provisionBedsOnArrival(t);
-        t.setChanged();
-    }
-
-    @Override
-    public void addBasicsBatch() {
-        TownFlagBlockEntity t = unsafeGetTown();
-        t.quests.addBasicsBatch();
-        t.setChanged();
-    }
-
-    @Override
-    public void addFirstWorkRequestBatch() {
-        TownFlagBlockEntity t = unsafeGetTown();
-        t.quests.addFirstWorkRequestBatch();
         t.setChanged();
     }
 
@@ -231,14 +209,6 @@ public class TownQuestsHandle implements QuestsHolder {
     @Override
     public Map<ResourceLocation, Integer> openQuestProgress() {
         return unsafeGetTown().quests.openQuestProgress();
-    }
-
-    @Override
-    public Optional<JobID> overnightJobOverride() {
-        if (town.getUnsafe().quests.isWaitingForHunterGathererTutorial()) {
-            return Optional.of(new JobID("hunter", "sword"));
-        }
-        return Optional.empty();
     }
 
     @Override

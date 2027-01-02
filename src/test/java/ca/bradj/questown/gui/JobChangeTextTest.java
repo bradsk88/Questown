@@ -1,51 +1,58 @@
 package ca.bradj.questown.gui;
 
 import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
-import java.util.Optional;
+import static ca.bradj.questown.RootsCsv.root;
+import static ca.bradj.questown.RootsCsv.roots;
 
-/** The change-job panel's line: what to do next, and when the change happens. */
 class JobChangeTextTest {
 
-    @Test
-    void empty_slot_asks_for_a_block_of_progress() {
-        JobChangeText t = JobChangeText.of(false, false, Optional.empty());
-        Assertions.assertEquals("menu.unlock_root.insert_bop", t.key());
-        Assertions.assertEquals("menu.unlock_root.when_morning", t.whenKey());
+    @ParameterizedTest
+    @CsvSource({
+            "false, menu.unlock_root.insert_bop",
+            "true, menu.unlock_root.click_unlock",
+    })
+    void prompt_asksForABlockOfProgressThenAPick(
+            boolean hasBlockOfProgress,
+            String expectedKey
+    ) {
+        Assertions.assertEquals(
+                expectedKey, JobChangeText.promptKey(hasBlockOfProgress)
+        );
     }
 
-    @Test
-    void inserted_says_click_unlock() {
-        Assertions.assertEquals("menu.unlock_root.click_unlock",
-                JobChangeText.of(true, false, Optional.empty()).key());
-        JobChangeText promised = JobChangeText.of(true, false, Optional.of("hunter"));
-        Assertions.assertEquals("menu.unlock_root.click_unlock_promised", promised.key());
-        Assertions.assertEquals(Optional.of("hunter"), promised.root());
-    }
+    @ParameterizedTest(name = "{0}, creative={1}, now={2}: {6}")
+    @CsvSource({
+            "miner, false, miner, menu.unlock_root.pick_root, miner, "
+                    + "menu.unlock_root.when_now, a quest's root starts now",
+            "baker, false, miner, menu.unlock_root.pick_root, baker, "
+                    + "menu.unlock_root.when_morning, other roots wait",
+            "baker, true, miner, menu.unlock_root.pick_root, baker, "
+                    + "menu.unlock_root.when_now, creative starts now",
+            "random, false, miner, menu.unlock_root.pick_random, '', "
+                    + "menu.unlock_root.when_morning, random waits",
+            "random, true, miner, menu.unlock_root.pick_random, '', "
+                    + "menu.unlock_root.when_now, random in creative",
+            "miner, false, '', menu.unlock_root.pick_root, miner, "
+                    + "menu.unlock_root.when_morning, no quest: miner waits",
+    })
+    void pick_namesTheJobAndWhenTheChangeHappens(
+            String root,
+            boolean creative,
+            String startingNow,
+            String expectedKey,
+            String expectedRoot,
+            String expectedWhen,
+            String reason
+    ) {
+        JobChangeText t = JobChangeText.forPick(
+                root, creative, roots(startingNow)
+        );
 
-    @Test
-    void promised_before_insertion_names_the_job() {
-        JobChangeText t = JobChangeText.of(false, false, Optional.of("hunter"));
-        Assertions.assertEquals("menu.unlock_root.insert_bop_promised", t.key());
-        Assertions.assertEquals(Optional.of("hunter"), t.root());
-    }
-
-
-    @Test
-    void creative_is_now() {
-        Assertions.assertEquals("menu.unlock_root.when_now",
-                JobChangeText.of(false, true, Optional.empty()).whenKey());
-        Assertions.assertEquals("menu.unlock_root.when_now",
-                JobChangeText.of(true, true, Optional.of("hunter")).whenKey());
-    }
-
-    /** A quest-promised change happens at the spend, in survival too. */
-    @Test
-    void promised_is_now_in_survival() {
-        Assertions.assertEquals("menu.unlock_root.when_now",
-                JobChangeText.of(false, false, Optional.of("hunter")).whenKey());
-        Assertions.assertEquals("menu.unlock_root.when_now",
-                JobChangeText.of(true, false, Optional.of("hunter")).whenKey());
+        Assertions.assertEquals(expectedKey, t.key(), reason);
+        Assertions.assertEquals(root(expectedRoot), t.root(), reason);
+        Assertions.assertEquals(expectedWhen, t.whenKey(), reason);
     }
 }

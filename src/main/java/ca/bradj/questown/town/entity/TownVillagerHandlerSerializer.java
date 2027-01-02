@@ -31,7 +31,7 @@ public class TownVillagerHandlerSerializer {
     private static final String NBT_DURATION = "duration";
     private static final String NBT_DAMAGE = "damage";
     private static final String NBT_PENDING_JOB_CHANGES = "pending_job_changes";
-    private static final String NBT_GUARANTEED_ROOTS = "guaranteed_roots";
+    private static final String NBT_PICKED_ROOTS = "guaranteed_roots";
     private static final String NBT_PRE_ROLL_ROOTS = "pre_roll_roots";
     private static final String NBT_BOP_LATCHES = "block_of_progress_latches";
     private static final String NBT_DISPLAY_NUMBERS = "display_numbers";
@@ -86,9 +86,11 @@ public class TownVillagerHandlerSerializer {
         ImmutableMap<UUID, Integer> experience = deserializeMap(compound, NBT_EXP, simpleInt);
         ImmutableMap<UUID, Integer> level = deserializeMap(compound, NBT_LEVELS, simpleInt);
         ImmutableMap<VillagerUUID, Boolean> pending = deserializeVMap(compound, NBT_PENDING_JOB_CHANGES, simpleBool);
-        // Jobs promised by quests, saved so a spend survives a save and quit.
-        ImmutableMap<UUID, JobID> guaranteedRoots = deserializeMap(
-                compound, NBT_GUARANTEED_ROOTS, t -> JobID.fromTag((CompoundTag) ((CompoundTag) t).getCompound(NBT_VALUE))
+        ImmutableMap<UUID, JobID> pickedRoots = deserializeMap(
+                compound, NBT_PICKED_ROOTS,
+                t -> JobID.fromTag(
+                        ((CompoundTag) t).getCompound(NBT_VALUE)
+                )
         );
         // Jobs rolled at a spend, saved so they survive a save and quit.
         ImmutableMap<UUID, JobID> preRolls = deserializeMap(
@@ -99,7 +101,33 @@ public class TownVillagerHandlerSerializer {
 
         villagerHandle.initialize(
                 fullness, moodEffects, damage, unlockedJobs, knownJobs, experience, level, pending,
-                guaranteedRoots, preRolls, displayNumbers, highestDisplayNumber
+                pickedRoots, preRolls, displayNumbers, highestDisplayNumber
+        );
+        villagerHandle.restoreBlockOfProgress(
+                deserializeBlockOfProgressLatches(compound)
+        );
+    }
+
+    /** A save with no latches reads as no villager holding one. */
+    ImmutableMap<UUID, Boolean> deserializeBlockOfProgressLatches(
+            CompoundTag compound
+    ) {
+        return deserializeMap(
+                compound,
+                NBT_BOP_LATCHES,
+                t -> ((CompoundTag) t).getBoolean(NBT_VALUE)
+        );
+    }
+
+    void serializeBlockOfProgressLatches(
+            CompoundTag compound,
+            Map<UUID, Boolean> latches
+    ) {
+        serializeMap(
+                compound,
+                NBT_BOP_LATCHES,
+                latches,
+                (t, latched) -> t.putBoolean(NBT_VALUE, latched)
         );
     }
 
@@ -198,14 +226,17 @@ public class TownVillagerHandlerSerializer {
         serializeMap(compound, NBT_JOBS_KNOWN_TO_EXIST, villagerHandle.getJobsKnownToExist(), bc);
         serializeVMap(compound, NBT_PENDING_JOB_CHANGES, villagerHandle.getJobChangesPending(), simpleBool);
         serializeMap(
-                compound, NBT_GUARANTEED_ROOTS, villagerHandle.getGuaranteedRoots(),
+                compound, NBT_PICKED_ROOTS, villagerHandle.getPickedRoots(),
                 (CompoundTag t, JobID j) -> t.put(NBT_VALUE, JobID.toTag(j))
         );
         serializeMap(
                 compound, NBT_PRE_ROLL_ROOTS, villagerHandle.getPreRolls(),
                 (CompoundTag t, JobID j) -> t.put(NBT_VALUE, JobID.toTag(j))
         );
-        serializeMap(compound, NBT_BOP_LATCHES, villagerHandle.getBlockOfProgressLatches(), simpleBool);
+        serializeBlockOfProgressLatches(
+                compound,
+                villagerHandle.getBlockOfProgressLatches()
+        );
         serializeMap(compound, NBT_DISPLAY_NUMBERS, villagerHandle.getDisplayNumbers(), simpleInt);
         compound.putInt(NBT_DISPLAY_HIGHEST, villagerHandle.getHighestDisplayNumber());
         return compound;

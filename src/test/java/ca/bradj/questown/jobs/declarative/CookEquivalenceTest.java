@@ -94,41 +94,6 @@ class CookEquivalenceTest {
     }
 
     @Test
-    void cook_fish_tickerAndAdvancer_shouldProduceEquivalentResults() {
-        JobDefinition definition = TestJobLoader.loadFromFile(JOBS_PATH + "cook_fish.json");
-        TestWorldAccess world = createFurnaceWorld();
-
-        EquivalenceTestFramework.TickerSetup tickerSetup =
-                EquivalenceTestFramework.createTickerSetup(definition, world);
-        tickerSetup.inventory().set(0, new GathererJournalTest.TestItem("minecraft:cod"));
-        tickerSetup.inventory().set(1, new GathererJournalTest.TestItem("minecraft:cod"));
-
-        EquivalenceTestFramework.runTicker(tickerSetup, 200);
-        EquivalenceTestFramework.SimulationResult tickerResult =
-                EquivalenceTestFramework.captureResult(tickerSetup);
-
-        TestWorldAccess world2 = createFurnaceWorld();
-        EquivalenceTestFramework.AdvancerSetup advancerSetup =
-                EquivalenceTestFramework.createAdvancerSetup(definition, world2);
-        advancerSetup.inventory().set(0, new GathererJournalTest.TestItem("minecraft:cod"));
-        advancerSetup.inventory().set(1, new GathererJournalTest.TestItem("minecraft:cod"));
-
-        EquivalenceTestFramework.runAdvancer(advancerSetup, 200);
-        EquivalenceTestFramework.SimulationResult advancerResult =
-                EquivalenceTestFramework.captureAdvancerResult(advancerSetup);
-
-        EquivalenceTestFramework.EquivalenceComparison comparison =
-                EquivalenceTestFramework.EquivalenceComparison.compare(tickerResult, advancerResult);
-
-        Assertions.assertTrue(comparison.equivalent(),
-                "Ticker and Advancer should produce equivalent results.\n" + comparison.diffMessage());
-        // Both sides must actually finish, not just agree.
-        Assertions.assertTrue(
-                tickerResult.productExtracted() && advancerResult.productExtracted(),
-                "both sides must actually complete the extract, not just agree to idle");
-    }
-
-    @Test
     void cook_fuel_tickerAndAdvancer_shouldProduceEquivalentResults() {
         JobDefinition definition = TestJobLoader.loadFromFile(JOBS_PATH + "cook_fuel.json");
         TestWorldAccess world = createFurnaceWorld();

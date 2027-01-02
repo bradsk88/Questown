@@ -7,7 +7,6 @@ import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
 import net.minecraft.resources.ResourceLocation;
 
-import java.util.Optional;
 import java.util.UUID;
 
 public interface Delegator<ENTITY> {
@@ -57,7 +56,8 @@ public interface Delegator<ENTITY> {
 
     ImmutableList<JobID> shuffle(ImmutableSet<JobID> jobIDS);
 
-    Optional<JobID> getOvernightJobOverride();
+    /** Every registered root job, the pool a random job change rolls from. */
+    ImmutableSet<JobID> getRootJobs();
 
     void discardEntity(ENTITY visitorMobEntity);
 

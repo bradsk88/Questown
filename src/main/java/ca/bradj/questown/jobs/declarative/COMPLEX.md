@@ -2,9 +2,11 @@
 
 ## An insert that its rule can't place (2026-12-05)
 
-An insert step takes the ingredient from the villager first and runs the step's post-insert rules
-after. A rule that can't place the item (`insert_into_slot_N` with no container, or a taken slot)
-refuses the insert instead of dropping it on the floor or losing it.
+An insert step takes the ingredient from the villager first and runs the
+step's post-insert rules after. A rule that can't place the item
+(`insert_into_slot_N` with no container, or a taken slot;
+`add_item_to_container` with no free slot) refuses the insert instead of
+dropping it on the floor or losing it.
 
 ```mermaid
 flowchart TD
@@ -32,6 +34,10 @@ flowchart TD
 - A taken slot logs a warning; a missing container (normal in warp, whose work spots have no
   containers) logs at debug.
 - Autotest `cook/fuel [fuel_slot_taken]` covers the realtime case in game.
+- `add_item_to_container` also narrows the job-block check: a container
+  with no free slot (full, or a block with no item storage such as an
+  ender chest, which `#forge:chests` holds) is not a job block, so the
+  stock jobs don't walk back to it after a refused insert.
 
 ## Downtime: sit on a seating marker (2026-12-23)
 
@@ -68,3 +74,32 @@ flowchart TD
 - `VisitorMobEntity` gets a sitter up whenever its pose request is gone,
   since a downtime spell can end without the rule's own stand-up (a meal,
   a job change, a max-ticks switch).
+
+## A job block's progress belongs to its job (2027-01-01)
+
+Jobs can share a job block (every blacksmith recipe uses the
+`blacksmiths_table`), and a block's progress is a state number, an
+ingredient count and the work left. Two jobs whose steps line up (wooden
+shovel and wooden sword: a stick, then planks, then work) could finish
+each other's work, and the shovel job made a shovel from the sword's
+materials. Progress now names the job that made it (`State.job`), and
+other jobs leave the block alone until it is fresh again.
+
+```mermaid
+flowchart TD
+    A[job writes through JobScopedWorkStatuses] --> B{state fresh?}
+    B -->|no| C[state names this job]
+    B -->|yes| D[state names no job]
+    C --> E[another job looks at the block]
+    E --> F[isJobBlock / canClaim: false]
+    F --> G[that job picks another block or waits]
+    C --> H[job extracts: block fresh, names no job]
+```
+
+- A state that names no job (a fresh block, or a seeded state such as
+  `State.seededOrFresh` makes) is open to every job.
+- Work states are not saved with the town, so a reload starts every
+  block fresh.
+- A block whose job nobody holds any more is freed by the stuck reset
+  (`AbstractWorkStatusStore.reseedStuckBlocks`, 20,000 ticks, materials
+  lost), but a finished product is never reset: it waits for its job.

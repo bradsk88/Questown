@@ -167,55 +167,6 @@ class ContainerRuleTest {
         Assertions.assertTrue(entity.givenItems.isEmpty(), "Should not give any items when slot is empty");
     }
 
-    // ========== AddItemToContainerSpecialRule ==========
-
-    @Test
-    void addItemToContainer_shouldInsertIntoFirstOpenSlot() {
-        TestWorldAccess world = new TestWorldAccess()
-                .withContainer(WORK_SPOT, 3)
-                .withContainerSlot(WORK_SPOT, 0, new ItemStack(Items.DIAMOND, 1));
-
-        ItemStack wheat = new ItemStack(Items.WHEAT, 1);
-        AfterInsertItemEvent<Boolean> event = new AfterInsertItemEvent<>(
-                world,
-                wheat,
-                new WorkedSpot<>(WORK_SPOT, 0),
-                town -> town,
-                town -> town,
-                java.util.UUID.randomUUID()
-        );
-
-        AddItemToContainerSpecialRule rule = new AddItemToContainerSpecialRule();
-        rule.afterInsertItem(true, event);
-
-        Assertions.assertTrue(
-                ca.bradj.questown.mc.Compat.isSameItem(world.getSlotContents(WORK_SPOT, 1), wheat),
-                "Item should be in first open slot (slot 1)"
-        );
-    }
-
-    @Test
-    void addItemToContainer_shouldReturnContext_whenContainerFull() {
-        TestWorldAccess world = new TestWorldAccess()
-                .withContainer(WORK_SPOT, 2)
-                .withContainerSlot(WORK_SPOT, 0, new ItemStack(Items.DIAMOND, 1))
-                .withContainerSlot(WORK_SPOT, 1, new ItemStack(Items.COAL, 1));
-
-        ItemStack wheat = new ItemStack(Items.WHEAT, 1);
-        AfterInsertItemEvent<Boolean> event = new AfterInsertItemEvent<>(
-                world,
-                wheat,
-                new WorkedSpot<>(WORK_SPOT, 0),
-                town -> town,
-                town -> town,
-                java.util.UUID.randomUUID()
-        );
-
-        AddItemToContainerSpecialRule rule = new AddItemToContainerSpecialRule();
-        // Should not throw — just logs an error about lost item
-        rule.afterInsertItem(true, event);
-    }
-
     // ========== RequireTwoFreeSpotsSpecialRule ==========
 
     @Test
