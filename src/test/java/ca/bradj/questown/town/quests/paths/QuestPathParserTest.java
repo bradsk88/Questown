@@ -24,6 +24,15 @@ class QuestPathParserTest {
                 .formatted(questJson)).batches().get(0).quests().get(0);
     }
 
+    private static QuestPath.Batch firstBatch(String batchKeys) {
+        return parse("""
+                {"id": "x", "batches": [
+                  {"id": "a", %s "quests": [{"room": "questown:farm"}]},
+                  {"id": "b", "opens_after": ["a"],
+                   "quests": [{"room": "questown:bakery"}]}]}"""
+                .formatted(batchKeys)).batches().get(0);
+    }
+
     @Test
     void parse_readsFlavorText_soTheFileCanReplaceTheDefaultText() {
         QuestPath.Step step = onlyStep("""
@@ -123,5 +132,21 @@ class QuestPathParserTest {
             QuestPath.Step expected
     ) {
         Assertions.assertEquals(expected, onlyStep(questJson), reason);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(delimiter = '|', value = {
+            "absent, so curated batches stay onboarding quests | '' | true",
+            "off, as for the campfire | \"onboarding_flag\": false, | false",
+            "on, as written | \"onboarding_flag\": true, | true"
+    })
+    void parse_readsOnboardingFlag_defaultingOn(
+            String reason,
+            String batchKeys,
+            boolean expected
+    ) {
+        Assertions.assertEquals(
+                expected, firstBatch(batchKeys).onboardingFlag(), reason
+        );
     }
 }

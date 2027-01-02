@@ -49,9 +49,14 @@ final class PathJson {
     }
 
     static boolean isTrue(JsonObject json, String key) {
-        if (!json.has(key)) {
-            return false;
-        }
+        return json.has(key) && booleanAt(json, key);
+    }
+
+    static boolean trueUnlessFalse(JsonObject json, String key) {
+        return !json.has(key) || booleanAt(json, key);
+    }
+
+    private static boolean booleanAt(JsonObject json, String key) {
         if (!json.get(key).isJsonPrimitive()
                 || !json.get(key).getAsJsonPrimitive().isBoolean()) {
             throw new IllegalArgumentException(

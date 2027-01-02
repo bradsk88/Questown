@@ -10,12 +10,16 @@ public record QuestPath(String id, ImmutableList<Batch> batches) {
 
     /**
      * A batch posts once the batches it opens after are done and its
-     * {@code when} holds.
+     * {@code when} holds. Its quests are onboarding quests unless
+     * {@code onboardingFlag} is off: they complete on any room holding the
+     * wanted recipe, and picking a job-change quest's root starts that job
+     * at the spend.
      */
     public record Batch(
             String id,
             ImmutableList<String> opensAfter,
             boolean arrival,
+            boolean onboardingFlag,
             PathConditions when,
             Optional<BatchReward> reward,
             OnPost onPost,
