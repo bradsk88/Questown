@@ -43,6 +43,9 @@ public interface QuestsHolder {
     /** Progress of each open ITEM or LOOT quest, for the "(n/m)" on its card. */
     Map<ResourceLocation, Integer> openQuestProgress();
 
+    /** The items open ITEM and LOOT quests want. */
+    ImmutableSet<ResourceLocation> openItemQuestWants();
+
     void addRandomUpgradeQuestForVisitor(VillagerUUID visitorUUID, Set<ResourceLocation> declinedFrom);
 
     void addItemQuest(

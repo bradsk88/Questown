@@ -1723,6 +1723,16 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         return out;
     }
 
+    /** The items open ITEM and LOOT quests want, each once, in quest order. */
+    ImmutableSet<ResourceLocation> openItemQuestWants() {
+        return questBatches.getAll().stream()
+                .filter(q -> !q.isComplete())
+                .filter(q -> q.getType() == Quest.QuestType.ITEM
+                        || q.getType() == Quest.QuestType.LOOT)
+                .map(MCQuest::getWantedId)
+                .collect(ImmutableSet.toImmutableSet());
+    }
+
     /** The board requests an open quest still needs, so they never pause. A villager-level quest needs them all. */
     public Predicate<WorkRequest> requestsOpenQuestsNeed() {
         List<MCQuest> open = questBatches.getAll().stream().filter(q -> !q.isComplete()).toList();
