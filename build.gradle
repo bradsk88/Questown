@@ -142,7 +142,12 @@ dependencies {
 
     implementation 'mezz.jei:jei-1.20.6-neoforge:18.0.0.66'
 
-    implementation 'ca.bradj:roomrecipes:1.20.6-neoforge'
+    jarJar(implementation('ca.bradj:roomrecipes:1.20.6-neoforge')) {
+        version {
+            strictly '[1.20.6-neoforge,1.21)'
+            prefer '1.20.6-neoforge'
+        }
+    }
 }
 
 test {
