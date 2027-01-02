@@ -95,7 +95,6 @@ public class TownFlagInitializationImpl implements TownFlagInitialization {
             }
         }
         t.put("stacks", stacks);
-        t.putBoolean("tutorial_bop_granted", flag.tutorialBopGranted);
         t.putInt("completed_procedural_batches", flag.completedProceduralBatches);
         flag.pathsComingSoon.save(t);
         flag.notificationList.save(t);
@@ -116,9 +115,6 @@ public class TownFlagInitializationImpl implements TownFlagInitialization {
             for (int i = 0; i < count; i++) {
                 flag.bopStacks.add(new ItemStack(ItemsInit.BLOCK_OF_PROGRESS.get()));
             }
-        }
-        if (tag.contains("tutorial_bop_granted")) {
-            flag.tutorialBopGranted = tag.getBoolean("tutorial_bop_granted");
         }
         if (tag.contains("completed_procedural_batches")) {
             flag.completedProceduralBatches = tag.getInt("completed_procedural_batches");
@@ -183,9 +179,9 @@ public class TownFlagInitializationImpl implements TownFlagInitialization {
     }
 
     @Override
-    public CompoundTag serializeBonusGiven() {
+    public CompoundTag serializeFreeGiftClaimed() {
         CompoundTag compoundTag = new CompoundTag();
-        compoundTag.putBoolean("value", flag.givenBonusFood);
+        compoundTag.putBoolean("value", flag.freeGiftClaimed);
         return compoundTag;
     }
 
@@ -216,6 +212,11 @@ public class TownFlagInitializationImpl implements TownFlagInitialization {
         CompoundTag t = new CompoundTag();
         t.putBoolean("value", flag.isBopWithdrawn());
         return t;
+    }
+
+    @Override
+    public CompoundTag serializeRolledRoots() {
+        return TownFlagTileData.rolledRootsTag(flag.rolledRoots());
     }
 
     @Override

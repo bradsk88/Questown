@@ -1,0 +1,7 @@
+quest AskedQuest[type=LOOT, wanted=questown:villager_simple_furnace_food_raw, count=1, from=Optional.empty, flavorText=Your villagers need food. A villager must bring back raw food., onboarding=true, pathBatch=Optional[questown:onboarding/hunter_gatherer]]
+quest AskedQuest[type=ITEM, wanted=minecraft:stone_sword, count=4, from=Optional.empty, flavorText=Craft 4 stone swords and place them in your store room chest., onboarding=true, pathBatch=Optional[questown:onboarding/hunter_gatherer]]
+quest AskedQuest[type=JOB_CHANGE, wanted=questown:hunter_qt_sword, count=1, from=Optional.empty, flavorText=Right-click a villager and use Blocks of Progress, onboarding=true, pathBatch=Optional[questown:onboarding/hunter_gatherer]]
+rewards [next_morning:SpawnVisitorReward]
+triggers []
+messages [New quests are available! Right-click the town flag to see them.]
+blocks_of_progress 3

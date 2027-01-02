@@ -40,8 +40,8 @@ public class FlagCraftingScreen extends CompatContainerScreen<FlagCraftingMenu> 
     private static final int BOPS_BESIDE_ITEM_X = MARGIN + 18;
     private static final int ARROW_X = 50;
     private static final int OUTPUT_X = 64;
-    private static final int CRAFT_BTN_X = 100;
-    private static final int CRAFT_BTN_W = 60;
+    private static final int CRAFT_BTN_X = 84;
+    private static final int CRAFT_BTN_W = 80;
     private static final int BTN_HEIGHT = 20;
     static final int ROWS_PER_PAGE = 5;
 
@@ -57,7 +57,6 @@ public class FlagCraftingScreen extends CompatContainerScreen<FlagCraftingMenu> 
             0, 0, buttonWidth, buttonHeight, GuiArt.getArrowPrevious(), b -> turnPage(-1));
     private final IconButton nextPage = GuiArt.iconButton(
             0, 0, buttonWidth, buttonHeight, GuiArt.getArrowNext(), b -> turnPage(1));
-    private @Nullable ResourceLocation recipeAwaitingBopConfirm;
 
     // Laid out from the real wrapped-text heights, so rows never overlap.
     private int panelHeight = 166;
@@ -130,7 +129,6 @@ public class FlagCraftingScreen extends CompatContainerScreen<FlagCraftingMenu> 
             this.addRenderableWidget(previousPage);
             this.addRenderableWidget(nextPage);
         }
-        recipeAwaitingBopConfirm = null;
         craftButtons.clear();
         for (int i = 0; i < rowY.length; i++) {
             Button b = craftButton(bgX + CRAFT_BTN_X, bgY + rowY[i], visibleRecipes.get(i));
@@ -165,25 +163,19 @@ public class FlagCraftingScreen extends CompatContainerScreen<FlagCraftingMenu> 
 
     private Button craftButton(int x, int y, TownCraftingRecipe recipe) {
         return Compat.button(
-                Compat.translatable("menu.flag_crafting.craft"),
-                btn -> {
-                    if (needsBopConfirm(recipe)) {
-                        recipeAwaitingBopConfirm = recipe.getId();
-                        btn.setMessage(Compat.translatable(
-                                "menu.flag_crafting.craft_bops_confirm",
-                                recipe.blocksOfProgress()
-                        ));
-                        return;
-                    }
-                    // Off after one click, so a double-click does not craft twice.
-                    btn.active = false;
-                    QuestownNetwork.sendToServer(
-                            new FlagCraftMessage(flagPos, recipe.getId())
-                    );
-                    this.onClose();
-                },
+                CraftButtonLabel.forBopCost(recipe.blocksOfProgress()),
+                btn -> craftOnce(btn, recipe),
                 x, y, CRAFT_BTN_W, BTN_HEIGHT
         );
+    }
+
+    /** Turns the button off first, so a double-click crafts only once. */
+    private void craftOnce(Button btn, TownCraftingRecipe recipe) {
+        btn.active = false;
+        QuestownNetwork.sendToServer(
+                new FlagCraftMessage(flagPos, recipe.getId())
+        );
+        this.onClose();
     }
 
     private boolean isUnlocked(TownCraftingRecipe r) {
@@ -192,11 +184,6 @@ public class FlagCraftingScreen extends CompatContainerScreen<FlagCraftingMenu> 
                 menu.getPostedRooms(),
                 menu.isPastOnboarding()
         );
-    }
-
-    private boolean needsBopConfirm(TownCraftingRecipe recipe) {
-        return recipe.costsBops()
-                && !recipe.getId().equals(recipeAwaitingBopConfirm);
     }
 
     private void renderCraftTooltip(TownCraftingRecipe r) {

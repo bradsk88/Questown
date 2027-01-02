@@ -286,19 +286,23 @@ public class TownVillagerHandles {
             @Override
             public Optional<JobID> scheduleJobRootChange(
                     UUID villagerUUID,
-                    boolean instant
+                    boolean startsNow
             ) {
-                return scheduleJobRootChange(villagerUUID, instant, Optional.empty());
+                return scheduleJobRootChange(
+                        villagerUUID, startsNow, Optional.empty()
+                );
             }
 
             @Override
             public Optional<JobID> scheduleJobRootChange(
                     UUID villagerUUID,
-                    boolean instant,
-                    Optional<JobID> guaranteedRoot
+                    boolean startsNow,
+                    Optional<JobID> picked
             ) {
                 long tick = villagerHandle.getTick();
-                return villagerHandle.delegate.scheduleJobRootChange(villagerUUID, tick, instant, guaranteedRoot);
+                return villagerHandle.delegate.scheduleJobRootChange(
+                        villagerUUID, tick, startsNow, picked
+                );
             }
 
             @Override

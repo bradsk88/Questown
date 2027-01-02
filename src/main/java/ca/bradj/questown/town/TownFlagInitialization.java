@@ -39,7 +39,7 @@ public interface TownFlagInitialization {
             TownFlagBlockEntity t
     );
 
-    CompoundTag serializeBonusGiven();
+    CompoundTag serializeFreeGiftClaimed();
 
     boolean initEconomics(CompoundTag tag);
 
@@ -54,6 +54,8 @@ public interface TownFlagInitialization {
     CompoundTag serializeQuestsSeen();
 
     CompoundTag serializeBopWithdrawn();
+
+    CompoundTag serializeRolledRoots();
 
     CompoundTag serializeFirstHunterLootGuaranteeFired();
 

@@ -1,5 +1,6 @@
 package ca.bradj.questown.town.rewards;
 
+import ca.bradj.questown.QT;
 import ca.bradj.questown.core.init.RewardsInit;
 import ca.bradj.questown.town.interfaces.TownInterface;
 import ca.bradj.questown.town.quests.MCReward;
@@ -8,35 +9,34 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
 
-/** Posts the basics batch (job board and storeroom). */
+/**
+ * Once posted the basics batch (job board and storeroom); kept so saved
+ * towns load.
+ */
 public class AddBasicsBatchReward extends MCReward {
 
     public static final String ID = "add_basics_batch";
 
-    private final TownInterface town;
-
-    public AddBasicsBatchReward(
-            RewardType<? extends MCReward> rType,
-            @NotNull TownInterface entity
-    ) {
+    public AddBasicsBatchReward(RewardType<? extends MCReward> rType) {
         super(rType);
-        this.town = entity;
     }
 
-    public AddBasicsBatchReward(
-            @NotNull TownInterface entity
-    ) {
-        this(RewardsInit.BASICS_BATCH.get(), entity);
-    }
-
+    /**
+     * A town on this build never saves this reward: the onboarding file
+     * posts the basics beat. One saved by an older build does nothing, and
+     * that town's onboarding stops, since old saves are not converted.
+     */
     @Override
     protected @NotNull RewardApplier getApplier() {
-        return () -> town.getQuestHandle().addBasicsBatch();
+        return () -> QT.QUESTS_LOGGER.warn(
+                "Saved basics reward from an older build applied; old saves'"
+                        + " onboarding is not converted, so it stops here"
+        );
     }
 
     @Override
     public boolean addsQuestsWhenApplied() {
-        return true;
+        return false;
     }
 
     @Override
@@ -53,7 +53,7 @@ public class AddBasicsBatchReward extends MCReward {
 
     @Override
     public String toString() {
-        return "AddBasicsBatchReward{town=" + town + '}';
+        return "AddBasicsBatchReward{}";
     }
 
     @Override

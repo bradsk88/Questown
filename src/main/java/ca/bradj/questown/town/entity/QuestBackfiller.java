@@ -71,15 +71,18 @@ final class QuestBackfiller {
             List<MCQuest> openRooms
     ) {
         for (MCQuest q : openRooms) {
-            Optional<MCRoom> eligible = town.getRoomHandle().getRoomsMatching(q.getWantedId()).stream()
-                    .map(RoomRecipeMatch::getRoom)
-                    .filter(r -> !quests.isClaimedFor(r, q.getWantedId()))
+            Optional<RoomRecipeMatch<MCRoom>> eligible = town.getRoomHandle()
+                    .getRoomsMatching(q.getWantedId()).stream()
+                    .filter(m -> !quests.isClaimedFor(
+                            m.getRoom(), m.getRecipeIDs(), q.getWantedId()))
                     .findFirst();
             if (eligible.isEmpty()) {
                 logRoomQuestWaiting(q);
                 continue;
             }
-            quests.markQuestAsComplete(eligible.get(), q.getWantedId());
+            RoomRecipeMatch<MCRoom> room = eligible.get();
+            quests.markQuestAsComplete(
+                    room.getRoom(), room.getRecipeIDs(), q.getWantedId());
         }
     }
 

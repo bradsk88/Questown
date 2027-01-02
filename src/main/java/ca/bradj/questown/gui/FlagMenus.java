@@ -17,6 +17,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
 import ca.bradj.questown.jobs.JobID;
@@ -39,6 +40,7 @@ public class FlagMenus {
     TownBlockofProgressMenu bopMenu;
     FlagCraftingMenu craftingMenu;
     FlagSettingsMenu settingsMenu;
+    FlagGiftMenu giftMenu;
 
     public FlagMenus() {
     }
@@ -61,6 +63,9 @@ public class FlagMenus {
                     FlagNotificationSettings.read(buf);
             VillagerListBehaviour listBehaviour =
                     VillagerListBehaviour.read(buf);
+            ImmutableList<ItemStack> giftContents = ImmutableList.copyOf(
+                    buf.readList(ca.bradj.questown.mc.Compat::readItem)
+            );
 
             FlagMenus menus = new FlagMenus();
             // Never provide these initializers with the entity, itself. Instead, pass the entity's UUID.
@@ -76,6 +81,8 @@ public class FlagMenus {
                     bopResult.bopRootJobs().size(), pastOnboarding);
             menus.settingsMenu =
                     new FlagSettingsMenu(windowId, flagInfo, notifications);
+            menus.giftMenu =
+                    new FlagGiftMenu(windowId, flagInfo, giftContents);
             return menus;
         } catch (Exception e) {
             QT.GUI_LOGGER.error("Failed to open town quests container: {}", e.getMessage());
@@ -95,7 +102,8 @@ public class FlagMenus {
             Map<UUID, String> villagerDisplayNames,
             boolean pastOnboarding,
             boolean notificationsOn,
-            VillagerListBehaviour listBehaviour
+            VillagerListBehaviour listBehaviour,
+            List<ItemStack> giftContents
     ) {
         TownQuestsContainer.write(buf, quests, flagInfo.flagPos(), summary, villagerDisplayNames);
         MultiStatusScreenSyncMessage msg = new MultiStatusScreenSyncMessage(makeSyncData(es, morningSpawnPending.get()));
@@ -120,6 +128,7 @@ public class FlagMenus {
         buf.writeBoolean(pastOnboarding);
         FlagNotificationSettings.forViewer(notificationsOn).write(buf);
         listBehaviour.write(buf);
+        buf.writeCollection(giftContents, ca.bradj.questown.mc.Compat::writeItem);
     }
 
     /** Re-sends the villagers tab's statuses. The open menu does this about once a second, since work progress moves without a status change. */

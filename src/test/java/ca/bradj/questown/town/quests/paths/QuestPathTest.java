@@ -5,6 +5,8 @@ import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.List;
 import java.util.Set;
@@ -92,6 +94,45 @@ class QuestPathTest {
     }
 
     @Test
+    void validator_flagsBlankFlavorText_soAQuestCardIsNeverEmpty() {
+        QuestPath p = parse("""
+                {"id": "x", "batches": [{"id": "a", "quests": [
+                  {"loot": "minecraft:coal", "count": 3,
+                   "flavor_text": "  "}]}]}""");
+
+        Assertions.assertTrue(QuestPathValidator.errors(p).stream()
+                .anyMatch(e -> e.contains("blank flavor_text")));
+    }
+
+    @Test
+    void validator_flagsARoomForJobThatNamesNoJob_sinceItNeedsRootSlashJob() {
+        QuestPath p = parse("""
+                {"id": "x", "batches": [{"id": "a", "quests": [
+                  {"room_for_job": "miner"}]}]}""");
+
+        Assertions.assertTrue(QuestPathValidator.errors(p).stream()
+                .anyMatch(e -> e.contains("root/job")));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(delimiter = '|', value = {
+            "a room id with a capital | {\"room\": \"questown:Farm\"}",
+            "an item id with a space | {\"item\": \"minecraft:oak log\"}",
+            "a job with a capital | {\"job_change\": \"Miner/coal\"}",
+    })
+    void validator_flagsAnIdTheGameCannotRead_soTheFileIsSkippedAtLoad(
+            String reason,
+            String quest
+    ) {
+        QuestPath p = parse("""
+                {"id": "x", "batches": [{"id": "a", "quests": [%s]}]}"""
+                .formatted(quest));
+
+        Assertions.assertTrue(QuestPathValidator.errors(p).stream()
+                .anyMatch(e -> e.contains("not a valid resource id")), reason);
+    }
+
+    @Test
     void validator_flagsALevelQuestNamingAJobInsteadOfARoot() {
         QuestPath p = parse("""
                 {"id": "x", "batches": [{"id": "a", "quests": [{"level": "crafter/stick", "at": 3}]}]}""");
@@ -114,8 +155,10 @@ class QuestPathTest {
     void validator_flagsUnknownOpensAfter_cycles_noStarter_badJobIds() {
         QuestPath p = parse("""
                 {"id": "x", "batches": [
-                  {"id": "a", "opens_after": ["b"], "quests": [{"skill": "crafter"}]},
-                  {"id": "b", "opens_after": ["a", "zzz"], "quests": [{"loot": "minecraft:stick", "count": 0}]}
+                  {"id": "a", "opens_after": ["b"],
+                   "quests": [{"job_change": "crafter"}]},
+                  {"id": "b", "opens_after": ["a", "zzz"],
+                   "quests": [{"loot": "minecraft:stick", "count": 0}]}
                 ]}""");
 
         List<String> errors = QuestPathValidator.errors(p);
@@ -131,12 +174,16 @@ class QuestPathTest {
     void progress_startersFirst_thenBranchesInParallel_thenTheirFollowUps() {
         QuestPath p = parse(OUTFITTER_SHAPE);
 
-        Assertions.assertEquals(List.of("start"), ids(QuestPathProgress.toPost(p, Set.of(), Set.of())));
-        Assertions.assertEquals(List.of(), ids(QuestPathProgress.toPost(p, Set.of("start"), Set.of())));
+        Set<String> start = Set.of("start");
+        Set<String> branches = Set.of("start", "armor", "weapons_1");
+
+        Assertions.assertEquals(List.of("start"),
+                turnHasCome(p, Set.of(), Set.of()));
+        Assertions.assertEquals(List.of(), turnHasCome(p, start, Set.of()));
         Assertions.assertEquals(List.of("armor", "weapons_1"),
-                ids(QuestPathProgress.toPost(p, Set.of("start"), Set.of("start"))));
+                turnHasCome(p, start, start));
         Assertions.assertEquals(List.of("weapons_2"),
-                ids(QuestPathProgress.toPost(p, Set.of("start", "armor", "weapons_1"), Set.of("start", "weapons_1"))));
+                turnHasCome(p, branches, Set.of("start", "weapons_1")));
     }
 
     @Test
@@ -149,6 +196,30 @@ class QuestPathTest {
         Assertions.assertFalse(QuestPathProgress.finished(p, Set.of("start"), Set.of("start")));
         Assertions.assertFalse(QuestPathProgress.finished(p, all, Set.of("start", "armor", "weapons_1")));
         Assertions.assertTrue(QuestPathProgress.finished(p, all, all));
+    }
+
+    @ParameterizedTest(name = "{2}")
+    @CsvSource({
+            "questown:outfitter/armor, true, its own batch",
+            "questown:onboarding/cook, false, another path's batch",
+            "questown:outfitter_plus/armor, false, a longer path id"
+    })
+    void ownsBatchTag_onlyItsOwn_soALongerPathIdIsNotMistakenForIt(
+            String batchTag,
+            boolean expected,
+            String reason
+    ) {
+        Assertions.assertEquals(
+                expected, parse(OUTFITTER_SHAPE).ownsBatchTag(batchTag), reason
+        );
+    }
+
+    private static List<String> turnHasCome(
+            QuestPath p,
+            Set<String> posted,
+            Set<String> complete
+    ) {
+        return ids(QuestPathProgress.turnHasCome(p, posted, complete));
     }
 
     private static List<String> ids(List<QuestPath.Batch> batches) {

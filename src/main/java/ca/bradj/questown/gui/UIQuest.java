@@ -1,25 +1,21 @@
 package ca.bradj.questown.gui;
 
 import ca.bradj.questown.Questown;
-import ca.bradj.questown.blocks.RoomBlock;
-import ca.bradj.questown.blocks.entity.BlockAsRoomEntity;
 import ca.bradj.questown.core.VillagerUUID;
 import ca.bradj.questown.core.init.items.ItemsInit;
 import ca.bradj.questown.jobs.JobID;
 import ca.bradj.questown.jobs.Jobs;
-import ca.bradj.questown.jobs.Works;
+import ca.bradj.questown.logic.KnownRooms;
 import ca.bradj.questown.logic.RoomRecipes;
 import ca.bradj.questown.loader.Loader;
 import ca.bradj.questown.mc.Compat;
 import ca.bradj.questown.town.quests.*;
 import ca.bradj.questown.town.rewards.ChangeJobReward;
 import ca.bradj.questown.town.special.SpecialQuests;
-import ca.bradj.roomrecipes.recipes.RecipesInit;
 import ca.bradj.roomrecipes.recipes.RoomRecipe;
 import ca.bradj.roomrecipes.serialization.MCRoom;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
-import net.minecraft.core.NonNullList;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -195,19 +191,8 @@ public class UIQuest implements Comparable<UIQuest> {
             Map<ResourceLocation, Integer> lockedSkillLevels,
             Map<? extends Quest<ResourceLocation, MCRoom>, Integer> ordinals
     ) {
-        java.util.Map<ResourceLocation, RoomRecipe> rMapB = new java.util.LinkedHashMap<>();
-        SpecialQuests.SPECIAL_QUESTS.forEach(rMapB::put);
-        BlockAsRoomEntity.ALL.forEach(v -> {
-            RoomBlock vv = v.get();
-            rMapB.put(RoomBlock.getRoomId(vv), vv.asRecipe());
-        });
-        level.getRecipeManager().getAllRecipesFor(RecipesInit.ROOM).forEach(v -> rMapB.put(v.id(), v.value()));
-        // The job board quest's card shows the job board itself, not the sign in its room recipe.
-        rMapB.put(SpecialQuests.JOB_BOARD, RoomRecipes.standard(
-                SpecialQuests.JOB_BOARD,
-                NonNullList.withSize(1, Ingredient.of(ItemsInit.JOB_BOARD_BLOCK.get()))
-        ));
-        ImmutableMap<ResourceLocation, RoomRecipe> rMap = ImmutableMap.copyOf(rMapB);
+        ImmutableMap<ResourceLocation, RoomRecipe> rMap =
+                ca.bradj.questown.logic.KnownRooms.byId(level);
 
         return aQ.stream().map(z -> {
             Quest<ResourceLocation, MCRoom> v = z.getKey();
@@ -260,39 +245,19 @@ public class UIQuest implements Comparable<UIQuest> {
             // The card shows the board the request is posted on.
             case FIRST_WORK_REQUEST -> ImmutableList.of(Ingredient.of(ItemsInit.JOB_BOARD_BLOCK.get()));
             case SKILL_UNLOCK -> ImmutableList.of(Ingredient.of(ItemsInit.BLOCK_OF_PROGRESS.get()));
-            case VILLAGER_LEVEL -> levelCardBlock(v.getWantedId(), rMap);
+            case VILLAGER_LEVEL -> levelCardIcon(v.getWantedId(), rMap);
             case UNKNOWN -> ImmutableList.of();
         };
     }
 
-    /**
-     * A level card shows the block of the room its job root starts in
-     * (crafter: crafting table).
-     */
-    private static Collection<Ingredient> levelCardBlock(
+    private static Collection<Ingredient> levelCardIcon(
             ResourceLocation wantedId,
             ImmutableMap<ResourceLocation, RoomRecipe> rMap
     ) {
-        if (!Works.isInitialized()) {
-            return ImmutableList.of();
-        }
         return VillagerLevelQuests.target(wantedId)
-                .flatMap(t -> VillagerLevelQuests.startingJob(
-                        t.root(), Works.ids(), j -> Works.get(j).get().parentID
-                ))
-                .map(j -> startingRoomBlock(j, rMap))
+                .flatMap(t -> TownRootIcons.of(t.root(), rMap))
+                .<Collection<Ingredient>>map(ImmutableList::of)
                 .orElse(ImmutableList.of());
-    }
-
-    private static Collection<Ingredient> startingRoomBlock(
-            JobID job,
-            ImmutableMap<ResourceLocation, RoomRecipe> rMap
-    ) {
-        RoomRecipe room = rMap.get(Works.get(job).get().baseRoom);
-        if (room == null || room.getIngredients().isEmpty()) {
-            return ImmutableList.of();
-        }
-        return ImmutableList.of(room.getIngredients().get(0));
     }
 
     private static Collection<Ingredient> getRoomIngredients(

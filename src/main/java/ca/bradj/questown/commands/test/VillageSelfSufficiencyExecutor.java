@@ -77,11 +77,10 @@ public final class VillageSelfSufficiencyExecutor {
 
     /** Spawn N villagers at the town gate. Two are assigned by the seed (one
      *  hunter, one gatherer); the third is left unassigned. Roster 3 is the
-     *  threshold that opens the reworked onboarding tutorial phase 2.5
-     *  (PHASE_JOB_CHANGE_FOOD): the batch staffs the cook (JOB_CHANGE), needs
-     *  the kitchen_small room (built by the room-builder below), and completes
-     *  via 8x villager_food under real ticks; roster 2 (the old seed) plateaus
-     *  at the threshold and the phase never opens. */
+     *  threshold the onboarding file's miner beat waits for
+     *  (villagers_at_least 3), after the cook batch (which opens at 2)
+     *  staffs the cook; a roster of 2 plateaus before the miner
+     *  beat and never reaches the fork. */
     private static final int VILLAGER_COUNT = 3;
 
     /** Opening food block per cooked-meat item in the store chest. The seed is a

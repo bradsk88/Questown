@@ -11,6 +11,7 @@ import ca.bradj.questown.gui.*;
 import ca.bradj.questown.integration.minecraft.MCTownItem;
 import ca.bradj.questown.jobs.*;
 import ca.bradj.questown.jobs.declarative.DeclarativeJob;
+import ca.bradj.questown.logic.KnownRooms;
 import ca.bradj.questown.mc.Compat;
 import ca.bradj.questown.mobs.visitor.VisitorMobEntity;
 import ca.bradj.questown.town.econ.NoMCEconomics;
@@ -42,6 +43,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 public class TownVillagerUIs {
@@ -263,6 +265,43 @@ public class TownVillagerUIs {
             Set<JobID> unlockableJobs,
             boolean showInventoryTab
     ) {
+        showUI(
+                sender, entities, type, villagerId,
+                unlockedJobs, unlockableJobs, showInventoryTab,
+                flagPos -> changeRootTabFromOpenMenu(sender, flagPos)
+        );
+    }
+
+    /**
+     * Shows the villager's change-root tab with {@code changeRootTab},
+     * whatever menu the player has open.
+     */
+    public static void showChangeRootTab(
+            ServerPlayer sender,
+            Collection<? extends LivingEntity> entities,
+            UUID villagerId,
+            Map<UUID, ? extends Set<JobID>> unlockedJobs,
+            Set<JobID> unlockableJobs,
+            boolean showInventoryTab,
+            ChangeRootTabBehaviour changeRootTab
+    ) {
+        showUI(
+                sender, entities, OpenVillagerMenuMessage.CHANGE_ROOT,
+                villagerId, unlockedJobs, unlockableJobs, showInventoryTab,
+                flagPos -> changeRootTab
+        );
+    }
+
+    private static void showUI(
+            ServerPlayer sender,
+            Collection<? extends LivingEntity> entities,
+            String type,
+            UUID villagerId,
+            Map<UUID, ? extends Set<JobID>> unlockedJobs,
+            Set<JobID> unlockableJobs,
+            boolean showInventoryTab,
+            Function<BlockPos, ChangeRootTabBehaviour> changeRootTabForFlag
+    ) {
         if (!showInventoryTab && OpenVillagerMenuMessage.INVENTORY.equals(type)) {
             type = OpenVillagerMenuMessage.STATS;
         }
@@ -278,9 +317,8 @@ public class TownVillagerUIs {
         syncWorkToClient(sender);
 
         VisitorMobEntity e = f.get();
-        ChangeRootTabBehaviour changeRootTab = changeRootTabFromOpenMenu(
-                sender, e.getFlagPos()
-        );
+        ChangeRootTabBehaviour changeRootTab =
+                changeRootTabForFlag.apply(e.getFlagPos());
         if (OpenVillagerMenuMessage.INITIAL.equals(type)) {
             type = VillagerTabs.initialTab(wantsJobChange(sender, e), showInventoryTab);
         }
@@ -493,9 +531,14 @@ public class TownVillagerUIs {
                                 d.jobChangePending(),
                                 !d.unlockableJobs().isEmpty(),
                                 d.showInventoryTab(),
-                                promisedRoot(d.sender(), d.entity()),
-                                JobChangeConfirmMenu.FlagBop.NONE,
-                                d.changeRootTab()
+                                rootOffers(d.sender(), d.entity()),
+                                flagBopUnlessInventoryShown(
+                                        d.sender(), d.entity(),
+                                        d.showInventoryTab()
+                                ),
+                                d.changeRootTab(),
+                                canChooseJobAtSchool(d.sender(), d.entity()),
+                                Map.of()
                         ),
                         d.quests(),
                         d.entity(),
@@ -577,7 +620,22 @@ public class TownVillagerUIs {
         return flag != null && flag.wantsJobChangeFrom(e.getJobId());
     }
 
-    /** The flag's Blocks of Progress, for a panel opened from the flag. */
+    /**
+     * The flag's Blocks of Progress for a {@link JobChangeConfirmMenu} opened
+     * from the flag, which hides the inventory tab; none for one opened on
+     * the villager.
+     */
+    private static JobChangeConfirmMenu.FlagBop flagBopUnlessInventoryShown(
+            ServerPlayer sender,
+            VisitorMobEntity e,
+            boolean showInventoryTab
+    ) {
+        if (showInventoryTab) {
+            return JobChangeConfirmMenu.FlagBop.NONE;
+        }
+        return flagBop(sender, e);
+    }
+
     private static JobChangeConfirmMenu.FlagBop flagBop(ServerPlayer sender, VisitorMobEntity e) {
         if (e.getFlagPos() == null
                 || !(TownFlagBlockEntity.getFromPos(sender.level(), e.getFlagPos()) instanceof TownFlagBlockEntity flag)) {
@@ -609,15 +667,50 @@ public class TownVillagerUIs {
         return flag != null && flag.hidesJobChangeFrom(e.getJobId());
     }
 
-    private static String promisedRoot(ServerPlayer sender, VisitorMobEntity e) {
+    private static boolean canChooseJobAtSchool(
+            ServerPlayer sender,
+            VisitorMobEntity e
+    ) {
         if (e.getFlagPos() == null) {
-            return "";
+            return false;
         }
-        TownFlagBlockEntity flag = TownFlagBlockEntity.getFromPos(sender.level(), e.getFlagPos());
+        TownFlagBlockEntity flag = TownFlagBlockEntity.getFromPos(
+                sender.serverLevel(), e.getFlagPos()
+        );
+        return flag != null
+                && SchoolRooms.hasSchool(flag)
+                && !flag.hidesJobChangeFrom(e.getJobId());
+    }
+
+    private static RootOffers rootOffers(
+            ServerPlayer sender,
+            VisitorMobEntity e
+    ) {
+        if (e.getFlagPos() == null) {
+            return RootOffers.NONE;
+        }
+        TownFlagBlockEntity flag = TownFlagBlockEntity.getFromPos(
+                sender.serverLevel(), e.getFlagPos()
+        );
         if (flag == null) {
-            return "";
+            return RootOffers.NONE;
         }
-        return flag.promisedJobChange(e.getUUID()).map(JobID::rootId).orElse("");
+        return new RootOffers(
+                flag.discoveredAtSchool(e.getJobId().rootId()),
+                flag.startingNow(e.getUUID())
+        );
+    }
+
+    private static Map<String, Ingredient> rootIcons(
+            ServerPlayer sender,
+            VisitorMobEntity e
+    ) {
+        return TownRootIcons.forRoots(
+                PickableRoots.buttonRoots(
+                        rootOffers(sender, e).discoveredAtSchool()
+                ),
+                KnownRooms.byId(sender.serverLevel())
+        );
     }
 
     private static void openMenu(
@@ -661,10 +754,14 @@ public class TownVillagerUIs {
                         isJobChangePending,
                         villagerDisplayName,
                         wantsJobChange(sender, e),
-                        promisedRoot(sender, e),
+                        rootOffers(sender, e),
                         !hidesJobChange(sender, e),
                         changeRootTab,
-                        showInventoryTab ? JobChangeConfirmMenu.FlagBop.NONE : flagBop(sender, e)
+                        flagBopUnlessInventoryShown(
+                                sender, e, showInventoryTab
+                        ),
+                        canChooseJobAtSchool(sender, e),
+                        rootIcons(sender, e)
                 )
         );
         // TODO: Opening a villager's menu counted for the helper chicken's lesson. For its implementation see #409, #410, #411 and #412.

@@ -2,9 +2,9 @@ package ca.bradj.questown.gui;
 
 import ca.bradj.questown.core.network.OpenFlagMenuMessage;
 import net.minecraft.core.BlockPos;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.Optional;
@@ -23,12 +23,12 @@ class FlagTabsTest {
             boolean full,
             boolean unreadQuests,
             boolean economicsShown,
-            boolean freeFood,
+            boolean giftShown,
             boolean unreadBlocks
     ) {
         return new FlagTabsEmbedding.FlagInfo(
                 FLAG, true, true, economicsShown, holdsBlocks,
-                unreadQuests, full, freeFood, false, unreadBlocks
+                unreadQuests, full, giftShown, false, unreadBlocks
         );
     }
 
@@ -40,12 +40,12 @@ class FlagTabsTest {
         return info(false, false, true, true, false, false);
     }
 
-    private static FlagTabsEmbedding.FlagInfo emptiedFlagWithFreeFood() {
-        return info(false, false, false, true, true, false);
+    private static FlagTabsEmbedding.FlagInfo fullFlagWithUnclaimedGift() {
+        return info(true, true, true, true, true, true);
     }
 
-    private static FlagTabsEmbedding.FlagInfo freeFoodButNoEconomicsTab() {
-        return info(false, false, false, false, true, false);
+    private static FlagTabsEmbedding.FlagInfo emptiedFlagWithUnclaimedGift() {
+        return info(false, false, true, true, true, false);
     }
 
     private static FlagTabsEmbedding.FlagInfo unreadBlocksAndQuests() {
@@ -65,16 +65,10 @@ class FlagTabsTest {
                         OpenFlagMenuMessage.QUESTS
                 ),
                 Arguments.of(
-                        "no blocks, free food: Economics, the only "
-                                + "tab with an unread marker",
-                        emptiedFlagWithFreeFood(), PRESELECT_BOP,
-                        OpenFlagMenuMessage.ECONOMICS
-                ),
-                Arguments.of(
-                        "free food with no Economics tab: Villagers, "
-                                + "since a hidden tab can't open",
-                        freeFoodButNoEconomicsTab(), PRESELECT_BOP,
-                        OpenFlagMenuMessage.VILLAGERS
+                        "unclaimed gift: Gift, before a full flag and "
+                                + "every unread marker",
+                        fullFlagWithUnclaimedGift(), PRESELECT_BOP,
+                        OpenFlagMenuMessage.GIFT
                 ),
                 Arguments.of(
                         "no unread markers: Villagers, the overview",
@@ -134,6 +128,17 @@ class FlagTabsTest {
                                 + "the flag's initial tab",
                         0, emptiedFlag(),
                         Optional.of(OpenFlagMenuMessage.VILLAGERS)
+                ),
+                Arguments.of(
+                        "none left, unclaimed gift: open Gift, the "
+                                + "flag's initial tab",
+                        0, emptiedFlagWithUnclaimedGift(),
+                        Optional.of(OpenFlagMenuMessage.GIFT)
+                ),
+                Arguments.of(
+                        "1 block left, unclaimed gift: stay, the tab "
+                                + "still has a block",
+                        1, fullFlagWithUnclaimedGift(), Optional.empty()
                 )
         );
     }
@@ -152,59 +157,34 @@ class FlagTabsTest {
         );
     }
 
-    @Test
-    void bothTabsHaveDots_bopGetsInitialFocus() {
-        assertEquals(
-                OpenFlagMenuMessage.BOP,
-                FlagTabs.initialFlagTab(false, false, true, true, false)
-        );
-    }
-
-    @Test
-    void onlyQuestsDot_questsGetsInitialFocus() {
-        assertEquals(
-                OpenFlagMenuMessage.QUESTS,
-                FlagTabs.initialFlagTab(false, false, false, true, false)
-        );
-    }
-
-    @Test
-    void fullFlag_opensBop() {
-        assertEquals(
-                OpenFlagMenuMessage.BOP,
-                FlagTabs.initialFlagTab(true, true, false, true, false)
-        );
-    }
-
-    @Test
-    void villagersDot_beatsBopAndQuests() {
-        assertEquals(
-                OpenFlagMenuMessage.VILLAGERS,
-                FlagTabs.initialFlagTab(false, true, true, true, true)
-        );
-    }
-
-    @Test
-    void onlyEconomicsDot_opensEconomics() {
-        assertEquals(
-                OpenFlagMenuMessage.ECONOMICS,
-                FlagTabs.initialFlagTab(false, false, false, false, true)
-        );
-    }
-
-    @Test
-    void questsDot_beatsEconomics() {
-        assertEquals(
-                OpenFlagMenuMessage.QUESTS,
-                FlagTabs.initialFlagTab(false, false, false, true, true)
-        );
-    }
-
-    @Test
-    void nothingToSee_villagersOverview() {
-        assertEquals(
-                OpenFlagMenuMessage.VILLAGERS,
-                FlagTabs.initialFlagTab(false, false, false, false, false)
-        );
+    @ParameterizedTest(name = "{6}")
+    @CsvSource({
+            "true,  true,  true,  true,  true,  gift,"
+                    + " an unclaimed gift opens before everything else",
+            "true,  false, false, false, false, gift,"
+                    + " an unclaimed gift opens with nothing else to see",
+            "false, true,  true,  false, true,  blocks_of_progress,"
+                    + " a full flag opens Blocks of Progress",
+            "false, false, true,  true,  true,  villagers,"
+                    + " an unseen villagers tab beats Blocks of Progress",
+            "false, false, false, true,  true,  blocks_of_progress,"
+                    + " an unseen Blocks of Progress tab beats quests",
+            "false, false, false, false, true,  quests,"
+                    + " a quests dot opens quests",
+            "false, false, false, false, false, villagers,"
+                    + " with nothing to see the flag opens villagers",
+    })
+    void flagOpensOnTheTabThatNeedsThePlayerMost(
+            boolean showGiftTab,
+            boolean bopFull,
+            boolean villagersDot,
+            boolean bopUnseen,
+            boolean questsDot,
+            String expectedTab,
+            String why
+    ) {
+        assertEquals(expectedTab, FlagTabs.initialFlagTab(
+                showGiftTab, bopFull, villagersDot, bopUnseen, questsDot
+        ));
     }
 }

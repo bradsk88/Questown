@@ -76,13 +76,16 @@ public class TutorialTrigger extends SimpleCriterionTrigger<TutorialTrigger.Inst
         );
 
         public static Triggers fromJSON(JsonElement element) {
-            String key = element.getAsString();
-            if (!stringVals.inverse().containsKey(key)) {
-                throw new IllegalArgumentException(
-                        String.format("Tutorial trigger ID is unexpected: %s", element)
-                );
-            }
-            return stringVals.inverse().get(key);
+            return fromId(element.getAsString()).orElseThrow(
+                    () -> new IllegalArgumentException(String.format(
+                            "Tutorial trigger ID is unexpected: %s", element
+                    ))
+            );
+        }
+
+        /** The trigger with this id, if any. */
+        public static Optional<Triggers> fromId(String id) {
+            return Optional.ofNullable(stringVals.inverse().get(id));
         }
 
         public String getID() {

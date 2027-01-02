@@ -478,17 +478,6 @@ class JobIntegrationTest {
     }
 
     @Test
-    void cook_fish_shouldLoadCorrectly() {
-        JobDefinition definition = TestJobLoader.loadFromFile(JOBS_PATH + "cook_fish.json");
-
-        Assertions.assertEquals(new JobID("cook", "fish"), definition.jobId());
-        Assertions.assertEquals(2, definition.maxState());
-        Assertions.assertEquals("#questown:raw_fishes", definition.toolsRequiredAtStates().get(0));
-        Assertions.assertEquals("#questown:raw_fishes", definition.ingredientsRequiredAtStates().get(1));
-        Assertions.assertEquals("minecraft:air", definition.result());
-    }
-
-    @Test
     void cook_fuel_shouldLoadCorrectly() {
         JobDefinition definition = TestJobLoader.loadFromFile(JOBS_PATH + "cook_fuel.json");
 

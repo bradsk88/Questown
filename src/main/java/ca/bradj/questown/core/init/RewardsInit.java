@@ -68,7 +68,7 @@ public class RewardsInit {
             = REWARD_TYPES.register(
             AddBasicsBatchReward.ID,
             () -> RewardType.Builder
-                    .of((rType, flag) -> new AddBasicsBatchReward(rType, flag))
+                    .of((rType, flag) -> new AddBasicsBatchReward(rType))
                     .build(Questown.ResourceLocation(AddBasicsBatchReward.ID))
     );
 
@@ -76,7 +76,7 @@ public class RewardsInit {
             = REWARD_TYPES.register(
             AddEmptyRoomBatchReward.ID,
             () -> RewardType.Builder
-                    .of((rType, flag) -> new AddEmptyRoomBatchReward(rType, flag))
+                    .of((rType, flag) -> new AddEmptyRoomBatchReward(rType))
                     .build(Questown.ResourceLocation(AddEmptyRoomBatchReward.ID))
     );
 
@@ -116,7 +116,8 @@ public class RewardsInit {
             = REWARD_TYPES.register(
             PostFirstWorkRequestQuestReward.ID,
             () -> RewardType.Builder
-                    .of((rType, flag) -> new PostFirstWorkRequestQuestReward(rType, flag))
+                    .of((rType, flag) ->
+                            new PostFirstWorkRequestQuestReward(rType))
                     .build(Questown.ResourceLocation(PostFirstWorkRequestQuestReward.ID))
     );
 

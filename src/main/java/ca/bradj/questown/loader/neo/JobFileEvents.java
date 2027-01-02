@@ -25,6 +25,7 @@ public class JobFileEvents {
         ImmutableMap<JobID, Work> jobs = ResourceJobLoader.LISTENER.getJobs();
         Works.staticInitialize(jobs);
         ServerJobsRegistry.staticInitialize(jobs);
+        ca.bradj.questown.town.quests.paths.OnboardingPaths.LISTENER.loadFromFiles(event.getServer().getResourceManager());
         QuestPaths.LISTENER.loadFromFiles(event.getServer().getResourceManager());
     }
 

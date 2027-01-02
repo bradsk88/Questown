@@ -1,13 +1,18 @@
 package ca.bradj.questown.gui;
 
+import ca.bradj.questown.town.crafting.TownCraftingRecipe;
 import ca.bradj.questown.town.special.SpecialQuests;
 import com.google.gson.JsonParser;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -42,5 +47,34 @@ class RoomQuestTooltipKeysTest {
         assertNull(RoomQuestTooltipKeys.noteFor(new ResourceLocation("questown", "store_room_medium")));
         assertNull(RoomQuestTooltipKeys.noteFor(new ResourceLocation("questown", "bedroom")));
         assertNull(RoomQuestTooltipKeys.noteFor(null));
+    }
+
+    static Stream<Arguments> craftedRoomBlocks() {
+        return Stream.of(
+                Arguments.of(SpecialQuests.TOWN_GATE,
+                        RoomQuestTooltipKeys.WELCOME_MAT,
+                        "the town gate is placed as a welcome mat"),
+                Arguments.of(SpecialQuests.JOB_BOARD,
+                        RoomQuestTooltipKeys.JOB_BOARD,
+                        "the job board says to place it near the flag"),
+                Arguments.of(TownCraftingRecipe.MINESHAFT_QUEST,
+                        RoomQuestTooltipKeys.MINESHAFT,
+                        "the mineshaft says to place it in town"),
+                Arguments.of(SpecialQuests.EMPTY_ROOM,
+                        RoomQuestTooltipKeys.EMPTY_ROOM,
+                        "the empty room says how to build a room")
+        );
+    }
+
+    @ParameterizedTest(name = "{2}")
+    @MethodSource("craftedRoomBlocks")
+    void forCraftedRoomBlock_saysHowToPlaceThatBlock(
+            ResourceLocation wantedId,
+            String expected,
+            String why
+    ) {
+        assertEquals(
+                expected, RoomQuestTooltipKeys.forCraftedRoomBlock(wantedId)
+        );
     }
 }
