@@ -5,6 +5,8 @@ import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.List;
 import java.util.Set;
@@ -89,6 +91,45 @@ class QuestPathTest {
     void parse_rejectsALevelQuestWithNoLevel() {
         Assertions.assertThrows(IllegalArgumentException.class, () -> parse("""
                 {"id": "x", "batches": [{"id": "a", "quests": [{"level": "crafter"}]}]}"""));
+    }
+
+    @Test
+    void validator_flagsBlankFlavorText_soAQuestCardIsNeverEmpty() {
+        QuestPath p = parse("""
+                {"id": "x", "batches": [{"id": "a", "quests": [
+                  {"loot": "minecraft:coal", "count": 3,
+                   "flavor_text": "  "}]}]}""");
+
+        Assertions.assertTrue(QuestPathValidator.errors(p).stream()
+                .anyMatch(e -> e.contains("blank flavor_text")));
+    }
+
+    @Test
+    void validator_flagsARoomForJobThatNamesNoJob_sinceItNeedsRootSlashJob() {
+        QuestPath p = parse("""
+                {"id": "x", "batches": [{"id": "a", "quests": [
+                  {"room_for_job": "miner"}]}]}""");
+
+        Assertions.assertTrue(QuestPathValidator.errors(p).stream()
+                .anyMatch(e -> e.contains("root/job")));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(delimiter = '|', value = {
+            "a room id with a capital | {\"room\": \"questown:Farm\"}",
+            "an item id with a space | {\"item\": \"minecraft:oak log\"}",
+            "a job with a capital | {\"job_change\": \"Miner/coal\"}",
+    })
+    void validator_flagsAnIdTheGameCannotRead_soTheFileIsSkippedAtLoad(
+            String reason,
+            String quest
+    ) {
+        QuestPath p = parse("""
+                {"id": "x", "batches": [{"id": "a", "quests": [%s]}]}"""
+                .formatted(quest));
+
+        Assertions.assertTrue(QuestPathValidator.errors(p).stream()
+                .anyMatch(e -> e.contains("not a valid resource id")), reason);
     }
 
     @Test
