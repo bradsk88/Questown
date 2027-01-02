@@ -94,8 +94,9 @@ final class PathBatches {
         return Optional.of(jobs.get(0));
     }
 
+    /** Reveals the skill each posted quest names. */
     static void revealSkills(TutorialTownView view, QuestPath.Batch batch) {
-        batch.quests().stream()
+        questsToPost(view, batch).stream()
                 .filter(QuestPath.Step::namesOneSkill)
                 .forEach(s -> view.revealSkill(job(s)));
     }

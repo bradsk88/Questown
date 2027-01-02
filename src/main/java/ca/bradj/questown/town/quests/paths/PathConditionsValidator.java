@@ -16,20 +16,27 @@ final class PathConditionsValidator {
             QuestPath.Batch batch,
             Map<String, QuestPath.Batch> byId
     ) {
-        String where = path.batchTag(batch);
         List<String> errors = new ArrayList<>(
                 conditionErrors(path, batch, batch.when(), byId)
         );
         for (QuestPath.Step s : batch.quests()) {
             errors.addAll(conditionErrors(path, batch, s.when(), byId));
         }
+        couldPostEmptyError(path, batch).ifPresent(errors::add);
+        return errors;
+    }
+
+    private static Optional<String> couldPostEmptyError(
+            QuestPath path,
+            QuestPath.Batch batch
+    ) {
         boolean everyQuestConditional = batch.quests().stream()
                 .noneMatch(s -> PathConditions.ALWAYS.equals(s.when()));
-        if (!batch.quests().isEmpty() && everyQuestConditional) {
-            errors.add(where + ": every quest has a \"when\", so the"
-                    + " batch could post with no quests");
+        if (batch.quests().isEmpty() || !everyQuestConditional) {
+            return Optional.empty();
         }
-        return errors;
+        return Optional.of(path.batchTag(batch) + ": every quest has a"
+                + " \"when\", so the batch could post with no quests");
     }
 
     private static List<String> conditionErrors(
@@ -40,8 +47,11 @@ final class PathConditionsValidator {
     ) {
         String where = path.batchTag(own);
         List<String> errors = new ArrayList<>();
-        if (when.villagersAtLeast() < 0 || when.bedsShortAtLeast() < 0) {
-            errors.add(where + ": a \"when\" count is below 0");
+        if (when.villagersAtLeast() < 0) {
+            errors.add(where + ": villagers_at_least is below 0");
+        }
+        if (when.bedsShortAtLeast() < 0) {
+            errors.add(where + ": beds_short_at_least is below 0");
         }
         when.villagerOnRoot()
                 .filter(r -> r.isBlank() || r.contains("/"))
@@ -70,11 +80,13 @@ final class PathConditionsValidator {
         if (own.id().equals(ref.batchId())) {
             return Optional.of("quests_done names its own batch");
         }
-        return Optional.ofNullable(byId.get(ref.batchId()))
-                .map(named -> missingQuestError(named, ref))
-                .orElseGet(() -> Optional.of(
-                        "quests_done names unknown batch " + ref.batchId()
-                ));
+        QuestPath.Batch named = byId.get(ref.batchId());
+        if (named == null) {
+            return Optional.of(
+                    "quests_done names unknown batch " + ref.batchId()
+            );
+        }
+        return missingQuestError(named, ref);
     }
 
     private static Optional<String> missingQuestError(

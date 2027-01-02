@@ -26,8 +26,8 @@ public final class QuestPathValidator {
     }
 
     public static List<String> errors(QuestPath path) {
-        Map<String, QuestPath.Batch> byId = new HashMap<>();
-        List<String> errors = new ArrayList<>(batchShapeErrors(path, byId));
+        Map<String, QuestPath.Batch> byId = batchesById(path);
+        List<String> errors = new ArrayList<>(batchShapeErrors(path));
         if (path.batches().stream().noneMatch(QuestPath.Batch::isStarter)) {
             errors.add(path.id()
                     + ": no starter batch (one with no opens_after)");
@@ -39,14 +39,18 @@ public final class QuestPathValidator {
         return errors;
     }
 
-    /** Fills {@code byId} with the path's batches as it checks them. */
-    private static List<String> batchShapeErrors(
-            QuestPath path,
-            Map<String, QuestPath.Batch> byId
-    ) {
+    /** A duplicate id maps to its last batch. */
+    private static Map<String, QuestPath.Batch> batchesById(QuestPath path) {
+        Map<String, QuestPath.Batch> byId = new HashMap<>();
+        path.batches().forEach(b -> byId.put(b.id(), b));
+        return byId;
+    }
+
+    private static List<String> batchShapeErrors(QuestPath path) {
         List<String> errors = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
         for (QuestPath.Batch b : path.batches()) {
-            if (byId.put(b.id(), b) != null) {
+            if (!seen.add(b.id())) {
                 errors.add(path.id() + ": duplicate batch id " + b.id());
             }
             if (b.quests().isEmpty()) {

@@ -223,6 +223,27 @@ class PathBatchesTest {
         assertEquals(List.of(), view.getRevealedSkills());
     }
 
+    @ParameterizedTest(name = "{0} bed(s) short -> {1} skill(s)")
+    @CsvSource({
+            "0, 0",
+            "1, 1"
+    })
+    void revealSkills_skipsAQuestItsWhenLeftOut_soNoSkillShowsWithoutIt(
+            int bedsShort,
+            int expectedSkills
+    ) {
+        TestTutorialTownView view = TestTutorialTownView.builder()
+                .bedroomQuestsNeeded(bedsShort)
+                .build();
+
+        PathBatches.revealSkills(view, batch("""
+                {"room": "questown:farm"},
+                {"skill": "cook/extract",
+                 "when": {"beds_short_at_least": 1}}"""));
+
+        assertEquals(expectedSkills, view.getRevealedSkills().size());
+    }
+
     @ParameterizedTest(name = "{0} bed(s) short -> {1} quest(s)")
     @CsvSource({
             "0, 1",
