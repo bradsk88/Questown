@@ -47,7 +47,6 @@ import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
 import joptsimple.internal.Strings;
 import net.minecraft.core.NonNullList;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
@@ -119,7 +118,6 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
 
     private final Supplier<Optional<QuestPath>> onboardingPath;
     private final OnboardingMinerBeat minerBeat;
-    private final OnboardingSave onboardingSave = new OnboardingSave();
 
     TownQuests() {
         this(OnboardingPaths::path);
@@ -138,7 +136,6 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
     ) {
         quests.questBatches.add(OnboardingBeatBatches.campfire(town));
         quests.questBatches.add(OnboardingBeatBatches.gate(town));
-        quests.onboardingSave.markConverted(Set.of());
     }
 
     void addEmptyRoomBatch() {
@@ -554,10 +551,6 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
     }
 
     public void tick(TownInterface town) {
-        TownFlagBlockEntity flag = this.town.getUnsafe();
-        convertSavedOnboardingIfDue(
-                TownFlagTutorialAdapter.from(flag, questBatches), flag
-        );
         retireJobUnlockQuests();
         QuestBackfiller.backfill(this, town, this.town::getUnsafe);
         postCookFollowUpIfDue(TownFlagTutorialAdapter.from(this.town.getUnsafe(), questBatches));
@@ -653,89 +646,6 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         }
 
         pendingQuests = pop; // Can't grow more (at the moment) and not needed. Push back for next tick.
-    }
-
-    /**
-     * Once per town saved before its beats carried onboarding.json tags:
-     * its beats are tagged, an open one replaced by the beat's current
-     * builder's batch (see {@link LegacyOnboarding#convert}). A town with
-     * no onboarding beat is left with none. With no onboarding file loaded
-     * the town stays unconverted until a server start that loads one.
-     */
-    void convertSavedOnboardingIfDue(
-            TutorialTownView view,
-            @Nullable TownFlagBlockEntity flag
-    ) {
-        if (!onboardingSave.needsConversion()) {
-            return;
-        }
-        Optional<QuestPath> onboarding = onboardingPath.get();
-        if (onboarding.isEmpty()) {
-            return;
-        }
-        onboardingSave.markConverted(LegacyOnboarding.convert(
-                questBatches,
-                onboarding.get(),
-                batchId -> repostBeat(view, flag, batchId)
-        ));
-        if (flag != null) {
-            flag.setChanged();
-        }
-    }
-
-    void saveOnboarding(CompoundTag tag) {
-        onboardingSave.save(tag);
-    }
-
-    void loadOnboarding(CompoundTag tag) {
-        onboardingSave.load(tag);
-    }
-
-    /**
-     * Posts {@code batchId}'s beat as its current builder makes it, with
-     * none of the notices, grants or triggers of its first posting.
-     */
-    private void repostBeat(
-            TutorialTownView view,
-            @Nullable TownFlagBlockEntity flag,
-            String batchId
-    ) {
-        switch (batchId) {
-            case OnboardingPaths.CAMPFIRE_BATCH ->
-                    questBatches.add(OnboardingBeatBatches.campfire(flag));
-            case OnboardingPaths.GATE_BATCH ->
-                    questBatches.add(OnboardingBeatBatches.gate(flag));
-            case OnboardingPaths.EMPTY_ROOM_BATCH ->
-                    questBatches.add(OnboardingBeatBatches.emptyRoom(flag));
-            case OnboardingPaths.BASICS_BATCH ->
-                    questBatches.add(OnboardingBeatBatches.basics(flag, view));
-            case OnboardingPaths.FIRST_WORK_REQUEST_BATCH -> questBatches.add(
-                    OnboardingBeatBatches.firstWorkRequest(flag)
-            );
-            case OnboardingPaths.HUNTER_GATHERER_BATCH ->
-                    addHunterGatherer(view);
-            case OnboardingPaths.BEDROOM_BATCH ->
-                    addNewcomerBedroomBatch(view);
-            case OnboardingPaths.COOK_BATCH ->
-                    addQuestsForJobChangeAndFood(view);
-            case OnboardingPaths.COOK_FOLLOW_UP_BATCH ->
-                    addCookFollowUpBatch(view);
-            case OnboardingPaths.MINER_BATCH -> repostMinerBeat(view);
-            default -> QT.QUESTS_LOGGER.error(
-                    "No builder for onboarding beat {}; its batch is dropped",
-                    batchId
-            );
-        }
-    }
-
-    private void repostMinerBeat(TutorialTownView view) {
-        if (postMinerBeatIfLoaded(view)) {
-            return;
-        }
-        QT.QUESTS_LOGGER.error(
-                "The onboarding file did not load; the open miner beat is"
-                        + " dropped"
-        );
     }
 
     /** Withdraws the open JOB_UNLOCK quests left in older saves. A top-need batch keeps its room quest. */

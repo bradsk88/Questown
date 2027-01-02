@@ -23,9 +23,4 @@ final class OnboardingTagAssertions {
                 batchId
         );
     }
-
-    static void assertEveryBeatTagged(TownQuests town) {
-        LegacyOnboarding.beatsIn(town.questBatches.getAllBatches())
-                .forEach((id, b) -> assertAllTaggedAs(id, b.getAll()));
-    }
 }

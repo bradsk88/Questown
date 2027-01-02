@@ -107,13 +107,7 @@ final class TutorialPhaseFixtures {
 
     /** The cook and miner job changes are done as well. */
     static TownQuests questsWithTwoJobChangesDone() {
-        return questsWithTwoJobChangesDone(OnboardingFilesOnDisk::onboarding);
-    }
-
-    private static TownQuests questsWithTwoJobChangesDone(
-            Supplier<Optional<QuestPath>> onboardingFile
-    ) {
-        TownQuests quests = questsAtPhase2_5(onboardingFile);
+        TownQuests quests = questsAtPhase2_5();
 
         TestTutorialTownView view = TestTutorialTownView.builder()
                 .villagerCount(3)
@@ -159,25 +153,5 @@ final class TutorialPhaseFixtures {
                 null, JobID.toRL(new JobID("crafter", "bowl")));
 
         return quests;
-    }
-
-    /** A town through the miner beat, as a save from before the tags. */
-    static TownQuests questsSavedBeforeTheTags() {
-        return questsSavedBeforeTheTags(OnboardingFilesOnDisk::onboarding);
-    }
-
-    static TownQuests questsSavedBeforeTheTags(
-            Supplier<Optional<QuestPath>> onboardingFile
-    ) {
-        TownQuests town = questsWithTwoJobChangesDone(onboardingFile);
-        town.questBatches.getAll().forEach(q -> q.setPathBatch(null));
-        return town;
-    }
-
-    static MCQuestBatch batchOf(MCQuest quest) {
-        MCQuestBatch.Inputs inputs =
-                new MCQuestBatch.Inputs(quest.getBatchUUID(), null);
-        inputs.addNewQuest(quest);
-        return inputs.withRewardUponCompletion(new NoOpReward());
     }
 }

@@ -7,7 +7,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.List;
@@ -81,25 +80,5 @@ class OnboardingPathsTest {
         OnboardingPaths.index(ImmutableList.copyOf(files));
 
         Assertions.assertEquals(expected, OnboardingPaths.path(), why);
-    }
-
-    @ParameterizedTest(name = "{0}")
-    @CsvSource(delimiter = '|', value = {
-            "an onboarding tag names its batch | questown:onboarding/gate"
-                    + " | gate",
-            "a curated path's tag is not onboarding"
-                    + " | questown:outfitter/start |",
-            "a bare batch id is no tag | gate |"
-    })
-    void batchIdIn_readsTheBatchOnlyFromAnOnboardingTag(
-            String why,
-            String tag,
-            String expected
-    ) {
-        Assertions.assertEquals(
-                Optional.ofNullable(expected),
-                OnboardingPaths.batchIdIn(tag),
-                why
-        );
     }
 }

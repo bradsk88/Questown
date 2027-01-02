@@ -50,15 +50,6 @@ public final class OnboardingPaths {
         return QuestPath.tag(ID, batchId);
     }
 
-    /** The onboarding batch id {@code tag} names, if it is one's tag. */
-    public static Optional<String> batchIdIn(String tag) {
-        String prefix = QuestPath.tag(ID, "");
-        if (!tag.startsWith(prefix)) {
-            return Optional.empty();
-        }
-        return Optional.of(tag.substring(prefix.length()));
-    }
-
     /**
      * The rules the onboarding file adds to the path format's: its id is
      * {@link #ID}, and its miner batch holds exactly one job change.
