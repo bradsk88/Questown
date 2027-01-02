@@ -2,7 +2,6 @@ package ca.bradj.questown.town.entity;
 
 import ca.bradj.questown.core.VillagerUUID;
 import ca.bradj.questown.jobs.JobID;
-import ca.bradj.questown.jobs.SplitJobs;
 import ca.bradj.questown.town.Effect;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
@@ -66,7 +65,7 @@ public class TownVillagerHandlerSerializer {
                     ListTag jobs = ((CompoundTag) t).getList(NBT_VALUE, Tag.TAG_COMPOUND);
 
                     List<JobID> list = jobs.stream().map(v -> JobID.fromTag((CompoundTag) v)).toList();
-                    return SplitJobs.withReplacements(list);
+                    return ImmutableList.copyOf(list);
                 }
         );
         ImmutableMap<UUID, ImmutableMap<JobID, ImmutableList<JobID>>> knownJobs = deserializeMap(
