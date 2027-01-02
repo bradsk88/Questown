@@ -256,5 +256,8 @@ flowchart LR
   dropped and logged; the first stays loaded.
 - **Old saves are not converted.** Only beats posted by this build carry
   the tags; a town saved before them keeps its untagged batches.
+- The Cook follow-up in `onboarding.json` asks for 15 Villager Snacks.
+  The Cook earns 200 XP per batch and makes three snacks. Five batches
+  earn the 1,000 XP needed to level up.
 - Like path files, these load once at server start; `/reload` does not
   reload them.

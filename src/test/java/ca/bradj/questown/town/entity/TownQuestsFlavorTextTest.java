@@ -1,6 +1,5 @@
 package ca.bradj.questown.town.entity;
 
-import ca.bradj.questown.core.init.TagsInit;
 import ca.bradj.questown.jobs.JobID;
 import ca.bradj.questown.mc.Compat;
 import ca.bradj.questown.town.quests.MCQuest;
@@ -101,12 +100,11 @@ class TownQuestsFlavorTextTest {
                         questWanting(Quest.QuestType.ROOM, STORE_ROOM_MEDIUM),
                         "Put a second chest in your storeroom."
                 )),
-                Arguments.of("cooked food", new FlavorTextRow(
+                Arguments.of("villager snacks", new FlavorTextRow(
                         TownQuestsFlavorTextTest::postedByCookFollowUp,
                         questWanting(Quest.QuestType.LOOT,
-                                TagsInit.Items.VILLAGER_COOKED_FOOD
-                                        .location()),
-                        "Have your cook make five meals from raw food."
+                                new ResourceLocation("questown", "villager_snack")),
+                        "Request Villager Snacks on the job board. Your cook can make 15 from five pieces of raw meat."
                 )),
                 Arguments.of("cook skill unlock", new FlavorTextRow(
                         TownQuestsFlavorTextTest::postedByCookFollowUp,
