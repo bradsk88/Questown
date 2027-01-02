@@ -15,10 +15,10 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.List;
 
-import static ca.bradj.questown.town.entity.TutorialPhaseFixtures.completeBasicsFromFile;
+import static ca.bradj.questown.town.entity.TutorialPhaseFixtures.completeBasics;
 import static ca.bradj.questown.town.entity.TutorialPhaseFixtures.facts;
 import static ca.bradj.questown.town.entity.TutorialPhaseFixtures.questsOfBeat;
-import static ca.bradj.questown.town.entity.TutorialPhaseFixtures.questsWithDayOneBatchesFromFile;
+import static ca.bradj.questown.town.entity.TutorialPhaseFixtures.questsWithDayOneBatches;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -39,7 +39,7 @@ class TownQuestsHunterGathererOnboardingTest {
             TownQuests quests,
             int bedsShort
     ) {
-        completeBasicsFromFile(quests);
+        completeBasics(quests);
         quests.postOnboardingBatchesIfDue(
                 facts(quests, 1).bedroomQuestsNeeded(bedsShort).build()
         );
@@ -48,7 +48,7 @@ class TownQuestsHunterGathererOnboardingTest {
 
     @Test
     void hunterGathererJobChangeQuestIsOnboardingAndStartsAtTheSpend() {
-        TownQuests quests = questsWithDayOneBatchesFromFile();
+        TownQuests quests = questsWithDayOneBatches();
 
         MCQuest hunterQuest = hunterGatherer(quests, 1).stream()
                 .filter(q -> q.getType() == Quest.QuestType.JOB_CHANGE)
@@ -66,7 +66,7 @@ class TownQuestsHunterGathererOnboardingTest {
 
     @Test
     void bedroomQuest_usesTheStandardRoomTooltip() {
-        List<MCQuest> batch = hunterGatherer(questsWithDayOneBatchesFromFile(), 1);
+        List<MCQuest> batch = hunterGatherer(questsWithDayOneBatches(), 1);
 
         MCQuest bedroomQuest = batch.stream()
                 .filter(q -> SpecialQuests.BEDROOM.equals(q.getWantedId()))
@@ -89,7 +89,7 @@ class TownQuestsHunterGathererOnboardingTest {
             boolean expectsBedroom,
             String reason
     ) {
-        TownQuests quests = questsWithDayOneBatchesFromFile();
+        TownQuests quests = questsWithDayOneBatches();
         List<MCQuest> batch = hunterGatherer(quests, bedsShort);
 
         boolean hasBedroom = batch.stream()

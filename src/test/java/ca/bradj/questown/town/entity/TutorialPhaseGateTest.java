@@ -69,8 +69,8 @@ class TutorialPhaseGateTest {
             boolean expectsRawFood,
             String reason
     ) {
-        TownQuests quests = questsWithDayOneBatchesFromFile();
-        completeBasicsFromFile(quests);
+        TownQuests quests = questsWithDayOneBatches();
+        completeBasics(quests);
 
         quests.postOnboardingBatchesIfDue(facts(quests, villagers).build());
 
@@ -82,8 +82,8 @@ class TutorialPhaseGateTest {
 
     @Test
     void hunterGatherer_asksForStoneSwordsOnly_sinceOneSwordQuestCoversBoth() {
-        TownQuests quests = questsWithDayOneBatchesFromFile();
-        completeBasicsFromFile(quests);
+        TownQuests quests = questsWithDayOneBatches();
+        completeBasics(quests);
 
         quests.postOnboardingBatchesIfDue(facts(quests, 2).build());
 
@@ -100,8 +100,8 @@ class TutorialPhaseGateTest {
 
     @Test
     void whenDayOneDoneAndTwoVillagers_hunterGathererAdded() {
-        TownQuests quests = questsWithDayOneBatchesFromFile();
-        completeBasicsFromFile(quests);
+        TownQuests quests = questsWithDayOneBatches();
+        completeBasics(quests);
 
         quests.postOnboardingBatchesIfDue(facts(quests, 2).build());
 
@@ -125,8 +125,8 @@ class TutorialPhaseGateTest {
 
     @Test
     void whenDayOneDoneAndTwoVillagers_bopGranted() {
-        TownQuests quests = questsWithDayOneBatchesFromFile();
-        completeBasicsFromFile(quests);
+        TownQuests quests = questsWithDayOneBatches();
+        completeBasics(quests);
         TestTutorialTownView view = facts(quests, 2).build();
 
         quests.postOnboardingBatchesIfDue(view);
@@ -137,8 +137,8 @@ class TutorialPhaseGateTest {
     @Test
     void whenHunterBatchAlreadyOpen_notReapplied() {
         // No second hunter-gatherer batch while the first job change is pending.
-        TownQuests quests = questsWithDayOneBatchesFromFile();
-        completeBasicsFromFile(quests);
+        TownQuests quests = questsWithDayOneBatches();
+        completeBasics(quests);
         TestTutorialTownView view = facts(quests, 2).build();
         quests.postOnboardingBatchesIfDue(view);
         int stoneSwordsBefore = (int) quests.questBatches.getAll().stream()
@@ -156,8 +156,8 @@ class TutorialPhaseGateTest {
     // ===== Phase 2.5: Hunter → Job Change + Food =====
 
     private TownQuests questsAfterHunterGathererDone() {
-        TownQuests quests = questsWithDayOneBatchesFromFile();
-        completeBasicsFromFile(quests);
+        TownQuests quests = questsWithDayOneBatches();
+        completeBasics(quests);
         quests.postOnboardingBatchesIfDue(facts(quests, 2).build());
         completeBeat(quests, OnboardingPaths.HUNTER_GATHERER_BATCH);
         return quests;
@@ -348,8 +348,8 @@ class TutorialPhaseGateTest {
 
     /** As at phase 2.5, but with the raw-food quest still open. */
     private TownQuests questsAfterHunterRawLootOutstanding() {
-        TownQuests quests = questsWithDayOneBatchesFromFile();
-        completeBasicsFromFile(quests);
+        TownQuests quests = questsWithDayOneBatches();
+        completeBasics(quests);
         quests.postOnboardingBatchesIfDue(facts(quests, 2).build());
 
         complete(quests,
@@ -362,7 +362,7 @@ class TutorialPhaseGateTest {
 
     @Test
     void whenHunterDoneAndThreeVillagers_jobChangeAndFoodAdded() {
-        TownQuests quests = questsAtPhase2_5FromFile();
+        TownQuests quests = questsAtPhase2_5();
         TestTutorialTownView view = facts(quests, 3).build();
 
         quests.postOnboardingBatchesIfDue(view);
@@ -393,7 +393,7 @@ class TutorialPhaseGateTest {
     private static TownQuests questsWithCookUnlocked(
             TestTutorialTownView.Builder facts
     ) {
-        TownQuests quests = questsAtPhase2_5FromFile();
+        TownQuests quests = questsAtPhase2_5();
         TestTutorialTownView view = facts.questsDoneIn(quests).build();
         quests.postOnboardingBatchesIfDue(view);
         complete(quests, JobID.toRL(OnboardingFilesOnDisk.onboardingCookJob()));
@@ -402,7 +402,7 @@ class TutorialPhaseGateTest {
 
     @Test
     void cookFollowUp_notPostedBeforeTheCookIsUnlocked() {
-        TownQuests quests = questsAtPhase2_5FromFile();
+        TownQuests quests = questsAtPhase2_5();
         TestTutorialTownView view = facts(quests, 2)
                 .villagerRoots("cook")
                 .build();
@@ -507,7 +507,7 @@ class TutorialPhaseGateTest {
             int expectedJobChanges,
             String reason
     ) {
-        TownQuests quests = questsAtPhase2_5FromFile();
+        TownQuests quests = questsAtPhase2_5();
 
         quests.postOnboardingBatchesIfDue(facts(quests, villagers).build());
 
@@ -572,7 +572,7 @@ class TutorialPhaseGateTest {
 
     @Test
     void whileTheCookJobChangeIsOpen_theMinerBeatWaits() {
-        TownQuests quests = questsAtPhase2_5FromFile();
+        TownQuests quests = questsAtPhase2_5();
         TestTutorialTownView view = facts(quests, 3).build();
         quests.postOnboardingBatchesIfDue(view);
 
@@ -704,8 +704,8 @@ class TutorialPhaseGateTest {
 
     @Test
     void whenNewQuestsAdded_broadcastSent() {
-        TownQuests quests = questsWithDayOneBatchesFromFile();
-        completeBasicsFromFile(quests);
+        TownQuests quests = questsWithDayOneBatches();
+        completeBasics(quests);
         TestTutorialTownView view = facts(quests, 2).build();
 
         quests.postOnboardingBatchesIfDue(view);
