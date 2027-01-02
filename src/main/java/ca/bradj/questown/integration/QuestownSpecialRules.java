@@ -65,6 +65,10 @@ public final class QuestownSpecialRules {
         );
         // See description in SpecialRules
         SpecialRulesRegistry.registerSpecialRule(
+                Questown.ResourceLocation(SpecialRules.EAT_CONSUMED_FOOD),
+                new EatConsumedFoodSpecialRule(FoodValues::fillOf)
+        );
+        SpecialRulesRegistry.registerSpecialRule(
                 Questown.ResourceLocation(SpecialRules.HUNGER_FILL_HALF),
                 new FillHungerSpecialRule(0.5f)
         );
