@@ -172,7 +172,6 @@ public class JobLogic<EXTRA, TOWN, POS> {
                 this.grabbingInsertedSupplies = false;
                 this.grabbedInsertedSupplies = true;
                 worldBeforeTick.clearInsertedSupplies();
-                // The extract hooks finish the job (a diner's meal): run them once, and only after something was put in.
                 if (insertedAny) {
                     worldBeforeTick.tryExtractWithNoItem();
                 }

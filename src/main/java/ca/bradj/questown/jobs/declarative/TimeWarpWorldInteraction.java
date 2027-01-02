@@ -354,6 +354,19 @@ public class TimeWarpWorldInteraction extends
         );
     }
 
+    /**
+     * A warp's extraction feeds no one (its hunger updater changes nothing),
+     * so a warp cycle eats nothing either.
+     */
+    @Override
+    protected @Nullable MCTownState cycleCompletedHook(
+            MCTownState mcTownState,
+            Collection<String> rules,
+            Inputs inputs
+    ) {
+        return CycleCompletedHook.run(mcTownState, rules, ImmutableList.of(), (in, up) -> in);
+    }
+
     @Override
     protected MCTownState postExtractHook(
             MCTownState mcTownState,
