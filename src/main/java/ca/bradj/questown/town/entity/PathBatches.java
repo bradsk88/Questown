@@ -1,0 +1,91 @@
+package ca.bradj.questown.town.entity;
+
+import ca.bradj.questown.jobs.JobID;
+import ca.bradj.questown.town.SchoolQuests;
+import ca.bradj.questown.town.quests.MCQuest;
+import ca.bradj.questown.town.quests.MCQuestBatch;
+import ca.bradj.questown.town.quests.paths.QuestPath;
+import net.minecraft.resources.ResourceLocation;
+
+import java.util.UUID;
+
+/**
+ * Builds quests and rewards for a path batch.
+ */
+final class PathBatches {
+
+    private PathBatches() {
+    }
+
+    /**
+     * The batch's quests in file order, each job change led by its school
+     * quest unless the town already has one.
+     */
+    static MCQuestBatch build(
+            TutorialTownView view,
+            QuestPath.Batch batch,
+            String rewardPhase,
+            boolean schoolQuestPosted
+    ) {
+        UUID batchUUID = UUID.randomUUID();
+        MCQuestBatch.Inputs q = new MCQuestBatch.Inputs(batchUUID, null);
+        for (QuestPath.Step s : batch.quests()) {
+            if (s.kind() == QuestPath.Kind.JOB_CHANGE) {
+                SchoolQuests.schoolFirst(batchUUID, job(s), schoolQuestPosted)
+                        .ifPresent(q::addNewQuest);
+            }
+            q.addNewQuest(quest(batchUUID, s));
+        }
+        return q.withRewardUponCompletion(view.makeReward(rewardPhase));
+    }
+
+    static void revealSkills(TutorialTownView view, QuestPath.Batch batch) {
+        batch.quests().stream()
+                .filter(s -> s.kind() == QuestPath.Kind.SKILL)
+                .forEach(s -> view.revealSkill(job(s)));
+    }
+
+    /**
+     * The last batch asks for the next procedural batch, which waits until
+     * the path is finished.
+     */
+    static String curatedRewardPhase(QuestPath path, QuestPath.Batch batch) {
+        if (path.isLast(batch)) {
+            return TutorialTownView.PHASE_PATH_END;
+        }
+        if (batch.arrival()) {
+            return TutorialTownView.PHASE_PATH_ARRIVAL;
+        }
+        return TutorialTownView.PHASE_PATH;
+    }
+
+    private static MCQuest quest(
+            UUID batchUUID,
+            QuestPath.Step s
+    ) {
+        return switch (s.kind()) {
+            case ROOM -> MCQuest.standalone(batchUUID, null, location(s));
+            case JOB_CHANGE -> jobChange(batchUUID, job(s));
+            case ITEM -> MCQuest.item(batchUUID, null, location(s), s.count());
+            case LOOT -> MCQuest.loot(batchUUID, null, location(s), s.count());
+            case SKILL -> MCQuest.namedSkillUnlock(batchUUID, null, job(s));
+            case LEVEL -> MCQuest.villagerLevel(
+                    batchUUID, null, s.id(), s.count()
+            );
+        };
+    }
+
+    private static MCQuest jobChange(UUID batchUUID, JobID job) {
+        MCQuest quest = MCQuest.jobChange(batchUUID, null, job);
+        quest.setFlavorText(SchoolQuests.jobChangeFlavorText(job));
+        return quest;
+    }
+
+    private static ResourceLocation location(QuestPath.Step s) {
+        return new ResourceLocation(s.id());
+    }
+
+    private static JobID job(QuestPath.Step s) {
+        return JobID.fromJSON(s.id());
+    }
+}
