@@ -2,11 +2,13 @@ package ca.bradj.questown.town.quests.paths;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
+import com.google.common.collect.ImmutableSet;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 
@@ -23,6 +25,12 @@ public final class QuestPathParser {
                             QuestPath.Kind::jsonKey,
                             Function.identity()
                     )
+            );
+
+    private static final ImmutableMap<String, QuestPath.StepFlag> FLAG_BY_KEY =
+            ImmutableMap.of(
+                    "holds_arrivals", QuestPath.StepFlag.HOLDS_ARRIVALS,
+                    "ends_board_bubble", QuestPath.StepFlag.ENDS_BOARD_BUBBLE
             );
 
     private QuestPathParser() {
@@ -63,6 +71,7 @@ public final class QuestPathParser {
                 opensAfter(where, json),
                 PathJson.isTrue(json, "arrival"),
                 PathJson.trueUnlessFalse(json, "onboarding_flag"),
+                PathJson.optionalString(json, "camp_nights_until"),
                 PathConditionsParser.whenOf(pathId, where, json),
                 BatchOutcomesParser.rewardOf(where, json),
                 BatchOutcomesParser.onPostOf(where, json),
@@ -103,11 +112,19 @@ public final class QuestPathParser {
             JsonObject json
     ) {
         QuestPath.Step step = questAskedFor(where, json)
-                .withWhen(PathConditionsParser.whenOf(pathId, where, json));
+                .withWhen(PathConditionsParser.whenOf(pathId, where, json))
+                .withFlags(flags(json));
         if (!json.has("flavor_text")) {
             return step;
         }
         return step.withFlavorText(string(where, json, "flavor_text"));
+    }
+
+    private static ImmutableSet<QuestPath.StepFlag> flags(JsonObject json) {
+        return FLAG_BY_KEY.entrySet().stream()
+                .filter(e -> PathJson.isTrue(json, e.getKey()))
+                .map(Map.Entry::getValue)
+                .collect(ImmutableSet.toImmutableSet());
     }
 
     private static QuestPath.Step stepWithoutFlavorText(
