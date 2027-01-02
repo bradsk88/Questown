@@ -125,7 +125,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
 
     TownQuests(Supplier<Optional<QuestPath>> onboardingPath) {
         this.onboardingPath = onboardingPath;
-        this.minerBeat = new OnboardingMinerBeat(onboardingPath, questBatches);
+        this.minerBeat = new OnboardingMinerBeat(onboardingPath);
         questBatches.addChangeListener(this);
     }
 
@@ -322,10 +322,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         return ArrivalProvisions.bedQuestsOnArrival(town.missingBedsWithArrivals(coming + arrivals), openBedQuests);
     }
 
-    private static void provisionArrival(
-            TutorialTownView view,
-            MCQuestBatch batch
-    ) {
+    private static void provisionArrival(TutorialTownView view, MCQuestBatch batch) {
         view.provisionArrival(
                 batch.getReward(),
                 batch.getAll().stream().map(Quest::getWantedId).toList(),
@@ -909,7 +906,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
 
     /** True once the onboarding miner batch is done; the paths start here. */
     boolean atTheFork() {
-        return minerBeat.isComplete();
+        return minerBeat.isComplete(questBatches);
     }
 
     /**
@@ -923,7 +920,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         }
         PathPosting posting = PathPosting.NONE;
         for (QuestPath path : curatedPaths.get()) {
-            posting = posting.and(postDueBatches(view, path));
+            posting = posting.plus(postDueBatches(view, path));
         }
         if (posting.starter()) {
             announceCosmeticUnlock(view);
@@ -941,7 +938,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
     private record PathPosting(boolean starter, boolean noticeDue) {
         static final PathPosting NONE = new PathPosting(false, false);
 
-        PathPosting and(PathPosting other) {
+        PathPosting plus(PathPosting other) {
             return new PathPosting(
                     starter || other.starter,
                     noticeDue || other.noticeDue
@@ -955,7 +952,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         PathPosting posting = PathPosting.NONE;
         for (QuestPath.Batch b
                 : QuestPathProgress.toPost(path, posted, done, view)) {
-            posting = posting.and(postPathBatch(view, path, b));
+            posting = posting.plus(postPathBatch(view, path, b));
         }
         announceIfFinished(view, path, posted, done);
         return posting;
@@ -966,13 +963,14 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
             QuestPath path,
             QuestPath.Batch batch
     ) {
-        if (batch.isStarter()) {
+        boolean starter = batch.isStarter();
+        if (starter) {
             view.fireTutorialTrigger(
                     TutorialTrigger.Triggers.TutorialComplete
             );
         }
         addPathBatch(view, path, batch);
-        return new PathPosting(batch.isStarter(), batch.onPost().noticeDue());
+        return new PathPosting(starter, batch.onPost().noticeDue());
     }
 
     /**
@@ -1037,8 +1035,8 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
     }
 
     /**
-     * Every quest is tagged, the arrival's room quests too, so they all
-     * count toward the batch.
+     * Posts one curated path batch and tags every quest in it with the
+     * batch's tag, the arrival's room quests included.
      */
     private void addPathBatch(
             TutorialTownView view,
@@ -1098,7 +1096,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
     }
 
     private boolean minerBeatPosted() {
-        return minerBeat.isPosted();
+        return minerBeat.isPosted(questBatches);
     }
 
     /**
@@ -1107,12 +1105,11 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
      * did not load; {@link OnboardingPaths} has logged why.
      */
     boolean postMinerBeatIfLoaded(TutorialTownView view) {
-        Optional<QuestPath.Batch> miner = onboardingPath.get()
-                .flatMap(p -> p.batch(OnboardingPaths.MINER_BATCH));
-        if (miner.isEmpty()) {
+        Optional<QuestPath.Batch> beat = minerBeat.batch();
+        if (beat.isEmpty()) {
             return false;
         }
-        QuestPath.Batch batch = miner.get();
+        QuestPath.Batch batch = beat.get();
         MCQuestBatch qq = pathQuestBatch(
                 view,
                 batch,

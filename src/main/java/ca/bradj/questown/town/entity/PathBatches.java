@@ -86,19 +86,17 @@ final class PathBatches {
      * The job of the batch's job change. Empty unless the batch holds
      * exactly one, so no job change is silently dropped.
      */
-    static Optional<JobID> onlyJobChangedTo(QuestPath.Batch batch) {
-        List<JobID> jobs = batch.quests().stream()
-                .filter(s -> s.kind() == QuestPath.Kind.JOB_CHANGE)
-                .map(PathBatches::job)
-                .toList();
-        if (jobs.size() != 1) {
+    static Optional<JobID> jobOfOnlyJobChange(QuestPath.Batch batch) {
+        List<QuestPath.Step> jobChanges = batch.jobChanges();
+        if (jobChanges.size() != 1) {
             return Optional.empty();
         }
-        return Optional.of(jobs.get(0));
+        return Optional.of(job(jobChanges.get(0)));
     }
 
+    /** Reveals the skill each posted quest names. */
     static void revealSkills(TutorialTownView view, QuestPath.Batch batch) {
-        batch.quests().stream()
+        questsToPost(view, batch).stream()
                 .filter(QuestPath.Step::namesOneSkill)
                 .forEach(s -> view.revealSkill(job(s)));
     }
@@ -139,7 +137,7 @@ final class PathBatches {
         }
     }
 
-    /** A trigger id the path validator has already checked. */
+    /** A trigger id that QuestPathValidator has already checked. */
     private static TutorialTrigger.Triggers validatedTrigger(String id) {
         return TutorialTrigger.Triggers.fromId(id).orElseThrow(
                 () -> new IllegalStateException("unvalidated trigger " + id)
@@ -225,7 +223,6 @@ final class PathBatches {
     }
 
     private static JobID job(QuestPath.Step s) {
-        String[] parts = s.id().split("/");
-        return new JobID(parts[0], parts[1]);
+        return JobID.fromJSON(s.id());
     }
 }

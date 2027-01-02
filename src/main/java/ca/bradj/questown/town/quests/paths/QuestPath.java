@@ -3,6 +3,7 @@ package ca.bradj.questown.town.quests.paths;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
 
+import java.util.Locale;
 import java.util.Optional;
 
 /** A curated quest path: batches of quests opened after onboarding. A batch with no {@code opensAfter} is a starter; any other posts once the batches it names are done. Loaded from {@code data/<ns>/questown_paths/}. */
@@ -30,6 +31,13 @@ public record QuestPath(String id, ImmutableList<Batch> batches) {
         public boolean isStarter() {
             return opensAfter.isEmpty();
         }
+
+        /** The batch's job-change quests in file order. */
+        public ImmutableList<Step> jobChanges() {
+            return quests.stream()
+                    .filter(s -> s.kind() == Kind.JOB_CHANGE)
+                    .collect(ImmutableList.toImmutableList());
+        }
     }
 
     /**
@@ -42,16 +50,37 @@ public record QuestPath(String id, ImmutableList<Batch> batches) {
         }
     }
 
-    /**
-     * {@code ROOM_FOR_JOB} asks for the room a job ({@code root/job})
-     * works in. {@code UPGRADE} asks for a room built up from another
-     * ({@link Step#from()}). {@code SKILL} names one skill
-     * ({@code root/job}) or any skill on a job root. {@code WORK_REQUEST}
-     * asks the player to post a request on the job board.
-     */
     public enum Kind {
-        ROOM, ROOM_FOR_JOB, UPGRADE, JOB_CHANGE, ITEM, LOOT, SKILL, LEVEL,
-        WORK_REQUEST
+        ROOM,
+        /** The room a job ({@code root/job}) works in. */
+        ROOM_FOR_JOB,
+        /** A room built up from another ({@link Step#from()}). */
+        UPGRADE,
+        JOB_CHANGE,
+        ITEM,
+        LOOT,
+        /** One skill ({@code root/job}), or any skill on a job root. */
+        SKILL,
+        LEVEL,
+        /**
+         * The town's first request on the job board; its only id is
+         * {@code first}.
+         */
+        WORK_REQUEST;
+
+        /** True when the quest's id is a {@code root/job}. */
+        boolean namesAJob() {
+            return switch (this) {
+                case ROOM_FOR_JOB, JOB_CHANGE -> true;
+                case ROOM, UPGRADE, ITEM, LOOT, SKILL, LEVEL, WORK_REQUEST ->
+                        false;
+            };
+        }
+
+        /** The key that names this kind in a path file. */
+        String jsonKey() {
+            return name().toLowerCase(Locale.ROOT);
+        }
     }
 
     /**
@@ -65,10 +94,12 @@ public record QuestPath(String id, ImmutableList<Batch> batches) {
     }
 
     /**
-     * One quest: a room recipe, a job ({@code root/job}), an item with a
-     * count, or a job root and the level to reach. The flavor text, when
-     * given, replaces the quest's default flavor text. A quest whose
-     * {@code when} does not hold as its batch posts is left out of it.
+     * One quest of a {@link Kind}. The id is a room recipe, an item, a
+     * {@code root/job} or a job root; the count is how many items, or the
+     * level to reach. The flavor text, when given, replaces the quest's
+     * default. {@code from} is the room an upgrade is built up from. A
+     * quest whose {@code when} does not hold as its batch posts is left
+     * out of it.
      */
     public record Step(
             Kind kind,
@@ -135,12 +166,15 @@ public record QuestPath(String id, ImmutableList<Batch> batches) {
         return tag(id, batch.id());
     }
 
-    /** Whether {@code batchTag} names one of this path's batches. */
+    /** Whether {@code batchTag} is tagged under this path's id. */
     boolean ownsBatchTag(String batchTag) {
         return batchIdIn(batchTag).isPresent();
     }
 
-    /** The id of this path's batch that {@code batchTag} names, if any. */
+    /**
+     * The batch id {@code batchTag} holds under this path's id, if it is
+     * tagged under it. The id is not checked against this path's batches.
+     */
     public Optional<String> batchIdIn(String batchTag) {
         String prefix = tag(id, "");
         if (!batchTag.startsWith(prefix)) {

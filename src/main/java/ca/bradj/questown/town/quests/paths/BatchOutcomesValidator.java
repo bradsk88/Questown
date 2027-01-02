@@ -26,15 +26,21 @@ final class BatchOutcomesValidator {
             String where,
             QuestPath.Batch batch
     ) {
-        if (batch.reward().isEmpty()) {
-            return List.of();
-        }
-        BatchReward reward = batch.reward().get();
+        return batch.reward()
+                .map(r -> rewardErrors(where, batch.arrival(), r))
+                .orElse(List.of());
+    }
+
+    private static List<String> rewardErrors(
+            String where,
+            boolean arrival,
+            BatchReward reward
+    ) {
         List<String> errors = new ArrayList<>();
         if (reward.blocksOfProgress() < 0) {
             errors.add(where + ": reward grant_bop is below 0");
         }
-        if (batch.arrival() && !reward.visitorNextMorning()) {
+        if (arrival && !reward.visitorNextMorning()) {
             errors.add(where + ": an arrival's reward needs a visitor");
         }
         return errors;

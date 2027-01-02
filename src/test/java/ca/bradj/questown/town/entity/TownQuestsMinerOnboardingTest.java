@@ -20,6 +20,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -187,7 +188,7 @@ class TownQuestsMinerOnboardingTest {
     }
 
     @Test
-    void minerBatch_asksForASchool_thenTheMinersFourQuests_inOrder() {
+    void minerBatch_asksForASchoolThenTheMinersFourQuests_asTheJavaBeatDid() {
         TownQuests quests = OnboardingFilesOnDisk.townQuests();
         quests.postMinerBeatIfLoaded(view());
 

@@ -50,37 +50,6 @@ public final class OnboardingPaths {
         return QuestPath.tag(ID, batchId);
     }
 
-    /**
-     * The rules the onboarding file adds to the path format's: its id is
-     * {@link #ID}, and its miner batch holds exactly one job change.
-     */
-    static List<String> errors(QuestPath path) {
-        if (!ID.equals(path.id())) {
-            return List.of(path.id() + ": the onboarding directory holds"
-                    + " only " + ID);
-        }
-        return minerBatchErrors(path);
-    }
-
-    private static List<String> minerBatchErrors(QuestPath path) {
-        Optional<QuestPath.Batch> miner = path.batch(MINER_BATCH);
-        if (miner.isEmpty()) {
-            return List.of(path.id() + ": no " + MINER_BATCH + " batch");
-        }
-        long jobChanges = countJobChanges(miner.get());
-        if (jobChanges == 1) {
-            return List.of();
-        }
-        return List.of(path.id() + ": the miner batch holds one"
-                + " job_change quest, got " + jobChanges);
-    }
-
-    private static long countJobChanges(QuestPath.Batch batch) {
-        return batch.quests().stream()
-                .filter(s -> s.kind() == QuestPath.Kind.JOB_CHANGE)
-                .count();
-    }
-
     /** Keeps the first valid onboarding file and logs every file it drops. */
     static void index(ImmutableList<QuestPath> paths) {
         loaded = firstValid(paths);
@@ -94,7 +63,7 @@ public final class OnboardingPaths {
     ) {
         Optional<QuestPath> kept = Optional.empty();
         for (QuestPath path : paths) {
-            List<String> errors = errors(path);
+            List<String> errors = OnboardingPathValidator.errors(path);
             if (!errors.isEmpty()) {
                 QT.QUESTS_LOGGER.error("Skipping onboarding file: {}", errors);
                 continue;
