@@ -250,9 +250,17 @@ class SimpleVillagerHandleTest {
     }
 
     private SimpleVillagerHandle<String, UUID> handleFor(TestDelegator t, UUID villager) {
+        return handleWithBaseFullness(t, villager, 100);
+    }
+
+    private SimpleVillagerHandle<String, UUID> handleWithBaseFullness(
+            TestDelegator t,
+            UUID villager,
+            int baseFullness
+    ) {
         SimpleVillagerHandle<String, UUID> handle = new SimpleVillagerHandle<>(
                 t,
-                new SimpleVillagerHandle.Configs(100, true, 1, 1, 100, 10, 100, 0.5f, 100, 100, 23000)
+                new SimpleVillagerHandle.Configs(baseFullness, true, 1, 1, 100, 10, 100, 0.5f, 100, 100, 23000)
         );
         handle.initialize(
                 ImmutableMap.of(villager, 100),
@@ -433,6 +441,32 @@ class SimpleVillagerHandleTest {
         handle.eat(villager, 0.5f);
 
         Assertions.assertEquals(0.7f, handle.getStats(villager).fullnessPercent(), 0.001f);
+    }
+
+    @Test
+    public void eat_villagerSnack_adds2500_halfOfBaseFullness5000() {
+        TestDelegator t = new TestDelegator();
+        UUID villager = UUID.randomUUID();
+        int baseFullness = 5000;
+        float snackFill = 0.5f;
+        SimpleVillagerHandle<String, UUID> handle =
+                handleWithBaseFullness(t, villager, baseFullness);
+        handle.fillHunger(villager, 0.2f);
+        int before = fullnessPoints(handle, villager, baseFullness);
+
+        handle.eat(villager, snackFill);
+
+        int after = fullnessPoints(handle, villager, baseFullness);
+        Assertions.assertEquals(2500, after - before);
+    }
+
+    private static int fullnessPoints(
+            SimpleVillagerHandle<String, UUID> handle,
+            UUID villager,
+            int baseFullness
+    ) {
+        float percent = handle.getStats(villager).fullnessPercent();
+        return Math.round(percent * baseFullness);
     }
 
     // A job change drops the villager's job-block states.
