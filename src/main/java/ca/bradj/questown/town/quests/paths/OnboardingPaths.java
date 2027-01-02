@@ -1,7 +1,17 @@
 package ca.bradj.questown.town.quests.paths;
 
-import java.util.List;
+import ca.bradj.questown.QT;
+import com.google.common.collect.ImmutableList;
 
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * The onboarding path, loaded from {@code data/<ns>/questown_onboarding/}:
+ * one file holding every onboarding batch in chain order. It is held apart
+ * from {@link QuestPaths#all()}, so it is never posted, tagged or rewarded
+ * as a curated path.
+ */
 public final class OnboardingPaths {
 
     public static final String ID = "questown:onboarding";
@@ -18,7 +28,18 @@ public final class OnboardingPaths {
     public static final String COOK_FOLLOW_UP_BATCH = "cook_follow_up";
     public static final String MINER_BATCH = "miner";
 
+    private static volatile Optional<QuestPath> loaded = Optional.empty();
+
+    public static final PathFileListener LISTENER = new PathFileListener(
+            "questown_onboarding",
+            OnboardingPaths::index
+    );
+
     private OnboardingPaths() {
+    }
+
+    public static Optional<QuestPath> path() {
+        return loaded;
     }
 
     /**
@@ -31,5 +52,46 @@ public final class OnboardingPaths {
                     + " only " + ID);
         }
         return List.of();
+    }
+
+    /** Keeps the first valid onboarding file and logs every file it drops. */
+    static void index(ImmutableList<QuestPath> paths) {
+        loaded = firstValid(paths);
+        if (loaded.isEmpty()) {
+            logMissing();
+        }
+    }
+
+    private static Optional<QuestPath> firstValid(
+            ImmutableList<QuestPath> paths
+    ) {
+        Optional<QuestPath> kept = Optional.empty();
+        for (QuestPath path : paths) {
+            List<String> errors = errors(path);
+            if (!errors.isEmpty()) {
+                QT.QUESTS_LOGGER.error("Skipping onboarding file: {}", errors);
+                continue;
+            }
+            if (kept.isPresent()) {
+                QT.QUESTS_LOGGER.error(
+                        "Skipping a second onboarding file with id {}: the"
+                                + " first loaded file is kept (check data"
+                                + " packs for a conflicting id)",
+                        path.id()
+                );
+                continue;
+            }
+            kept = Optional.of(path);
+        }
+        return kept;
+    }
+
+    private static void logMissing() {
+        QT.QUESTS_LOGGER.error(
+                "Onboarding file {} did not load from questown_onboarding"
+                        + " (it ships with the mod;"
+                        + " check data packs and earlier errors).",
+                ID
+        );
     }
 }

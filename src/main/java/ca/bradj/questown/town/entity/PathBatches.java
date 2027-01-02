@@ -14,9 +14,11 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
 
 /**
- * Builds quests and rewards for a path batch.
+ * Turns a path-format batch (a curated path's or an onboarding beat's)
+ * into a quest batch.
  */
 final class PathBatches {
 
@@ -59,28 +61,29 @@ final class PathBatches {
      * batch it names.
      */
     static boolean isDone(
-            TutorialTownView view,
+            Function<JobID, ResourceLocation> roomForJob,
             Collection<MCQuest> quests,
             QuestPath.QuestRef ref
     ) {
         return quests.stream()
                 .filter(q -> q.pathBatch().equals(Optional.of(ref.batchTag())))
                 .filter(MCQuest::isComplete)
-                .anyMatch(q -> isQuestFor(view, ref.quest(), q));
+                .anyMatch(q -> isQuestFor(roomForJob, ref.quest(), q));
     }
 
     private static boolean isQuestFor(
-            TutorialTownView view,
+            Function<JobID, ResourceLocation> roomForJob,
             QuestPath.Step s,
             MCQuest quest
     ) {
         MCQuest asked = questWithDefaultFlavorText(
-                view, quest.getBatchUUID(), s
+                roomForJob, quest.getBatchUUID(), s
         );
         return asked.getType() == quest.getType()
                 && asked.getWantedId().equals(quest.getWantedId());
     }
 
+    /** Reveals the skill each posted quest names. */
     static void revealSkills(TutorialTownView view, QuestPath.Batch batch) {
         questsToPost(view, batch).stream()
                 .filter(QuestPath.Step::namesOneSkill)
@@ -152,19 +155,21 @@ final class PathBatches {
             UUID batchUUID,
             QuestPath.Step s
     ) {
-        MCQuest quest = questWithDefaultFlavorText(view, batchUUID, s);
+        MCQuest quest = questWithDefaultFlavorText(
+                view::getRoomForJob, batchUUID, s
+        );
         s.flavorText().ifPresent(quest::setFlavorText);
         return quest;
     }
 
     private static MCQuest questWithDefaultFlavorText(
-            TutorialTownView view,
+            Function<JobID, ResourceLocation> roomForJob,
             UUID batchUUID,
             QuestPath.Step s
     ) {
         return switch (s.kind()) {
             case ROOM -> MCQuest.standalone(batchUUID, null, location(s));
-            case ROOM_FOR_JOB -> roomForJob(view, batchUUID, job(s));
+            case ROOM_FOR_JOB -> roomForJobQuest(roomForJob, batchUUID, job(s));
             case UPGRADE -> MCQuest.upgrade(
                     batchUUID, null, upgradedFrom(s), location(s)
             );
@@ -190,12 +195,12 @@ final class PathBatches {
         return new ResourceLocation(s.from().orElseThrow());
     }
 
-    private static MCQuest roomForJob(
-            TutorialTownView view,
+    private static MCQuest roomForJobQuest(
+            Function<JobID, ResourceLocation> roomForJob,
             UUID batchUUID,
             JobID job
     ) {
-        return MCQuest.standalone(batchUUID, null, view.getRoomForJob(job));
+        return MCQuest.standalone(batchUUID, null, roomForJob.apply(job));
     }
 
     private static MCQuest jobChange(UUID batchUUID, JobID job) {
