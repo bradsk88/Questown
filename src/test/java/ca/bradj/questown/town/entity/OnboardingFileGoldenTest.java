@@ -21,15 +21,14 @@ import static ca.bradj.questown.town.entity.OnboardingBeatPostings.walk;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * A golden comparison of each onboarding beat, as the engine posts it,
- * against its file under {@code onboarding_golden}.
- */
+/** The beats are posted by walking one town through TownQuests. */
 class OnboardingFileGoldenTest {
 
-    private static final Path GOLDEN = Path.of(
-            "src", "test", "resources", "onboarding_golden"
-    );
+    private static Path goldenFile(String name) {
+        return Path.of(
+                "src", "test", "resources", "onboarding_golden", name + ".txt"
+        );
+    }
 
     /**
      * The beats before the hunter-gatherer post the same whether beds are
@@ -71,11 +70,11 @@ class OnboardingFileGoldenTest {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("beats")
-    void theEnginesPosting_matchesTheJavaBeatsGoldenFile(
+    void theEnginesPosting_matchesItsGoldenFile(
             String golden,
             BeatPosting posting
     ) throws IOException {
-        String expected = Files.readString(GOLDEN.resolve(golden + ".txt"));
+        String expected = Files.readString(goldenFile(golden));
 
         assertEquals(expected, posting.describe(), golden);
     }

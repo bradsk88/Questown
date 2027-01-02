@@ -301,8 +301,7 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
     /**
      * The job board's "no requests" bubble only teaches the board: once a player has posted a request
      * it never returns, even when the board empties. The onboarding quest
-     * that ends the bubble counts, for towns saved before the player's posts
-     * were recorded.
+     * marked {@code ends_board_bubble} ends it too.
      */
     private boolean showsNoRequestsBubble() {
         return workHandle.getRequestedResults().isEmpty()
@@ -920,10 +919,6 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
     public void retireVillager(UUID villager) {
         villagerHandle.retireDisplayNumber(villager);
         setChanged();
-    }
-
-    public boolean hasVillagers() {
-        return townVillagerCount() > 0;
     }
 
     /** Arrived villagers: the live ones or the saved roster, whichever is larger. */

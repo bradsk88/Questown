@@ -24,7 +24,7 @@ class TownQuestsBoardBubbleTest {
     }
 
     @Test
-    void theBubble_endsWithTheFirstWorkRequestDone() {
+    void theBubble_endsWithTheFirstWorkRequestDone_sinceTheFileMarksIt() {
         TownQuests quests = questsWithDayOneBatches();
         completeBasics(quests);
         quests.postOnboardingBatchesIfDue(facts(quests, 1).build());

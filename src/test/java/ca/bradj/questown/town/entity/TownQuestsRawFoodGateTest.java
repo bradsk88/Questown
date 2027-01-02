@@ -61,7 +61,7 @@ class TownQuestsRawFoodGateTest {
     }
 
     @Test
-    void aRawFoodQuestOutsideTheHunterGatherer_doesNotReleaseTheGate() {
+    void aRawFoodQuestOffTheHunterGatherer_keepsTheGateShut_sinceUnmarked() {
         TownQuests quests = onboardingTown();
         MCQuest doneRawFood = MCQuest
                 .loot(UUID.randomUUID(), null, rawFood(), 1)

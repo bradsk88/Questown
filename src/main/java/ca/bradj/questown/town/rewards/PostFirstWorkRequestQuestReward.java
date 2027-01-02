@@ -21,14 +21,17 @@ public class PostFirstWorkRequestQuestReward extends MCReward {
     }
 
     /**
-     * The onboarding file posts the first-work-request beat, so a saved
-     * reward, one waiting in a morning's rewards too, does nothing.
+     * A town on this build never saves this reward: the onboarding file
+     * posts the first-work-request beat. One saved by an older build, one
+     * waiting in a morning's rewards too, does nothing, and that town's
+     * onboarding stops, since old saves are not converted.
      */
     @Override
     protected @NotNull RewardApplier getApplier() {
-        return () -> QT.QUESTS_LOGGER.debug(
-                "Saved first-work-request reward applied;"
-                        + " the onboarding file posts that beat"
+        return () -> QT.QUESTS_LOGGER.warn(
+                "Saved first-work-request reward from an older build"
+                        + " applied; old saves' onboarding is not converted,"
+                        + " so it stops here"
         );
     }
 

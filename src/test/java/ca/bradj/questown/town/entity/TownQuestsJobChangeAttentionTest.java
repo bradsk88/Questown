@@ -1,9 +1,9 @@
 package ca.bradj.questown.town.entity;
 
-import ca.bradj.questown.town.quests.paths.OnboardingPaths;
 import ca.bradj.questown.jobs.JobID;
 import ca.bradj.questown.town.quests.MCQuest;
 import ca.bradj.questown.town.quests.MCQuestBatch;
+import ca.bradj.questown.town.quests.paths.OnboardingPaths;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
 import org.junit.jupiter.api.BeforeAll;

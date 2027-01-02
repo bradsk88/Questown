@@ -22,14 +22,15 @@ public class AddBasicsBatchReward extends MCReward {
     }
 
     /**
-     * The onboarding file posts the basics beat, so a saved reward does
-     * nothing.
+     * A town on this build never saves this reward: the onboarding file
+     * posts the basics beat. One saved by an older build does nothing, and
+     * that town's onboarding stops, since old saves are not converted.
      */
     @Override
     protected @NotNull RewardApplier getApplier() {
-        return () -> QT.QUESTS_LOGGER.debug(
-                "Saved basics reward applied;"
-                        + " the onboarding file posts that beat"
+        return () -> QT.QUESTS_LOGGER.warn(
+                "Saved basics reward from an older build applied; old saves'"
+                        + " onboarding is not converted, so it stops here"
         );
     }
 

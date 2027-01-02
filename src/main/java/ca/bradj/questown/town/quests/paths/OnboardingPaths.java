@@ -16,6 +16,7 @@ public final class OnboardingPaths {
 
     public static final String ID = "questown:onboarding";
 
+    /** The ids of onboarding.json's batches, as tests and tags name them. */
     public static final String CAMPFIRE_BATCH = "campfire";
     public static final String GATE_BATCH = "gate";
     public static final String EMPTY_ROOM_BATCH = "empty_room";

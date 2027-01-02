@@ -49,19 +49,39 @@ class TutorialPhaseGateTest {
                         && wanted.equals(q.getWantedId()));
     }
 
-    @Test
-    void whenBasicsDoneWithNoVillager_theHunterGathererWaits() {
+    private static long openQuestCount(
+            TownQuests quests,
+            ResourceLocation wanted
+    ) {
+        return quests.questBatches.getAll().stream()
+                .filter(q -> !q.isComplete())
+                .filter(q -> wanted.equals(q.getWantedId()))
+                .count();
+    }
+
+    @ParameterizedTest(name = "{0} villagers: {2}")
+    @CsvSource({
+            "0, false, the hunter-gatherer waits for a villager",
+            "1, true, the first villager alone opens it"
+    })
+    void withTheBasicsDone_theHunterGathererPosts_withTheFirstVillager(
+            int villagers,
+            boolean expectsRawFood,
+            String reason
+    ) {
         TownQuests quests = questsWithDayOneBatches();
         completeBasics(quests);
 
-        quests.postOnboardingBatchesIfDue(facts(quests, 0).build());
+        quests.postOnboardingBatchesIfDue(facts(quests, villagers).build());
 
-        assertTrue(quests.questBatches.getAll().stream()
-                .noneMatch(q -> q.getType() == Quest.QuestType.JOB_CHANGE));
+        assertEquals(expectsRawFood, quests.questBatches.getAll().stream()
+                .anyMatch(q -> q.getType() == Quest.QuestType.LOOT
+                        && TagsInit.Items.VILLAGER_SIMPLE_FURNACE_FOOD_RAW
+                        .location().equals(q.getWantedId())), reason);
     }
 
     @Test
-    void hunterGatherer_asksForFourStoneSwords_andNoWoodenSword() {
+    void hunterGatherer_asksForStoneSwordsOnly_sinceOneSwordQuestCoversBoth() {
         TownQuests quests = questsWithDayOneBatches();
         completeBasics(quests);
 
@@ -115,20 +135,6 @@ class TutorialPhaseGateTest {
     }
 
     @Test
-    void whenDayOneDoneAndOneVillager_hunterGathererAdded() {
-        // The batch opens with the first villager alone; the second waits for the raw food.
-        TownQuests quests = questsWithDayOneBatches();
-        completeBasics(quests);
-
-        quests.postOnboardingBatchesIfDue(facts(quests, 1).build());
-
-        assertTrue(quests.questBatches.getAll().stream().anyMatch(q ->
-                TagsInit.Items.VILLAGER_SIMPLE_FURNACE_FOOD_RAW.location().equals(q.getWantedId())
-                        && q.getType() == Quest.QuestType.LOOT
-        ), "the raw-food quest is posted for the first villager");
-    }
-
-    @Test
     void whenHunterBatchAlreadyOpen_notReapplied() {
         // No second hunter-gatherer batch while the first job change is pending.
         TownQuests quests = questsWithDayOneBatches();
@@ -163,17 +169,9 @@ class TutorialPhaseGateTest {
 
         quests.postOnboardingBatchesIfDue(facts(quests, 2).build());
 
-        List<MCQuest> all = quests.questBatches.getAll();
-        assertEquals(1, all.stream()
-                        .filter(q -> !q.isComplete())
-                        .filter(q ->
-                                SpecialQuests.BEDROOM.equals(q.getWantedId()))
-                        .count(),
+        assertEquals(1, openQuestCount(quests, SpecialQuests.BEDROOM),
                 "one new, open bedroom quest");
-        assertTrue(all.stream()
-                .filter(q -> !q.isComplete())
-                .noneMatch(q ->
-                        SpecialQuests.EMPTY_ROOM.equals(q.getWantedId())));
+        assertEquals(0, openQuestCount(quests, SpecialQuests.EMPTY_ROOM));
         assertFalse(hasCookJobChange(quests), "the bedroom first");
     }
 
@@ -497,15 +495,16 @@ class TutorialPhaseGateTest {
         );
     }
 
-    @ParameterizedTest(name = "{0} villagers: {2}")
+    @ParameterizedTest(name = "{0} villagers: {3}")
     @CsvSource({
-            "1, false, the cook batch waits for a second villager",
-            "2, true, a second villager can take the cook job",
-            "3, true, more villagers than the batch needs"
+            "1, false, 1, the cook batch waits for a second villager",
+            "2, true, 2, a second villager can take the cook job",
+            "3, true, 2, more villagers than the batch needs"
     })
     void withTheHunterDone_theCookBatchPosts_onceASecondVillagerCanTakeIt(
             int villagers,
             boolean expectsCook,
+            int expectedJobChanges,
             String reason
     ) {
         TownQuests quests = questsAtPhase2_5();
@@ -513,6 +512,7 @@ class TutorialPhaseGateTest {
         quests.postOnboardingBatchesIfDue(facts(quests, villagers).build());
 
         assertEquals(expectsCook, hasCookJobChange(quests), reason);
+        assertEquals(expectedJobChanges, jobChangeCount(quests), reason);
     }
 
     // ===== Phase 2.5 → Phase 4 (Phase 3 is skipped when tutorial quests have null owners) =====
@@ -576,16 +576,6 @@ class TutorialPhaseGateTest {
 
         assertEquals(TownQuests.Tutorial.SKIPPED,
                 quests.addTutorialBatches(facts(quests, 3).build()));
-    }
-
-    @Test
-    void whenOneJobChangeDone_theCookBatchPosts() {
-        TownQuests quests = questsAtPhase2_5();
-
-        quests.postOnboardingBatchesIfDue(facts(quests, 3).build());
-
-        assertTrue(hasCookJobChange(quests));
-        assertEquals(2, jobChangeCount(quests), "the hunter's and the cook's");
     }
 
     @Test

@@ -36,15 +36,15 @@ final class OnboardingFilesOnDisk {
     }
 
     static JobID onboardingMinerJob() {
-        return onboardingJobChange(OnboardingPaths.MINER_BATCH);
+        return jobChangedToIn(OnboardingPaths.MINER_BATCH);
     }
 
     /** The job the onboarding file's cook batch changes a villager to. */
     static JobID onboardingCookJob() {
-        return onboardingJobChange(OnboardingPaths.COOK_BATCH);
+        return jobChangedToIn(OnboardingPaths.COOK_BATCH);
     }
 
-    private static JobID onboardingJobChange(String batchId) {
+    private static JobID jobChangedToIn(String batchId) {
         String job = batch(batchId).quests().stream()
                 .filter(s -> s.kind() == QuestPath.Kind.JOB_CHANGE)
                 .findFirst().orElseThrow().id();

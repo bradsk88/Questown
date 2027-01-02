@@ -32,7 +32,7 @@ final class OnboardingBeatPostings {
         return OnboardingFilesOnDisk.onboarding().orElseThrow();
     }
 
-    private static TestTutorialTownView.Builder view(
+    private static TestTutorialTownView.Builder facts(
             TownQuests town,
             int villagers,
             int bedsShort
@@ -54,21 +54,21 @@ final class OnboardingBeatPostings {
     static Map<String, BeatPosting> walk(int bedsShort) {
         TownQuests town = TutorialPhaseFixtures.newTownQuests();
         Map<String, BeatPosting> postings = new LinkedHashMap<>();
-        postDue(town, view(town, 0, bedsShort), postings);
+        postDue(town, facts(town, 0, bedsShort), postings);
         complete(town, SpecialQuests.CAMPFIRE, SpecialQuests.TOWN_GATE);
-        postDue(town, view(town, 0, bedsShort), postings);
+        postDue(town, facts(town, 0, bedsShort), postings);
         complete(town, SpecialQuests.EMPTY_ROOM);
-        postDue(town, view(town, 0, bedsShort), postings);
+        postDue(town, facts(town, 0, bedsShort), postings);
         TutorialPhaseFixtures.completeBasics(town);
-        postDue(town, view(town, 1, bedsShort), postings);
+        postDue(town, facts(town, 1, bedsShort), postings);
         completeBeat(town, OnboardingPaths.HUNTER_GATHERER_BATCH);
-        postDue(town, view(town, 1, bedsShort), postings);
+        postDue(town, facts(town, 1, bedsShort), postings);
         completeBeat(town, OnboardingPaths.BEDROOM_BATCH);
-        postDue(town, view(town, 2, bedsShort), postings);
+        postDue(town, facts(town, 2, bedsShort), postings);
         complete(town, JobID.toRL(OnboardingFilesOnDisk.onboardingCookJob()));
-        postDue(town, view(town, 2, bedsShort), postings);
+        postDue(town, facts(town, 2, bedsShort), postings);
         completeBeat(town, OnboardingPaths.COOK_FOLLOW_UP_BATCH);
-        postDue(town, view(town, 3, bedsShort), postings);
+        postDue(town, facts(town, 3, bedsShort), postings);
         return postings;
     }
 
