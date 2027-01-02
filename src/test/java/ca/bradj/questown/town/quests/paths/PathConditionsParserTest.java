@@ -1,5 +1,6 @@
 package ca.bradj.questown.town.quests.paths;
 
+import com.google.common.collect.ImmutableList;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import org.junit.jupiter.api.Assertions;
@@ -32,11 +33,14 @@ class PathConditionsParserTest {
         QuestPath p = withSecondBatchWhen("""
                 {"villagers_at_least": 2,
                  "villager_on_root": "cook",
+                 "quests_done": [{"batch": "cook",
+                                  "job_change": "cook/extract"}],
                  "beds_short_at_least": 1}""");
 
         Assertions.assertEquals(
                 new PathConditions(
                         2, Optional.of("cook"),
+                        ImmutableList.of(PathConditionsTest.COOK_JOB_CHANGE),
                         1
                 ),
                 p.batches().get(1).when()
@@ -62,10 +66,32 @@ class PathConditionsParserTest {
         );
     }
 
+    @Test
+    void parse_readsAnUpgradeRefsFrom_soItNamesTheQuestAsItsBatchDoes() {
+        QuestPath p = withSecondBatchWhen("""
+                {"quests_done": [{"batch": "cook",
+                                  "upgrade": "questown:big_farm",
+                                  "from": "questown:farm"}]}""");
+
+        QuestPath.QuestRef ref = p.batches().get(1).when().questsDone().get(0);
+
+        Assertions.assertEquals(
+                Optional.of("questown:farm"), ref.quest().from()
+        );
+    }
+
     @ParameterizedTest(name = "{1}")
     @CsvSource(delimiter = '|', value = {
             "{\"villagers_at_lest\": 2}"
                     + "| a misspelt key would post the batch early",
+            "{\"quests_done\": [{\"batch\": \"cook\", \"job_change\":"
+                    + " \"cook/extract\", \"flavor_text\": \"hi\"}]}"
+                    + "| nothing shows a ref's flavor text",
+            "{\"quests_done\": [{\"batch\": \"cook\", \"job_change\":"
+                    + " \"cook/extract\", \"when\": {}}]}"
+                    + "| nothing holds a ref's own when",
+            "{\"quests_done\": [\"cook\"]}"
+                    + "| a ref names its quest, not just its batch",
             "{\"villagers_at_least\": \"two\"}"
                     + "| a count that is not a number would read as 0"
     })

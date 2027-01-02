@@ -7,7 +7,9 @@ import ca.bradj.questown.town.quests.MCQuestBatch;
 import ca.bradj.questown.town.quests.paths.QuestPath;
 import net.minecraft.resources.ResourceLocation;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -47,6 +49,33 @@ final class PathBatches {
         return batch.quests().stream()
                 .filter(s -> s.when().metBy(view))
                 .toList();
+    }
+
+    /**
+     * Whether {@code quests} hold {@code ref}'s quest, complete, in the
+     * batch it names.
+     */
+    static boolean isDone(
+            TutorialTownView view,
+            Collection<MCQuest> quests,
+            QuestPath.QuestRef ref
+    ) {
+        return quests.stream()
+                .filter(q -> q.pathBatch().equals(Optional.of(ref.batchTag())))
+                .filter(MCQuest::isComplete)
+                .anyMatch(q -> isQuestFor(view, ref.quest(), q));
+    }
+
+    private static boolean isQuestFor(
+            TutorialTownView view,
+            QuestPath.Step s,
+            MCQuest quest
+    ) {
+        MCQuest asked = questWithDefaultFlavorText(
+                view, quest.getBatchUUID(), s
+        );
+        return asked.getType() == quest.getType()
+                && asked.getWantedId().equals(quest.getWantedId());
     }
 
     static void revealSkills(TutorialTownView view, QuestPath.Batch batch) {

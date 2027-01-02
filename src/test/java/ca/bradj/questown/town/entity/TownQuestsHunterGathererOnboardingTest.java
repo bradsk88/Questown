@@ -8,6 +8,7 @@ import ca.bradj.questown.town.quests.MCQuest;
 import ca.bradj.questown.town.quests.MCQuestBatch;
 import ca.bradj.questown.town.quests.Quest;
 import ca.bradj.questown.town.special.SpecialQuests;
+import ca.bradj.questown.town.quests.paths.QuestPath;
 import net.minecraft.SharedConstants;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.Bootstrap;
@@ -106,6 +107,11 @@ class TownQuestsHunterGathererOnboardingTest {
             @Override
             public int villagerCount() {
                 return 2;
+            }
+
+            @Override
+            public boolean questDone(QuestPath.QuestRef ref) {
+                return false;
             }
 
             @Override

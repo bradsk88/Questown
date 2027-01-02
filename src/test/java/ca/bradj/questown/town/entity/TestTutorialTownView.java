@@ -3,6 +3,7 @@ package ca.bradj.questown.town.entity;
 import ca.bradj.questown.core.advancements.TutorialTrigger;
 import ca.bradj.questown.jobs.JobID;
 import ca.bradj.questown.town.quests.MCReward;
+import ca.bradj.questown.town.quests.paths.QuestPath;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
@@ -22,6 +23,7 @@ class TestTutorialTownView implements TutorialTownView {
     private int villagerCount;
     private int bedroomQuestsNeeded;
     private java.util.Set<String> villagerRoots;
+    private java.util.Set<QuestPath.QuestRef> questsDone;
     private boolean tutorialBopGranted;
     private int bopGranted;
     private final List<String> messagesSent = new ArrayList<>();
@@ -59,6 +61,11 @@ class TestTutorialTownView implements TutorialTownView {
     @Override
     public boolean anyVillagerOnRoot(String rootId) {
         return villagerRoots.contains(rootId);
+    }
+
+    @Override
+    public boolean questDone(QuestPath.QuestRef ref) {
+        return questsDone.contains(ref);
     }
 
     @Override
@@ -139,6 +146,8 @@ class TestTutorialTownView implements TutorialTownView {
         private int villagerCount = 1;
         private int bedroomQuestsNeeded = 1;
         private java.util.Set<String> villagerRoots = java.util.Set.of();
+        private java.util.Set<QuestPath.QuestRef> questsDone =
+                java.util.Set.of();
         private boolean tutorialBopGranted = false;
         private ResourceLocation roomForJob = new ResourceLocation("questown", "farm");
 
@@ -154,6 +163,11 @@ class TestTutorialTownView implements TutorialTownView {
 
         Builder villagerRoots(String... roots) {
             this.villagerRoots = java.util.Set.of(roots);
+            return this;
+        }
+
+        Builder questsDone(QuestPath.QuestRef... refs) {
+            this.questsDone = java.util.Set.of(refs);
             return this;
         }
 
@@ -173,6 +187,7 @@ class TestTutorialTownView implements TutorialTownView {
             view.villagerCount = villagerCount;
             view.bedroomQuestsNeeded = bedroomQuestsNeeded;
             view.villagerRoots = villagerRoots;
+            view.questsDone = questsDone;
             view.tutorialBopGranted = tutorialBopGranted;
             view.roomForJob = roomForJob;
             return view;

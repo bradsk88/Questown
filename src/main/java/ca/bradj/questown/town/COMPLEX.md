@@ -163,6 +163,8 @@ hold. A waiting batch keeps the path unfinished. The default is no wait.
 - `villager_on_root` checks whether a villager works on that job root.
 - `beds_short_at_least` counts missing beds after allowing for bedroom
   quests already open.
+- `quests_done` waits for each named quest in another batch of this
+  path. The rest of that batch may still be open.
 
 When the batch posts, `PathBatches` includes only quests whose own
 `when` holds then. A skipped quest never joins that batch and reveals

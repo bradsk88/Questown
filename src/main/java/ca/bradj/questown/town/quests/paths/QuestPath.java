@@ -24,6 +24,16 @@ public record QuestPath(String id, ImmutableList<Batch> batches) {
         }
     }
 
+    /**
+     * One quest of a batch, by its kind and id, for a {@code when} that
+     * waits on that quest rather than on the whole batch.
+     */
+    public record QuestRef(String pathId, String batchId, Step quest) {
+        public String batchTag() {
+            return tag(pathId, batchId);
+        }
+    }
+
     public enum Kind {
         ROOM,
         /** The room a job ({@code root/job}) works in. */

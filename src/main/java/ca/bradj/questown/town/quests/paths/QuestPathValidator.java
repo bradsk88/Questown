@@ -28,7 +28,7 @@ public final class QuestPathValidator {
         }
         errors.addAll(opensAfterErrors(path, byId));
         for (QuestPath.Batch b : path.batches()) {
-            errors.addAll(PathConditionsValidator.errors(path, b));
+            errors.addAll(PathConditionsValidator.errors(path, b, byId));
         }
         return errors;
     }

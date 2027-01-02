@@ -13,4 +13,7 @@ public interface TownFacts {
      * bedroom quests already open.
      */
     int bedroomQuestsNeeded();
+
+    /** Whether the town has completed {@code ref}'s quest in its batch. */
+    boolean questDone(QuestPath.QuestRef ref);
 }
