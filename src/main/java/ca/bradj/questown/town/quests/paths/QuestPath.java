@@ -15,10 +15,14 @@ public record QuestPath(String id, ImmutableList<Batch> batches) {
 
     /**
      * {@code ROOM_FOR_JOB} asks for the room a job ({@code root/job})
-     * works in.
+     * works in. {@code UPGRADE} asks for a room built up from another
+     * ({@link Step#from()}). {@code SKILL} names one skill
+     * ({@code root/job}) or any skill on a job root. {@code WORK_REQUEST}
+     * asks the player to post a request on the job board.
      */
     public enum Kind {
-        ROOM, ROOM_FOR_JOB, JOB_CHANGE, ITEM, LOOT, SKILL, LEVEL
+        ROOM, ROOM_FOR_JOB, UPGRADE, JOB_CHANGE, ITEM, LOOT, SKILL, LEVEL,
+        WORK_REQUEST
     }
 
     /**
@@ -30,15 +34,25 @@ public record QuestPath(String id, ImmutableList<Batch> batches) {
             Kind kind,
             String id,
             int count,
-            Optional<String> flavorText
+            Optional<String> flavorText,
+            Optional<String> from
     ) {
 
         Step(Kind kind, String id, int count) {
-            this(kind, id, count, Optional.empty());
+            this(kind, id, count, Optional.empty(), Optional.empty());
         }
 
         Step withFlavorText(String text) {
-            return new Step(kind, id, count, Optional.of(text));
+            return new Step(kind, id, count, Optional.of(text), from);
+        }
+
+        Step withFrom(String room) {
+            return new Step(kind, id, count, flavorText, Optional.of(room));
+        }
+
+        /** A skill quest that names its skill, rather than any on a root. */
+        public boolean namesOneSkill() {
+            return kind == Kind.SKILL && id.contains("/");
         }
     }
 
