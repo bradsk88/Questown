@@ -10,6 +10,9 @@ import ca.bradj.questown.town.quests.QuestBatch;
 import ca.bradj.questown.town.special.SpecialQuests;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Items;
+import ca.bradj.questown.town.quests.paths.OnboardingPaths;
+import java.util.List;
+import java.util.Optional;
 
 /** Towns whose onboarding has reached a given tutorial phase. */
 final class TutorialPhaseFixtures {
@@ -156,5 +159,109 @@ final class TutorialPhaseFixtures {
                 null, JobID.toRL(new JobID("crafter", "bowl")));
 
         return quests;
+    }
+
+    /**
+     * The first day's beats are done (the campfire, the gate, the empty
+     * room), each posted by the onboarding engine; the basics batch is
+     * open.
+     */
+    static TownQuests questsWithDayOneBatchesFromFile() {
+        return questsWithDayOneBatchesFromFile(OnboardingFilesOnDisk.townQuests());
+    }
+
+    private static TownQuests questsWithDayOneBatchesFromFile(TownQuests blankTown) {
+        TownQuests quests = listenedTo(blankTown);
+        TestTutorialTownView noVillager = facts(quests, 0).build();
+        quests.postOnboardingStarters(noVillager);
+        complete(quests, SpecialQuests.CAMPFIRE, SpecialQuests.TOWN_GATE);
+        quests.postOnboardingBatchesIfDue(noVillager);
+        complete(quests, SpecialQuests.EMPTY_ROOM);
+        quests.postOnboardingBatchesIfDue(noVillager);
+        return quests;
+    }
+
+    static void completeBasicsFromFile(TownQuests quests) {
+        complete(
+                quests, SpecialQuests.JOB_BOARD, SpecialQuests.STORE_ROOM_SMALL
+        );
+    }
+
+    /** The quests of the batch the engine posted for a beat. */
+    static List<MCQuest> questsOfBeat(TownQuests quests, String batchId) {
+        Optional<String> tag = Optional.of(OnboardingPaths.batchTag(batchId));
+        return quests.questBatches.getAll().stream()
+                .filter(q -> q.pathBatch().equals(tag))
+                .toList();
+    }
+
+    /** Completes every quest of the batch the engine posted for a beat. */
+    static void completeBeat(TownQuests quests, String batchId) {
+        Optional<String> tag = Optional.of(OnboardingPaths.batchTag(batchId));
+        for (MCQuestBatch batch : quests.questBatches.getAllBatches()) {
+            List.copyOf(batch.getAll()).stream()
+                    .filter(q -> q.pathBatch().equals(tag))
+                    .forEach(q -> batch.markRecipeAsComplete(
+                            null, q.getWantedId()
+                    ));
+        }
+    }
+
+    /** The hunter-gatherer batch and the newcomer's bedroom are done. */
+    static TownQuests questsAtPhase2_5FromFile() {
+        return questsAtPhase2_5FromFile(OnboardingFilesOnDisk.townQuests());
+    }
+
+    private static TownQuests questsAtPhase2_5FromFile(TownQuests blankTown) {
+        TownQuests quests = questsWithDayOneBatchesFromFile(blankTown);
+        completeBasicsFromFile(quests);
+        TestTutorialTownView twoVillagers = facts(quests, 2).build();
+        quests.postOnboardingBatchesIfDue(twoVillagers);
+        completeBeat(quests, OnboardingPaths.HUNTER_GATHERER_BATCH);
+        quests.postOnboardingBatchesIfDue(twoVillagers);
+        completeBeat(quests, OnboardingPaths.BEDROOM_BATCH);
+        return quests;
+    }
+
+    /**
+     * The cook and its follow-up are done with two villagers: the miner
+     * beat waits for a third.
+     */
+    static TownQuests questsBeforeTheMinerBeat() {
+        return questsBeforeTheMinerBeat(OnboardingFilesOnDisk.townQuests());
+    }
+
+    private static TownQuests questsBeforeTheMinerBeat(TownQuests blankTown) {
+        TownQuests quests = questsAtPhase2_5FromFile(blankTown);
+        TestTutorialTownView.Builder cookTown = facts(quests, 2)
+                .villagerRoots("cook");
+        quests.postOnboardingBatchesIfDue(cookTown.build());
+        completeBeat(quests, OnboardingPaths.COOK_BATCH);
+        quests.postOnboardingBatchesIfDue(cookTown.build());
+        completeBeat(quests, OnboardingPaths.COOK_FOLLOW_UP_BATCH);
+        return quests;
+    }
+
+    /**
+     * The cook, its follow-up and the miner beat are done as well: the
+     * town is at the fork.
+     */
+    static TownQuests questsWithTwoJobChangesDoneFromFile() {
+        return questsWithTwoJobChangesDoneFromFile(OnboardingFilesOnDisk.townQuests());
+    }
+
+    private static TownQuests questsWithTwoJobChangesDoneFromFile(
+            TownQuests blankTown
+    ) {
+        TownQuests quests = questsBeforeTheMinerBeat(blankTown);
+        quests.postOnboardingBatchesIfDue(
+                facts(quests, 3).villagerRoots("cook").build()
+        );
+        completeMinerBeatFromFile(quests);
+        return quests;
+    }
+
+    static void completeMinerBeatFromFile(TownQuests quests) {
+        completeBeat(quests, OnboardingPaths.MINER_BATCH);
     }
 }
