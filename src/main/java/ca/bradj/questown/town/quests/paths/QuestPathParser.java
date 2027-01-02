@@ -47,11 +47,12 @@ public final class QuestPathParser {
 
     private static QuestPath.Batch batch(String pathId, JsonObject json) {
         String id = PathJson.string(json, "id");
-        String where = pathId + "/" + id;
+        String where = QuestPath.tag(pathId, id);
         return new QuestPath.Batch(
                 id,
                 opensAfter(where, json),
                 PathJson.isTrue(json, "arrival"),
+                PathConditionsParser.whenOf(where, json),
                 quests(where, json)
         );
     }

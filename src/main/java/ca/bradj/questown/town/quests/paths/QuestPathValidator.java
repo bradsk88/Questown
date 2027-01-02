@@ -20,10 +20,31 @@ public final class QuestPathValidator {
     }
 
     public static List<String> errors(QuestPath path) {
-        List<String> errors = new ArrayList<>();
-        Map<String, QuestPath.Batch> byId = new HashMap<>();
+        Map<String, QuestPath.Batch> byId = batchesById(path);
+        List<String> errors = new ArrayList<>(batchShapeErrors(path));
+        if (path.batches().stream().noneMatch(QuestPath.Batch::isStarter)) {
+            errors.add(path.id()
+                    + ": no starter batch (one with no opens_after)");
+        }
+        errors.addAll(opensAfterErrors(path, byId));
         for (QuestPath.Batch b : path.batches()) {
-            if (byId.put(b.id(), b) != null) {
+            errors.addAll(PathConditionsValidator.errors(path, b));
+        }
+        return errors;
+    }
+
+    /** A duplicate id maps to its last batch. */
+    private static Map<String, QuestPath.Batch> batchesById(QuestPath path) {
+        Map<String, QuestPath.Batch> byId = new HashMap<>();
+        path.batches().forEach(b -> byId.put(b.id(), b));
+        return byId;
+    }
+
+    private static List<String> batchShapeErrors(QuestPath path) {
+        List<String> errors = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        for (QuestPath.Batch b : path.batches()) {
+            if (!seen.add(b.id())) {
                 errors.add(path.id() + ": duplicate batch id " + b.id());
             }
             if (b.quests().isEmpty()) {
@@ -33,17 +54,21 @@ public final class QuestPathValidator {
                 errors.addAll(stepErrors(path.batchTag(b), s));
             }
         }
-        if (path.batches().stream().noneMatch(QuestPath.Batch::isStarter)) {
-            errors.add(path.id() + ": no starter batch (one with no opens_after)");
-        }
+        return errors;
+    }
+
+    private static List<String> opensAfterErrors(
+            QuestPath path,
+            Map<String, QuestPath.Batch> byId
+    ) {
+        List<String> errors = new ArrayList<>();
         for (QuestPath.Batch b : path.batches()) {
             for (String after : b.opensAfter()) {
                 if (!byId.containsKey(after)) {
-                    errors.add(path.batchTag(b) + ": opens_after names unknown batch " + after);
+                    errors.add(path.batchTag(b)
+                            + ": opens_after names unknown batch " + after);
                 }
             }
-        }
-        for (QuestPath.Batch b : path.batches()) {
             if (reachesItself(b.id(), b.id(), byId, new HashSet<>())) {
                 errors.add(path.batchTag(b) + ": opens_after cycle");
             }

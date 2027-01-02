@@ -3,6 +3,9 @@ package ca.bradj.questown.town.quests.paths;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import net.minecraft.util.GsonHelper;
+
+import java.util.Set;
 
 /**
  * Reads the values of a path file. A value of the wrong type fails, naming
@@ -50,6 +53,14 @@ final class PathJson {
         return json.get(key).getAsBoolean();
     }
 
+    static int countOrZero(JsonObject json, String key) {
+        return GsonHelper.getAsInt(json, key, 0);
+    }
+
+    static JsonObject object(JsonObject json, String key) {
+        return GsonHelper.getAsJsonObject(json, key);
+    }
+
     /** {@code element}, an entry of {@code key}'s array, as an object. */
     static JsonObject objectIn(String where, String key, JsonElement element) {
         if (!element.isJsonObject()) {
@@ -67,5 +78,20 @@ final class PathJson {
                     + "\" entries are strings, got " + element);
         }
         return element.getAsString();
+    }
+
+    /** Fails on a key {@code known} lacks, so a misspelt key is not lost. */
+    static void rejectUnknownKeys(
+            String where,
+            String name,
+            JsonObject json,
+            Set<String> known
+    ) {
+        for (String key : json.keySet()) {
+            if (!known.contains(key)) {
+                throw new IllegalArgumentException(where + ": unknown \""
+                        + name + "\" key " + key + "; known: " + known);
+            }
+        }
     }
 }
