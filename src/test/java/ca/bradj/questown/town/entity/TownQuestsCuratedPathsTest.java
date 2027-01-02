@@ -7,6 +7,7 @@ import ca.bradj.questown.town.quests.MCQuest;
 import ca.bradj.questown.town.quests.MCQuestBatch;
 import ca.bradj.questown.town.quests.Quest;
 import ca.bradj.questown.town.quests.QuestBatch;
+import ca.bradj.questown.town.quests.paths.OnboardingPaths;
 import ca.bradj.questown.town.quests.paths.QuestPath;
 import ca.bradj.questown.town.quests.paths.QuestPathParser;
 import com.google.gson.Gson;
@@ -55,17 +56,23 @@ class TownQuestsCuratedPathsTest {
     };
 
     private static TownQuests townWithMinerBeat(boolean minerDone) {
-        TownQuests quests = new TownQuests();
+        TownQuests quests = OnboardingFilesOnDisk.townQuests();
         quests.questBatches.addChangeListener(NO_OP_LISTENER);
         quests.curatedPaths = () -> List.of(OUTFITTER);
         UUID batchUUID = UUID.randomUUID();
         MCQuestBatch.Inputs inputs = new MCQuestBatch.Inputs(batchUUID, null);
-        MCQuest miner = MCQuest.jobChange(batchUUID, null, TownQuests.ONBOARDING_MINER_JOB);
+        JobID minerJob = OnboardingFilesOnDisk.onboardingMinerJob();
+        MCQuest miner = MCQuest.jobChange(batchUUID, null, minerJob);
         miner.setOnboarding(true);
+        miner.setPathBatch(
+                OnboardingPaths.batchTag(OnboardingPaths.MINER_BATCH)
+        );
         inputs.addNewQuest(miner);
         quests.questBatches.add(inputs.withRewardUponCompletion(new NoOpReward()));
         if (minerDone) {
-            quests.questBatches.markRecipeAsComplete(null, JobID.toRL(TownQuests.ONBOARDING_MINER_JOB));
+            quests.questBatches.markRecipeAsComplete(
+                    null, JobID.toRL(minerJob)
+            );
         }
         return quests;
     }

@@ -571,6 +571,14 @@ class TutorialPhaseGateTest {
     }
 
     @Test
+    void beforeTheFork_addTutorialBatchesSkips_sinceOnboardingStillRuns() {
+        TownQuests quests = questsAtPhase2_5();
+
+        assertEquals(TownQuests.Tutorial.SKIPPED,
+                quests.addTutorialBatches(facts(quests, 3).build()));
+    }
+
+    @Test
     void whileTheCookJobChangeIsOpen_theMinerBeatWaits() {
         TownQuests quests = questsAtPhase2_5();
         TestTutorialTownView view = facts(quests, 3).build();
