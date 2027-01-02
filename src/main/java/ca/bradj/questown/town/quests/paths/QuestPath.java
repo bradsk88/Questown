@@ -99,12 +99,15 @@ public record QuestPath(String id, ImmutableList<Batch> batches) {
         return tag(id, batch.id());
     }
 
-    /** Whether {@code batchTag} names one of this path's batches. */
+    /** Whether {@code batchTag} is tagged under this path's id. */
     boolean ownsBatchTag(String batchTag) {
         return batchIdIn(batchTag).isPresent();
     }
 
-    /** The id of this path's batch that {@code batchTag} names, if any. */
+    /**
+     * The batch id {@code batchTag} holds under this path's id, if it is
+     * tagged under it. The id is not checked against this path's batches.
+     */
     public Optional<String> batchIdIn(String batchTag) {
         String prefix = tag(id, "");
         if (!batchTag.startsWith(prefix)) {

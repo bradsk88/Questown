@@ -139,7 +139,7 @@ final class PathBatches {
         }
     }
 
-    /** A trigger id the path validator has already checked. */
+    /** A trigger id that QuestPathValidator has already checked. */
     private static TutorialTrigger.Triggers validatedTrigger(String id) {
         return TutorialTrigger.Triggers.fromId(id).orElseThrow(
                 () -> new IllegalStateException("unvalidated trigger " + id)

@@ -20,7 +20,7 @@ public final class QuestPaths {
     }
 
     /**
-     * Whether a quest's path tag names a loaded curated path's batch,
+     * Whether a quest's path tag is under a loaded curated path's id,
      * rather than another path's, such as onboarding's.
      */
     public static boolean isCurated(String batchTag) {

@@ -629,17 +629,17 @@ public final class VillageGrowthExecutor {
     private long questsOffPath() {
         return flag.getAllQuestsWithRewards().stream()
                    .map(AbstractMap.SimpleEntry::getKey)
-                   .filter(q -> curatedBatch(q).isEmpty())
+                   .filter(q -> curatedBatchTag(q).isEmpty())
                    .count();
     }
 
     private boolean pathStarterPosted() {
         return flag.getAllQuestsWithRewards().stream()
                    .map(AbstractMap.SimpleEntry::getKey)
-                   .anyMatch(q -> curatedBatch(q).isPresent());
+                   .anyMatch(q -> curatedBatchTag(q).isPresent());
     }
 
-    private static Optional<String> curatedBatch(MCQuest q) {
+    private static Optional<String> curatedBatchTag(MCQuest q) {
         return q.pathBatch().filter(QuestPaths::isCurated);
     }
 
@@ -1320,7 +1320,7 @@ public final class VillageGrowthExecutor {
      * player's remove-batch button does; the town posts a replacement next morning.
      */
     private boolean discardUnbuildable(MCQuest q) {
-        if (curatedBatch(q).isPresent()) {
+        if (curatedBatchTag(q).isPresent()) {
             // A player can't discard a path batch (not discardable), and the engine would post it
             // again at once: a room the driver can't build is a driver gap, so it fails loudly.
             msg("FAIL path room quest " + q.getWantedId() + " does not fit a spare building");
@@ -1411,7 +1411,7 @@ public final class VillageGrowthExecutor {
         for (AbstractMap.SimpleEntry<MCQuest, ?> e : flag.getQuestHandle().getAllQuestsWithRewards()) {
             MCQuest q = e.getKey();
             boolean curatedLoot = q.getType() == Quest.QuestType.LOOT
-                    && curatedBatch(q).isPresent();
+                    && curatedBatchTag(q).isPresent();
             if (!curatedLoot) {
                 continue;
             }
