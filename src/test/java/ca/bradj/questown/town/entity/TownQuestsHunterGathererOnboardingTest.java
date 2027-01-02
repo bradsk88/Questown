@@ -14,11 +14,12 @@ import net.minecraft.server.Bootstrap;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** The first-hunter batch is onboarding, so a Block of Progress spend promises the hunter. */
 class TownQuestsHunterGathererOnboardingTest {
 
     @BeforeAll
@@ -28,7 +29,7 @@ class TownQuestsHunterGathererOnboardingTest {
     }
 
     @Test
-    void hunterGathererJobChangeQuestIsOnboardingAndFillsTheGuarantee() {
+    void hunterGathererJobChangeQuestIsOnboardingAndStartsAtTheSpend() {
         TownQuests quests = new TownQuests();
         quests.addHunterGatherer(view());
 
@@ -39,9 +40,11 @@ class TownQuestsHunterGathererOnboardingTest {
                 .orElseThrow();
         assertTrue(hunterQuest.isOnboarding(),
                 "the first-hunter batch must be onboarding-flagged like the other tutorial batches");
-        assertEquals(new JobID("hunter", "sword"),
-                quests.onboardingJobChangeGuarantee(VillagerUUID.random()).orElseThrow(),
-                "an open first-hunter quest must fill the BOP-spend guarantee slot");
+        assertEquals(
+                List.of(new JobID("hunter", "sword")),
+                quests.openOnboardingJobChanges(VillagerUUID.random()),
+                "an open first-hunter quest must start the hunter pick at once"
+        );
     }
 
     @Test

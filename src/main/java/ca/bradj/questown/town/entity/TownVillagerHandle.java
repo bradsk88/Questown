@@ -28,7 +28,6 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -179,8 +178,8 @@ public final class TownVillagerHandle {
             }
 
             @Override
-            public Optional<JobID> getOvernightJobOverride() {
-                return town.getUnsafe().getQuestHandle().overnightJobOverride();
+            public ImmutableSet<JobID> getRootJobs() {
+                return ServerJobsRegistry.getAllRootJobs();
             }
 
             @Override
@@ -292,7 +291,7 @@ public final class TownVillagerHandle {
             ImmutableMap<UUID, Integer> experience,
             ImmutableMap<UUID, Integer> level,
             ImmutableMap<VillagerUUID, Boolean> jobChangesPending,
-            ImmutableMap<UUID, JobID> guaranteedRoots,
+            ImmutableMap<UUID, JobID> pickedRoots,
             ImmutableMap<UUID, JobID> preRolls,
             Map<UUID, Integer> displayNumbersIn,
             int highestDisplayNumberIn
@@ -305,7 +304,7 @@ public final class TownVillagerHandle {
                 level,
                 UtilClean.mapKeys(jobChangesPending, TownVillagerHandle::getUuid),
                 Config.HUNGER_ENABLED.get(),
-                guaranteedRoots,
+                pickedRoots,
                 preRolls
         );
         moods.initialize(moodEffects);
@@ -533,8 +532,8 @@ public final class TownVillagerHandle {
         return UtilClean.mapKeys(delegate.getJobChangesPending(), TownVillagerHandle::fromUuid);
     }
 
-    ImmutableMap<UUID, JobID> getGuaranteedRoots() {
-        return delegate.getGuaranteedRoots();
+    ImmutableMap<UUID, JobID> getPickedRoots() {
+        return delegate.getPickedRoots();
     }
 
     ImmutableMap<UUID, JobID> getPreRolls() {

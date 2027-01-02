@@ -11,7 +11,6 @@ import ca.bradj.questown.gui.TownQuestsContainer;
 import ca.bradj.questown.gui.TownRemoveQuestsContainer;
 import ca.bradj.questown.gui.UIQuest;
 import ca.bradj.questown.gui.VillagerListBehaviour;
-import ca.bradj.questown.jobs.JobID;
 import ca.bradj.questown.integration.minecraft.MCTownItem;
 import ca.bradj.questown.mc.Compat;
 import ca.bradj.questown.town.UnsafeTown;
@@ -236,14 +235,6 @@ public class TownQuestsHandle implements QuestsHolder {
     @Override
     public ImmutableSet<ResourceLocation> openItemQuestWants() {
         return unsafeGetTown().quests.openItemQuestWants();
-    }
-
-    @Override
-    public Optional<JobID> overnightJobOverride() {
-        if (town.getUnsafe().quests.isWaitingForHunterGathererTutorial()) {
-            return Optional.of(new JobID("hunter", "sword"));
-        }
-        return Optional.empty();
     }
 
     @Override

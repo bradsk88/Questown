@@ -4,13 +4,16 @@ import ca.bradj.questown.jobs.JobID;
 import ca.bradj.questown.town.VillagerStatsData;
 import ca.bradj.questown.town.special.SpecialQuests;
 import com.google.common.collect.ImmutableList;
+import com.google.common.collect.ImmutableMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.crafting.Ingredient;
 
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /** The villager menus' network data. The client builds the menus from it, not from the local entity, which may have despawned. */
@@ -32,13 +35,19 @@ public final class VillagerMenusPayload {
     public final String villagerDisplayName;
     /** Red dot on the change-job tab. */
     public final boolean changeRootAttention;
-    // The job a Block of Progress spend is promised to give, or "".
-    public final String promisedRoot;
+    public final RootOffers rootOffers;
     /** False while onboarding hides the change-job tab from this villager. */
     public final boolean showChangeRootTab;
     public final ChangeRootTabBehaviour changeRootTab;
     /** Opened from the flag: the flag's Block of Progress count, spent instead of the player's. Zero otherwise. */
     public final int flagBops;
+    /**
+     * Lets this villager's {@link JobChangeConfirmMenu} show the school
+     * button.
+     */
+    public final boolean canChooseJobAtSchool;
+    /** The icon on each change-profession root button, by root. */
+    public final ImmutableMap<String, Ingredient> rootIcons;
 
     public VillagerMenusPayload(
             int entityId,
@@ -56,10 +65,12 @@ public final class VillagerMenusPayload {
             List<Boolean> slotLocks,
             String villagerDisplayName,
             boolean changeRootAttention,
-            String promisedRoot,
+            RootOffers rootOffers,
             boolean showChangeRootTab,
             ChangeRootTabBehaviour changeRootTab,
-            int flagBops
+            int flagBops,
+            boolean canChooseJobAtSchool,
+            Map<String, Ingredient> rootIcons
     ) {
         this.entityId = entityId;
         this.villager = villager;
@@ -76,10 +87,12 @@ public final class VillagerMenusPayload {
         this.slotLocks = slotLocks;
         this.villagerDisplayName = villagerDisplayName == null ? "" : villagerDisplayName;
         this.changeRootAttention = changeRootAttention;
-        this.promisedRoot = promisedRoot;
+        this.rootOffers = rootOffers;
         this.showChangeRootTab = showChangeRootTab;
         this.changeRootTab = changeRootTab;
         this.flagBops = flagBops;
+        this.canChooseJobAtSchool = canChooseJobAtSchool;
+        this.rootIcons = ImmutableMap.copyOf(rootIcons);
     }
 
     public void write(FriendlyByteBuf buf) {
@@ -112,10 +125,12 @@ public final class VillagerMenusPayload {
         }
         buf.writeUtf(villagerDisplayName);
         buf.writeBoolean(changeRootAttention);
-        buf.writeUtf(promisedRoot);
+        rootOffers.write(buf);
         buf.writeBoolean(showChangeRootTab);
         changeRootTab.write(buf);
         buf.writeInt(flagBops);
+        buf.writeBoolean(canChooseJobAtSchool);
+        writeRootIcons(buf, rootIcons);
     }
 
     public static VillagerMenusPayload read(FriendlyByteBuf buf) {
@@ -151,10 +166,12 @@ public final class VillagerMenusPayload {
         }
         String villagerDisplayName = buf.readUtf();
         boolean changeRootAttention = buf.readBoolean();
-        String promisedRoot = buf.readUtf();
+        RootOffers rootOffers = RootOffers.read(buf);
         boolean showChangeRootTab = buf.readBoolean();
         ChangeRootTabBehaviour changeRootTab = ChangeRootTabBehaviour.read(buf);
         int flagBops = buf.readInt();
+        boolean canChooseJobAtSchool = buf.readBoolean();
+        Map<String, Ingredient> rootIcons = readRootIcons(buf);
         return new VillagerMenusPayload(
                 entityId,
                 villager,
@@ -171,10 +188,27 @@ public final class VillagerMenusPayload {
                 slotLocks,
                 villagerDisplayName,
                 changeRootAttention,
-                promisedRoot,
+                rootOffers,
                 showChangeRootTab,
                 changeRootTab,
-                flagBops
+                flagBops,
+                canChooseJobAtSchool,
+                rootIcons
         );
+    }
+
+    private static void writeRootIcons(
+            FriendlyByteBuf buf,
+            Map<String, Ingredient> rootIcons
+    ) {
+        buf.writeMap(
+                rootIcons,
+                FriendlyByteBuf::writeUtf,
+                (b, icon) -> Ingredients.toNetwork(icon, b)
+        );
+    }
+
+    private static Map<String, Ingredient> readRootIcons(FriendlyByteBuf buf) {
+        return buf.readMap(FriendlyByteBuf::readUtf, Ingredients::fromNetwork);
     }
 }

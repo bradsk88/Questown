@@ -17,6 +17,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.NotNull;
 
@@ -51,6 +52,8 @@ public class TownFlagTileData {
     private static final String NBT_VILLAGERS_TAB_SEEN = QTNBT.keyify("villagers_tab_seen");
     private static final String NBT_QUESTS_SEEN = QTNBT.keyify("quests_seen");
     private static final String NBT_BOP_WITHDRAWN = QTNBT.keyify("bop_withdrawn");
+    private static final String NBT_ROLLED_ROOTS = QTNBT.keyify("rolled_roots");
+    private static final String ROLLED_ROOTS_LIST = "roots";
 
     public static Map<String, InitPair> initialize() {
 
@@ -73,6 +76,7 @@ public class TownFlagTileData {
         b.put(NBT_VILLAGERS_TAB_SEEN, initVillagersTabSeen());
         b.put(NBT_QUESTS_SEEN, initQuestsSeen());
         b.put(NBT_BOP_WITHDRAWN, initBopWithdrawn());
+        b.put(NBT_ROLLED_ROOTS, initRolledRoots());
         return b.build();
     }
 
@@ -95,6 +99,33 @@ public class TownFlagTileData {
                 },
                 flag -> flag.bopWithdrawn = false
         );
+    }
+
+    private static InitPair initRolledRoots() {
+        return new InitPair(
+                (tag, flag) -> {
+                    flag.restoreRolledRoots(rolledRootsFrom(tag));
+                    return true;
+                },
+                flag -> flag.restoreRolledRoots(List.of())
+        );
+    }
+
+    static List<String> rolledRootsFrom(CompoundTag tag) {
+        ListTag roots = tag.getList(ROLLED_ROOTS_LIST, Tag.TAG_STRING);
+        List<String> saved = new ArrayList<>();
+        for (int i = 0; i < roots.size(); i++) {
+            saved.add(roots.getString(i));
+        }
+        return saved;
+    }
+
+    static CompoundTag rolledRootsTag(Collection<String> roots) {
+        CompoundTag t = new CompoundTag();
+        ListTag list = new ListTag();
+        roots.forEach(r -> list.add(StringTag.valueOf(r)));
+        t.put(ROLLED_ROOTS_LIST, list);
+        return t;
     }
 
     private static InitPair initVillagersTabSeen() {
@@ -349,6 +380,7 @@ public class TownFlagTileData {
         write(t, NBT_VILLAGERS_TAB_SEEN, flag.serializeVillagersTabSeen());
         write(t, NBT_QUESTS_SEEN, flag.serializeQuestsSeen());
         write(t, NBT_BOP_WITHDRAWN, flag.serializeBopWithdrawn());
+        write(t, NBT_ROLLED_ROOTS, flag.serializeRolledRoots());
     }
 
     private static CompoundTag seatingMarkersTag(
