@@ -514,7 +514,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
     }
 
     @NotNull
-    private static Predicate<Quest<ResourceLocation, MCRoom>> matchesToUpgrade(
+    static Predicate<Quest<ResourceLocation, MCRoom>> matchesToUpgrade(
             ResourceLocation from,
             ResourceLocation to
     ) {
@@ -1265,7 +1265,10 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         q.addNewQuest(concurrentQuest);
 
         MCQuest kitchenQuest = MCQuest.standalone(batchUUID, null, KITCHEN_SMALL);
-        kitchenQuest.setFlavorText("Your baker needs a kitchen. Place a furnace in a room and register the door.");
+        kitchenQuest.setFlavorText(
+                "Your baker needs a kitchen. Place a furnace in a room "
+                        + "of its own and register the door."
+        );
         q.addNewQuest(kitchenQuest);
 
         MCQuestBatch qq = q.withRewardUponCompletion(view.makeReward(TutorialTownView.PHASE_5));
@@ -1356,36 +1359,36 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         return b.build();
     }
 
+    /**
+     * Completes an open quest for {@code q} on {@code room}, treating the room
+     * as matching only {@code q}.
+     */
     public void markQuestAsComplete(
             MCRoom room,
             ResourceLocation q
     ) {
-        if (isClaimedFor(room, q)) {
+        markQuestAsComplete(room, ImmutableList.of(q), q);
+    }
+
+    void markQuestAsComplete(
+            MCRoom room,
+            Collection<ResourceLocation> roomRecipes,
+            ResourceLocation q
+    ) {
+        if (isClaimedFor(room, roomRecipes, q)) {
             return;
         }
         questBatches.markRecipeAsComplete(room, q);
     }
 
-    /**
-     * Whether {@code room} is already used for a quest wanting {@code q}, or
-     * for an upgrade converted from one: a room completes only one quest per
-     * recipe.
-     */
-    boolean isClaimedFor(MCRoom room, ResourceLocation q) {
-        if (SpecialQuests.EMPTY_ROOM.equals(q)) {
-            return isClaimedByACompletedQuest(room);
-        }
-        return questBatches.getAll().stream()
-                .filter(done -> done.standsFor(q))
-                .map(Quest::completedOn)
-                .anyMatch(r -> r != null && r.yCoord == room.yCoord && r.doorPos.equals(room.doorPos));
-    }
-
-    /** An empty-room quest needs a room no completed quest has used. */
-    boolean isClaimedByACompletedQuest(MCRoom room) {
-        return questBatches.getAll().stream()
-                .map(Quest::completedOn)
-                .anyMatch(r -> r != null && r.yCoord == room.yCoord && r.doorPos.equals(room.doorPos));
+    /** See {@link RoomClaims#isClaimedFor}. */
+    boolean isClaimedFor(
+            MCRoom room,
+            Collection<ResourceLocation> roomRecipes,
+            ResourceLocation q
+    ) {
+        return RoomClaims.isClaimedFor(
+                questBatches.getAll(), room, roomRecipes, q);
     }
 
     public void markAsConverted(
@@ -1607,7 +1610,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
             RoomRecipeMatch<MCRoom> match
     ) {
         runForTopMatch(this::recipesFromLevel, match, r -> {
-            markQuestAsComplete(room, r);
+            markQuestAsComplete(room, match.getRecipeIDs(), r);
             if (isWorkBlockRoom(r)) {
                 AdvancementsInit.ROOM_TRIGGER.triggerFor(
                         town.getUnsafe().notificationRecipients(),
@@ -1648,25 +1651,26 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         Optional<ResourceLocation> oldMatchID = getTopMatch(this::recipesFromLevel, oldMatch);
         Optional<ResourceLocation> newMatchID = getTopMatch(this::recipesFromLevel, newMatch);
         if (oldMatchID.isEmpty() && newMatchID.isPresent()) {
-            markQuestAsComplete(newRoom, newMatchID.get());
+            markQuestAsComplete(
+                    newRoom, newMatch.getRecipeIDs(), newMatchID.get());
             return;
         }
         if (oldMatchID.equals(newMatchID)) {
             if (!oldRoom.equals(newRoom)) {
                 changeRoomOnly(oldRoom, newRoom);
             }
+            return;
         }
-        if (!oldMatchID.equals(newMatchID)) {
-            if (oldMatchID.isPresent() && newMatchID.isPresent()) {
-                if (canBeUpgraded(oldMatchID.get(), newMatchID.get())) {
-                    markAsConverted(newRoom, oldMatchID.get(), newMatchID.get());
-                } else {
-
-                    markQuestAsLost(oldRoom, oldMatchID.get());
-                    markQuestAsComplete(newRoom, newMatchID.get());
-                }
-            }
+        if (oldMatchID.isEmpty() || newMatchID.isEmpty()) {
+            return;
         }
+        if (canBeUpgraded(oldMatchID.get(), newMatchID.get())) {
+            markAsConverted(newRoom, oldMatchID.get(), newMatchID.get());
+            return;
+        }
+        markQuestAsLost(oldRoom, oldMatchID.get());
+        markQuestAsComplete(
+                newRoom, newMatch.getRecipeIDs(), newMatchID.get());
     }
 
     @Override

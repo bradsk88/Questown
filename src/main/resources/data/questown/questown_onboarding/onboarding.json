@@ -110,7 +110,7 @@
         },
         {
           "room": "questown:kitchen_small",
-          "flavor_text": "The cook needs a kitchen. Place a furnace in a room and register the door."
+          "flavor_text": "The cook needs a kitchen. Place a furnace in a room of its own and register the door."
         },
         {
           "upgrade": "questown:store_room_medium",

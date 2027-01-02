@@ -263,7 +263,9 @@ class TutorialPhaseGateTest {
         MCRoom a = room(0, 0);
 
         quests.markQuestAsComplete(a, SpecialQuests.EMPTY_ROOM);
-        quests.markQuestAsComplete(a, SpecialQuests.STORE_ROOM_SMALL);
+        ResourceLocation storeRoom = SpecialQuests.STORE_ROOM_SMALL;
+        quests.markQuestAsComplete(
+                a, List.of(storeRoom, SpecialQuests.EMPTY_ROOM), storeRoom);
 
         assertEquals(2, quests.questBatches.getAll().stream().filter(Quest::isComplete).count());
     }
@@ -292,16 +294,18 @@ class TutorialPhaseGateTest {
         assertEquals(List.of(STORE_ROOM_MEDIUM), wanted,
                 "the upgrade removed the small store room quest");
         ResourceLocation small = SpecialQuests.STORE_ROOM_SMALL;
-        assertTrue(quests.isClaimedFor(room(0, 0), small));
-        assertTrue(quests.isClaimedFor(room(0, 0), STORE_ROOM_MEDIUM));
+        List<ResourceLocation> upgraded = List.of(STORE_ROOM_MEDIUM, small);
+        assertTrue(quests.isClaimedFor(room(0, 0), upgraded, small));
+        assertTrue(quests.isClaimedFor(
+                room(0, 0), upgraded, STORE_ROOM_MEDIUM));
     }
 
     @Test
     void storeRoomQuest_upgradeLeavesOtherRoomsFreeForANewStoreRoom() {
         TownQuests quests = townWithUpgradedStoreRoom(room(0, 0));
 
-        assertFalse(quests.isClaimedFor(
-                room(10, 0), SpecialQuests.STORE_ROOM_SMALL));
+        ResourceLocation small = SpecialQuests.STORE_ROOM_SMALL;
+        assertFalse(quests.isClaimedFor(room(10, 0), List.of(small), small));
     }
 
     private TownQuests townWithUpgradedStoreRoom(MCRoom storeRoom) {
@@ -358,6 +362,42 @@ class TutorialPhaseGateTest {
                 SpecialQuests.BEDROOM);
 
         return quests;
+    }
+
+    @Test
+    void cookKitchenQuest_asksForARoomOfItsOwn() {
+        TownQuests quests = questsAtPhase2_5();
+        quests.postOnboardingBatchesIfDue(facts(quests, 3).build());
+
+        assertEquals(
+                "The cook needs a kitchen. Place a furnace in a room "
+                        + "of its own and register the door.",
+                newestRoomQuestFor(quests, "kitchen_small").getFlavorText()
+        );
+    }
+
+    @Test
+    void bakerKitchenQuest_asksForARoomOfItsOwn() {
+        TownQuests quests = questsWithCrafterDone();
+        quests.addTutorialBatches(facts(quests, 3).build());
+
+        assertEquals(
+                "Your baker needs a kitchen. Place a furnace in a room "
+                        + "of its own and register the door.",
+                newestRoomQuestFor(quests, "kitchen_small").getFlavorText()
+        );
+    }
+
+    private static MCQuest newestRoomQuestFor(
+            TownQuests quests,
+            String roomId
+    ) {
+        ResourceLocation room = new ResourceLocation("questown", roomId);
+        return quests.questBatches.getAll().stream()
+                .filter(q -> q.getType() == Quest.QuestType.ROOM
+                        && room.equals(q.getWantedId()))
+                .reduce((older, newer) -> newer)
+                .orElseThrow();
     }
 
     @Test
@@ -742,7 +782,7 @@ class TutorialPhaseGateTest {
             if (quest.isOnboarding() && !quest.isComplete()) {
                 ResourceLocation wanted = (ResourceLocation) quest.getWantedId();
                 if (Set.of(matchedRecipeIds).contains(wanted)) {
-                    quests.markQuestAsComplete(null, wanted);
+                    quests.markQuestAsComplete(room(0, 0), wanted);
                 }
             }
         }
