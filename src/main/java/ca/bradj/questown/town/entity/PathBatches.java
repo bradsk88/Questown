@@ -41,7 +41,7 @@ final class PathBatches {
 
     static void revealSkills(TutorialTownView view, QuestPath.Batch batch) {
         batch.quests().stream()
-                .filter(s -> s.kind() == QuestPath.Kind.SKILL)
+                .filter(QuestPath.Step::namesOneSkill)
                 .forEach(s -> view.revealSkill(job(s)));
     }
 
@@ -77,14 +77,29 @@ final class PathBatches {
         return switch (s.kind()) {
             case ROOM -> MCQuest.standalone(batchUUID, null, location(s));
             case ROOM_FOR_JOB -> roomForJob(view, batchUUID, job(s));
+            case UPGRADE -> MCQuest.upgrade(
+                    batchUUID, null, upgradedFrom(s), location(s)
+            );
             case JOB_CHANGE -> jobChange(batchUUID, job(s));
             case ITEM -> MCQuest.item(batchUUID, null, location(s), s.count());
             case LOOT -> MCQuest.loot(batchUUID, null, location(s), s.count());
-            case SKILL -> MCQuest.namedSkillUnlock(batchUUID, null, job(s));
+            case SKILL -> skillUnlock(batchUUID, s);
             case LEVEL -> MCQuest.villagerLevel(
                     batchUUID, null, s.id(), s.count()
             );
+            case WORK_REQUEST -> MCQuest.firstWorkRequest(batchUUID, null);
         };
+    }
+
+    private static MCQuest skillUnlock(UUID batchUUID, QuestPath.Step s) {
+        if (s.namesOneSkill()) {
+            return MCQuest.namedSkillUnlock(batchUUID, null, job(s));
+        }
+        return MCQuest.skillUnlock(batchUUID, null, s.id());
+    }
+
+    private static ResourceLocation upgradedFrom(QuestPath.Step s) {
+        return new ResourceLocation(s.from().orElseThrow());
     }
 
     private static MCQuest roomForJob(

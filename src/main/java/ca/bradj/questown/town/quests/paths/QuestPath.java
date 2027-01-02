@@ -18,17 +18,26 @@ public record QuestPath(String id, ImmutableList<Batch> batches) {
         ROOM,
         /** The room a job ({@code root/job}) works in. */
         ROOM_FOR_JOB,
+        /** A room built up from another ({@link Step#from()}). */
+        UPGRADE,
         JOB_CHANGE,
         ITEM,
         LOOT,
+        /** One skill ({@code root/job}), or any skill on a job root. */
         SKILL,
-        LEVEL;
+        LEVEL,
+        /**
+         * The town's first request on the job board; its only id is
+         * {@code first}.
+         */
+        WORK_REQUEST;
 
         /** True when the quest's id is a {@code root/job}. */
         boolean namesAJob() {
             return switch (this) {
-                case ROOM_FOR_JOB, JOB_CHANGE, SKILL -> true;
-                case ROOM, ITEM, LOOT, LEVEL -> false;
+                case ROOM_FOR_JOB, JOB_CHANGE -> true;
+                case ROOM, UPGRADE, ITEM, LOOT, SKILL, LEVEL, WORK_REQUEST ->
+                        false;
             };
         }
 
@@ -42,21 +51,31 @@ public record QuestPath(String id, ImmutableList<Batch> batches) {
      * One quest of a {@link Kind}. The id is a room recipe, an item, a
      * {@code root/job} or a job root; the count is how many items, or the
      * level to reach. The flavor text, when given, replaces the quest's
-     * default.
+     * default. {@code from} is the room an upgrade is built up from.
      */
     public record Step(
             Kind kind,
             String id,
             int count,
-            Optional<String> flavorText
+            Optional<String> flavorText,
+            Optional<String> from
     ) {
 
         Step(Kind kind, String id, int count) {
-            this(kind, id, count, Optional.empty());
+            this(kind, id, count, Optional.empty(), Optional.empty());
         }
 
         Step withFlavorText(String text) {
-            return new Step(kind, id, count, Optional.of(text));
+            return new Step(kind, id, count, Optional.of(text), from);
+        }
+
+        Step withFrom(String room) {
+            return new Step(kind, id, count, flavorText, Optional.of(room));
+        }
+
+        /** A skill quest that names its skill, rather than any on a root. */
+        public boolean namesOneSkill() {
+            return kind == Kind.SKILL && id.contains("/");
         }
     }
 

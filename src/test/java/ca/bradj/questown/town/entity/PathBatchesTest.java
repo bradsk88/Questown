@@ -7,6 +7,7 @@ import ca.bradj.questown.town.quests.MCQuestBatch;
 import ca.bradj.questown.town.quests.Quest;
 import ca.bradj.questown.town.quests.paths.QuestPath;
 import ca.bradj.questown.town.quests.paths.QuestPathParser;
+import ca.bradj.questown.town.special.SpecialQuests;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import net.minecraft.SharedConstants;
@@ -19,6 +20,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -144,5 +146,57 @@ class PathBatchesTest {
                 List.of(new JobID("crafter", "wooden_shovel")),
                 view.getRevealedSkills()
         );
+    }
+
+    static Stream<Arguments> questsByKind() {
+        return Stream.of(
+                Arguments.of(
+                        "an upgrade is a room quest built from the old room",
+                        "{\"upgrade\": \"questown:big_bedroom\","
+                                + " \"from\": \"questown:bedroom\"}",
+                        Quest.QuestType.ROOM,
+                        new ResourceLocation("questown", "big_bedroom"),
+                        Optional.of(new ResourceLocation("questown", "bedroom"))
+                ),
+                Arguments.of(
+                        "a bare-root skill takes any skill on that root",
+                        "{\"skill\": \"cook\"}",
+                        Quest.QuestType.SKILL_UNLOCK,
+                        new ResourceLocation("questown", "skill_unlock/cook"),
+                        Optional.empty()
+                ),
+                Arguments.of(
+                        "a work request is the first-work-request quest",
+                        "{\"work_request\": \"first\"}",
+                        Quest.QuestType.FIRST_WORK_REQUEST,
+                        SpecialQuests.FIRST_WORK_REQUEST,
+                        Optional.empty()
+                )
+        );
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("questsByKind")
+    void eachKind_buildsTheQuestTheJavaOnboardingPosts(
+            String reason,
+            String quests,
+            Quest.QuestType type,
+            ResourceLocation wanted,
+            Optional<ResourceLocation> from
+    ) {
+        MCQuest built = questOfType(build(batch(quests)), type);
+
+        assertEquals(wanted, built.getWantedId(), reason);
+        assertEquals(from, built.fromRecipeID(), reason);
+    }
+
+    @Test
+    void revealSkills_skipsABareRootSkill_sinceItNamesNoSkillToReveal() {
+        TestTutorialTownView view = TestTutorialTownView.builder().build();
+
+        PathBatches.revealSkills(view, batch("""
+                {"skill": "cook"}"""));
+
+        assertEquals(List.of(), view.getRevealedSkills());
     }
 }

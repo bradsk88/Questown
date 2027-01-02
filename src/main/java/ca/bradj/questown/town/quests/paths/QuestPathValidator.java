@@ -7,10 +7,14 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 /** The structural rules a path file must pass before it loads. */
 public final class QuestPathValidator {
+
+    /** The one work request onboarding asks for: the town's first. */
+    private static final String FIRST_WORK_REQUEST = "first";
 
     private QuestPathValidator() {
     }
@@ -52,30 +56,65 @@ public final class QuestPathValidator {
         if (s.count() < 1) {
             errors.add(where + ": count must be at least 1 for " + s.id());
         }
-        if (s.kind().namesAJob() && s.id().split("/").length != 2) {
-            errors.add(where + ": " + s.kind() + " wants a root/job id, got " + s.id());
-        }
-        if (s.kind() == QuestPath.Kind.LEVEL && s.id().contains("/")) {
-            errors.add(where + ": LEVEL wants a job root, got " + s.id());
-        }
+        idShapeError(s).ifPresent(e -> errors.add(where + ": " + e));
+        fromError(s).ifPresent(e -> errors.add(where + ": " + e));
         if (s.flavorText().filter(String::isBlank).isPresent()) {
             errors.add(where + ": blank flavor_text for " + s.id());
         }
         if (!isValidGameId(s)) {
-            errors.add(where + ": " + s.kind()
+            errors.add(where + ": " + s.kind().jsonKey()
                     + " id is not a valid resource id: " + s.id());
         }
         return errors;
     }
 
+    private static Optional<String> idShapeError(QuestPath.Step s) {
+        int parts = s.id().split("/").length;
+        String key = s.kind().jsonKey();
+        if (s.kind().namesAJob() && parts != 2) {
+            return Optional.of(key + " wants a root/job id, got " + s.id());
+        }
+        if (s.kind() == QuestPath.Kind.SKILL && parts > 2) {
+            return Optional.of(key + " wants a root or root/job id, got "
+                    + s.id());
+        }
+        if (s.kind() == QuestPath.Kind.LEVEL && parts != 1) {
+            return Optional.of(key + " wants a job root, got " + s.id());
+        }
+        if (s.kind() == QuestPath.Kind.WORK_REQUEST
+                && !FIRST_WORK_REQUEST.equals(s.id())) {
+            return Optional.of(key + " wants \"" + FIRST_WORK_REQUEST
+                    + "\", got " + s.id());
+        }
+        return Optional.empty();
+    }
+
+    /** Only an upgrade names the room it is built up from. */
+    private static Optional<String> fromError(QuestPath.Step s) {
+        if (s.kind() != QuestPath.Kind.UPGRADE) {
+            return s.from().map(
+                    f -> "\"from\" is only for an upgrade, on " + s.id()
+            );
+        }
+        if (s.from().isEmpty()) {
+            return Optional.of("upgrade " + s.id() + " needs \"from\"");
+        }
+        String from = s.from().get();
+        if (!ResourceLocation.isValidResourceLocation(from)) {
+            return Optional.of("upgrade " + s.id() + ": \"from\" is not"
+                    + " a room id, got " + from);
+        }
+        return Optional.empty();
+    }
+
     /** Whether the game can turn the quest's id into a resource location. */
     private static boolean isValidGameId(QuestPath.Step s) {
         return switch (s.kind()) {
-            case ROOM, ITEM, LOOT ->
+            case ROOM, UPGRADE, ITEM, LOOT ->
                     ResourceLocation.isValidResourceLocation(s.id());
             case ROOM_FOR_JOB, JOB_CHANGE, SKILL ->
                     ResourceLocation.isValidPath(s.id().replace("/", "_qt_"));
-            case LEVEL -> true;
+            case LEVEL, WORK_REQUEST -> true;
         };
     }
 
