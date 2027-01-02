@@ -22,6 +22,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -245,5 +246,81 @@ class PathBatchesTest {
         );
 
         assertEquals(expectedQuests, built.getAll().size());
+    }
+
+    private static QuestPath.QuestRef ref(String batchId, String quest) {
+        return new QuestPath.QuestRef(
+                "x", batchId, batch(quest).quests().get(0)
+        );
+    }
+
+    private static final QuestPath.QuestRef COOK_CHANGE_IN_X_COOK =
+            ref("cook", "{\"job_change\": \"cook/extract\"}");
+
+    private static final QuestPath.QuestRef BIG_FARM_IN_X_FARM = ref(
+            "farm",
+            "{\"upgrade\": \"questown:big_farm\","
+                    + " \"from\": \"questown:farm\"}"
+    );
+
+    private static MCQuest tagged(MCQuest q, String tag, boolean complete) {
+        q.setPathBatch(tag);
+        return complete ? q.completed(null) : q;
+    }
+
+    private static MCQuest jobChange(
+            JobID job,
+            String tag,
+            boolean complete
+    ) {
+        return tagged(
+                MCQuest.jobChange(UUID.randomUUID(), null, job),
+                tag,
+                complete
+        );
+    }
+
+    private static MCQuest bigFarmUpgrade(String tag) {
+        return tagged(MCQuest.upgrade(
+                UUID.randomUUID(), null,
+                new ResourceLocation("questown", "farm"),
+                new ResourceLocation("questown", "big_farm")
+        ), tag, true);
+    }
+
+    static Stream<Arguments> questsAgainstARef() {
+        JobID cook = new JobID("cook", "extract");
+        return Stream.of(
+                Arguments.of("the complete quest in its batch is done",
+                        jobChange(cook, "x/cook", true),
+                        COOK_CHANGE_IN_X_COOK, true),
+                Arguments.of("an open quest is not done yet",
+                        jobChange(cook, "x/cook", false),
+                        COOK_CHANGE_IN_X_COOK, false),
+                Arguments.of("the same quest in another batch is not it",
+                        jobChange(cook, "x/miner", true),
+                        COOK_CHANGE_IN_X_COOK, false),
+                Arguments.of("a different job in the same batch is not it",
+                        jobChange(new JobID("miner", "coal"), "x/cook", true),
+                        COOK_CHANGE_IN_X_COOK, false),
+                Arguments.of("an upgrade is matched by the room it builds",
+                        bigFarmUpgrade("x/farm"),
+                        BIG_FARM_IN_X_FARM, true)
+        );
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("questsAgainstARef")
+    void isDone_matchesTheQuestByWhatItAsksAndItsBatchTag(
+            String reason,
+            MCQuest quest,
+            QuestPath.QuestRef ref,
+            boolean expected
+    ) {
+        assertEquals(expected, PathBatches.isDone(
+                TestTutorialTownView.builder().build(),
+                List.of(quest),
+                ref
+        ), reason);
     }
 }

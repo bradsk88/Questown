@@ -7,6 +7,7 @@ import com.google.gson.JsonObject;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Function;
 
 /**
@@ -37,7 +38,16 @@ public final class QuestPathParser {
         return new QuestPath(id, batches.build());
     }
 
-    private static QuestPath.Step questAskedFor(String where, JsonObject json) {
+    static Set<String> kindKeys() {
+        return KIND_BY_KEY.keySet();
+    }
+
+    /**
+     * A quest by what it asks for: its kind, id, count or level, and the
+     * room an upgrade starts from. Its flavor text and {@code when} are
+     * left out.
+     */
+    static QuestPath.Step questAskedFor(String where, JsonObject json) {
         QuestPath.Step step = stepWithoutFlavorText(where, json);
         if (!json.has("from")) {
             return step;
@@ -52,8 +62,8 @@ public final class QuestPathParser {
                 id,
                 opensAfter(where, json),
                 PathJson.isTrue(json, "arrival"),
-                PathConditionsParser.whenOf(where, json),
-                quests(where, json)
+                PathConditionsParser.whenOf(pathId, where, json),
+                quests(pathId, where, json)
         );
     }
 
@@ -72,23 +82,25 @@ public final class QuestPathParser {
     }
 
     private static ImmutableList<QuestPath.Step> quests(
+            String pathId,
             String where,
             JsonObject json
     ) {
         ImmutableList.Builder<QuestPath.Step> quests = ImmutableList.builder();
         for (JsonElement e : PathJson.array(json, "quests")) {
             JsonObject quest = PathJson.objectIn(where, "quests", e);
-            quests.add(step(where, quest));
+            quests.add(step(pathId, where, quest));
         }
         return quests.build();
     }
 
     private static QuestPath.Step step(
+            String pathId,
             String where,
             JsonObject json
     ) {
         QuestPath.Step step = questAskedFor(where, json)
-                .withWhen(PathConditionsParser.whenOf(where, json));
+                .withWhen(PathConditionsParser.whenOf(pathId, where, json));
         if (!json.has("flavor_text")) {
             return step;
         }
