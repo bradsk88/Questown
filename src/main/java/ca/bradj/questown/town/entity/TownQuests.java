@@ -228,6 +228,18 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         return false;
     }
 
+    /**
+     * Whether the onboarding quest that ends the job board's "no requests"
+     * bubble is done. With no onboarding file, it never is.
+     */
+    boolean boardBubbleEnded() {
+        return onboardingPath.get()
+                .map(p -> flaggedQuestsDone(
+                        p, QuestPath.StepFlag.ENDS_BOARD_BUBBLE
+                ))
+                .orElse(false);
+    }
+
     /** Completes the open skill-unlock quests on this skill's tree; one that names a skill completes only for that skill. */
     public void markSkillUnlocked(JobID unlocked) {
         for (MCQuestBatch batch : questBatches.getAllBatches()) {
@@ -1000,7 +1012,47 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         }
     }
 
+    private boolean flaggedQuestsDone(
+            QuestPath path,
+            QuestPath.StepFlag flag
+    ) {
+        return path.batches().stream()
+                .allMatch(b -> b.quests().stream()
+                        .filter(s -> s.has(flag))
+                        .allMatch(s -> onboardingQuestDone(path, b, s)));
+    }
+
+    private boolean onboardingQuestDone(
+            QuestPath path,
+            QuestPath.Batch batch,
+            QuestPath.Step step
+    ) {
+        return PathBatches.isDone(
+                roomForJob,
+                questBatches.getAll(),
+                new QuestPath.QuestRef(path.id(), batch.id(), step)
+        );
+    }
+
+    /**
+     * Whether the camp-ready toast shows tonight: a batch with camp
+     * nights is done and the batch it names is not.
+     */
+    boolean campNightsDue() {
+        return onboardingPath.get().map(this::campNightsDue).orElse(false);
+    }
+
+    private boolean campNightsDue(QuestPath path) {
+        Set<String> done = doneOnboardingBatchIds(path);
+        return path.batches().stream()
+                .filter(b -> done.contains(b.id()))
+                .flatMap(b -> b.campNightsUntil().stream())
+                .anyMatch(until -> !done.contains(until));
+    }
+
     Supplier<List<QuestPath>> curatedPaths = QuestPaths::all;
+    Function<JobID, ResourceLocation> roomForJob =
+            ServerJobsRegistry::getRoomForJobId;
     // Paths whose finishing advancement fired this session.
     private final Set<String> announcedPaths = new HashSet<>();
 
