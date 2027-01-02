@@ -218,6 +218,7 @@ public class TestBlueprintRegistry {
         // TownFlagState.warp closes the quest through the live handle (warp == realtime outcome).
         jobs.add(new TestEntry("loot_on_extract_warp", new JobID("hunter", "sword"), lootOnExtractBlueprint(true), "loot"));
         jobs.add(new TestEntry("ui/hunter_status_resync", new JobID("hunter", "sword"), hunterStatusResyncBlueprint(), "ui"));
+        jobs.add(new TestEntry("cook_snack_quest", new JobID("cook", "fuel"), cookSnackQuestBlueprint(), "loot"));
         jobs.add(new TestEntry("cook_extract_food", new JobID("cook", "fuel"), cookExtractCreditsFoodQuestBlueprint(), "loot"));
         // The same with a "Food" category request (a tag), as a player posts it from the board's
         // categories.
@@ -2291,17 +2292,41 @@ public class TestBlueprintRegistry {
         return true;
     }
 
+    private static TestBlueprint cookSnackQuestBlueprint() {
+        ResourceLocation snack = new ResourceLocation(Questown.MODID, "villager_snack");
+        List<ItemStack> supplies = List.of(new ItemStack(Items.MUTTON, 5), new ItemStack(Items.COAL, 5));
+        TestExpectation expected = new TestExpectation(List.of(
+                new ExpectedProduct("questown:villager_snack", 15, 15),
+                new ExpectedProduct("minecraft:mutton", -5, -5)
+        ), 0, 100);
+        return cookRealtimeBlueprint(supplies, expected, 4200)
+                .withSetupHook((level, flagPos, town, output) -> {
+                    town.getQuestHandle().addLootQuest(snack, 15);
+                    town.requestWorkFromPlayer(WorkRequest.of(ItemsInit.VILLAGER_SNACK.get()));
+                    return true;
+                })
+                .withCustomAssertion((level, flagPos, town, output) -> {
+                    for (AbstractMap.SimpleEntry<MCQuest, ?> e : town.getQuestHandle().getAllQuestsWithRewards()) {
+                        MCQuest q = e.getKey();
+                        if (q.getType() == Quest.QuestType.LOOT && snack.equals(q.getWantedId())) {
+                            output.msg("Snack quest complete=" + q.isComplete());
+                            return q.isComplete() && q.getCountNeeded() == 15;
+                        }
+                    }
+                    return false;
+                });
+    }
+
     /**
      * cook/extract takes the furnace output in a pre-extract rule (take_from_slot_2), and that
      * extraction must count toward LOOT quests like every other. The output-ready kitchen with an open
-     * count-8 #questown:villager_food quest: the cook's realtime extractions must credit it.
+     * count-8 #questown:villager_cooked_food quest: the cook's realtime extractions must credit it.
      */
     private static TestBlueprint cookExtractCreditsFoodQuestBlueprint() {
         return cookExtractCreditsFoodQuestBlueprint(WorkRequest.of(Items.COOKED_MUTTON));
     }
 
     private static TestBlueprint cookExtractCreditsFoodQuestBlueprint(WorkRequest boardRequest) {
-        // The cook batch's quest counts cooked food (VILLAGER_COOKED_FOOD).
         ResourceLocation food = TagsInit.Items.VILLAGER_COOKED_FOOD.location();
         return cookRealtimeBlueprint(cookBlueprint().supplyItems(), new TestExpectation(List.of(), 0, 100))
                 .withSetupHook((level, flagPos, town, output) -> {

@@ -476,9 +476,9 @@ class TutorialPhaseGateTest {
         List<MCQuest> all = quests.questBatches.getAll();
         assertTrue(all.stream().anyMatch(q ->
                 q.getType() == Quest.QuestType.LOOT
-                        && q.getWantedId().equals(TagsInit.Items.VILLAGER_COOKED_FOOD.location())
-                        && q.getCountNeeded() == 5
-        ), "follow-up must carry Cooked Food x5");
+                        && q.getWantedId().equals(VILLAGER_SNACK)
+                        && q.getCountNeeded() == 15
+        ), "follow-up must carry Villager Snack x15");
         assertTrue(all.stream().anyMatch(q ->
                 q.getType() == Quest.QuestType.SKILL_UNLOCK
                         && "cook".equals(MCQuest.skillTreeRoot(q.getWantedId()))
@@ -517,7 +517,7 @@ class TutorialPhaseGateTest {
     private static boolean hasCookFollowUpQuest(List<MCQuest> all) {
         return all.stream().anyMatch(q ->
                 (q.getType() == Quest.QuestType.LOOT
-                        && q.getWantedId().equals(TagsInit.Items.VILLAGER_COOKED_FOOD.location()))
+                        && q.getWantedId().equals(VILLAGER_SNACK))
                         || q.getType() == Quest.QuestType.SKILL_UNLOCK
                         || new ResourceLocation("questown", "big_bedroom").equals(q.getWantedId())
         );
@@ -770,6 +770,7 @@ class TutorialPhaseGateTest {
         assertFalse(TownQuests.isProceduralBatch(campfireBatch));
     }
 
+    private static final ResourceLocation VILLAGER_SNACK = new ResourceLocation("questown", "villager_snack");
     private static final ResourceLocation STORE_ROOM_MEDIUM = new ResourceLocation("questown", "store_room_medium");
     private static final ResourceLocation CRAFTING_ROOM = new ResourceLocation("questown", "crafting_room");
 
