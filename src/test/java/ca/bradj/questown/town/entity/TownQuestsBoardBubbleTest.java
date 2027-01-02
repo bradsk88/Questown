@@ -5,9 +5,9 @@ import net.minecraft.server.Bootstrap;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-import static ca.bradj.questown.town.entity.TutorialPhaseFixtures.completeBasicsFromFile;
+import static ca.bradj.questown.town.entity.TutorialPhaseFixtures.completeBasics;
 import static ca.bradj.questown.town.entity.TutorialPhaseFixtures.facts;
-import static ca.bradj.questown.town.entity.TutorialPhaseFixtures.questsWithDayOneBatchesFromFile;
+import static ca.bradj.questown.town.entity.TutorialPhaseFixtures.questsWithDayOneBatches;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -25,8 +25,8 @@ class TownQuestsBoardBubbleTest {
 
     @Test
     void theBubble_endsWithTheFirstWorkRequestDone_sinceTheFileMarksIt() {
-        TownQuests quests = questsWithDayOneBatchesFromFile();
-        completeBasicsFromFile(quests);
+        TownQuests quests = questsWithDayOneBatches();
+        completeBasics(quests);
         quests.postOnboardingBatchesIfDue(facts(quests, 1).build());
         assertFalse(quests.boardBubbleEnded(), "the request is still open");
 

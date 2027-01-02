@@ -59,7 +59,7 @@ final class OnboardingBeatPostings {
         postDue(town, facts(town, 0, bedsShort), postings);
         complete(town, SpecialQuests.EMPTY_ROOM);
         postDue(town, facts(town, 0, bedsShort), postings);
-        TutorialPhaseFixtures.completeBasicsFromFile(town);
+        TutorialPhaseFixtures.completeBasics(town);
         postDue(town, facts(town, 1, bedsShort), postings);
         completeBeat(town, OnboardingPaths.HUNTER_GATHERER_BATCH);
         postDue(town, facts(town, 1, bedsShort), postings);
