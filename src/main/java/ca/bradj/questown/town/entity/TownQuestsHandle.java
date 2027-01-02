@@ -213,6 +213,11 @@ public class TownQuestsHandle implements QuestsHolder {
     }
 
     @Override
+    public ImmutableSet<ResourceLocation> openItemQuestWants() {
+        return unsafeGetTown().quests.openItemQuestWants();
+    }
+
+    @Override
     public Collection<MCQuestBatch> getAllBatchesForVillager(UUID uuid) {
         @NotNull TownFlagBlockEntity t = unsafeGetTown();
         return t.quests.getBatches().stream().filter(
