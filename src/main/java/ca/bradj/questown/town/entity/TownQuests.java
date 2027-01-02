@@ -123,84 +123,15 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         questBatches.addChangeListener(this);
     }
 
-    /** The first day's quest batches: the campfire, then the town gate (a welcome mat). The gate brings the first villager and the empty-room batch, which leads to the basics. */
-    public static void setUpQuestsForNewlyPlacedFlag(
-            TownInterface town,
+    /**
+     * A new flag's first quests: the onboarding file's starters. The rest
+     * of the onboarding posts from the file as each beat comes due.
+     */
+    static void setUpQuestsForNewlyPlacedFlag(
+            TutorialTownView view,
             TownQuests quests
     ) {
-        MCQuestBatch fireQuest = new MCQuestBatch(null, null, new MCInstantReward(town, new CampfireReadyReward(town)));
-        fireQuest.addNewQuest(null, SpecialQuests.CAMPFIRE);
-        quests.questBatches.add(fireQuest);
-
-        UUID gateUUID = UUID.randomUUID();
-        MCQuestBatch.Inputs gate = new MCQuestBatch.Inputs(gateUUID, null);
-        MCQuest gateQuest = MCQuest.standalone(gateUUID, null, SpecialQuests.TOWN_GATE);
-        gateQuest.setFlavorText(
-                "Craft a welcome mat and place it at your town's gate.");
-        gate.addNewQuest(gateQuest);
-        MCRewardList gateReward = new MCRewardList(
-                town,
-                new MCDelayedReward(town, new SpawnVisitorReward(town, VillagerUUID.random())),
-                new MCInstantReward(town, new AddEmptyRoomBatchReward(town))
-        );
-        MCQuestBatch gateBatch = gate.withRewardUponCompletion(gateReward);
-        markOnboarding(gateBatch);
-        quests.questBatches.add(gateBatch);
-    }
-
-    /** The empty-room batch: one room quest any room with a registered door completes. Its reward is the basics batch. */
-    void addEmptyRoomBatch() {
-        TownFlagBlockEntity t = this.town.getUnsafe();
-        UUID batchUUID = UUID.randomUUID();
-        MCQuestBatch.Inputs q = new MCQuestBatch.Inputs(batchUUID, null);
-        MCQuest emptyRoomQuest = roomQuest(batchUUID, SpecialQuests.EMPTY_ROOM);
-        emptyRoomQuest.setFlavorText(
-                "Build a room: four walls and a door. Use your town wand to register the door.");
-        q.addNewQuest(emptyRoomQuest);
-        MCQuestBatch qb = q.withRewardUponCompletion(
-                new MCInstantReward(t, new AddBasicsBatchReward(t)));
-        markOnboarding(qb);
-        questBatches.add(qb);
-        t.messages.broadcastMessage("New quest is available: build a small room and register its door.");
-        QT.QUESTS_LOGGER.info("Posted the empty-room quest batch");
-    }
-
-    /** The basics batch (job board and storeroom). Its reward brings the second villager and the next batch. */
-    void addBasicsBatch() {
-        TownFlagBlockEntity t = this.town.getUnsafe();
-        UUID batchUUID = UUID.randomUUID();
-        MCQuestBatch.Inputs q = new MCQuestBatch.Inputs(batchUUID, null);
-
-        MCQuest jobBoardQuest = roomQuest(batchUUID, SpecialQuests.JOB_BOARD);
-        q.addNewQuest(jobBoardQuest);
-
-        MCQuest storeRoomQuest = roomQuest(batchUUID, SpecialQuests.STORE_ROOM_SMALL);
-        storeRoomQuest.setFlavorText("Place a chest in a room with a wand-registered door.");
-        q.addNewQuest(storeRoomQuest);
-
-        MCQuestBatch qb = q.withRewardUponCompletion(
-                new MCRewardList(
-                        t,
-                        TownFlagTutorialAdapter.from(t, questBatches).makeReward(TutorialTownView.PHASE_KICKOFF),
-                        // Day 2: once the basics are done, the job board gets its first-request quest.
-                        new MCInstantReward(t, new PostFirstWorkRequestQuestReward(t))
-                ));
-        markOnboarding(qb);
-        questBatches.add(qb);
-        t.messages.broadcastMessage("New quests are available! Right-click the town flag to see them.");
-        QT.QUESTS_LOGGER.info("Basics batch posted (job board + store room) on welcome-mat completion");
-    }
-
-    /** Day 2's "post your first work request" quest. It completes when the player posts a request; automatic requests don't count. Its reward is a Block of Progress. */
-    void addFirstWorkRequestBatch() {
-        TownFlagBlockEntity t = this.town.getUnsafe();
-        UUID batchUUID = UUID.randomUUID();
-        MCQuestBatch.Inputs q = new MCQuestBatch.Inputs(batchUUID, null);
-        q.addNewQuest(MCQuest.firstWorkRequest(batchUUID, null));
-        MCQuestBatch qb = q.withRewardUponCompletion(
-                new MCInstantReward(t, new GrantBlockOfProgressReward(t, 1)));
-        questBatches.add(qb);
-        QT.QUESTS_LOGGER.info("First-work-request batch posted (day-2 board introduction)");
+        quests.postOnboardingStarters(view);
     }
 
     /** Completes the first-work-request quest when the player posts a request. */
@@ -215,17 +146,6 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
                 return;
             }
         }
-    }
-
-    public boolean hasCompletedFirstWorkRequest() {
-        for (MCQuestBatch batch : questBatches.getAllBatches()) {
-            for (MCQuest q : batch.getAll()) {
-                if (q.getType() == Quest.QuestType.FIRST_WORK_REQUEST && q.isComplete()) {
-                    return true;
-                }
-            }
-        }
-        return false;
     }
 
     /**
@@ -601,8 +521,11 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
     public void tick(TownInterface town) {
         retireJobUnlockQuests();
         QuestBackfiller.backfill(this, town, this.town::getUnsafe);
-        postCookFollowUpIfDue(TownFlagTutorialAdapter.from(this.town.getUnsafe(), questBatches));
-        postPathBatchesIfDue(TownFlagTutorialAdapter.from(this.town.getUnsafe(), questBatches));
+        TutorialTownView view = TownFlagTutorialAdapter.from(
+                this.town.getUnsafe(), questBatches
+        );
+        postOnboardingBatchesIfDue(view);
+        postPathBatchesIfDue(view);
 
         ServerLevel level = town.getServerLevel();
         int size = getVillagers(this).size();
@@ -800,16 +723,17 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         DONE
     }
 
+    /**
+     * What a quest request posts once onboarding is over: a job room, the
+     * curated paths, then procedural batches. Until then the request
+     * waits; {@link #postOnboardingBatchesIfDue} posts the beats.
+     */
     Tutorial addTutorialBatches(TutorialTownView view) {
-        if (questBatches.isEmpty()) {
+        if (questBatches.isEmpty() || !pastOnboarding()) {
             return Tutorial.SKIPPED;
         }
 
         Tutorial r;
-        r = tryPhase2_hunterGatherer(view);           if (r != null) return r;
-        r = tryPhase2_4_emptyRooms(view);             if (r != null) return r;
-        r = tryPhase2_5_jobChangeAndFood(view);       if (r != null) return r;
-        r = tryPhase2_7_miner(view);                  if (r != null) return r;
         if (!curatedPaths.get().isEmpty()) {
             // After the miner lesson, the curated paths take over.
             r = tryPhase3_newJobRoom(view);           if (r != null) return r;
@@ -1056,14 +980,20 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
     // Paths whose finishing advancement fired this session.
     private final Set<String> announcedPaths = new HashSet<>();
 
-    /** True once the onboarding miner batch is done; the paths start here. */
+    /**
+     * True once the onboarding file's last batch is done; the paths start
+     * here.
+     */
     boolean atTheFork() {
-        ResourceLocation minerJob = JobID.toRL(ONBOARDING_MINER_JOB);
-        return questBatches.getAllBatches().stream()
-                .filter(b -> b.getAll().stream().anyMatch(q -> q.isOnboarding()
-                        && q.getType() == Quest.QuestType.JOB_CHANGE
-                        && minerJob.equals(q.getWantedId())))
-                .anyMatch(b -> b.getAll().stream().allMatch(Quest::isComplete));
+        return onboardingPath.get().map(this::lastOnboardingBatchDone)
+                .orElse(false);
+    }
+
+    private boolean lastOnboardingBatchDone(QuestPath onboarding) {
+        Set<String> done = doneOnboardingBatchIds(onboarding);
+        return onboarding.batches().stream()
+                .filter(onboarding::isLast)
+                .anyMatch(b -> done.contains(b.id()));
     }
 
     /**
@@ -1228,7 +1158,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
      * batch sets its onboarding flag to false. An arrival batch also gets
      * the room quests its newcomer needs.
      */
-    private MCQuestBatch pathQuestBatch(
+    MCQuestBatch pathQuestBatch(
             TutorialTownView view,
             QuestPath.Batch batch,
             MCReward reward
@@ -1439,7 +1369,7 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
      * contains the wanted recipe, and picking a job-change quest's root
      * starts that job at the spend.
      */
-    private static void markOnboarding(MCQuestBatch batch) {
+    static void markOnboarding(MCQuestBatch batch) {
         for (MCQuest q : batch.getAll()) {
             q.setOnboarding(true);
         }
@@ -1841,7 +1771,11 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         );
     }
 
-    /** Whether a villager may arrive. In an onboarding town the second waits for the raw-food quest; the first never waits. */
+    /**
+     * Whether a villager may arrive. In an onboarding town, villagers after
+     * the first wait for the onboarding quests marked
+     * {@code holds_arrivals}.
+     */
     public boolean isArrivalGateOpen(long villagerCount) {
         if (villagerCount == 0) {
             return true;
@@ -1849,7 +1783,11 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
         if (getAll().stream().noneMatch(Quest::isOnboarding)) {
             return true;
         }
-        return hunterRawFoodLootComplete();
+        return onboardingPath.get()
+                .map(p -> flaggedQuestsDone(
+                        p, QuestPath.StepFlag.HOLDS_ARRIVALS
+                ))
+                .orElse(true);
     }
 
     public record ArrivalRelease<R>(List<R> others, List<R> arrivals, List<R> held) {
@@ -1893,20 +1831,6 @@ public class TownQuests implements QuestBatch.ChangeListener<MCQuest>,
     public boolean isCampfireQuestOpen() {
         return getAll().stream().anyMatch(
                 q -> SpecialQuests.CAMPFIRE.equals(q.getWantedId()) && !q.isComplete()
-        );
-    }
-
-    /** The campfire quest is done. */
-    public boolean isCampfireQuestComplete() {
-        return getAll().stream().anyMatch(
-                q -> SpecialQuests.CAMPFIRE.equals(q.getWantedId()) && q.isComplete()
-        );
-    }
-
-    /** The town gate (welcome mat) quest is done: the first villager is on the way. */
-    public boolean isTownGateQuestComplete() {
-        return getAll().stream().anyMatch(
-                q -> SpecialQuests.TOWN_GATE.equals(q.getWantedId()) && q.isComplete()
         );
     }
 
