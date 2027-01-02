@@ -161,7 +161,9 @@ class TownFlagTutorialAdapter implements TutorialTownView {
 
     @Override
     public boolean questDone(QuestPath.QuestRef ref) {
-        return PathBatches.isDone(this, questBatches.getAll(), ref);
+        return PathBatches.isDone(
+                this::getRoomForJob, questBatches.getAll(), ref
+        );
     }
 
     @Override
