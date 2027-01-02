@@ -152,6 +152,24 @@ flowchart LR
   `bedsKnown`.
 
 
+## When curated quests appear
+
+On each tick at the fork, `TownQuests.postPathBatchesIfDue` checks the
+unposted batches whose `opens_after` prerequisites are complete.
+`QuestPathProgress.toPost` holds a batch until its `when` conditions
+hold. A waiting batch keeps the path unfinished. The default is no wait.
+
+- `villagers_at_least` checks the current villager count.
+- `villager_on_root` checks whether a villager works on that job root.
+- `beds_short_at_least` counts missing beds after allowing for bedroom
+  quests already open.
+- `quests_done` waits for each named quest in another batch of this
+  path. The rest of that batch may still be open.
+
+When the batch posts, `PathBatches` includes only quests whose own
+`when` holds then. A skipped quest never joins that batch and reveals
+no skill. At least one quest must be unconditional.
+
 ## Who hears the flag
 
 ```mermaid

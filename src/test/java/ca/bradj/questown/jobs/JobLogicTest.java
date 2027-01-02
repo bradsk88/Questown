@@ -527,7 +527,10 @@ class JobLogicTest {
 
         Integer nextWork = DEFINITION.workRequiredAtStates().get(STATE_NEED_WORK);
         Assertions.assertEquals(
-                State.fresh().incrProcessing().setWorkLeft(nextWork),
+                State.fresh()
+                     .incrProcessing()
+                     .setWorkLeft(nextWork)
+                     .workedBy(DEFINITION.jobId()),
                 world.states.getJobBlockState(ARBITRARY_WORKSPOT_POS)
         );
     }

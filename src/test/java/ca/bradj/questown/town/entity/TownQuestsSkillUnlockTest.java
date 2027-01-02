@@ -59,7 +59,7 @@ class TownQuestsSkillUnlockTest {
     void unlockingACookSkill_completesTheQuest() {
         TownQuests quests = townWithCookSkillQuest();
 
-        quests.markSkillUnlocked(new JobID("cook", "fish"));
+        quests.markSkillUnlocked(new JobID("cook", "cod"));
 
         assertTrue(skillQuest(quests).isComplete());
     }
