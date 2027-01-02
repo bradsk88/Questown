@@ -54,6 +54,7 @@ import ca.bradj.questown.mc.Compat;
 import ca.bradj.questown.town.rewards.CampfireReadyReward;
 import ca.bradj.questown.mc.Util;
 import ca.bradj.questown.town.RoomShellPlan;
+import ca.bradj.questown.town.FreeGift;
 import ca.bradj.questown.town.TownContainers;
 import ca.bradj.questown.mobs.visitor.VisitorMobEntity;
 import ca.bradj.questown.town.*;
@@ -350,7 +351,7 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
         return new TownFlagBOPItemHandler(this);
     }
 
-    boolean givenBonusFood;
+    boolean freeGiftClaimed;
 
     // The board's auto-request setting, on by default.
     boolean boardAutoRequest = true;
@@ -2180,7 +2181,7 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
                 getBopCount() > 0,
                 questsTabAttention,
                 isBopFull(),
-                !givenBonusFood,
+                showVillagers && !freeGiftClaimed,
                 FlagTabsEmbedding.FlagInfo.villagersTabAttention(showVillagers, villagersTabSeen),
                 !bopWithdrawn
         );
@@ -2429,7 +2430,7 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
 
     /** The economics tab's free food: into a container if there is one, else to the player. Counted as given only once placed. */
     public boolean claimBonusFood(@Nullable ServerPlayer sp) {
-        if (givenBonusFood) {
+        if (freeGiftClaimed) {
             if (sp != null) {
                 Compat.sendMessage(sp, Component.translatable("message.questown.bonus_food_only_once"));
             }
@@ -2437,7 +2438,7 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
         }
         int deposited = depositBonusCarrots();
         if (deposited > 0) {
-            givenBonusFood = true;
+            freeGiftClaimed = true;
             if (sp != null) {
                 Compat.sendMessage(sp, Component.translatable("message.questown.bonus_food.claimed_container"));
             }
@@ -2447,7 +2448,7 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
         }
         if (sp != null) {
             sp.getInventory().add(new ItemStack(Items.CARROT, BONUS_FOOD_COUNT));
-            givenBonusFood = true;
+            freeGiftClaimed = true;
             Compat.sendMessage(sp, Component.translatable("message.questown.bonus_food.claimed_inventory"));
             QT.FLAG_LOGGER.info("Bonus food claimed: {} carrots given to the player (no registered container yet) at flag {}",
                     BONUS_FOOD_COUNT, getBlockPos());
@@ -2455,6 +2456,67 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
         }
         QT.FLAG_LOGGER.warn("No registered container to deposit bonus food at flag {}", getBlockPos());
         return false;
+    }
+
+    /** Rolls the gift's stacks for the gift tab: none while it is hidden. */
+    public ImmutableList<ItemStack> rollGiftTabContents() {
+        if (!getInfo().bonusFoodAvailable()) {
+            return ImmutableList.of();
+        }
+        return FreeGift.roll(getServerLevel());
+    }
+
+    /** Claims the town's free gift for the player, once per town. */
+    public boolean claimFreeGift(ServerPlayer sp) {
+        FreeGift.Outcome outcome = FreeGift.claim(
+                freeGiftAvailability(), FreeGift.roll(getServerLevel()),
+                registeredContainers(),
+                sp.getInventory()::placeItemBackInInventory
+        );
+        freeGiftClaimed = freeGiftClaimed || outcome.claimed();
+        setChanged();
+        Compat.sendMessage(sp, Component.translatable(outcome.messageKey()));
+        logFreeGiftClaim(sp, outcome);
+        return outcome.claimed();
+    }
+
+    private FreeGift.Availability freeGiftAvailability() {
+        if (freeGiftClaimed) {
+            return FreeGift.Availability.CLAIMED;
+        }
+        if (getInfo().bonusFoodAvailable()) {
+            return FreeGift.Availability.OFFERED;
+        }
+        return FreeGift.Availability.NOT_OFFERED;
+    }
+
+    private void logFreeGiftClaim(ServerPlayer sp, FreeGift.Outcome outcome) {
+        if (outcome.claimed()) {
+            QT.FLAG_LOGGER.info("{} claimed the free gift at flag {}: {}",
+                    sp.getScoreboardName(), getBlockPos(), outcome);
+            return;
+        }
+        QT.FLAG_LOGGER.warn("{} could not claim the free gift at flag {}: {}",
+                sp.getScoreboardName(), getBlockPos(), outcome);
+    }
+
+    /** Opens the flag menu on the tab a flag click opens. */
+    public void showFlagMenu(ServerPlayer player) {
+        String tab = initialFlagTabFor(player);
+        menus.showUI(player, tab, getInfo(), getBlocksOfProgress());
+    }
+
+    private ImmutableList<Container> registeredContainers() {
+        ServerLevel sl = getServerLevel();
+        ImmutableList.Builder<Container> b = ImmutableList.builder();
+        for (ContainerTarget<MCContainer, MCTownItem> target
+                : TownContainers.getAllContainers(this, sl)) {
+            BlockPos pos = target.getBlockPos();
+            if (sl.getBlockEntity(pos) instanceof Container c) {
+                b.add(c);
+            }
+        }
+        return b.build();
     }
 
     public void toggleDebugLog(String logId) {
