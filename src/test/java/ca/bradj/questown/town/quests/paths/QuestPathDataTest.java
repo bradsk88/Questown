@@ -252,13 +252,55 @@ class QuestPathDataTest {
 
     private static List<String> stepProblems(String where, QuestPath.Step s, Set<String> jobs) {
         return switch (s.kind()) {
-            case JOB_CHANGE, ROOM_FOR_JOB, SKILL -> jobs.contains(s.id())
-                    ? List.of() : List.of(where + ": no job " + s.id());
-            case ROOM -> roomExists(s.id()) ? List.of() : List.of(where + ": no room recipe " + s.id());
+            case JOB_CHANGE, ROOM_FOR_JOB -> jobProblems(where, s.id(), jobs);
+            case SKILL -> s.namesOneSkill()
+                    ? jobProblems(where, s.id(), jobs)
+                    : rootProblems(where, s.id(), jobs);
+            case ROOM -> roomProblems(where, s.id());
+            case UPGRADE -> upgradeProblems(where, s);
             case ITEM, LOOT -> s.id().contains(":") ? List.of() : List.of(where + ": " + s.kind() + " wants a namespaced id " + s.id());
-            case LEVEL -> jobs.stream().anyMatch(j -> j.startsWith(s.id() + "/"))
-                    ? List.of() : List.of(where + ": no job root " + s.id());
+            case LEVEL -> rootProblems(where, s.id(), jobs);
+            case WORK_REQUEST -> List.of();
         };
+    }
+
+    private static List<String> jobProblems(
+            String where,
+            String job,
+            Set<String> jobs
+    ) {
+        if (jobs.contains(job)) {
+            return List.of();
+        }
+        return List.of(where + ": no job " + job);
+    }
+
+    private static List<String> rootProblems(
+            String where,
+            String root,
+            Set<String> jobs
+    ) {
+        if (jobs.stream().anyMatch(j -> j.startsWith(root + "/"))) {
+            return List.of();
+        }
+        return List.of(where + ": no job root " + root);
+    }
+
+    private static List<String> roomProblems(String where, String room) {
+        if (roomExists(room)) {
+            return List.of();
+        }
+        return List.of(where + ": no room recipe " + room);
+    }
+
+    /** Both rooms of an upgrade need a recipe: the old one is matched too. */
+    private static List<String> upgradeProblems(
+            String where,
+            QuestPath.Step s
+    ) {
+        List<String> problems = new ArrayList<>(roomProblems(where, s.id()));
+        s.from().ifPresent(from -> problems.addAll(roomProblems(where, from)));
+        return problems;
     }
 
     private static boolean roomExists(String id) {

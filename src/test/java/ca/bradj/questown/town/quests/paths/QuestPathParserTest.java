@@ -5,7 +5,11 @@ import com.google.gson.JsonObject;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
+
+import java.util.stream.Stream;
 
 class QuestPathParserTest {
 
@@ -77,5 +81,47 @@ class QuestPathParserTest {
                 ),
                 step
         );
+    }
+
+    static Stream<Arguments> stepsByKind() {
+        return Stream.of(
+                Arguments.of(
+                        "an upgrade keeps the room it is built up from",
+                        """
+                        {"upgrade": "questown:store_room_medium",
+                         "from": "questown:store_room"}""",
+                        new QuestPath.Step(
+                                QuestPath.Kind.UPGRADE,
+                                "questown:store_room_medium",
+                                1
+                        ).withFrom("questown:store_room")
+                ),
+                Arguments.of(
+                        "a skill on a bare root asks for any of its skills",
+                        """
+                        {"skill": "cook"}""",
+                        new QuestPath.Step(QuestPath.Kind.SKILL, "cook", 1)
+                ),
+                Arguments.of(
+                        "a work request asks for the town's first one",
+                        """
+                        {"work_request": "first"}""",
+                        new QuestPath.Step(
+                                QuestPath.Kind.WORK_REQUEST,
+                                "first",
+                                1
+                        )
+                )
+        );
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("stepsByKind")
+    void parse_readsEachKindByItsKey_soOnboardingQuestsCanLiveInAFile(
+            String reason,
+            String questJson,
+            QuestPath.Step expected
+    ) {
+        Assertions.assertEquals(expected, onlyStep(questJson), reason);
     }
 }

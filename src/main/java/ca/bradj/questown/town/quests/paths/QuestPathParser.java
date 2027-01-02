@@ -12,7 +12,8 @@ import java.util.function.Function;
 
 /**
  * Reads one path file. Each quest names exactly one {@link QuestPath.Kind}
- * by its key, with an optional {@code flavor_text}.
+ * by its key, with an optional {@code flavor_text}. An upgrade also names
+ * the room it is built up from with {@code from}.
  */
 public final class QuestPathParser {
 
@@ -52,6 +53,9 @@ public final class QuestPathParser {
 
     private static QuestPath.Step step(String where, JsonObject json) {
         QuestPath.Step step = stepWithoutFlavorText(where, json);
+        if (json.has("from")) {
+            step = step.withFrom(string(where, json, "from"));
+        }
         if (!json.has("flavor_text")) {
             return step;
         }
@@ -90,7 +94,8 @@ public final class QuestPathParser {
                     ? json.get("count").getAsInt()
                     : 1;
             case LEVEL -> levelToReach(where, json);
-            case ROOM, ROOM_FOR_JOB, JOB_CHANGE, SKILL -> 1;
+            case ROOM, ROOM_FOR_JOB, UPGRADE, JOB_CHANGE, SKILL,
+                    WORK_REQUEST -> 1;
         };
     }
 
