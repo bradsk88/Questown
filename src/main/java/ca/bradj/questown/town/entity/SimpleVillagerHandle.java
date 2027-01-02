@@ -232,7 +232,7 @@ public final class SimpleVillagerHandle<DATA, ENTITY> {
         int base = configs.baseFullness;
         BiConsumer<Integer, ENTITY> then = (newVal, e) -> {
             logHunger("Updating hunger level to {} for {}", newVal, UtilClean.truncateMiddle(delegator.getUUID(e)));
-            if (newVal <= 0 && Math.abs(newVal) % 10 == 0) {
+            if (newVal <= 0) {
                 logHunger("Broadcasting starving status for {}", UtilClean.truncateMiddle(delegator.getUUID(e)));
                 hungryListeners.forEach(l -> l.accept(e));
             }
