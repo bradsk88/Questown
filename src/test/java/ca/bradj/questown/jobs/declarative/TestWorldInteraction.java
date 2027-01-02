@@ -31,6 +31,8 @@ import java.util.function.Supplier;
 public class TestWorldInteraction extends
         AbstractWorldInteraction<Void, Position, GathererJournalTest.TestItem, GathererJournalTest.TestItem, Boolean> {
 
+    public static final JobID DEFAULT_JOB_ID = new JobID("test", "test");
+
     private final ValidatedInventoryHandle<GathererJournalTest.TestItem> inventory;
     private Iterable<GathererJournalTest.TestItem> results = ImmutableList.of();
     boolean extracted;
@@ -126,8 +128,38 @@ public class TestWorldInteraction extends
             Supplier<Claim> claim,
             ImmutableMap<Integer, Collection<String>> specialRulesPerState
     ) {
+        this(
+                DEFAULT_JOB_ID,
+                maxState,
+                toolsRequiredAtStates,
+                workRequiredAtStates,
+                ingredientsRequiredAtStates,
+                ingredientQuantityRequiredAtStates,
+                timeRequiredAtStates,
+                results,
+                inventory,
+                workStatuses,
+                claim,
+                specialRulesPerState
+        );
+    }
+
+    public TestWorldInteraction(
+            JobID jobId,
+            int maxState,
+            ImmutableMap<Integer, MonoPredicateCollection<GathererJournalTest.TestItem>> toolsRequiredAtStates,
+            ImmutableMap<Integer, Integer> workRequiredAtStates,
+            ImmutableMap<Integer, MonoPredicateCollection<GathererJournalTest.TestItem>> ingredientsRequiredAtStates,
+            ImmutableMap<Integer, Integer> ingredientQuantityRequiredAtStates,
+            ImmutableMap<Integer, Integer> timeRequiredAtStates,
+            Iterable<GathererJournalTest.TestItem> results,
+            ValidatedInventoryHandle<GathererJournalTest.TestItem> inventory,
+            ImmutableWorkStateContainer<Position, Boolean> workStatuses,
+            Supplier<Claim> claim,
+            ImmutableMap<Integer, Collection<String>> specialRulesPerState
+    ) {
         super(
-                new JobID("test", "test"),
+                jobId,
                 -1, // Not used
                 0,
                 maxState,
@@ -177,6 +209,7 @@ public class TestWorldInteraction extends
             ImmutableMap<Integer, Collection<String>> specialRulesPerState
     ) {
         return new TestWorldInteraction(
+                d.jobId(),
                 d.maxState(),
                 itemPred(d.toolsRequiredAtStates()),
                 d.workRequiredAtStates(),

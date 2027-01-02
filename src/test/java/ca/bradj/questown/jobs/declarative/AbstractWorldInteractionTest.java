@@ -203,7 +203,7 @@ class AbstractWorldInteractionTest {
         state = wi.getJobBlockState(null, arbitrarySpot(0).jobBlock());
         Assertions.assertFalse(wi.extracted);
 
-        Assertions.assertEquals(State.fresh().incrProcessing(), state);
+        Assertions.assertEquals(State.fresh().incrProcessing().ownedBy(TestWorldInteraction.DEFAULT_JOB_ID), state);
         Assertions.assertTrue(inserted.get());
     }
 
@@ -540,7 +540,7 @@ class AbstractWorldInteractionTest {
         Assertions.assertFalse(wi.extracted); // Not Extracted
         Assertions.assertTrue(inserted.get()); // Inserted
         Assertions.assertNotNull(state);
-        Assertions.assertEquals(State.fresh().incrProcessing(), state);
+        Assertions.assertEquals(State.fresh().incrProcessing().ownedBy(TestWorldInteraction.DEFAULT_JOB_ID), state);
     }
 
     /** Working a block tells the store which state is this job's product, so the stuck reset leaves it for collection. */

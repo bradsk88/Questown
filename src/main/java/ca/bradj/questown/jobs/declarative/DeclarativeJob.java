@@ -579,6 +579,7 @@ public class DeclarativeJob extends
                 ImmutableList.copyOf(rooms),
                 this::isJobBlock,
                 bp -> Integer.valueOf(state).equals(JobBlock.getState(ws::getJobBlockState, bp))
+                        && State.isOpenTo(ws.getJobBlockState(bp), getId())
         );
         if (roomsWithState.isEmpty()) {
             return WithReason.always(false, rooms.size() + " rooms match " + location.baseRoom() + " but none have job blocks at state " + state);
@@ -608,6 +609,7 @@ public class DeclarativeJob extends
                 ImmutableList.copyOf(rooms),
                 bp -> location.isJobBlock().test(ctx.withPos(bp)),
                 bp -> Integer.valueOf(state).equals(JobBlock.getState(ws::getJobBlockState, bp))
+                        && State.isOpenTo(ws.getJobBlockState(bp), getId())
         );
         if (roomsWithState.isEmpty()) {
             return WithReason.always(false, rooms.size() + " rooms match " + location.baseRoom() + " but none have job blocks at state " + state + " (slot ignored)");

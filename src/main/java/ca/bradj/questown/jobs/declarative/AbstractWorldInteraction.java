@@ -101,7 +101,7 @@ public abstract class AbstractWorldInteraction<
             protected ImmutableWorkStateContainer<POS, TOWN> getWorkStatuses(
                     EXTRA extra
             ) {
-                return self.getWorkStatuses(extra);
+                return self.jobWorkStates(extra);
             }
 
             @Override
@@ -134,7 +134,7 @@ public abstract class AbstractWorldInteraction<
                     State bs,
                     int nextStepTime
             ) {
-                return getWorkStatuses(extra).setJobBlockStateWithTimer(bp, bs, nextStepTime);
+                return self.jobWorkStates(extra).setJobBlockStateWithTimer(bp, bs, nextStepTime);
             }
 
             @Override
@@ -143,7 +143,7 @@ public abstract class AbstractWorldInteraction<
                     POS bp,
                     State bs
             ) {
-                return getWorkStatuses(extra).setJobBlockState(bp, bs);
+                return self.jobWorkStates(extra).setJobBlockState(bp, bs);
             }
 
             @Override
@@ -332,6 +332,11 @@ public abstract class AbstractWorldInteraction<
             EXTRA extra
     );
 
+    /** The work states as this job sees them: what it writes is its own, and blocks other jobs own can't be claimed. */
+    private ImmutableWorkStateContainer<POS, TOWN> jobWorkStates(EXTRA extra) {
+        return new JobOwnedWorkStates<>(getWorkStatuses(extra), jobId);
+    }
+
     /** Tells the live work store which state is this job's finished product, so its stuck reset leaves it alone. */
     protected abstract void rememberMaxState(
             EXTRA extra,
@@ -407,7 +412,7 @@ public abstract class AbstractWorldInteraction<
         if (!isReady(extra)) {
             return null;
         }
-        boolean canClaim = getWorkStatuses(extra).canClaim(workSpot.jobBlock(), () -> this.claimSpots.apply(extra));
+        boolean canClaim = jobWorkStates(extra).canClaim(workSpot.jobBlock(), () -> this.claimSpots.apply(extra));
 
         ticksSinceLastAction++;
         if (ticksSinceLastAction < interval) {
@@ -428,7 +433,7 @@ public abstract class AbstractWorldInteraction<
             return vNull;
         }
 
-        ImmutableWorkStateContainer<POS, TOWN> workStatuses = getWorkStatuses(extra);
+        ImmutableWorkStateContainer<POS, TOWN> workStatuses = jobWorkStates(extra);
         rememberMaxState(extra, workSpot.jobBlock(), maxState);
         State jobBlockState = workStatuses.getJobBlockState(workSpot.jobBlock());
 
