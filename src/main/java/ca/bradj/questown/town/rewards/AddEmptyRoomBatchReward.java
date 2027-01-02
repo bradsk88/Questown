@@ -1,5 +1,6 @@
 package ca.bradj.questown.town.rewards;
 
+import ca.bradj.questown.QT;
 import ca.bradj.questown.core.init.RewardsInit;
 import ca.bradj.questown.town.interfaces.TownInterface;
 import ca.bradj.questown.town.quests.MCReward;
@@ -8,34 +9,32 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
 
+/** Once posted the empty-room batch; kept so saved towns load. */
 public class AddEmptyRoomBatchReward extends MCReward {
 
     public static final String ID = "add_empty_room_batch";
 
-    private final TownInterface town;
-
-    public AddEmptyRoomBatchReward(
-            RewardType<? extends MCReward> rType,
-            @NotNull TownInterface entity
-    ) {
+    public AddEmptyRoomBatchReward(RewardType<? extends MCReward> rType) {
         super(rType);
-        this.town = entity;
     }
 
-    public AddEmptyRoomBatchReward(
-            @NotNull TownInterface entity
-    ) {
-        this(RewardsInit.EMPTY_ROOM_BATCH.get(), entity);
-    }
-
+    /**
+     * A town on this build never saves this reward: the onboarding file
+     * posts the empty-room beat. One saved by an older build does nothing,
+     * and that town's onboarding stops, since old saves are not converted.
+     */
     @Override
     protected @NotNull RewardApplier getApplier() {
-        return () -> town.getQuestHandle().addEmptyRoomBatch();
+        return () -> QT.QUESTS_LOGGER.warn(
+                "Saved empty-room reward from an older build applied; old"
+                        + " saves' onboarding is not converted, so it stops"
+                        + " here"
+        );
     }
 
     @Override
     public boolean addsQuestsWhenApplied() {
-        return true;
+        return false;
     }
 
     @Override
@@ -52,7 +51,7 @@ public class AddEmptyRoomBatchReward extends MCReward {
 
     @Override
     public String toString() {
-        return "AddEmptyRoomBatchReward{town=" + town + '}';
+        return "AddEmptyRoomBatchReward{}";
     }
 
     @Override
