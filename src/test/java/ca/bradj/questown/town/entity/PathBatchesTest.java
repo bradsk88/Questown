@@ -57,7 +57,7 @@ class PathBatchesTest {
         return PathBatches.build(
                 TestTutorialTownView.builder().build(),
                 batch,
-                TutorialTownView.PHASE_PATH,
+                new NoOpReward(),
                 false
         );
     }
@@ -112,7 +112,7 @@ class PathBatchesTest {
                 view,
                 batch("""
                         {"room_for_job": "miner/coal"}"""),
-                TutorialTownView.PHASE_PATH,
+                new NoOpReward(),
                 false
         );
 
@@ -128,7 +128,7 @@ class PathBatchesTest {
                 TestTutorialTownView.builder().build(),
                 batch("""
                         {"job_change": "miner/coal"}"""),
-                TutorialTownView.PHASE_PATH,
+                new NoOpReward(),
                 true
         );
 
@@ -242,7 +242,7 @@ class PathBatchesTest {
                  "when": {"beds_short_at_least": 1}}""");
 
         MCQuestBatch built = PathBatches.build(
-                view, batch, TutorialTownView.PHASE_PATH, false
+                view, batch, new NoOpReward(), false
         );
 
         assertEquals(expectedQuests, built.getAll().size());
