@@ -95,8 +95,7 @@ public class TestExecutor {
      * check is simply absent). Strays from earlier scenarios register into
      * the flag's handle *after* the assignment phase (the spawn wait already
      * passed, so they are not in the snapshot and the scenario did not put
-     * them to work) — and a stray's job carries no HUNGER_FILL, so it can
-     * never satisfy the assertion anyway. A townie present at assignment IS
+     * them to work). A townie present at assignment IS
      * in scope: the scenario's assign loop gave it the job and the drain left
      * it hungry, so it is part of the scenario's world. Null snapshot (no
      * assignment snapshot was taken for this flow) falls back to all townies.

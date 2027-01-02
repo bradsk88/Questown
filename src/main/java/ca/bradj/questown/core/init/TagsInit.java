@@ -13,9 +13,14 @@ public class TagsInit {
     public static class Items {
 
         public static final TagKey<Item> VILLAGER_FOOD = createTag("villager_food");
-        /** Food a kitchen makes; the cook batch's food quest counts only these. */
+        /** Cooked meals available from the kitchen. */
         public static final TagKey<Item> VILLAGER_COOKED_FOOD = createTag("villager_cooked_food");
         public static final TagKey<Item> VILLAGER_RAW_FOOD = createTag("villager_raw_food");
+        /**
+         * Food that fills half a villager's hunger; every other villager food
+         * fills it all.
+         */
+        public static final TagKey<Item> VILLAGER_HALF_MEALS = createTag("villager_half_meals");
         public static final TagKey<Item> VILLAGER_SIMPLE_FURNACE_FOOD_RAW = createTag("villager_simple_furnace_food_raw");
         public static final TagKey<Item> AXES = createTag("axes");
         public static final TagKey<Item> PICKAXES = createTag("pickaxes");

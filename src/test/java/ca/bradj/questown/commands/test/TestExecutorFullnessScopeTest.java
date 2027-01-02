@@ -11,9 +11,8 @@ import java.util.Set;
  * to — the flag's handle contents at the job-assignment phase, intersected
  * with the check-time contents. A stray townie from an earlier scenario
  * registers into the handle *after* that phase (the spawn wait already
- * passed, so it is not in the snapshot; it keeps its old job, whose
- * post-extract rules carry no HUNGER_FILL) and decays deterministically
- * below the assertion.
+ * passed, so it is not in the snapshot, and the scenario did not give it
+ * the job under test), so it is out of the check's scope.
  */
 class TestExecutorFullnessScopeTest {
 

@@ -45,5 +45,6 @@ public class TownVillagerMobs {
         town.villagerHandle.register(visitorMobEntity);
         TownState.VillagerData<MCHeldItem> m = match.get();
         visitorMobEntity.initialize(town, m.uuid, m.xPosition, m.yPosition, m.zPosition, m.journal);
+        visitorMobEntity.restoreWorkToUndo(m.workToUndo);
     }
 }

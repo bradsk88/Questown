@@ -94,7 +94,7 @@ public class DinerRawFoodWork {
                         ImmutableMap.of(
                                 ProductionStatus.EXTRACTING_PRODUCT,
                                 ImmutableList.of(
-                                        SpecialRules.HUNGER_FILL_HALF,
+                                        SpecialRules.EAT_CONSUMED_FOOD,
                                         SpecialRules.APPLY_UNCOMFORTABLE_EATING,
                                         SpecialRules.APPLY_ATE_RAW_FOOD
                                 )

@@ -133,7 +133,7 @@ public class TownFlagState {
         Vec3 pos = entity.savedPosition();
         ImmutableSnapshot<MCHeldItem, ?> snapshot = entity.getJobJournalSnapshot();
         return new TownState.VillagerData<>(
-                pos.x, pos.y, pos.z, snapshot, entity.getUUID()
+                pos.x, pos.y, pos.z, snapshot, entity.getUUID(), entity.getWorkToUndo()
         );
     }
 
@@ -398,6 +398,7 @@ public class TownFlagState {
                         v.zPosition,
                         v.journal
                 );
+                recovered.restoreWorkToUndo(v.workToUndo);
                 sl.addFreshEntity(recovered);
                 e.getVillagerHandle().register(recovered);
             }
@@ -504,6 +505,7 @@ public class TownFlagState {
     ) {
         VisitorMobEntity home = new VisitorMobEntity(sl, e);
         home.initialize(e, v.uuid, gate.x, gate.y, gate.z, v.journal);
+        home.restoreWorkToUndo(v.workToUndo);
         if (!sl.addFreshEntity(home)) {
             QT.FLAG_LOGGER.warn(
                     "Villager {} has a body in the world that the town never registered, so it stays out of the town state",

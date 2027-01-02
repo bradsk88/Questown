@@ -70,13 +70,14 @@ public class TownWand extends Item {
     ) {
         TownFlagBlockEntity parent = TownFlagBlock.GetParentFromNBT(level, itemInHand);
 
+        if (parent == null) {
+            Util.onScreenText(player, "message.wand.not_linked");
+            return;
+        }
+
         BlockState clickedState = level.getBlockState(clickedPos);
         if (clickedState.is(Blocks.CAMPFIRE)) {
             handleCampfireClick(player, level, clickedPos, clickedState, parent);
-            return;
-        }
-        if (parent == null) {
-            Util.onScreenText(player, "message.wand.not_linked");
             return;
         }
 

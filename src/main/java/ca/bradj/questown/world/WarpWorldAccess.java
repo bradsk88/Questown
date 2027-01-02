@@ -7,6 +7,7 @@ import ca.bradj.questown._vanilla.TreeFeatureResolver;
 import ca.bradj.questown.mc.Compat;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
@@ -53,6 +54,7 @@ public class WarpWorldAccess implements QTWorldAccess, SnapshotWorldGenLevel.Sna
 
     private final Map<BlockPos, BlockState> blockStates = new HashMap<>();
     private final Map<BlockPos, List<ItemStack>> containerSlots = new HashMap<>();
+    private final Map<BlockPos, CompoundTag> pendingConversions = new HashMap<>();
     // cookProgress[0] = cookTime, cookProgress[1] = litTime
     private final Map<BlockPos, int[]> cookProgress = new HashMap<>();
     // Each oven's baking during this warp; every warp starts from 0.
@@ -135,6 +137,7 @@ public class WarpWorldAccess implements QTWorldAccess, SnapshotWorldGenLevel.Sna
             // Cook progress starts at 0 — any mid-cook state is restarted during warp simulation.
             cookProgress.put(pos, new int[]{0, 0});
         }
+        pendingConversions.put(pos, PendingConversions.copyOf(be.getPersistentData()));
     }
 
     /**
@@ -160,7 +163,17 @@ public class WarpWorldAccess implements QTWorldAccess, SnapshotWorldGenLevel.Sna
             for (int i = 0; i < Math.min(slots.size(), c.getContainerSize()); i++) {
                 c.setItem(i, slots.get(i).copy());
             }
+            writeBackPendingConversions(pos, be);
         }
+    }
+
+    private void writeBackPendingConversions(BlockPos pos, BlockEntity be) {
+        CompoundTag conversions = pendingConversions.get(pos);
+        if (conversions == null) {
+            return;
+        }
+        PendingConversions.replace(be.getPersistentData(), conversions);
+        be.setChanged();
     }
 
     // -------------------------------------------------------------------------
@@ -482,9 +495,38 @@ public class WarpWorldAccess implements QTWorldAccess, SnapshotWorldGenLevel.Sna
         if (!slots.get(slot).isEmpty()) {
             return false;
         }
+        if (slot == 0 && slots.size() > 2 && pendingConversions.containsKey(pos)) {
+            PendingConversions.limitToOutput(pendingConversions.get(pos), slots.get(2).getCount());
+        }
         slots.set(slot, item.copy());
         dirtyContainers.add(pos);
         return true;
+    }
+
+    @Override
+    public void addPendingConversion(BlockPos pos, String conversionId) {
+        CompoundTag conversions = pendingConversions.computeIfAbsent(
+                pos,
+                p -> new CompoundTag()
+        );
+        PendingConversions.add(conversions, conversionId);
+        dirtyContainers.add(pos);
+    }
+
+    @Override
+    public boolean trySpendPendingConversion(
+            BlockPos pos,
+            String conversionId
+    ) {
+        CompoundTag conversions = pendingConversions.get(pos);
+        if (conversions == null) {
+            return false;
+        }
+        boolean spent = PendingConversions.trySpend(conversions, conversionId);
+        if (spent) {
+            dirtyContainers.add(pos);
+        }
+        return spent;
     }
 
     @Override

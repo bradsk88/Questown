@@ -321,6 +321,11 @@ public class VisitorMobEntity extends PathfinderMob implements VillagerStats {
         this.workToUndo = null;
     }
 
+    /** Takes over the record saved with the journal this villager was initialized from. */
+    public void restoreWorkToUndo(@Nullable WorkToUndo saved) {
+        this.workToUndo = saved;
+    }
+
     /** Forgets one recorded insert, for an insert that was undone. */
     public void forgetInsertedItem(MCHeldItem item) {
         this.workToUndo = WorkToUndo.without(this.workToUndo, item);
@@ -341,18 +346,30 @@ public class VisitorMobEntity extends PathfinderMob implements VillagerStats {
             BlockPos pos,
             ImmutableList<MCHeldItem> itemsInserted
     ) {
+        /** What was inserted for {@code job}; nothing when another job did the inserting. */
+        public static ImmutableList<MCHeldItem> insertedFor(
+                @Nullable VisitorMobEntity.WorkToUndo workToUndo,
+                JobID job
+        ) {
+            if (workToUndo == null || !workToUndo.jobID().equals(job)) {
+                return ImmutableList.of();
+            }
+            return workToUndo.itemsInserted();
+        }
+
+        /**
+         * Adds an insert to the record. The first insert of another job starts a new
+         * record: the old job's items stay in the block that job was working.
+         */
         public static WorkToUndo and(
                 @Nullable VisitorMobEntity.WorkToUndo workToUndo,
                 JobID id,
                 BlockPos bp,
                 MCHeldItem item
         ) {
-            if (workToUndo == null) {
-                return new WorkToUndo(id, bp, ImmutableList.of(item));
-            }
             return new WorkToUndo(
                     id, bp,
-                    ImmutableList.<MCHeldItem>builder().addAll(workToUndo.itemsInserted()).add(item).build()
+                    ImmutableList.<MCHeldItem>builder().addAll(insertedFor(workToUndo, id)).add(item).build()
             );
         }
 
@@ -1114,6 +1131,7 @@ public class VisitorMobEntity extends PathfinderMob implements VillagerStats {
             .forEach(v -> items.add(v.isEmpty() ? new CompoundTag()
                 : ca.bradj.questown.mc.Compat.saveItem(level(), v)));
         p_21484_.put("items", items);
+        WorkToUndoSerializer.write(p_21484_, workToUndo);
     }
 
     @Override
@@ -1133,6 +1151,7 @@ public class VisitorMobEntity extends PathfinderMob implements VillagerStats {
                 .toList();
         job.get().initializeItems(itemz);
         entityData.set(status, p_21450_.getString("status"));
+        workToUndo = WorkToUndoSerializer.read(p_21450_);
     }
 
     private void initBrain() {

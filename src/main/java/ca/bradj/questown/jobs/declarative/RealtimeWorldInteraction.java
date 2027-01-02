@@ -312,6 +312,7 @@ public class RealtimeWorldInteraction extends
         if (wtu == null) {
             res = true;
         } else {
+            mcExtra.entity().clearWorkToUndo();
             res = tryGiveItems(mcExtra, wtu.itemsInserted(), wtu.pos());
         }
         return res;
@@ -395,6 +396,50 @@ public class RealtimeWorldInteraction extends
     }
 
     @Override
+    protected @Nullable Boolean cycleCompletedHook(
+            Boolean aBoolean,
+            Collection<String> rules,
+            MCExtra inputs
+    ) {
+        ImmutableList<MCHeldItem> consumed = consumedThisCycle(rules, inputs);
+        return CycleCompletedHook.run(aBoolean, rules, consumed, (in, up) -> {
+            inputs.town().getVillagerHandle().eat(inputs.entity().getUUID(), up);
+            return in;
+        });
+    }
+
+    private ImmutableList<MCHeldItem> consumedThisCycle(
+            Collection<String> rules,
+            MCExtra inputs
+    ) {
+        if (hasNothingToEat(rules, inputs)) {
+            QT.JOB_LOGGER.warn(
+                    "{} finished a {} cycle that eats its used-up food, but "
+                            + "inserted nothing for that job, so it eats nothing",
+                    inputs.entity().getUUID(),
+                    getJobId()
+            );
+        }
+        return insertedForThisJob(inputs);
+    }
+
+    private ImmutableList<MCHeldItem> insertedForThisJob(MCExtra inputs) {
+        return VisitorMobEntity.WorkToUndo.insertedFor(
+                inputs.entity().getWorkToUndo(),
+                getJobId()
+        );
+    }
+
+    /** True for a job that eats what it used up when the villager used up nothing, or took it back. */
+    private boolean hasNothingToEat(
+            Collection<String> rules,
+            MCExtra inputs
+    ) {
+        return rules.contains(SpecialRules.EAT_CONSUMED_FOOD)
+                && insertedForThisJob(inputs).isEmpty();
+    }
+
+    @Override
     protected Boolean postExtractHook(
             Boolean aBoolean,
             Collection<String> rules,
@@ -421,6 +466,9 @@ public class RealtimeWorldInteraction extends
                     return in;
                 },
                 (in, effect, durationTicks) -> {
+                    if (hasNothingToEat(rules, inputs)) {
+                        return in;
+                    }
                     long expiry = Util.getTick(inputs.town().getServerLevel()) + durationTicks;
                     inputs.town().getVillagerHandle().applyEffect(effect, expiry, inputs.entity().getUUID());
                     return in;

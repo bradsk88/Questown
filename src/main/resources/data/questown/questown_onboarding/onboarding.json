@@ -129,9 +129,9 @@
       },
       "quests": [
         {
-          "loot": "questown:villager_cooked_food",
-          "count": 5,
-          "flavor_text": "Have your cook make five meals from raw food."
+          "loot": "questown:villager_snack",
+          "count": 15,
+          "flavor_text": "Request Villager Snacks on the job board. Your cook can make 15 from five pieces of raw meat."
         },
         {"skill": "cook"},
         {
