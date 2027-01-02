@@ -2,7 +2,6 @@ package ca.bradj.questown.town.quests.paths;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
-import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
@@ -29,33 +28,65 @@ public final class QuestPathParser {
     }
 
     public static QuestPath parse(JsonObject json) {
-        String id = string(json, "id");
-        ImmutableList.Builder<QuestPath.Batch> batches = ImmutableList.builder();
-        for (JsonElement e : array(json, "batches")) {
-            batches.add(batch(id, e.getAsJsonObject()));
+        String id = PathJson.string(json, "id");
+        ImmutableList.Builder<QuestPath.Batch> batches =
+                ImmutableList.builder();
+        for (JsonElement e : PathJson.array(json, "batches")) {
+            batches.add(batch(id, PathJson.objectIn(id, "batches", e)));
         }
         return new QuestPath(id, batches.build());
     }
 
-    private static QuestPath.Batch batch(String pathId, JsonObject json) {
-        String id = string(json, "id");
-        ImmutableList.Builder<String> opensAfter = ImmutableList.builder();
-        if (json.has("opens_after")) {
-            array(json, "opens_after").forEach(e -> opensAfter.add(e.getAsString()));
+    private static QuestPath.Step questAskedFor(String where, JsonObject json) {
+        QuestPath.Step step = stepWithoutFlavorText(where, json);
+        if (!json.has("from")) {
+            return step;
         }
-        boolean arrival = json.has("arrival") && json.get("arrival").getAsBoolean();
-        ImmutableList.Builder<QuestPath.Step> quests = ImmutableList.builder();
-        for (JsonElement e : array(json, "quests")) {
-            quests.add(step(pathId + "/" + id, e.getAsJsonObject()));
-        }
-        return new QuestPath.Batch(id, opensAfter.build(), arrival, quests.build());
+        return step.withFrom(string(where, json, "from"));
     }
 
-    private static QuestPath.Step step(String where, JsonObject json) {
-        QuestPath.Step step = stepWithoutFlavorText(where, json);
-        if (json.has("from")) {
-            step = step.withFrom(string(where, json, "from"));
+    private static QuestPath.Batch batch(String pathId, JsonObject json) {
+        String id = PathJson.string(json, "id");
+        String where = pathId + "/" + id;
+        return new QuestPath.Batch(
+                id,
+                opensAfter(where, json),
+                PathJson.isTrue(json, "arrival"),
+                quests(where, json)
+        );
+    }
+
+    private static ImmutableList<String> opensAfter(
+            String where,
+            JsonObject json
+    ) {
+        ImmutableList.Builder<String> opensAfter = ImmutableList.builder();
+        if (!json.has("opens_after")) {
+            return opensAfter.build();
         }
+        for (JsonElement e : PathJson.array(json, "opens_after")) {
+            opensAfter.add(PathJson.stringIn(where, "opens_after", e));
+        }
+        return opensAfter.build();
+    }
+
+    private static ImmutableList<QuestPath.Step> quests(
+            String where,
+            JsonObject json
+    ) {
+        ImmutableList.Builder<QuestPath.Step> quests = ImmutableList.builder();
+        for (JsonElement e : PathJson.array(json, "quests")) {
+            JsonObject quest = PathJson.objectIn(where, "quests", e);
+            quests.add(step(where, quest));
+        }
+        return quests.build();
+    }
+
+    private static QuestPath.Step step(
+            String where,
+            JsonObject json
+    ) {
+        QuestPath.Step step = questAskedFor(where, json);
         if (!json.has("flavor_text")) {
             return step;
         }
@@ -110,31 +141,11 @@ public final class QuestPathParser {
 
     private static String string(String where, JsonObject json, String key) {
         try {
-            return string(json, key);
+            return PathJson.string(json, key);
         } catch (IllegalArgumentException ex) {
             throw new IllegalArgumentException(
                     where + ": " + ex.getMessage(), ex
             );
         }
-    }
-
-    private static String string(JsonObject json, String key) {
-        if (!json.has(key)) {
-            throw new IllegalArgumentException("missing \"" + key + "\" in " + json);
-        }
-        if (!json.get(key).isJsonPrimitive()
-                || !json.get(key).getAsJsonPrimitive().isString()) {
-            throw new IllegalArgumentException(
-                    "\"" + key + "\" is not a string in " + json
-            );
-        }
-        return json.get(key).getAsString();
-    }
-
-    private static JsonArray array(JsonObject json, String key) {
-        if (!json.has(key) || !json.get(key).isJsonArray()) {
-            throw new IllegalArgumentException("missing array \"" + key + "\" in " + json);
-        }
-        return json.getAsJsonArray(key);
     }
 }
