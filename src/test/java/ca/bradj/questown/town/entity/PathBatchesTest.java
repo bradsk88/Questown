@@ -75,14 +75,14 @@ class PathBatchesTest {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("batchesByJobChanges")
-    void onlyJobChangedTo_namesAJobOnlyWhenOneJobChangeLeavesNoDoubt(
+    void jobOfOnlyJobChange_namesAJobOnlyWhenOneJobChangeLeavesNoDoubt(
             String reason,
             String quests,
             Optional<JobID> expected
     ) {
         assertEquals(
                 expected,
-                PathBatches.onlyJobChangedTo(batch(quests)),
+                PathBatches.jobOfOnlyJobChange(batch(quests)),
                 reason
         );
     }
@@ -96,32 +96,47 @@ class PathBatchesTest {
         );
     }
 
-    @Test
-    void aStepsFlavorText_replacesTheQuestsText_soAFileCanRewordItsQuest() {
-        MCQuestBatch built = build(batch("""
-                {"loot": "minecraft:stick", "count": 8,
-                 "flavor_text": "Bring back sticks."}"""));
+    static Stream<Arguments> flavorTexts() {
+        return Stream.of(
+                Arguments.of(
+                        "a step's flavor text lets a file reword its quest",
+                        """
+                        {"loot": "minecraft:stick", "count": 8,
+                         "flavor_text": "Bring back sticks."}""",
+                        Quest.QuestType.LOOT,
+                        "Bring back sticks."
+                ),
+                Arguments.of(
+                        "an unset flavor text keeps the quest's default",
+                        """
+                        {"job_change": "crafter/stick"}""",
+                        Quest.QuestType.JOB_CHANGE,
+                        SchoolQuests.jobChangeFlavorText(
+                                new JobID("crafter", "stick")
+                        )
+                )
+        );
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("flavorTexts")
+    void build_usesTheStepsFlavorText_elseTheQuestsDefault(
+            String reason,
+            String questJson,
+            Quest.QuestType type,
+            String expected
+    ) {
+        MCQuestBatch built = build(batch(questJson));
 
         assertEquals(
-                "Bring back sticks.",
-                questOfType(built, Quest.QuestType.LOOT).getFlavorText()
+                expected,
+                questOfType(built, type).getFlavorText(),
+                reason
         );
     }
 
     @Test
-    void anUnsetFlavorText_keepsTheDefault_soUnchangedQuestsReadAsBefore() {
-        MCQuestBatch built = build(batch("""
-                {"job_change": "crafter/stick"}"""));
-
-        assertEquals(
-                SchoolQuests.jobChangeFlavorText(new JobID("crafter", "stick")),
-                questOfType(built, Quest.QuestType.JOB_CHANGE).getFlavorText()
-        );
-    }
-
-    /** A data pack that moves a job to another room moves the quest too. */
-    @Test
-    void aRoomForJob_asksForTheRoomTheJobWorksIn() {
+    void aRoomForJob_asksForTheJobsRoom_soADataPackCanMoveTheQuest() {
         ResourceLocation mine = new ResourceLocation("questown", "mine");
         TestTutorialTownView view = TestTutorialTownView.builder()
                 .roomForJob(mine)
@@ -142,7 +157,7 @@ class PathBatchesTest {
     }
 
     @Test
-    void aTownWithASchoolQuest_getsNoSecondOne() {
+    void aTownWithASchoolQuest_getsNoSecondOne_sinceOneSchoolTeachesAll() {
         MCQuestBatch built = PathBatches.build(
                 TestTutorialTownView.builder().build(),
                 batch("""

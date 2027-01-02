@@ -45,7 +45,7 @@ public class PathFileListener extends SimpleJsonResourceReloadListener {
             ProfilerFiller profiler
     ) {
         ImmutableList<QuestPath> paths = files.entrySet().stream()
-                .map(PathFileListener::loadValid)
+                .map(this::loadValid)
                 .flatMap(Optional::stream)
                 .collect(ImmutableList.toImmutableList());
         onLoaded.accept(paths);
@@ -57,7 +57,7 @@ public class PathFileListener extends SimpleJsonResourceReloadListener {
         );
     }
 
-    private static Optional<QuestPath> loadValid(
+    private Optional<QuestPath> loadValid(
             Map.Entry<ResourceLocation, JsonElement> file
     ) {
         try {
@@ -65,17 +65,18 @@ public class PathFileListener extends SimpleJsonResourceReloadListener {
             QuestPath path = QuestPathParser.parse(json.getAsJsonObject());
             List<String> errors = QuestPathValidator.errors(path);
             if (!errors.isEmpty()) {
-                skip(file.getKey(), errors.toString());
+                QT.QUESTS_LOGGER.error(
+                        "Skipping {} file {}: {}",
+                        directory, file.getKey(), errors
+                );
                 return Optional.empty();
             }
             return Optional.of(path);
         } catch (RuntimeException ex) {
-            skip(file.getKey(), ex.getMessage());
+            QT.QUESTS_LOGGER.error(
+                    "Skipping {} file {}", directory, file.getKey(), ex
+            );
             return Optional.empty();
         }
-    }
-
-    private static void skip(ResourceLocation file, String why) {
-        QT.QUESTS_LOGGER.error("Skipping file {}: {}", file, why);
     }
 }

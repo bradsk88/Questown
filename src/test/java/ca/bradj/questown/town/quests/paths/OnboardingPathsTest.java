@@ -1,6 +1,5 @@
 package ca.bradj.questown.town.quests.paths;
 
-import com.google.common.collect.ImmutableList;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import org.junit.jupiter.api.AfterEach;
@@ -14,7 +13,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
 
-/** Onboarding beats are looked up by id, one batch per file. */
 class OnboardingPathsTest {
 
     private static QuestPath beat(String id, String room) {
@@ -33,7 +31,7 @@ class OnboardingPathsTest {
 
     @AfterEach
     void unload() {
-        OnboardingPaths.index(ImmutableList.of());
+        OnboardingPaths.index(List.of());
     }
 
     static Stream<Arguments> lookups() {
@@ -64,72 +62,29 @@ class OnboardingPathsTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("lookups")
     void get_returnsTheBeatTheIndexKept(
-            String why,
+            String reason,
             List<QuestPath> loaded,
             String id,
             Optional<QuestPath> expected
     ) {
-        OnboardingPaths.index(ImmutableList.copyOf(loaded));
+        OnboardingPaths.index(loaded);
 
-        Assertions.assertEquals(expected, OnboardingPaths.get(id), why);
+        Assertions.assertEquals(expected, OnboardingPaths.get(id), reason);
     }
 
     @Test
-    void index_dropsAFileWithTwoBatches_sinceABeatPostsOnlyOne() {
-        QuestPath twoBatches = QuestPathParser.parse(new Gson().fromJson("""
+    void index_dropsAFileTheOnboardingRulesReject_soItsGateWaits() {
+        QuestPath twoBatches = parse("""
                 {"id": "questown:miner", "batches": [
-                  {"id": "a", "quests": [{"room": "questown:farm"}]},
+                  {"id": "a", "quests": [{"job_change": "miner/coal"}]},
                   {"id": "b", "opens_after": ["a"],
-                   "quests": [{"room": "questown:bakery"}]}]}""",
-                JsonObject.class));
+                   "quests": [{"room": "questown:bakery"}]}]}""");
 
-        OnboardingPaths.index(ImmutableList.of(twoBatches));
+        OnboardingPaths.index(List.of(twoBatches));
 
         Assertions.assertEquals(
                 Optional.empty(),
                 OnboardingPaths.get("questown:miner")
-        );
-    }
-
-    static Stream<Arguments> minerBeatsWithoutOneJobChange() {
-        return Stream.of(
-                Arguments.of("no job change", "{\"room\": \"questown:farm\"}"),
-                Arguments.of(
-                        "two job changes",
-                        "{\"job_change\": \"miner/coal\"},"
-                                + " {\"job_change\": \"crafter/stick\"}"
-                )
-        );
-    }
-
-    @ParameterizedTest(name = "{0}")
-    @MethodSource("minerBeatsWithoutOneJobChange")
-    void index_dropsAMinerBeatWithoutOneJobChange_sinceItsJobFindsTheBeat(
-            String reason,
-            String quests
-    ) {
-        OnboardingPaths.index(ImmutableList.of(parse("""
-                {"id": "questown:miner", "batches": [
-                  {"id": "a", "quests": [%s]}]}""".formatted(quests))));
-
-        Assertions.assertEquals(
-                Optional.empty(),
-                OnboardingPaths.get("questown:miner"),
-                reason
-        );
-    }
-
-    @Test
-    void index_keepsAnotherBeatWithNoJobChange_sinceOnlyTheMinerNeedsOne() {
-        QuestPath roomsOnly = parse("""
-                {"id": "questown:rooms", "batches": [
-                  {"id": "a", "quests": [{"room": "questown:farm"}]}]}""");
-
-        OnboardingPaths.index(ImmutableList.of(roomsOnly));
-
-        Assertions.assertEquals(
-                Optional.of(roomsOnly),
-                OnboardingPaths.get("questown:rooms")
         );
     }
 }

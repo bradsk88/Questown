@@ -3,7 +3,6 @@ package ca.bradj.questown.town.quests.paths;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -13,11 +12,6 @@ import java.util.Set;
 
 /** The structural rules a path file must pass before it loads. */
 public final class QuestPathValidator {
-
-    private static final Set<QuestPath.Kind> NAMES_A_JOB = EnumSet.of(
-            QuestPath.Kind.JOB_CHANGE,
-            QuestPath.Kind.ROOM_FOR_JOB
-    );
 
     /** The one work request onboarding asks for: the town's first. */
     private static final String FIRST_WORK_REQUEST = "first";
@@ -67,13 +61,17 @@ public final class QuestPathValidator {
         if (s.flavorText().filter(String::isBlank).isPresent()) {
             errors.add(where + ": blank flavor_text for " + s.id());
         }
+        if (!isValidGameId(s)) {
+            errors.add(where + ": " + s.kind().jsonKey()
+                    + " id is not a valid resource id: " + s.id());
+        }
         return errors;
     }
 
     private static Optional<String> idShapeError(QuestPath.Step s) {
         int parts = s.id().split("/").length;
-        String key = QuestPathParser.keyOf(s.kind());
-        if (NAMES_A_JOB.contains(s.kind()) && parts != 2) {
+        String key = s.kind().jsonKey();
+        if (s.kind().namesAJob() && parts != 2) {
             return Optional.of(key + " wants a root/job id, got " + s.id());
         }
         if (s.kind() == QuestPath.Kind.SKILL && parts > 2) {
@@ -107,6 +105,17 @@ public final class QuestPathValidator {
                     + " a room id, got " + from);
         }
         return Optional.empty();
+    }
+
+    /** Whether the game can turn the quest's id into a resource location. */
+    private static boolean isValidGameId(QuestPath.Step s) {
+        return switch (s.kind()) {
+            case ROOM, UPGRADE, ITEM, LOOT ->
+                    ResourceLocation.isValidResourceLocation(s.id());
+            case ROOM_FOR_JOB, JOB_CHANGE, SKILL ->
+                    ResourceLocation.isValidPath(s.id().replace("/", "_qt_"));
+            case LEVEL, WORK_REQUEST -> true;
+        };
     }
 
     private static boolean reachesItself(String start, String at, Map<String, QuestPath.Batch> byId, Set<String> seen) {

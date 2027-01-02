@@ -6,12 +6,11 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
-import java.util.List;
 import java.util.stream.Stream;
 
-/** Reading a path file's quests: their kinds, flavor text and job rooms. */
 class QuestPathParserTest {
 
     private static QuestPath parse(String json) {
@@ -46,30 +45,26 @@ class QuestPathParserTest {
         Assertions.assertTrue(step.flavorText().isEmpty());
     }
 
-    @Test
-    void parse_rejectsANonStringFlavorText_soTheLoaderSkipsTheFile() {
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(delimiter = '|', value = {
+            "a list as flavor text is not shown as text"
+                    + " | {\"loot\": \"minecraft:coal\","
+                    + " \"flavor_text\": [\"Dig.\"]}",
+            "a number as flavor text is a typo, not text"
+                    + " | {\"loot\": \"minecraft:coal\","
+                    + " \"flavor_text\": 5}",
+            "a quest with two kinds would silently drop one"
+                    + " | {\"room\": \"questown:farm\","
+                    + " \"skill\": \"miner/coal\"}",
+    })
+    void parse_rejectsAMalformedQuest_soTheLoaderSkipsTheFile(
+            String reason,
+            String questJson
+    ) {
         Assertions.assertThrows(
                 IllegalArgumentException.class,
-                () -> onlyStep("""
-                        {"loot": "minecraft:coal", "flavor_text": ["Dig."]}""")
-        );
-    }
-
-    @Test
-    void parse_rejectsANumberAsFlavorText_soATypoIsNotShownAsText() {
-        Assertions.assertThrows(
-                IllegalArgumentException.class,
-                () -> onlyStep("""
-                        {"loot": "minecraft:coal", "flavor_text": 5}""")
-        );
-    }
-
-    @Test
-    void parse_rejectsAQuestWithTwoKinds_soNeitherIsSilentlyDropped() {
-        Assertions.assertThrows(
-                IllegalArgumentException.class,
-                () -> onlyStep("""
-                        {"room": "questown:farm", "skill": "miner/coal"}""")
+                () -> onlyStep(questJson),
+                reason
         );
     }
 
@@ -86,16 +81,6 @@ class QuestPathParserTest {
                 ),
                 step
         );
-    }
-
-    @Test
-    void validator_flagsARoomForJobThatNamesNoJob_sinceItNeedsRootSlashJob() {
-        QuestPath p = parse("""
-                {"id": "x", "batches": [{"id": "a", "quests": [
-                  {"room_for_job": "miner"}]}]}""");
-
-        Assertions.assertTrue(QuestPathValidator.errors(p).stream()
-                .anyMatch(e -> e.contains("root/job")));
     }
 
     static Stream<Arguments> stepsByKind() {

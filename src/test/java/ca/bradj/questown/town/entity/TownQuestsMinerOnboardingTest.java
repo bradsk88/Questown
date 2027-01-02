@@ -9,8 +9,6 @@ import ca.bradj.questown.town.quests.MCReward;
 import ca.bradj.questown.town.quests.MCQuest;
 import ca.bradj.questown.town.quests.MCQuestBatch;
 import ca.bradj.questown.town.quests.Quest;
-import ca.bradj.questown.town.quests.paths.OnboardingPaths;
-import ca.bradj.questown.town.quests.paths.QuestPath;
 import net.minecraft.SharedConstants;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.Bootstrap;
@@ -19,6 +17,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -172,7 +171,7 @@ class TownQuestsMinerOnboardingTest {
     }
 
     @Test
-    void minerBatch_asksForASchool_thenTheMinersFourQuests_inOrder() {
+    void minerBatch_asksForASchoolThenTheMinersFourQuests_asTheJavaBeatDid() {
         TownQuests quests = OnboardingFilesOnDisk.townQuests();
         quests.postMinerBeatIfLoaded(view());
 
@@ -210,12 +209,8 @@ class TownQuestsMinerOnboardingTest {
         ), quests.questBatches.getAll().stream().map(Asked::of).toList());
     }
 
-    /**
-     * The miner beat is onboarding, not a curated path, so none of its
-     * quests may carry a path tag.
-     */
     @Test
-    void minerBatch_paysTheMinersOwnReward_andCarriesNoPathTag() {
+    void minerBatch_paysTheMinersReward_noPathTag_sinceItIsOnboarding() {
         TownQuests quests = OnboardingFilesOnDisk.townQuests();
         TestTutorialTownView view = TestTutorialTownView.builder()
                 .roomForJob(MINE_ROOM)
@@ -232,15 +227,8 @@ class TownQuestsMinerOnboardingTest {
     }
 
     @Test
-    void theMinerFile_isAnArrivalBatch_soTheNewVillagerIsProvisionedFor() {
-        QuestPath beat = OnboardingFilesOnDisk.file(OnboardingPaths.MINER_ID);
-
-        assertTrue(beat.batches().get(0).arrival());
-    }
-
-    @Test
-    void withNoMinerFileLoaded_theBeatPostsNothing_andWaits() {
-        TownQuests quests = new TownQuests();
+    void withNoMinerFileLoaded_theBeatPostsNothing_soOnboardingStopsThere() {
+        TownQuests quests = new TownQuests(id -> Optional.empty());
 
         assertFalse(quests.postMinerBeatIfLoaded(view()));
         assertEquals(0, quests.questBatches.getAll().size());

@@ -77,10 +77,10 @@ final class TutorialPhaseFixtures {
     }
 
     static TownQuests questsAtPhase2_5(
-            Function<String, Optional<QuestPath>> onboardingFiles
+            Function<String, Optional<QuestPath>> onboardingPaths
     ) {
         TownQuests quests = questsWithDayOneBatches(
-                new TownQuests(onboardingFiles)
+                new TownQuests(onboardingPaths)
         );
         completeBasics(quests);
 
