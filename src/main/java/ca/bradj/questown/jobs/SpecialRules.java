@@ -67,6 +67,9 @@ public class SpecialRules {
     // food item the cycle used up (a meal on the table, a trip's packed food),
     // by that item's own fill value.
     public static final String EAT_CONSUMED_FOOD = "eat_consumed_food";
+    // Applied on insert: the work block owes one more extraction in the
+    // villager snack conversion's form.
+    public static final String MARK_SNACK_BATCH = "mark_snack_batch";
 
     // Applied at extraction: gives the villager the matching eating mood.
     public static final String APPLY_COMFORTABLE_EATING = "apply_comfortable_eating";

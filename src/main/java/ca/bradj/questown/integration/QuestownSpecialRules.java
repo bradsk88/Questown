@@ -146,7 +146,11 @@ public final class QuestownSpecialRules {
         );
         SpecialRulesRegistry.registerSpecialRule(
                 Questown.ResourceLocation("take_from_slot_2"),
-                new TakeFromSlotSpecialRule(2)
+                new TakeFromSlotSpecialRule(2, ExtractConversion.VILLAGER_SNACKS)
+        );
+        SpecialRulesRegistry.registerSpecialRule(
+                Questown.ResourceLocation(SpecialRules.MARK_SNACK_BATCH),
+                new MarkExtractConversionSpecialRule(ExtractConversion.VILLAGER_SNACKS)
         );
         SpecialRulesRegistry.registerSpecialRule(
                 Questown.ResourceLocation(SpecialRules.RANDOM_SHORT_LIVED_WORKSPOT_PREFER_SOCIAL),

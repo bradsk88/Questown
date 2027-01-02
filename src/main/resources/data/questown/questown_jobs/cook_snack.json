@@ -1,0 +1,48 @@
+{
+  "version": 2,
+  "id": "cook/snack",
+  "priority": 2000,
+  "experience": 200,
+  "parent": "cook/extract",
+  "unlocked_with_root_job": true,
+  "icon": "questown:villager_snack",
+  "initial_request": "questown:villager_snack",
+  "result": {
+    "type": "via_other_job",
+    "jobs": ["cook/extract"]
+  },
+  "block": {
+    "id": "minecraft:furnace",
+    "has_item_in_slot_initially": "0/minecraft:air"
+  },
+  "room": "questown:kitchen_small",
+  "work_states": [
+    {
+      "tools": "#questown:villager_snack_meat",
+      "work": 0.1
+    },
+    {
+      "ingredients": "#questown:villager_snack_meat"
+    }
+  ],
+  "cooldown_ticks": 50,
+  "sound": {
+    "id": "minecraft:block.slime_block.hit",
+    "chance": 100,
+    "duration": 100
+  },
+  "special": [
+    {
+      "type": "global",
+      "rules": ["furnace_smelt_warp"]
+    },
+    {
+      "type": "processing_state",
+      "state": 1,
+      "rules": ["insert_into_slot_0", "mark_snack_batch"]
+    }
+  ],
+  "status_texture_overrides": [
+    {"type": "working", "new_texture": "minecraft:textures/block/furnace_front.png"}
+  ]
+}

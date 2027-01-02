@@ -45,6 +45,13 @@ public interface QTWorldAccess {
     boolean insertIntoSlot(BlockPos pos, int slot, ItemStack item);
     ItemStack extractFromSlot(BlockPos pos, int slot, int count);
     boolean insertIntoContainer(BlockPos pos, ItemStack item);
+    /**
+     * Records that the block at pos owes one more product in the conversion's
+     * form, e.g. a furnace's pending snack batch.
+     */
+    void addPendingConversion(BlockPos pos, String conversionId);
+    /** Spends one of the block's pending conversions; false when it has none. */
+    boolean trySpendPendingConversion(BlockPos pos, String conversionId);
     /** The slots of the display at pos (armor stand: feet, legs, chest, head; item frame: one), or empty. */
     List<ItemStack> getDisplaySlots(BlockPos pos);
     /** Puts the item in that slot of the display at pos; false when there is none. */
