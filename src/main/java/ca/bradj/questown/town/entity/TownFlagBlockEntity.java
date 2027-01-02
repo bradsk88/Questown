@@ -341,7 +341,6 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
 
     // Deposited Blocks of Progress, oldest first, each keeping the job that earned it.
     final NonNullList<ItemStack> bopStacks = NonNullList.create();
-    boolean tutorialBopGranted = false;
     int completedProceduralBatches = 0;
     final PathsComingSoonNotice pathsComingSoon = new PathsComingSoonNotice();
     final FlagNotificationList notificationList =
@@ -920,10 +919,6 @@ public class TownFlagBlockEntity extends BlockEntity implements TownInterface,
     public void retireVillager(UUID villager) {
         villagerHandle.retireDisplayNumber(villager);
         setChanged();
-    }
-
-    public boolean hasVillagers() {
-        return townVillagerCount() > 0;
     }
 
     /** Arrived villagers: the live ones or the saved roster, whichever is larger. */

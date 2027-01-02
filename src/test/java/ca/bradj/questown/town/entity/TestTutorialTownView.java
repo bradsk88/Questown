@@ -30,7 +30,6 @@ class TestTutorialTownView implements TutorialTownView {
     private java.util.Set<String> villagerRoots;
     private java.util.Set<QuestPath.QuestRef> questsDone;
     /** Answers {@link #questDone} from a town's own quests too. */
-    private boolean tutorialBopGranted;
     private Predicate<QuestPath.QuestRef> questsDoneInTown = ref -> false;
     private int bopGranted;
     private final List<String> messagesSent = new ArrayList<>();
@@ -120,16 +119,6 @@ class TestTutorialTownView implements TutorialTownView {
     }
 
     @Override
-    public boolean tutorialBopGranted() {
-        return tutorialBopGranted;
-    }
-
-    @Override
-    public void markTutorialBopGranted() {
-        tutorialBopGranted = true;
-    }
-
-    @Override
     public void broadcastMessage(String message) {
         messagesSent.add(message);
     }
@@ -204,7 +193,6 @@ class TestTutorialTownView implements TutorialTownView {
         private java.util.Set<String> villagerRoots = java.util.Set.of();
         private java.util.Set<QuestPath.QuestRef> questsDone =
                 java.util.Set.of();
-        private boolean tutorialBopGranted = false;
         private Optional<TownQuests> questsDoneIn = Optional.empty();
         private ResourceLocation roomForJob = new ResourceLocation("questown", "farm");
         private boolean realRewards = false;
@@ -226,11 +214,6 @@ class TestTutorialTownView implements TutorialTownView {
 
         Builder questsDone(QuestPath.QuestRef... refs) {
             this.questsDone = java.util.Set.of(refs);
-            return this;
-        }
-
-        Builder tutorialBopGranted(boolean granted) {
-            this.tutorialBopGranted = granted;
             return this;
         }
 
@@ -258,7 +241,6 @@ class TestTutorialTownView implements TutorialTownView {
             view.bedroomQuestsNeeded = bedroomQuestsNeeded;
             view.villagerRoots = villagerRoots;
             view.questsDone = questsDone;
-            view.tutorialBopGranted = tutorialBopGranted;
             questsDoneIn.ifPresent(town -> view.questsDoneInTown =
                     ref -> PathBatches.isDone(
                             view::getRoomForJob, town.questBatches.getAll(), ref
