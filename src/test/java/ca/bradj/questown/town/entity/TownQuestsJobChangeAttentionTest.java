@@ -3,6 +3,7 @@ package ca.bradj.questown.town.entity;
 import ca.bradj.questown.jobs.JobID;
 import ca.bradj.questown.town.quests.MCQuest;
 import ca.bradj.questown.town.quests.MCQuestBatch;
+import ca.bradj.questown.town.quests.paths.OnboardingPaths;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
 import org.junit.jupiter.api.BeforeAll;
@@ -64,14 +65,19 @@ class TownQuestsJobChangeAttentionTest {
     }
 
     private static TownQuests onboardingTown(boolean minerDone) {
-        TownQuests quests = new TownQuests();
+        TownQuests quests = OnboardingFilesOnDisk.townQuests();
         UUID batchUUID = UUID.randomUUID();
         MCQuestBatch.Inputs inputs = new MCQuestBatch.Inputs(batchUUID, null);
-        MCQuest miner = MCQuest.jobChange(batchUUID, null, TownQuests.ONBOARDING_MINER_JOB);
+        MCQuest miner = MCQuest.jobChange(
+                batchUUID, null, OnboardingFilesOnDisk.onboardingMinerJob()
+        );
         if (minerDone) {
             miner = miner.completed(null);
         }
         miner.setOnboarding(true);
+        miner.setPathBatch(
+                OnboardingPaths.batchTag(OnboardingPaths.MINER_BATCH)
+        );
         inputs.addNewQuest(miner);
         quests.addBatch(inputs.withRewardUponCompletion(new NoOpReward()));
         return quests;
