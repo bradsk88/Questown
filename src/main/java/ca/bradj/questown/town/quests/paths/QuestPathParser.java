@@ -62,6 +62,7 @@ public final class QuestPathParser {
                 id,
                 opensAfter(where, json),
                 PathJson.isTrue(json, "arrival"),
+                PathJson.trueUnlessFalse(json, "onboarding_flag"),
                 PathConditionsParser.whenOf(pathId, where, json),
                 BatchOutcomesParser.rewardOf(where, json),
                 BatchOutcomesParser.onPostOf(where, json),
