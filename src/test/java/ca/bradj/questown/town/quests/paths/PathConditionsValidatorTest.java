@@ -15,6 +15,9 @@ import java.util.stream.Stream;
 class PathConditionsValidatorTest {
 
     private static final String FARM = "{\"room\": \"questown:farm\"}";
+    private static final String BIG_FARM_UPGRADE = "{\"upgrade\":"
+            + " \"questown:big_farm\", \"from\": \"questown:farm\"}";
+
     private static QuestPath parse(String json) {
         return QuestPathParser.parse(
                 new Gson().fromJson(json, JsonObject.class)
@@ -38,7 +41,27 @@ class PathConditionsValidatorTest {
                         "below 0"),
                 Arguments.of(FARM,
                         "{\"villager_on_root\": \"cook/extract\"}",
-                        "wants a job root")
+                        "wants a job root"),
+                Arguments.of(FARM,
+                        "{\"quests_done\": [{\"batch\": \"b\","
+                                + " \"room\": \"questown:farm\"}]}",
+                        "its own batch"),
+                Arguments.of(FARM,
+                        "{\"quests_done\": [{\"batch\": \"zzz\","
+                                + " \"room\": \"questown:farm\"}]}",
+                        "unknown batch zzz"),
+                Arguments.of(FARM,
+                        "{\"quests_done\": [{\"batch\": \"a\","
+                                + " \"room\": \"questown:kitchen\"}]}",
+                        "has no room questown:kitchen"),
+                Arguments.of("{\"level\": \"cook\", \"at\": 3}",
+                        "{\"quests_done\": [{\"batch\": \"a\","
+                                + " \"level\": \"cook\", \"at\": 5}]}",
+                        "has no level cook"),
+                Arguments.of(BIG_FARM_UPGRADE,
+                        "{\"quests_done\": [{\"batch\": \"a\","
+                                + " \"upgrade\": \"questown:big_farm\"}]}",
+                        "has no upgrade questown:big_farm")
         );
     }
 
@@ -55,6 +78,30 @@ class PathConditionsValidatorTest {
                 errors.stream().anyMatch(e -> e.contains(expectedError)),
                 errors.toString()
         );
+    }
+
+    static Stream<Arguments> refsNamingAnotherBatchsQuest() {
+        return Stream.of(
+                Arguments.of("a room, by its recipe", FARM,
+                        "{\"batch\": \"a\", \"room\": \"questown:farm\"}"),
+                Arguments.of("an upgrade, by its recipe and from",
+                        BIG_FARM_UPGRADE,
+                        "{\"batch\": \"a\", \"upgrade\": \"questown:big_farm\","
+                                + " \"from\": \"questown:farm\"}")
+        );
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("refsNamingAnotherBatchsQuest")
+    void validator_acceptsAWhenOnAnotherBatchsQuest_sinceItCanFinishFirst(
+            String reason,
+            String aQuest,
+            String ref
+    ) {
+        String bWhen = "{\"villagers_at_least\": 2, \"quests_done\": [%s]}"
+                .formatted(ref);
+
+        Assertions.assertEquals(List.of(), errors(aQuest, bWhen), reason);
     }
 
     @Test
