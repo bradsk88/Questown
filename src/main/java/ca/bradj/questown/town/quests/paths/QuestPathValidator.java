@@ -1,7 +1,8 @@
 package ca.bradj.questown.town.quests.paths;
 
+import net.minecraft.resources.ResourceLocation;
+
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -10,12 +11,6 @@ import java.util.Set;
 
 /** The structural rules a path file must pass before it loads. */
 public final class QuestPathValidator {
-
-    private static final Set<QuestPath.Kind> NAMES_A_JOB = EnumSet.of(
-            QuestPath.Kind.JOB_CHANGE,
-            QuestPath.Kind.ROOM_FOR_JOB,
-            QuestPath.Kind.SKILL
-    );
 
     private QuestPathValidator() {
     }
@@ -57,7 +52,7 @@ public final class QuestPathValidator {
         if (s.count() < 1) {
             errors.add(where + ": count must be at least 1 for " + s.id());
         }
-        if (NAMES_A_JOB.contains(s.kind()) && s.id().split("/").length != 2) {
+        if (s.kind().namesAJob() && s.id().split("/").length != 2) {
             errors.add(where + ": " + s.kind() + " wants a root/job id, got " + s.id());
         }
         if (s.kind() == QuestPath.Kind.LEVEL && s.id().contains("/")) {
@@ -66,7 +61,22 @@ public final class QuestPathValidator {
         if (s.flavorText().filter(String::isBlank).isPresent()) {
             errors.add(where + ": blank flavor_text for " + s.id());
         }
+        if (!isValidGameId(s)) {
+            errors.add(where + ": " + s.kind()
+                    + " id is not a valid resource id: " + s.id());
+        }
         return errors;
+    }
+
+    /** Whether the game can turn the quest's id into a resource location. */
+    private static boolean isValidGameId(QuestPath.Step s) {
+        return switch (s.kind()) {
+            case ROOM, ITEM, LOOT ->
+                    ResourceLocation.isValidResourceLocation(s.id());
+            case ROOM_FOR_JOB, JOB_CHANGE, SKILL ->
+                    ResourceLocation.isValidPath(s.id().replace("/", "_qt_"));
+            case LEVEL -> true;
+        };
     }
 
     private static boolean reachesItself(String start, String at, Map<String, QuestPath.Batch> byId, Set<String> seen) {

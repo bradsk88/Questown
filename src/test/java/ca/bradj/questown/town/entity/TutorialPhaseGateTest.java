@@ -578,7 +578,7 @@ class TutorialPhaseGateTest {
     // ===== Phase 2.5 → Phase 4 (Phase 3 is skipped when tutorial quests have null owners) =====
 
     @Test
-    void withNoMinerFileLoaded_theMinerPhaseWaits_andPostsNothing() {
+    void withNoMinerFileLoaded_theMinerPhaseSkips_soOnboardingStopsThere() {
         TownQuests quests = questsAtPhase2_5(id -> Optional.empty());
         TestTutorialTownView view = TestTutorialTownView.builder()
                 .villagerCount(3)

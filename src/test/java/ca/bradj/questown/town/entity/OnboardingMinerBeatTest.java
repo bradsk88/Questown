@@ -10,6 +10,7 @@ import ca.bradj.questown.town.quests.paths.QuestPathParser;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import net.minecraft.SharedConstants;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.Bootstrap;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -21,6 +22,7 @@ import java.util.UUID;
 import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class OnboardingMinerBeatTest {
 
@@ -39,13 +41,34 @@ class OnboardingMinerBeatTest {
         Bootstrap.bootStrap();
     }
 
+    @ParameterizedTest(name = "{2}")
+    @CsvSource({
+            "SHIPPED, miner, the shipped file asks for the job saves hold",
+            "ASKS_FOR_CRAFTER, crafter, the file's one job change names it",
+            "NOT_LOADED, , no file loaded names no job",
+    })
+    void job_isTheOneTheFilesJobChangeNames(
+            MinerFile file,
+            String expectedRoot,
+            String reason
+    ) {
+        Optional<ResourceLocation> expected = Optional.ofNullable(expectedRoot)
+                .map(root -> JobID.toRL(jobNamed(root)));
+
+        assertEquals(
+                expected,
+                new OnboardingMinerBeat(loader(file)).job(),
+                reason
+        );
+    }
+
     @Test
-    void theShippedMinerFile_asksForMinerCoal_soSavedWorldsFindTheirBeat() {
+    void theMinerFile_isAnArrivalBatch_soTheNewVillagerIsProvisionedFor() {
         OnboardingMinerBeat beat = new OnboardingMinerBeat(
-                loader(MinerFile.SHIPPED), new MCQuestBatches(MCQuestBatch::new)
+                loader(MinerFile.SHIPPED)
         );
 
-        assertEquals(Optional.of(JobID.toRL(MINER_COAL)), beat.job());
+        assertTrue(beat.batch().orElseThrow().arrival());
     }
 
     @ParameterizedTest(name = "{4}")
@@ -66,11 +89,9 @@ class OnboardingMinerBeatTest {
         MCQuestBatches batches = new MCQuestBatches(MCQuestBatch::new);
         addOnboardingJobChange(batches, jobNamed(jobAdded), jobChangeDone);
 
-        OnboardingMinerBeat beat = new OnboardingMinerBeat(
-                loader(file), batches
-        );
+        OnboardingMinerBeat beat = new OnboardingMinerBeat(loader(file));
 
-        assertEquals(expected, beat.isComplete(), reason);
+        assertEquals(expected, beat.isComplete(batches), reason);
     }
 
     @ParameterizedTest(name = "{3}")
@@ -92,11 +113,9 @@ class OnboardingMinerBeatTest {
             addOnboardingJobChange(batches, jobNamed(jobAdded), false);
         }
 
-        OnboardingMinerBeat beat = new OnboardingMinerBeat(
-                loader(file), batches
-        );
+        OnboardingMinerBeat beat = new OnboardingMinerBeat(loader(file));
 
-        assertEquals(expected, beat.isPosted(), reason);
+        assertEquals(expected, beat.isPosted(batches), reason);
     }
 
     private static JobID jobNamed(String root) {

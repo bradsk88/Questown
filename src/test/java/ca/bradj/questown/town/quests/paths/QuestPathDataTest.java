@@ -53,11 +53,12 @@ class QuestPathDataTest {
     }
 
     @Test
-    void everyOnboardingFile_holdsOneBatch() throws IOException {
+    void everyOnboardingFile_passesTheOnboardingRules_soNoBeatIsDropped()
+            throws IOException {
         List<String> problems = new ArrayList<>();
         for (Path f : files(DATA.resolve("questown_onboarding"))) {
             QuestPath path = QuestPathParser.parse(read(f));
-            problems.addAll(OnboardingPaths.errors(path));
+            problems.addAll(OnboardingPathValidator.errors(path));
         }
         Assertions.assertEquals(List.of(), problems);
     }

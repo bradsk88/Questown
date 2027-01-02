@@ -6,7 +6,9 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
+import java.util.Arrays;
 import java.util.List;
+import java.util.function.Function;
 
 /**
  * Reads one path file. Each quest names exactly one {@link QuestPath.Kind}
@@ -15,14 +17,11 @@ import java.util.List;
 public final class QuestPathParser {
 
     private static final ImmutableMap<String, QuestPath.Kind> KIND_BY_KEY =
-            ImmutableMap.of(
-                    "room", QuestPath.Kind.ROOM,
-                    "room_for_job", QuestPath.Kind.ROOM_FOR_JOB,
-                    "job_change", QuestPath.Kind.JOB_CHANGE,
-                    "skill", QuestPath.Kind.SKILL,
-                    "item", QuestPath.Kind.ITEM,
-                    "loot", QuestPath.Kind.LOOT,
-                    "level", QuestPath.Kind.LEVEL
+            Arrays.stream(QuestPath.Kind.values()).collect(
+                    ImmutableMap.toImmutableMap(
+                            QuestPath.Kind::jsonKey,
+                            Function.identity()
+                    )
             );
 
     private QuestPathParser() {
@@ -52,14 +51,14 @@ public final class QuestPathParser {
     }
 
     private static QuestPath.Step step(String where, JsonObject json) {
-        QuestPath.Step step = stepWithDefaultFlavorText(where, json);
+        QuestPath.Step step = stepWithoutFlavorText(where, json);
         if (!json.has("flavor_text")) {
             return step;
         }
-        return step.withFlavorText(string(json, "flavor_text"));
+        return step.withFlavorText(string(where, json, "flavor_text"));
     }
 
-    private static QuestPath.Step stepWithDefaultFlavorText(
+    private static QuestPath.Step stepWithoutFlavorText(
             String where,
             JsonObject json
     ) {
@@ -68,19 +67,20 @@ public final class QuestPathParser {
                 .toList();
         if (keys.size() != 1) {
             String known = String.join(", ", KIND_BY_KEY.keySet());
-            throw new IllegalArgumentException(where + ": a quest needs"
-                    + " exactly one of " + known + ": " + json);
+            throw new IllegalArgumentException(where
+                    + ": a quest needs exactly one of " + known
+                    + ": " + json);
         }
         String key = keys.get(0);
         QuestPath.Kind kind = KIND_BY_KEY.get(key);
         return new QuestPath.Step(
                 kind,
-                string(json, key),
-                amount(where, kind, json)
+                string(where, json, key),
+                count(where, kind, json)
         );
     }
 
-    private static int amount(
+    private static int count(
             String where,
             QuestPath.Kind kind,
             JsonObject json
@@ -101,6 +101,16 @@ public final class QuestPathParser {
             );
         }
         return json.get("at").getAsInt();
+    }
+
+    private static String string(String where, JsonObject json, String key) {
+        try {
+            return string(json, key);
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalArgumentException(
+                    where + ": " + ex.getMessage(), ex
+            );
+        }
     }
 
     private static String string(JsonObject json, String key) {
